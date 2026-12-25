@@ -20,14 +20,14 @@ impl Camera {
         Self { center: [0.0, 0.0], scale: fit_scale(size) }
     }
 
-    pub fn to_screen(&self, p: Pt, size: (f32, f32)) -> (f32, f32) {
+    pub fn to_screen(self, p: Pt, size: (f32, f32)) -> (f32, f32) {
         (
             (p[0] - self.center[0]) * self.scale + size.0 / 2.0,
             (self.center[1] - p[1]) * self.scale + size.1 / 2.0,
         )
     }
 
-    pub fn to_world(&self, s: (f32, f32), size: (f32, f32)) -> Pt {
+    pub fn to_world(self, s: (f32, f32), size: (f32, f32)) -> Pt {
         [
             (s.0 - size.0 / 2.0) / self.scale + self.center[0],
             self.center[1] - (s.1 - size.1 / 2.0) / self.scale,
@@ -60,6 +60,26 @@ impl Camera {
         self.scale = ((size.0 / w).min(size.1 / h) * ROOM).clamp(fit, fit * MAX_ZOOM);
         self.center = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
         self.clamp(size);
+    }
+
+    /// A point on the way to another view.
+    pub fn between(self, to: Self, t: f32) -> Self {
+        if t <= 0.0 || self == to {
+            return self;
+        }
+        if t >= 1.0 {
+            return to;
+        }
+        let ratio = to.scale / self.scale;
+        let scale = self.scale * ratio.powf(t);
+        // Moves the centre in step with the zoom, so the target drifts smoothly across the screen.
+        let part = if (ratio - 1.0).abs() < 1e-3 {
+            t
+        } else {
+            (1.0 / self.scale - 1.0 / scale) / (1.0 / self.scale - 1.0 / to.scale)
+        };
+        let mix = |i: usize| self.center[i] + (to.center[i] - self.center[i]) * part;
+        Self { center: [mix(0), mix(1)], scale }
     }
 
     /// Which level of detail suits the current zoom.
@@ -161,6 +181,16 @@ mod tests {
         let (r, bottom) = c.to_screen([b[2], b[1]], SIZE);
         assert!(l > 0.0 && t > 0.0 && r < SIZE.0 && bottom < SIZE.1);
         assert!(bottom - t > SIZE.1 * 0.4, "and fills a good part of the view");
+    }
+
+    #[test]
+    fn a_flight_starts_and_ends_exactly() {
+        let a = Camera::fit(SIZE);
+        let mut b = a;
+        b.frame([0.1, 0.2, 0.3, 0.5], SIZE);
+        assert_eq!((a.between(b, 0.0), a.between(b, 1.0)), (a, b));
+        let mid = a.between(b, 0.5);
+        assert!((mid.scale - (a.scale * b.scale).sqrt()).abs() < 0.5, "zoom is even");
     }
 
     #[test]

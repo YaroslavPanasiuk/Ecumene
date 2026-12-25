@@ -3,18 +3,21 @@
 pub mod camera;
 pub mod colors;
 mod gl;
+mod input;
 pub mod labels;
 pub mod mesh;
 mod render;
 mod shapes;
 
 use std::cell::{Cell, RefCell};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
+use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::spatial::Hit;
-use gtk::{gio, glib, prelude::*};
+use gtk::{gio, glib, glib::subclass::Signal};
 
+use crate::i18n::tr;
 use crate::store::Atlas;
 use camera::Camera;
 
@@ -32,6 +35,11 @@ mod imp {
         /// Distinguishes the current world from ones still being prepared.
         pub generation: Cell<u32>,
         pub show_conflicts: Cell<bool>,
+        pub hovered: Cell<Option<Hit>>,
+        pub activated: Cell<Option<Hit>>,
+        /// Where the pointer is, unless it is away or dragging the map.
+        pub pointer: Cell<Option<(f32, f32)>>,
+        pub flight: RefCell<Option<adw::TimedAnimation>>,
     }
 
     #[glib::object_subclass]
@@ -47,6 +55,13 @@ mod imp {
     }
 
     impl ObjectImpl for MapView {
+        fn signals() -> &'static [Signal] {
+            static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
+            SIGNALS.get_or_init(|| {
+                ["hovered", "activated", "dismissed"].map(|s| Signal::builder(s).build()).into()
+            })
+        }
+
         fn constructed(&self) {
             self.parent_constructed();
             let map = self.obj();
@@ -56,6 +71,7 @@ mod imp {
             map.set_overflow(gtk::Overflow::Hidden);
             self.show_conflicts.set(true);
             map.set_up_drawing();
+            map.set_up_input();
             let style = adw::StyleManager::default();
             let redraw = glib::clone!(
                 #[weak]
@@ -259,11 +275,79 @@ impl MapView {
 
     pub fn set_camera(&self, camera: Camera) {
         self.imp().camera.set(Some(camera));
+        self.update_hover();
         self.redraw();
+    }
+
+    /// What the pointer is over; changes are announced by "hovered".
+    pub fn hovered(&self) -> Option<Hit> {
+        self.imp().hovered.get()
+    }
+
+    /// What was last clicked; announced by "activated".
+    pub fn activated(&self) -> Option<Hit> {
+        self.imp().activated.get()
+    }
+
+    pub fn pointer(&self) -> Option<(f32, f32)> {
+        self.imp().pointer.get()
+    }
+
+    pub fn set_show_conflicts(&self, on: bool) {
+        self.imp().show_conflicts.set(on);
+        self.update_hover();
+        self.redraw();
+    }
+
+    /// Glides to show a box.
+    pub fn fly_to(&self, bbox: [f32; 4]) {
+        let size = self.size();
+        let from = self.camera();
+        let mut to = from;
+        to.frame(bbox, size);
+        let target = adw::CallbackAnimationTarget::new(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |t| map.set_camera(from.between(to, t as f32))
+        ));
+        let flight = adw::TimedAnimation::new(self, 0.0, 1.0, 600, target);
+        flight.set_easing(adw::Easing::EaseInOutCubic);
+        flight.play();
+        if let Some(old) = self.imp().flight.replace(Some(flight)) {
+            old.pause();
+        }
     }
 
     pub fn select(&self, hit: Option<Hit>) {
         self.imp().selected.set(hit);
+        let atlas = self.imp().atlas.borrow();
+        let name = match (hit, atlas.as_deref()) {
+            (Some(hit), Some(atlas)) => crate::hover::card_text(&atlas.world, &hit, now()).title,
+            _ => tr("World map"),
+        };
+        self.update_property(&[gtk::accessible::Property::Label(&name)]);
         self.redraw();
+    }
+}
+
+/// The current time in Unix seconds.
+pub fn now() -> i64 {
+    glib::real_time() / 1_000_000
+}
+
+/// Whether a press and release count as a click and not a drag.
+fn is_click(start: (f64, f64), end: (f64, f64)) -> bool {
+    (end.0 - start.0).hypot(end.1 - start.1) < 6.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_still_pointer_clicks() {
+        assert!(is_click((0.0, 0.0), (3.0, 3.0)));
+        assert!(!is_click((0.0, 0.0), (10.0, 0.0)));
+        assert!(!is_click((0.0, 0.0), (0.0, -6.0)));
     }
 }

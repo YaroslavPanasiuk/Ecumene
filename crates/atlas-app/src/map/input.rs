@@ -1,0 +1,203 @@
+//! Pointer, touch and keyboard control of the map.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use adw::subclass::prelude::*;
+use atlas_core::spatial::DOT_THRESHOLD_PX;
+use gtk::{gdk, glib};
+
+use super::camera::Camera;
+use super::{MapView, is_click};
+
+const ZOOM_STEP: f32 = 1.25;
+const PAN_STEP: f32 = 80.0;
+
+impl MapView {
+    pub(super) fn set_up_input(&self) {
+        self.set_up_pointer();
+        self.set_up_drag();
+        self.set_up_zoom();
+        self.set_up_keys();
+    }
+
+    fn set_up_pointer(&self) {
+        let motion = gtk::EventControllerMotion::new();
+        motion.connect_motion(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |motion, x, y| {
+                let dragging =
+                    motion.current_event_state().contains(gdk::ModifierType::BUTTON1_MASK);
+                map.imp().pointer.set((!dragging).then_some((x as f32, y as f32)));
+                map.update_hover();
+            }
+        ));
+        motion.connect_leave(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |_| {
+                map.imp().pointer.set(None);
+                map.update_hover();
+            }
+        ));
+        self.add_controller(motion);
+    }
+
+    fn set_up_drag(&self) {
+        let drag = gtk::GestureDrag::new();
+        let done = Rc::new(Cell::new((0.0, 0.0)));
+        drag.connect_drag_begin(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            #[strong]
+            done,
+            move |_, _, _| {
+                map.grab_focus();
+                map.stop_flight();
+                done.set((0.0, 0.0));
+            }
+        ));
+        drag.connect_drag_update(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            #[strong]
+            done,
+            move |_, x, y| {
+                // Until the pointer has clearly moved, this may still be a click.
+                if done.get() == (0.0, 0.0) && is_click((0.0, 0.0), (x, y)) {
+                    return;
+                }
+                let (px, py) = done.replace((x, y));
+                map.imp().pointer.set(None);
+                map.change_camera(|c, size| c.pan((x - px) as f32, (y - py) as f32, size));
+            }
+        ));
+        drag.connect_drag_end(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |drag, x, y| {
+                let Some((sx, sy)) = drag.start_point() else { return };
+                let end = ((sx + x) as f32, (sy + y) as f32);
+                if done.get() == (0.0, 0.0) && is_click((0.0, 0.0), (x, y)) {
+                    map.imp().activated.set(map.hit_at(end));
+                    map.emit_by_name::<()>("activated", &[]);
+                }
+                map.imp().pointer.set(Some(end));
+                map.update_hover();
+            }
+        ));
+        self.add_controller(drag);
+    }
+
+    fn set_up_zoom(&self) {
+        let scroll = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+        scroll.connect_scroll(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |scroll, _, dy| {
+                let steps = match scroll.unit() {
+                    gdk::ScrollUnit::Surface => dy as f32 / 40.0,
+                    _ => dy as f32,
+                };
+                map.zoom_by(ZOOM_STEP.powf(-steps), map.pointer());
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(scroll);
+
+        let pinch = gtk::GestureZoom::new();
+        let last = Cell::new(1.0);
+        pinch.connect_begin(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |_, _| map.stop_flight()
+        ));
+        pinch.connect_scale_changed(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |pinch, scale| {
+                let before = if scale == 1.0 { 1.0 } else { last.get() };
+                last.set(scale);
+                let middle = pinch.bounding_box_center().map(|(x, y)| (x as f32, y as f32));
+                map.zoom_by((scale / before) as f32, middle);
+            }
+        ));
+        self.add_controller(pinch);
+    }
+
+    fn set_up_keys(&self) {
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, state| {
+                if state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK) {
+                    return glib::Propagation::Proceed;
+                }
+                let pan = |dx: f32, dy: f32| {
+                    map.stop_flight();
+                    map.change_camera(|c, size| c.pan(dx * PAN_STEP, dy * PAN_STEP, size));
+                };
+                match key {
+                    gdk::Key::Left | gdk::Key::KP_Left => pan(1.0, 0.0),
+                    gdk::Key::Right | gdk::Key::KP_Right => pan(-1.0, 0.0),
+                    gdk::Key::Up | gdk::Key::KP_Up => pan(0.0, 1.0),
+                    gdk::Key::Down | gdk::Key::KP_Down => pan(0.0, -1.0),
+                    gdk::Key::plus | gdk::Key::equal | gdk::Key::KP_Add => {
+                        map.zoom_by(ZOOM_STEP, None);
+                    }
+                    gdk::Key::minus | gdk::Key::KP_Subtract => map.zoom_by(1.0 / ZOOM_STEP, None),
+                    gdk::Key::Escape => map.emit_by_name::<()>("dismissed", &[]),
+                    _ => return glib::Propagation::Proceed,
+                }
+                glib::Propagation::Stop
+            }
+        ));
+        self.add_controller(keys);
+    }
+
+    /// Zooms around a point, or around the middle of the map.
+    fn zoom_by(&self, factor: f32, around: Option<(f32, f32)>) {
+        self.stop_flight();
+        self.change_camera(|camera, size| {
+            camera.zoom_at(around.unwrap_or((size.0 / 2.0, size.1 / 2.0)), factor, size);
+        });
+    }
+
+    fn change_camera(&self, change: impl FnOnce(&mut Camera, (f32, f32))) {
+        let mut camera = self.camera();
+        change(&mut camera, self.size());
+        self.set_camera(camera);
+    }
+
+    fn stop_flight(&self) {
+        if let Some(flight) = self.imp().flight.take() {
+            flight.pause();
+        }
+    }
+
+    fn hit_at(&self, at: (f32, f32)) -> Option<atlas_core::spatial::Hit> {
+        let atlas = self.imp().atlas.borrow();
+        let atlas = atlas.as_deref()?;
+        let camera = self.camera();
+        let slop = DOT_THRESHOLD_PX / camera.scale;
+        let conflicts = self.imp().show_conflicts.get();
+        atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, conflicts)
+    }
+
+    pub(super) fn update_hover(&self) {
+        let hit = self.pointer().and_then(|at| self.hit_at(at));
+        let changed = self.imp().hovered.replace(hit) != hit;
+        self.set_cursor_from_name(hit.map(|_| "pointer"));
+        // Also announced while the pointer moves within one place, so that the card can follow it.
+        if changed || hit.is_some() {
+            self.emit_by_name::<()>("hovered", &[]);
+        }
+    }
+}

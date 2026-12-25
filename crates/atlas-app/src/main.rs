@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 mod bench;
 mod hover;
+mod hover_card;
 mod i18n;
 mod map;
 mod store;
@@ -17,6 +18,14 @@ fn main() -> glib::ExitCode {
     let bench = std::env::args().any(|a| a == "--bench-pan");
     let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
     let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
+    app.connect_startup(|_| {
+        let css = gtk::CssProvider::new();
+        css.load_from_string(include_str!("style.css"));
+        if let Some(display) = gtk::gdk::Display::default() {
+            let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
+            gtk::style_context_add_provider_for_display(&display, &css, priority);
+        }
+    });
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
             window.present();

@@ -1,0 +1,7 @@
+.hover-card {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 30%);
+}
