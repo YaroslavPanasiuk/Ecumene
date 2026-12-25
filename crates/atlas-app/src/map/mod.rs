@@ -2,6 +2,7 @@
 
 pub mod camera;
 pub mod colors;
+mod dots;
 mod gl;
 mod input;
 pub mod labels;
@@ -159,6 +160,7 @@ impl MapView {
         let area = &self.imp().area;
         area.set_parent(self);
         area.set_auto_render(false);
+        area.set_has_stencil_buffer(true);
         area.set_can_target(false);
         area.connect_realize(glib::clone!(
             #[weak(rename_to = map)]
@@ -207,6 +209,7 @@ impl MapView {
         let style = adw::StyleManager::default();
         let dark = style.is_dark();
         let size = self.size();
+        let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         renderer.draw(&gl::Frame {
             camera: self.camera(),
             size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
@@ -216,7 +219,12 @@ impl MapView {
             accent: style.accent_color_rgba(),
             disputed: colors::disputed(dark).alpha(0.55),
             fills: &[0, 1, 2, 3, 4, 5].map(|slot| colors::fill(slot, dark).alpha(1.0)),
-            reds: &[0, 1, 2, 3].map(|shade| colors::conflict(shade, false, dark).alpha(0.34)),
+            reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
+            dots: &std::array::from_fn::<_, 10, _>(|slot| match slot as u32 {
+                dots::GOVERNMENT => colors::text(dark).alpha(1.0),
+                dots::CONTESTED => red(0).alpha(1.0),
+                slot => red(slot as u8).alpha(1.0),
+            }),
             selected: imp.selected.get(),
             conflicts: imp.show_conflicts.get(),
         });
@@ -239,13 +247,21 @@ impl MapView {
         }
         let generation = imp.generation.get().wrapping_add(1);
         imp.generation.set(generation);
+        let now = now();
+        imp.area.make_current();
+        if let Some(renderer) = imp.renderer.borrow_mut().as_mut()
+            && let Err(error) = renderer.set_dots(dots::Dots::build(&atlas.world, now))
+        {
+            glib::g_critical!("ecumene", "cannot prepare towns: {error:#}");
+        }
         glib::spawn_future_local(glib::clone!(
             #[weak(rename_to = map)]
             self,
             async move {
                 for lod in 0..3 {
                     let atlas = atlas.clone();
-                    let level = gio::spawn_blocking(move || gl::Level::build(&atlas.world, lod));
+                    let level =
+                        gio::spawn_blocking(move || gl::Level::build(&atlas.world, lod, now));
                     let Ok(level) = level.await else { return };
                     if map.imp().generation.get() != generation {
                         return;

@@ -37,7 +37,8 @@ pub fn conflict(shade: u8, outdated: bool, dark: bool) -> Rgb {
     let light = [0.42, 0.30, 0.55, 0.69];
     let dim = [0.50, 0.36, 0.63, 0.76];
     let l = if dark { dim } else { light }[shade as usize % 4];
-    hsl(if shade.is_multiple_of(2) { 2.0 } else { 352.0 }, if outdated { 0.34 } else { 0.76 }, l)
+    let hue = if shade.is_multiple_of(2) { 2.0 } else { 352.0 };
+    if outdated { hsl(hue, 0.42, l + if dark { 0.0 } else { 0.16 }) } else { hsl(hue, 0.76, l) }
 }
 
 pub fn disputed(dark: bool) -> Rgb {
@@ -123,5 +124,8 @@ mod tests {
     fn outdated_is_fainter() {
         let sat = |old| hue_sat(conflict(1, old, false)).1;
         assert!(sat(true) < sat(false) * 0.7);
+        // Less saturated red at the same lightness would look brown on a light map.
+        let light = |old| lightness(conflict(0, old, false));
+        assert!(light(true) > light(false) + 12.0);
     }
 }

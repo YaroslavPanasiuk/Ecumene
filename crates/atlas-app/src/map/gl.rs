@@ -9,8 +9,10 @@ use glow::HasContext;
 use gtk::gdk::RGBA;
 
 use super::camera::Camera;
+use super::dots::{Dots, Group, shown};
 use super::mesh::{Item, Mesh, Vertex};
 use super::shapes::globe;
+use crate::hover::is_outdated;
 
 const FILL_VERTEX: &str = "
 layout(location = 0) in vec2 at;
@@ -75,27 +77,61 @@ void main() {
     color = ink * clamp(width * 0.5 + 0.5 - abs(side), 0.0, 1.0);
 }";
 
+const DOT_VERTEX: &str = "
+layout(location = 0) in vec2 at;
+layout(location = 1) in uint style;
+uniform vec2 center;
+uniform vec2 zoom;
+uniform float width;
+flat out uint slot;
+void main() {
+    slot = style;
+    gl_Position = vec4((at - center) * zoom, 0.0, 1.0);
+    gl_PointSize = width + 2.0;
+}";
+
+// A light rim keeps dots visible on their own colour. Contested towns are hollow.
+const DOT_FRAGMENT: &str = "
+flat in uint slot;
+uniform vec4 palette[10];
+uniform vec4 rim;
+uniform float width;
+out vec4 color;
+void main() {
+    float away = length(gl_PointCoord - 0.5) * (width + 2.0);
+    float radius = width * 0.5;
+    float inside = clamp(radius * 0.68 - away + 0.5, 0.0, 1.0);
+    vec4 ink = palette[slot];
+    vec4 dot = slot == 9u ? mix(ink, rim, inside) : mix(rim, ink, inside);
+    color = dot * clamp(radius - away + 0.5, 0.0, 1.0);
+}";
+
 /// Everything drawn at one level of detail.
 pub struct Level {
     places: Mesh,
     disputes: Mesh,
     control: Mesh,
+    contested: Mesh,
 }
 
 impl Level {
     /// Slow enough to belong on a worker thread.
-    pub fn build(world: &World, lod: usize) -> Self {
-        // Contested areas use palette slot 4 and outward, held ones their shade of red.
-        let control = world.conflicts.iter().flat_map(|c| {
-            c.areas.iter().filter_map(|a| {
-                let shade = c.parties[a.party? as usize].red_shade;
-                Some(a.bands.iter().map(move |band| (band, shade)))
+    pub fn build(world: &World, lod: usize, now: i64) -> Self {
+        let bands = |contested: bool| {
+            world.conflicts.iter().flat_map(move |c| {
+                let old = u8::from(is_outdated(c, now)) * 4;
+                let areas = c.areas.iter().filter(move |a| a.party.is_none() == contested);
+                areas.flat_map(move |a| {
+                    let shade = a.party.map_or(0, |p| c.parties[p as usize].red_shade);
+                    a.bands.iter().map(move |band| (band, shade + old))
+                })
             })
-        });
+        };
         Self {
             places: Mesh::build(world.places.iter().map(|p| (&p.shape, p.color)), lod),
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
-            control: Mesh::build(control.flatten(), lod),
+            control: Mesh::build(bands(false), lod),
+            contested: Mesh::build(bands(true), lod),
         }
     }
 }
@@ -111,13 +147,22 @@ struct GpuLevel {
     places: GpuMesh,
     disputes: GpuMesh,
     control: GpuMesh,
+    contested: GpuMesh,
+}
+
+struct GpuDots {
+    array: glow::VertexArray,
+    buffer: glow::Buffer,
+    groups: Vec<Group>,
 }
 
 pub struct Renderer {
     gl: glow::Context,
     fill: glow::Program,
     line: glow::Program,
+    dot: glow::Program,
     globe: GpuMesh,
+    dots: Option<GpuDots>,
     levels: [Option<GpuLevel>; 3],
 }
 
@@ -131,7 +176,10 @@ pub struct Frame<'a> {
     pub accent: RGBA,
     pub disputed: RGBA,
     pub fills: &'a [RGBA],
+    /// Four shades, then the same four for outdated conflicts.
     pub reds: &'a [RGBA],
+    /// For towns: the reds again, then the government's and the contested colour.
+    pub dots: &'a [RGBA],
     pub selected: Option<Hit>,
     pub conflicts: bool,
 }
@@ -155,7 +203,11 @@ impl Renderer {
         let fill = program(&gl, header, FILL_VERTEX, FILL_FRAGMENT)?;
         let line = program(&gl, header, LINE_VERTEX, LINE_FRAGMENT)?;
         let globe = upload(&gl, Mesh::build(std::iter::once((&globe(), 0)), 0))?;
-        Ok(Self { gl, fill, line, globe, levels: [None, None, None] })
+        let dot = program(&gl, header, DOT_VERTEX, DOT_FRAGMENT)?;
+        if !gl.version().is_embedded {
+            unsafe { gl.enable(glow::PROGRAM_POINT_SIZE) };
+        }
+        Ok(Self { gl, fill, line, dot, globe, dots: None, levels: [None, None, None] })
     }
 
     pub fn set_level(&mut self, lod: usize, level: Level) -> Result<()> {
@@ -164,8 +216,34 @@ impl Renderer {
             places: upload(&self.gl, level.places)?,
             disputes: upload(&self.gl, level.disputes)?,
             control: upload(&self.gl, level.control)?,
+            contested: upload(&self.gl, level.contested)?,
         });
         Ok(())
+    }
+
+    pub fn set_dots(&mut self, dots: Dots) -> Result<()> {
+        self.clear_dots();
+        let gl = &self.gl;
+        unsafe {
+            let array = gl.create_vertex_array().map_err(|e| anyhow!(e))?;
+            gl.bind_vertex_array(Some(array));
+            let buffer = gl.create_buffer().map_err(|e| anyhow!(e))?;
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(buffer));
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes(&dots.vertices), glow::STATIC_DRAW);
+            vertex_layout(gl);
+            gl.bind_vertex_array(None);
+            self.dots = Some(GpuDots { array, buffer, groups: dots.groups });
+        }
+        Ok(())
+    }
+
+    fn clear_dots(&mut self) {
+        if let Some(dots) = self.dots.take() {
+            unsafe {
+                self.gl.delete_vertex_array(dots.array);
+                self.gl.delete_buffer(dots.buffer);
+            }
+        }
     }
 
     pub fn is_ready(&self) -> bool {
@@ -174,7 +252,7 @@ impl Renderer {
 
     pub fn clear_level(&mut self, lod: usize) {
         if let Some(level) = self.levels[lod].take() {
-            for mesh in [level.places, level.disputes, level.control] {
+            for mesh in [level.places, level.disputes, level.control, level.contested] {
                 self.delete(mesh);
             }
         }
@@ -184,6 +262,7 @@ impl Renderer {
         for lod in 0..self.levels.len() {
             self.clear_level(lod);
         }
+        self.clear_dots();
         let globe = GpuMesh { items: vec![], ..self.globe };
         for buffer in globe.buffers {
             unsafe { self.gl.delete_buffer(buffer) };
@@ -193,6 +272,7 @@ impl Renderer {
             self.gl.delete_vertex_array(globe.line);
             self.gl.delete_program(self.fill);
             self.gl.delete_program(self.line);
+            self.gl.delete_program(self.dot);
         }
     }
 
@@ -223,9 +303,12 @@ impl Renderer {
         let ready = (0..=wanted).rev().chain(wanted + 1..3).find_map(|l| self.levels[l].as_ref());
         if let Some(level) = ready {
             self.fill(&level.places, f, f.fills, 0.0);
-            self.fill(&level.disputes, f, &[f.disputed], 7.0);
             if f.conflicts {
+                self.disputes_beside_conflicts(level, f);
                 self.fill(&level.control, f, f.reds, 0.0);
+                self.fill(&level.contested, f, f.reds, 9.0);
+            } else {
+                self.fill(&level.disputes, f, &[f.disputed], 7.0);
             }
             self.outline(&level.places, f, f.border, 1.1, None);
             match f.selected {
@@ -239,9 +322,61 @@ impl Renderer {
                 Some(Hit::Control { .. }) | None => {}
             }
         }
+        if f.conflicts {
+            self.towns(f);
+        }
         unsafe {
             gl.bind_vertex_array(None);
             gl.use_program(None);
+        }
+    }
+
+    /// Hatches disputed areas, except where an active conflict is drawn: red wins over grey.
+    fn disputes_beside_conflicts(&self, level: &GpuLevel, f: &Frame) {
+        let gl = &self.gl;
+        unsafe {
+            gl.clear_stencil(0);
+            gl.stencil_mask(0xff);
+            gl.clear(glow::STENCIL_BUFFER_BIT);
+            gl.enable(glow::STENCIL_TEST);
+            gl.stencil_func(glow::ALWAYS, 1, 0xff);
+            gl.stencil_op(glow::KEEP, glow::KEEP, glow::REPLACE);
+            gl.color_mask(false, false, false, false);
+        }
+        self.fill(&level.control, f, f.reds, 0.0);
+        self.fill(&level.contested, f, f.reds, 0.0);
+        unsafe {
+            gl.color_mask(true, true, true, true);
+            gl.stencil_func(glow::EQUAL, 0, 0xff);
+            gl.stencil_op(glow::KEEP, glow::KEEP, glow::KEEP);
+        }
+        self.fill(&level.disputes, f, &[f.disputed], 7.0);
+        unsafe { gl.disable(glow::STENCIL_TEST) };
+    }
+
+    fn towns(&self, f: &Frame) {
+        let Some(dots) = &self.dots else { return };
+        let size = (f.size.0 / f.pixel_ratio, f.size.1 / f.pixel_ratio);
+        let ranges = shown(&dots.groups, &f.camera, size);
+        if ranges.is_empty() {
+            return;
+        }
+        let gl = &self.gl;
+        let palette: Vec<f32> = f.dots.iter().flat_map(premultiplied).collect();
+        // Grows from 5 to 9 pixels while zooming in.
+        let zoom = f.camera.scale / Camera::fit(size).scale;
+        let width = (5.0 + (zoom / 12.0).log2()).clamp(5.0, 9.0) * f.pixel_ratio;
+        unsafe {
+            gl.use_program(Some(self.dot));
+            self.place_camera(self.dot, f);
+            gl.uniform_4_f32_slice(self.uniform(self.dot, "palette").as_ref(), &palette);
+            let rim = premultiplied(&f.border);
+            gl.uniform_4_f32_slice(self.uniform(self.dot, "rim").as_ref(), &rim);
+            gl.uniform_1_f32(self.uniform(self.dot, "width").as_ref(), width);
+            gl.bind_vertex_array(Some(dots.array));
+            for r in ranges {
+                gl.draw_arrays(glow::POINTS, r.start as i32, (r.end - r.start) as i32);
+            }
         }
     }
 
@@ -337,6 +472,17 @@ fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Ve
     out
 }
 
+/// Describes `Vertex` for the buffer and array that are bound.
+unsafe fn vertex_layout(gl: &glow::Context) {
+    let stride = size_of::<Vertex>() as i32;
+    unsafe {
+        gl.enable_vertex_attrib_array(0);
+        gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, stride, 0);
+        gl.enable_vertex_attrib_array(1);
+        gl.vertex_attrib_pointer_i32(1, 1, glow::UNSIGNED_INT, stride, 8);
+    }
+}
+
 fn upload(gl: &glow::Context, mesh: Mesh) -> Result<GpuMesh> {
     let e = |e: String| anyhow!(e);
     unsafe {
@@ -350,11 +496,7 @@ fn upload(gl: &glow::Context, mesh: Mesh) -> Result<GpuMesh> {
         gl.bind_vertex_array(Some(fill));
         let vertices = buffer(glow::ARRAY_BUFFER, bytes(&mesh.vertices))?;
         let indices = buffer(glow::ELEMENT_ARRAY_BUFFER, bytes(&mesh.indices))?;
-        let stride = size_of::<Vertex>() as i32;
-        gl.enable_vertex_attrib_array(0);
-        gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, stride, 0);
-        gl.enable_vertex_attrib_array(1);
-        gl.vertex_attrib_pointer_i32(1, 1, glow::UNSIGNED_INT, stride, 8);
+        vertex_layout(gl);
 
         let line = gl.create_vertex_array().map_err(e)?;
         gl.bind_vertex_array(Some(line));
@@ -402,5 +544,29 @@ fn gl_function(name: &str) -> *const std::ffi::c_void {
         library
             .get::<*const *const std::ffi::c_void>(symbol.as_bytes())
             .map_or(std::ptr::null(), |pointer| **pointer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use atlas_core::fixtures::tiny_world;
+
+    #[test]
+    fn contested_land_and_old_sources_are_drawn_differently() {
+        let mut w = tiny_world();
+        w.conflicts[0].parties[1].red_shade = 2;
+        let mut contested = w.conflicts[0].areas[0].clone();
+        contested.party = None;
+        w.conflicts[0].areas.push(contested);
+        let edited = w.conflicts[0].source_edited;
+        let slots = |now: i64| {
+            let level = Level::build(&w, 0, now);
+            (level.control.vertices[0].style, level.contested.vertices[0].style)
+        };
+        let level = Level::build(&w, 0, edited);
+        assert_eq!((level.control.items.len(), level.contested.items.len()), (3, 3), "bands");
+        assert_eq!(slots(edited), (2, 0));
+        assert_eq!(slots(edited + 200 * 86_400), (6, 4));
     }
 }

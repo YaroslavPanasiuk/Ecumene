@@ -6,7 +6,7 @@ name = "Mali war"
 modules = ["Mali War detailed map"]
 active = true
 places = ["MLI"]
-max_distance_km = 250
+max_distance_km = 150
 
 [[parties]]
 name = "Government of Mali"

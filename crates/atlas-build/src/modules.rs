@@ -101,13 +101,14 @@ const NOT_TOWNS: [&str; 15] = [
 const CONTESTED: [&str; 2] = ["80x80", "map ctl2"];
 /// Marks closer than this, in degrees, are for the same town.
 const SAME_TOWN: f64 = 0.003;
-/// Outlines are simplified, so ports may lie a little outside them.
+/// Outlines are simplified, so ports may lie a little outside them, in degrees.
 const SHORE: f64 = 0.1;
 
 pub fn resolve(
     marks: Vec<RawMark>,
     c: &ConflictConfig,
     area: &MultiPolygon<f64>,
+    others: &[&MultiPolygon<f64>],
 ) -> Result<Resolved> {
     let mut uses: BTreeMap<String, Option<Option<u8>>> = BTreeMap::new();
     for (marker, usage) in &c.markers {
@@ -131,7 +132,8 @@ pub fn resolve(
             continue;
         }
         let point = Point::new(mark.lon, mark.lat);
-        if !area.contains(&point) && Euclidean.distance(area, &point) > SHORE {
+        let over_border = || others.iter().any(|o| o.contains(&point));
+        if !area.contains(&point) && (Euclidean.distance(area, &point) > SHORE || over_border()) {
             out.outside += 1;
             continue;
         }
@@ -473,7 +475,7 @@ return m"##;
             mark("Location dot white.svg", 5.0, 1.0),
             mark("80x80-red-green-anim.gif", 6.0, 1.0),
         ];
-        let r = resolve(marks, &c, &area()).unwrap();
+        let r = resolve(marks, &c, &area(), &[]).unwrap();
         let parties: Vec<_> = r.towns.iter().map(|t| t.1).collect();
         assert_eq!(parties, [Some(0), Some(1), Some(0), None, None]);
         assert_eq!((r.known, r.outside, r.unknown.len()), (5, 0, 0));
@@ -483,7 +485,7 @@ return m"##;
     fn unknown_markers_are_counted_and_not_guessed() {
         let marks =
             vec![mark("Location dot pink.svg", 1.0, 1.0), mark("Location dot pink.svg", 2.0, 1.0)];
-        let r = resolve(marks, &config(""), &area()).unwrap();
+        let r = resolve(marks, &config(""), &area(), &[]).unwrap();
         assert!(r.towns.is_empty());
         assert_eq!(r.unknown, BTreeMap::from([("Location dot pink.svg".to_string(), 2)]));
     }
@@ -509,7 +511,7 @@ return m"##;
             "mk.uSW",
         ];
         let marks = marks.map(|m| mark(m, 1.0, 1.0)).to_vec();
-        let r = resolve(marks, &config(""), &area()).unwrap();
+        let r = resolve(marks, &config(""), &area(), &[]).unwrap();
         assert_eq!((r.towns.len(), r.known, r.unknown.len()), (0, 0, 0));
     }
 
@@ -518,8 +520,8 @@ return m"##;
         let c = config("\"Location dot red\" = \"Rebels\"");
         let dot = |lat, lon| mark("Location dot red.svg", lat, lon);
         // The last one is on the shore, which the outline follows only roughly.
-        let r =
-            resolve(vec![dot(10.0, 10.0), dot(80.0, 10.0), dot(20.0, 50.05)], &c, &area()).unwrap();
+        let r = resolve(vec![dot(10.0, 10.0), dot(80.0, 10.0), dot(20.0, 50.05)], &c, &area(), &[])
+            .unwrap();
         assert_eq!((r.towns.len(), r.outside), (2, 1));
     }
 
@@ -528,8 +530,8 @@ return m"##;
         let c = config("\"Location dot red\" = \"Rebels\"\n\"Map circle black\" = \"contested\"");
         let mut town = mark("Location dot red.svg", 10.0, 10.0);
         town.label = "Town".into();
-        let r =
-            resolve(vec![town, mark("Map-circle-black.svg", 10.001, 10.0)], &c, &area()).unwrap();
+        let r = resolve(vec![town, mark("Map-circle-black.svg", 10.001, 10.0)], &c, &area(), &[])
+            .unwrap();
         assert_eq!(r.towns.len(), 1);
         assert_eq!((r.towns[0].0.label.as_str(), r.towns[0].1), ("Town", None));
     }
@@ -537,7 +539,7 @@ return m"##;
     #[test]
     fn a_marker_for_nobody_is_an_error() {
         let c = config("\"Location dot red\" = \"Rebls\"");
-        assert!(resolve(vec![], &c, &area()).unwrap_err().to_string().contains("Rebls"));
+        assert!(resolve(vec![], &c, &area(), &[]).unwrap_err().to_string().contains("Rebls"));
     }
 
     #[test]
@@ -558,7 +560,7 @@ return m"##;
         let configs = configs().unwrap();
         assert_eq!(configs.len(), 11);
         for c in &configs {
-            resolve(vec![], c, &area()).unwrap();
+            resolve(vec![], c, &area(), &[]).unwrap();
             assert!(c.parties.iter().any(|p| p.government), "{} has no government", c.key);
             assert!(c.parties.iter().all(|p| p.red_shade < 4), "{} has an unknown shade", c.key);
         }
@@ -576,8 +578,10 @@ return m"##;
         for c in &configs {
             let here = places.iter().filter(|p| c.places.contains(&p.key));
             let area = MultiPolygon(here.flat_map(|p| p.geom.0.clone()).collect());
+            let others = places.iter().filter(|p| !c.places.contains(&p.key));
+            let others: Vec<_> = others.map(|p| &p.geom).collect();
             let marks = c.modules.iter().flat_map(|m| parse_marks(&modules[m].text)).collect();
-            let r = resolve(marks, c, &area).unwrap();
+            let r = resolve(marks, c, &area, &others).unwrap();
             let unknown: usize = r.unknown.values().sum();
             println!(
                 "{}: {} towns, {} outside, unknown {:?}",
@@ -594,5 +598,15 @@ return m"##;
             assert!(r.towns.len() >= 20, "{} has too few towns", c.key);
             assert!(unknown * 20 < r.known + unknown, "{} has unknown markers", c.key);
         }
+    }
+
+    #[test]
+    fn towns_just_over_a_land_border_are_dropped() {
+        let c = config("\"Location dot red\" = \"Rebels\"");
+        let near = mark("Location dot red.svg", 20.0, 50.05);
+        let ring = vec![(50.0, 0.0), (90.0, 0.0), (90.0, 50.0), (50.0, 50.0), (50.0, 0.0)];
+        let neighbour = MultiPolygon(vec![Polygon::new(LineString::from(ring), vec![])]);
+        let r = resolve(vec![near], &c, &area(), &[&neighbour]).unwrap();
+        assert_eq!((r.towns.len(), r.outside), (0, 1));
     }
 }

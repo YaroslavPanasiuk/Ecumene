@@ -42,7 +42,9 @@ fn draft(
     let sources = config.modules.iter().filter_map(|m| texts.get(m));
     let edited = sources.clone().map(|m| m.edited).max().unwrap_or(0);
     let marks = sources.flat_map(|m| modules::parse_marks(&m.text)).collect();
-    let resolved = modules::resolve(marks, &config, &area)?;
+    let others = places.iter().filter(|p| !config.places.contains(&p.key));
+    let others: Vec<_> = others.map(|p| &p.geom).collect();
+    let resolved = modules::resolve(marks, &config, &area, &others)?;
     Ok(Draft { config, resolved, edited })
 }
 
