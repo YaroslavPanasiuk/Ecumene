@@ -30,14 +30,13 @@ pub struct Scene<'a> {
     pub atlas: &'a Atlas,
     pub camera: Camera,
     pub size: (f32, f32),
-    pub dark: bool,
-    pub accent: gtk::gdk::RGBA,
+    pub theme: colors::Theme,
     pub selected: Option<Hit>,
     pub widget: &'a gtk::Widget,
 }
 
 pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
-    let Scene { atlas, camera, size, dark, .. } = *scene;
+    let Scene { atlas, camera, size, theme, .. } = *scene;
     let world = &atlas.world;
     let shown: Vec<&Place> =
         world.places.iter().filter(|p| in_view(&p.shape, &camera, size)).collect();
@@ -49,19 +48,19 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
     for d in disputes.filter(|d| in_view(&d.shape, &camera, size)) {
         let at = camera.to_screen(d.shape.label_at, size);
         if matches!(scene.selected, Some(Hit::Dispute { id, .. }) if id == d.id) {
-            dot(snapshot, at, DOT_RADIUS + 2.5, scene.accent);
+            dot(snapshot, at, DOT_RADIUS + 2.5, theme.accent.alpha(1.0));
         }
         // A grey ring, where places have a filled dot.
-        dot(snapshot, at, DOT_RADIUS + 0.8, colors::disputed(dark).alpha(1.0));
-        dot(snapshot, at, DOT_RADIUS - 0.8, colors::border(dark).alpha(1.0));
+        dot(snapshot, at, DOT_RADIUS + 0.8, colors::disputed(theme.dark).alpha(1.0));
+        dot(snapshot, at, DOT_RADIUS - 0.8, theme.border.alpha(1.0));
     }
     for p in shown.iter().filter(|p| is_dot(p)) {
         let at = camera.to_screen(p.shape.label_at, size);
         if Some(Hit::Place(p.id)) == scene.selected {
-            dot(snapshot, at, DOT_RADIUS + 2.5, scene.accent);
+            dot(snapshot, at, DOT_RADIUS + 2.5, theme.accent.alpha(1.0));
         }
-        dot(snapshot, at, DOT_RADIUS + 0.8, colors::border(dark).alpha(1.0));
-        dot(snapshot, at, DOT_RADIUS, colors::text(dark).alpha(0.55));
+        dot(snapshot, at, DOT_RADIUS + 0.8, theme.border.alpha(1.0));
+        dot(snapshot, at, DOT_RADIUS, theme.text.alpha(0.55));
     }
     draw_labels(scene, cache, &shown, &is_dot, snapshot);
     snapshot.pop();
@@ -122,9 +121,9 @@ fn draw_labels(
             snapshot.restore();
         };
         for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
-            text(dx, dy, colors::halo(scene.dark).alpha(0.45));
+            text(dx, dy, scene.theme.border.alpha(0.45));
         }
-        text(0.0, 0.0, colors::text(scene.dark).alpha(1.0));
+        text(0.0, 0.0, scene.theme.text.alpha(1.0));
     }
 }
 

@@ -1,11 +1,15 @@
 //! The palette. Red only ever means conflict, and grey only ever means disputed.
+//! Everything else follows the desktop theme.
+
+use adw::prelude::*;
+use gtk::gdk::RGBA;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rgb(pub f32, pub f32, pub f32);
 
 impl Rgb {
-    pub fn alpha(self, a: f32) -> gtk::gdk::RGBA {
-        gtk::gdk::RGBA::new(self.0, self.1, self.2, a)
+    pub fn alpha(self, a: f32) -> RGBA {
+        RGBA::new(self.0, self.1, self.2, a)
     }
 }
 
@@ -16,21 +20,6 @@ fn hsl(h: f32, s: f32, l: f32) -> Rgb {
         l - a * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0)
     };
     Rgb(f(0.0), f(8.0), f(4.0))
-}
-
-/// Hue, saturation and lightness (light style, dark style) of each palette slot.
-const FILLS: [(f32, f32, f32, f32); 6] = [
-    (44.0, 0.46, 0.79, 0.40),
-    (88.0, 0.30, 0.76, 0.36),
-    (140.0, 0.24, 0.74, 0.33),
-    (174.0, 0.26, 0.73, 0.35),
-    (260.0, 0.28, 0.81, 0.43),
-    (32.0, 0.36, 0.70, 0.33),
-];
-
-pub fn fill(slot: u8, dark: bool) -> Rgb {
-    let (h, s, light, dim) = FILLS[slot as usize % FILLS.len()];
-    if dark { hsl(h, s * 0.75, dim) } else { hsl(h, s, light) }
 }
 
 pub fn conflict(shade: u8, outdated: bool, dark: bool) -> Rgb {
@@ -45,21 +34,128 @@ pub fn disputed(dark: bool) -> Rgb {
     if dark { hsl(0.0, 0.0, 0.68) } else { hsl(0.0, 0.0, 0.42) }
 }
 
-pub fn ocean(dark: bool) -> Rgb {
-    if dark { hsl(212.0, 0.32, 0.22) } else { hsl(208.0, 0.50, 0.88) }
+/// The desktop theme's colours, which everything but the reds and the grey is made from.
+#[derive(Clone, Copy, Debug)]
+pub struct Theme {
+    pub dark: bool,
+    /// Outlines whatever is selected.
+    pub accent: Rgb,
+    pub ocean: Rgb,
+    /// Also drawn behind text to keep it readable.
+    pub border: Rgb,
+    pub text: Rgb,
+    pub fills: [Rgb; 6],
 }
 
-pub fn border(dark: bool) -> Rgb {
-    if dark { hsl(212.0, 0.20, 0.13) } else { hsl(215.0, 0.10, 1.0) }
+/// Degrees from the middle hue, and lightness (light style, dark style), of each palette slot.
+const FILLS: [(f32, f32, f32); 6] = [
+    (-45.0, 0.80, 0.34),
+    (-27.0, 0.91, 0.45),
+    (-9.0, 0.75, 0.39),
+    (9.0, 0.87, 0.49),
+    (27.0, 0.79, 0.36),
+    (45.0, 0.90, 0.46),
+];
+
+/// Middle hues that keep the whole palette clear of red.
+const MIDDLE: (f32, f32) = (115.0, 285.0);
+
+impl Theme {
+    pub fn of(widget: &impl IsA<gtk::Widget>) -> Self {
+        let dark = adw::StyleManager::default().is_dark();
+        let accent = adw::StyleManager::default().accent_color_rgba();
+        // GTK has no other way to read a colour that a theme's style sheet sets.
+        #[allow(deprecated)]
+        let named = |name| widget.style_context().lookup_color(name);
+        let grey = |v| RGBA::new(v, v, v, 1.0);
+        Self::new(
+            named("accent_bg_color").unwrap_or(accent),
+            named("accent_color").unwrap_or(accent),
+            named("window_bg_color").unwrap_or(grey(if dark { 0.13 } else { 0.98 })),
+            named("window_fg_color").unwrap_or(grey(if dark { 1.0 } else { 0.2 })),
+        )
+    }
+
+    fn new(accent_bg: RGBA, accent: RGBA, background: RGBA, foreground: RGBA) -> Self {
+        let back = Rgb(background.red(), background.green(), background.blue());
+        // Adwaita's text is see-through.
+        let over = |c: RGBA| {
+            let mix = |top: f32, under: f32| under + (top - under) * c.alpha();
+            Rgb(mix(c.red(), back.0), mix(c.green(), back.1), mix(c.blue(), back.2))
+        };
+        let (light, _, _) = to_oklch(back);
+        let dark = light < 0.5;
+        let (_, chroma, hue) = to_oklch(over(accent_bg));
+        // A grey accent has no hue of its own.
+        let hue = if chroma < 0.02 { 255.0 } else { hue };
+        let middle = clear_of_red(hue);
+        let strength = (chroma * 0.6).clamp(0.05, 0.085);
+        let tint = |l| oklch(l, chroma.min(0.025), hue);
+        Self {
+            dark,
+            accent: over(accent),
+            ocean: tint(if dark { light.clamp(0.18, 0.27) } else { light.clamp(0.95, 0.97) }),
+            border: if dark { tint((light - 0.09).clamp(0.10, 0.18)) } else { Rgb(1.0, 1.0, 1.0) },
+            text: over(foreground),
+            fills: FILLS.map(|(turn, day, night)| {
+                oklch(if dark { night } else { day }, strength, middle + turn)
+            }),
+        }
+    }
 }
 
-pub fn text(dark: bool) -> Rgb {
-    if dark { hsl(210.0, 0.15, 0.95) } else { hsl(215.0, 0.20, 0.18) }
+/// The nearest middle hue, going around the circle.
+fn clear_of_red(hue: f32) -> f32 {
+    let (low, high) = MIDDLE;
+    let away = |from: f32| {
+        let d = (hue - from).rem_euclid(360.0);
+        d.min(360.0 - d)
+    };
+    if (low..=high).contains(&hue) {
+        hue
+    } else if away(low) < away(high) {
+        low
+    } else {
+        high
+    }
 }
 
-/// Drawn behind text to keep it readable.
-pub fn halo(dark: bool) -> Rgb {
-    if dark { hsl(212.0, 0.24, 0.10) } else { hsl(0.0, 0.0, 1.0) }
+/// Lightness, strength and hue as the eye sees them (Oklab, by Björn Ottosson).
+fn to_oklch(c: Rgb) -> (f32, f32, f32) {
+    let lin = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+    let (r, g, b) = (lin(c.0), lin(c.1), lin(c.2));
+    let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
+    let a = 1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s;
+    let b = 0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s;
+    let light = 0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s;
+    (light, a.hypot(b), b.atan2(a).to_degrees().rem_euclid(360.0))
+}
+
+/// Weakens colours that a screen cannot show, which keeps their hue and lightness.
+fn oklch(light: f32, chroma: f32, hue: f32) -> Rgb {
+    let (sin, cos) = hue.to_radians().sin_cos();
+    let at = |chroma: f32| {
+        let (a, b) = (chroma * cos, chroma * sin);
+        let l = (light + 0.396_337_78 * a + 0.215_803_76 * b).powi(3);
+        let m = (light - 0.105_561_346 * a - 0.063_854_17 * b).powi(3);
+        let s = (light - 0.089_484_18 * a - 1.291_485_5 * b).powi(3);
+        [
+            4.076_741_7 * l - 3.307_711_6 * m + 0.230_969_94 * s,
+            -1.268_438 * l + 2.609_757_4 * m - 0.341_319_38 * s,
+            -0.004_196_086_3 * l - 0.703_418_6 * m + 1.707_614_7 * s,
+        ]
+    };
+    let shown = (0..=20)
+        .map(|step| at(chroma * (1.0 - step as f32 / 20.0)))
+        .find(|c| c.iter().all(|v| (-0.001..=1.001).contains(v)))
+        .unwrap_or([light.powi(3); 3]);
+    let [r, g, b] = shown.map(|v| {
+        let v = v.clamp(0.0, 1.0);
+        if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+    });
+    Rgb(r, g, b)
 }
 
 #[cfg(test)]
@@ -88,13 +184,90 @@ mod tests {
         if y > 0.008856 { 116.0 * y.cbrt() - 16.0 } else { 903.3 * y }
     }
 
+    /// Every hue as a strong, a pastel and a dull accent, then greys, on light and dark windows.
+    fn themes() -> Vec<(String, Theme)> {
+        let rgba = |c: Rgb| c.alpha(1.0);
+        let mut accents: Vec<Rgb> = (0..72)
+            .flat_map(|i| {
+                [(0.8, 0.5), (1.0, 0.83), (0.3, 0.4)].map(|(s, l)| hsl(i as f32 * 5.0, s, l))
+            })
+            .collect();
+        accents.extend([0.0, 0.5, 1.0].map(|v| Rgb(v, v, v)));
+        let windows = [
+            (Rgb(0.98, 0.98, 0.984), RGBA::new(0.0, 0.0, 0.024, 0.8)),
+            (Rgb(0.133, 0.133, 0.149), RGBA::new(1.0, 1.0, 1.0, 1.0)),
+            // Matugen's own surfaces.
+            (Rgb(0.976, 0.976, 1.0), RGBA::new(0.09, 0.11, 0.145, 1.0)),
+            (Rgb(0.059, 0.075, 0.11), RGBA::new(0.875, 0.886, 0.937, 1.0)),
+        ];
+        let themed = |a: &Rgb| {
+            let a = *a;
+            windows
+                .map(|(b, f)| (format!("{a:?} on {b:?}"), Theme::new(rgba(a), rgba(a), rgba(b), f)))
+        };
+        accents.iter().flat_map(themed).collect()
+    }
+
+    fn distance(a: Rgb, b: Rgb) -> f32 {
+        let lab = |c| {
+            let (l, c, h) = to_oklch(c);
+            (l, c * h.to_radians().cos(), c * h.to_radians().sin())
+        };
+        let (a, b) = (lab(a), lab(b));
+        (a.0 - b.0).hypot(a.1 - b.1).hypot(a.2 - b.2)
+    }
+
+    #[test]
+    fn colours_survive_conversion() {
+        for c in [Rgb(0.2, 0.52, 0.89), Rgb(0.67, 0.78, 1.0), Rgb(0.5, 0.5, 0.5)] {
+            let (l, s, h) = to_oklch(c);
+            assert!(distance(oklch(l, s, h), c) < 0.002, "{c:?}");
+        }
+    }
+
     #[test]
     fn ordinary_countries_are_never_red_or_grey() {
-        for dark in [false, true] {
-            for slot in 0..6 {
-                let (h, s) = hue_sat(fill(slot, dark));
-                assert!((20.0..330.0).contains(&h), "slot {slot} hue {h}");
-                assert!(s >= 0.12, "slot {slot} saturation {s}");
+        for (name, theme) in themes() {
+            for fill in theme.fills {
+                let (h, s) = hue_sat(fill);
+                assert!((30.0..325.0).contains(&h), "{name}: hue {h}");
+                assert!(s >= 0.12, "{name}: saturation {s}");
+            }
+        }
+    }
+
+    #[test]
+    fn countries_and_sea_can_be_told_apart() {
+        for (name, theme) in themes() {
+            for (i, &a) in theme.fills.iter().enumerate() {
+                for &b in theme.fills[i + 1..].iter().chain([&theme.ocean]) {
+                    let d = distance(a, b);
+                    assert!(d >= 0.04, "{name}: {a:?} and {b:?}, {d}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn labels_are_readable() {
+        let bright = |c| ((lightness(c) + 16.0) / 116.0).powi(3) + 0.05;
+        for (name, theme) in themes() {
+            for ground in theme.fills.into_iter().chain([theme.ocean]) {
+                let (a, b) = (bright(theme.text), bright(ground));
+                let contrast = a.max(b) / a.min(b);
+                assert!(contrast >= 4.5, "{name}: {contrast} on {ground:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn countries_follow_the_accent() {
+        let (window, text) = (Rgb(0.13, 0.13, 0.15).alpha(1.0), Rgb(1.0, 1.0, 1.0).alpha(1.0));
+        for hue in [130.0, 200.0, 260.0] {
+            let accent = oklch(0.7, 0.1, hue).alpha(1.0);
+            for fill in Theme::new(accent, accent, window, text).fills {
+                let away = (to_oklch(fill).2 - hue).abs();
+                assert!(away < 50.0, "accent {hue}, {away} away");
             }
         }
     }

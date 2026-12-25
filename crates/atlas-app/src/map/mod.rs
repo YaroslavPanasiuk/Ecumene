@@ -117,13 +117,11 @@ mod imp {
             map.snapshot_child(&self.area, snapshot);
             let (atlas, Some(camera)) = (self.atlas.borrow(), self.camera.get()) else { return };
             let Some(atlas) = atlas.as_deref() else { return };
-            let style = adw::StyleManager::default();
             let scene = render::Scene {
                 atlas,
                 camera,
                 size: map.size(),
-                dark: style.is_dark(),
-                accent: style.accent_color_rgba(),
+                theme: colors::Theme::of(&*map),
                 selected: self.selected.get(),
                 widget: map.upcast_ref(),
             };
@@ -204,22 +202,22 @@ impl MapView {
         let imp = self.imp();
         let renderer = imp.renderer.borrow();
         let Some(renderer) = renderer.as_ref() else { return };
-        let style = adw::StyleManager::default();
-        let dark = style.is_dark();
+        let theme = colors::Theme::of(self);
+        let dark = theme.dark;
         let size = self.size();
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         renderer.draw(&gl::Frame {
             camera: self.camera(),
             size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
             pixel_ratio,
-            ocean: colors::ocean(dark).alpha(1.0),
-            border: colors::border(dark).alpha(1.0),
-            accent: style.accent_color_rgba(),
+            ocean: theme.ocean.alpha(1.0),
+            border: theme.border.alpha(1.0),
+            accent: theme.accent.alpha(1.0),
             disputed: colors::disputed(dark).alpha(0.55),
-            fills: &[0, 1, 2, 3, 4, 5].map(|slot| colors::fill(slot, dark).alpha(1.0)),
+            fills: &theme.fills.map(|fill| fill.alpha(1.0)),
             reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
             dots: &std::array::from_fn::<_, 10, _>(|slot| match slot as u32 {
-                dots::GOVERNMENT => colors::text(dark).alpha(1.0),
+                dots::GOVERNMENT => theme.text.alpha(1.0),
                 dots::CONTESTED => red(0).alpha(1.0),
                 slot => red(slot as u8).alpha(1.0),
             }),
