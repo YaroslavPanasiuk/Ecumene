@@ -9,6 +9,8 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/YaroslavPanasiuk/Ecumene"
 
 [workspace.dependencies]
+# With the system's OpenSSL, because the default crypto library does not build under Nix.
+ureq = { version = "3", default-features = false, features = ["gzip", "native-tls"] }
 atlas-core = { path = "crates/atlas-core" }
 serde = { version = "1", features = ["derive"] }
 

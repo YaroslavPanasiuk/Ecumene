@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, ensure};
 use sha2::{Digest, Sha256};
+use ureq::tls::{TlsConfig, TlsProvider};
 
 const MAX_BYTES: u64 = 200 << 20;
 
@@ -13,7 +14,9 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 pub fn agent() -> ureq::Agent {
+    let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).build();
     ureq::Agent::config_builder()
+        .tls_config(tls)
         .timeout_global(Some(Duration::from_secs(60)))
         .http_status_as_error(false) // `send` looks at the status and its headers.
         .user_agent(concat!("atlas-build/", env!("CARGO_PKG_VERSION")))

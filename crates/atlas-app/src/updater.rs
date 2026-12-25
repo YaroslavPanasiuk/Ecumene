@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use atlas_core::format::{FORMAT_VERSION, Manifest, decode, peek_version};
 use atlas_core::model::World;
 use sha2::{Digest, Sha256};
+use ureq::tls::{TlsConfig, TlsProvider};
 
 const RELEASES: &str = "https://github.com/YaroslavPanasiuk/Ecumene/releases/download/";
 const MANIFEST_URL: &str =
@@ -30,8 +31,10 @@ pub struct Https;
 
 impl Fetch for Https {
     fn get(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>> {
+        let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).build();
         let config = ureq::Agent::config_builder()
             .https_only(true)
+            .tls_config(tls)
             .timeout_connect(Some(Duration::from_secs(20)))
             .timeout_global(Some(Duration::from_secs(600)))
             .user_agent(concat!("atlas-app/", env!("CARGO_PKG_VERSION")))
