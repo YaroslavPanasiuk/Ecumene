@@ -4,3 +4,5 @@
 pub mod fixtures;
 pub mod format;
 pub mod model;
+pub mod project;
+pub mod spatial;

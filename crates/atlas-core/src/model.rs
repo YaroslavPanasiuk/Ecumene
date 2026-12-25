@@ -22,12 +22,61 @@ pub struct Polygon {
     pub rings: Vec<Vec<Pt>>,
 }
 
+impl Polygon {
+    /// `[min_x, min_y, max_x, max_y]` of the outline.
+    pub fn bbox(&self) -> [f32; 4] {
+        let start = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+        self.rings
+            .iter()
+            .take(1)
+            .flatten()
+            .fold(start, |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])])
+    }
+
+    pub fn contains(&self, p: Pt) -> bool {
+        let mut inside = false;
+        for ring in &self.rings {
+            let mut a = match ring.last() {
+                Some(last) => *last,
+                None => continue,
+            };
+            for &b in ring {
+                if (a[1] > p[1]) != (b[1] > p[1])
+                    && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]
+                {
+                    inside = !inside;
+                }
+                a = b;
+            }
+        }
+        inside
+    }
+}
+
 /// `lods[0]` is the coarsest. `bbox` is `[min_x, min_y, max_x, max_y]`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Shape {
     pub lods: [Vec<Polygon>; 3],
     pub bbox: [f32; 4],
     pub label_at: Pt,
+}
+
+impl Shape {
+    /// The bounding box of the largest part. Differs from `bbox` for countries on both map edges.
+    pub fn main_part(&self) -> [f32; 4] {
+        let area = |b: &[f32; 4]| (b[2] - b[0]) * (b[3] - b[1]);
+        self.lods[2]
+            .iter()
+            .map(Polygon::bbox)
+            .max_by(|a, b| area(a).total_cmp(&area(b)))
+            .unwrap_or(self.bbox)
+    }
+
+    /// The longer side of the largest part.
+    pub fn main_part_size(&self) -> f32 {
+        let b = self.main_part();
+        (b[2] - b[0]).max(b[3] - b[1])
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]

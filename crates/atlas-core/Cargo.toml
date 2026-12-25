@@ -10,4 +10,5 @@ fixtures = []
 [dependencies]
 postcard = { version = "1", features = ["use-std"] }
 serde.workspace = true
+rstar = "0.14"
 zstd = "0.14"
