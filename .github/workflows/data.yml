@@ -1,0 +1,109 @@
+name: Map data
+on:
+  schedule:
+    - cron: "0 4 1 * *"
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: Ids of changes to accept, separated by spaces, as the issue lists them
+        default: ""
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: map-data
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Get the previous data
+        run: |
+          if gh release view data-latest > /dev/null; then
+            gh release download data-latest --pattern world.ecu --dir previous
+          else
+            mkdir previous && cp assets/world.ecu previous/
+          fi
+
+      - name: Build and check
+        id: build
+        env:
+          APPROVE: ${{ inputs.approve }}
+        run: |
+          set -f
+          approved=()
+          for id in $APPROVE; do approved+=(--approve "$id"); done
+          nix develop -c cargo build --release -p atlas-build
+          code=0
+          nix develop -c target/release/atlas-build monthly \
+            --previous previous/world.ecu --out-dir out "${approved[@]}" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        id: publish
+        if: steps.build.outputs.code == '0' || steps.build.outputs.code == '3'
+        run: |
+          version=$(jq -r .data_version out/manifest.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          release() {
+            gh release view "$1" > /dev/null 2>&1 ||
+              gh release create "$1" --latest=false --target "$GITHUB_SHA" --title "$2" --notes-file "$3"
+          }
+          release "data-$version" "Map data $version" out/report.md
+          gh release upload "data-$version" out/world.ecu out/manifest.json --clobber
+          echo "The newest map data. Ecumene checks this for updates." > latest.md
+          release data-latest "Newest map data" latest.md
+          # Apps read the manifest first, so it must be last to change.
+          gh release upload data-latest out/world.ecu --clobber
+          gh release upload data-latest out/manifest.json --clobber
+
+      # GitHub stops scheduled jobs in repositories where nothing changes for 60 days.
+      - name: Record the run
+        if: always() && steps.build.outcome != 'skipped'
+        env:
+          CODE: ${{ steps.build.outputs.code }}
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: |
+          jq -n --arg time "$(date -u +%FT%TZ)" --arg code "$CODE" --arg version "$VERSION" \
+            '{$time, $code, $version}' > data/last-run.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/last-run.json
+          git commit -m "Record map data run"
+          git pull --rebase
+          git push
+
+      - name: Tell the owner
+        if: always() && steps.build.outcome != 'skipped'
+        env:
+          CODE: ${{ steps.build.outputs.code }}
+          PUBLISHED: ${{ steps.publish.outcome }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create data --description "Monthly map data" 2> /dev/null || true
+          issue=$(gh issue list --label data --state open --limit 1 --json number --jq '.[0].number')
+          if [ "$CODE" = 0 ] && [ "$PUBLISHED" = success ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Fixed by $RUN"
+            exit
+          fi
+          [ -f out/report.md ] || { mkdir -p out; echo "The job failed before it could build." > out/report.md; }
+          printf '\nLog: %s\n' "$RUN" >> out/report.md
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file out/report.md
+          else
+            gh issue create --label data --title "Map data needs attention" --body-file out/report.md
+          fi
+
+      - name: Fail if nothing was published
+        if: steps.build.outputs.code != '0' && steps.build.outputs.code != '3'
+        run: exit 1

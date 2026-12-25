@@ -1,5 +1,4 @@
 //! Builds the Ecumene world file.
-#![allow(dead_code)] // Until every stage is wired up.
 
 mod checks;
 mod conflicts;
@@ -9,14 +8,16 @@ mod http;
 mod leaders;
 mod modules;
 mod natural_earth;
+mod publish;
 mod shading;
 mod topology;
 mod wikidata;
 mod world;
 
 use std::path::Path;
+use std::process::ExitCode;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use atlas_core::format::{decode, encode};
 use atlas_core::model::World;
 use checks::Problem;
@@ -58,10 +59,12 @@ fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     toml::from_str(&text).with_context(|| path.display().to_string())
 }
 
-fn usage() -> ! {
-    eprintln!("usage: atlas-build build --out <file> [--previous <file>] [--approve <id>]...");
-    std::process::exit(2)
-}
+const USAGE: &str = "usage:
+  atlas-build build --out <file> [--previous <file>] [--approve <id>]...
+  atlas-build monthly --out-dir <dir> --previous <file> [--approve <id>]...
+
+`monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
+although some conflicts kept their earlier state, and 1 not to publish.";
 
 /// The value after every `name`.
 fn options<'a>(args: &'a [String], name: &'a str) -> impl Iterator<Item = &'a String> {
@@ -71,31 +74,63 @@ fn options<'a>(args: &'a [String], name: &'a str) -> impl Iterator<Item = &'a St
 /// Builds, checks against the previous file, and keeps the earlier state of conflicts that fail.
 fn checked_build(previous: Option<&World>, approved: &[String]) -> Result<(World, Vec<Problem>)> {
     let (mut world, mut stats) = world::build()?;
+    let before = previous.map(|p| p.data_version.as_str());
+    world.data_version = publish::next_version(before, &world.data_version);
     stats.size = encode(&world).len();
     let problems = checks::check(&world, previous, &stats, approved);
     checks::keep_earlier(&mut world, previous, &problems);
     Ok((world, problems))
 }
 
-fn main() -> Result<()> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(out) = options(&args, "--out").next().filter(|_| args[0] == "build") else { usage() };
-    let previous = options(&args, "--previous").next();
-    let previous = previous.map(|f| anyhow::Ok(decode(&std::fs::read(f)?)?)).transpose()?;
-    let approved: Vec<String> = options(&args, "--approve").cloned().collect();
-    let (world, problems) = checked_build(previous.as_ref(), &approved)?;
-    for p in &problems {
-        println!("{}: {}", p.id(), p.message());
+fn build(out: &str, previous: Option<&World>, approved: &[String]) -> Result<u8> {
+    let (world, problems) = checked_build(previous, approved)?;
+    print!("{}", publish::report(&world, &problems));
+    let code = publish::exit_code(&problems);
+    if code != publish::DO_NOT_PUBLISH {
+        std::fs::write(out, encode(&world))?;
     }
-    ensure!(!problems.iter().any(|p| matches!(p, Problem::Fatal { .. })), "nothing was written");
+    Ok(code)
+}
+
+fn monthly(dir: &Path, previous: &World, approved: &[String]) -> Result<u8> {
+    std::fs::create_dir_all(dir)?;
+    let (world, problems) = match checked_build(Some(previous), approved) {
+        Ok(built) => built,
+        Err(error) => {
+            let report = format!("The build failed, so nothing was published:\n\n    {error:#}\n");
+            std::fs::write(dir.join("report.md"), report)?;
+            return Err(error);
+        }
+    };
     let bytes = encode(&world);
-    std::fs::write(out, &bytes)?;
-    println!(
-        "{out}: {} places, {} disputes, {} conflicts, {:.1} MB",
-        world.places.len(),
-        world.disputes.len(),
-        world.conflicts.len(),
-        bytes.len() as f64 / 1e6
-    );
-    Ok(())
+    let manifest = publish::manifest(&bytes, &world.data_version);
+    std::fs::write(dir.join("world.ecu"), &bytes)?;
+    std::fs::write(dir.join("manifest.json"), serde_json::to_vec_pretty(&manifest)?)?;
+    let report = publish::report(&world, &problems);
+    std::fs::write(dir.join("report.md"), &report)?;
+    print!("{report}");
+    Ok(publish::exit_code(&problems))
+}
+
+fn main() -> Result<ExitCode> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let option = |name| options(&args, name).next();
+    let read = |file: &String| {
+        let bytes = std::fs::read(file).with_context(|| file.clone())?;
+        anyhow::Ok(decode(&bytes)?)
+    };
+    let previous = option("--previous").map(read).transpose()?;
+    let approved: Vec<String> = options(&args, "--approve").cloned().collect();
+    let command = args.first().map(String::as_str);
+    let code = match (command, option("--out"), option("--out-dir"), &previous) {
+        (Some("build"), Some(out), None, previous) => build(out, previous.as_ref(), &approved)?,
+        (Some("monthly"), None, Some(dir), Some(previous)) => {
+            monthly(Path::new(dir), previous, &approved)?
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            2
+        }
+    };
+    Ok(code.into())
 }

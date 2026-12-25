@@ -388,7 +388,6 @@ return m"##;
     const YEMEN: &str = r#"{ lat = "14.679", long = "45.6", mark = "Map-peak-lime.svg", marksize = "9", label = "[[Aqabat Al-Qanza' Mount]]", label_size = "0" },"#;
     const SYRIA: &str = r#"{lat= 35.721, long= -36.218, mark= "Map-dot-grey-68a.svg", marksize=4, label= "[[Tal Malik (Heights 1146)]]", label_size=0},"#;
     const LIBYA: &str = r#"{ lat = "24.966", long = "10.184", mark = "Dot_green_ff4.svg", marksize = "10", label = "[[Ghat, Libya|Ghat]]", link = "Ghat,_Libya" },"#;
-    const MYANMAR: &str = r#"{ lat = "17.594", long = "95.183", mark = "80x80-red-green-anim.gif", marksize = "6", label = "[[Lemyethna Township|Lemyethna]]" },"#;
 
     fn names(marks: &[RawMark]) -> Vec<(&str, &str)> {
         marks.iter().map(|m| (m.label.as_str(), m.mark.as_str())).collect()
@@ -608,5 +607,14 @@ return m"##;
         let neighbour = MultiPolygon(vec![Polygon::new(LineString::from(ring), vec![])]);
         let r = resolve(vec![near], &c, &area(), &[&neighbour]).unwrap();
         assert_eq!((r.towns.len(), r.outside), (0, 1));
+    }
+
+    #[test]
+    fn animated_two_colour_markers_are_contested() {
+        let marks = parse_marks(
+            r#"{ lat = "17.594", long = "35.183", mark = "80x80-red-green-anim.gif", marksize = "6", label = "[[Lemyethna Township|Lemyethna]]" },"#,
+        );
+        let r = resolve(marks, &config(""), &area(), &[]).unwrap();
+        assert_eq!(r.towns.iter().map(|t| t.1).collect::<Vec<_>>(), [None]);
     }
 }
