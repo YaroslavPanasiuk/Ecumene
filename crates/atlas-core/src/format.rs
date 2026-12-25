@@ -1,0 +1,124 @@
+//! The world file: magic, format version, then two compressed sections.
+//! Conflicts are separate because their source licence (CC BY-SA) differs.
+
+use std::borrow::Cow;
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+use crate::model::{Dispute, Place, World};
+
+const MAGIC: &[u8] = b"ECUMENE\0";
+pub const FORMAT_VERSION: u32 = 1;
+
+#[derive(Debug)]
+pub enum FormatError {
+    NotEcumene,
+    Unsupported { found: u32 },
+    Corrupt(String),
+}
+
+impl std::fmt::Display for FormatError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotEcumene => write!(f, "not an Ecumene world file"),
+            Self::Unsupported { found } => write!(f, "unsupported world file format {found}"),
+            Self::Corrupt(why) => write!(f, "damaged world file: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for FormatError {}
+
+#[derive(Serialize, Deserialize)]
+struct Base<'a> {
+    data_version: Cow<'a, str>,
+    built: i64,
+    places: Cow<'a, [Place]>,
+    disputes: Cow<'a, [Dispute]>,
+}
+
+pub fn encode(w: &World) -> Vec<u8> {
+    let base = Base {
+        data_version: Cow::Borrowed(&w.data_version),
+        built: w.built,
+        places: Cow::Borrowed(&w.places),
+        disputes: Cow::Borrowed(&w.disputes),
+    };
+    let mut out = MAGIC.to_vec();
+    out.extend(FORMAT_VERSION.to_le_bytes());
+    write_section(&mut out, &base);
+    write_section(&mut out, &w.conflicts);
+    out
+}
+
+pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
+    let rest = bytes.strip_prefix(MAGIC).ok_or(FormatError::NotEcumene)?;
+    let (version, mut rest) = rest.split_first_chunk().ok_or_else(|| corrupt("no version"))?;
+    let found = u32::from_le_bytes(*version);
+    if found != FORMAT_VERSION {
+        return Err(FormatError::Unsupported { found });
+    }
+    let base: Base = read_section(&mut rest)?;
+    let conflicts = read_section(&mut rest)?;
+    Ok(World {
+        data_version: base.data_version.into_owned(),
+        built: base.built,
+        places: base.places.into_owned(),
+        disputes: base.disputes.into_owned(),
+        conflicts,
+    })
+}
+
+// Serialising plain data into memory cannot fail, so failures here are bugs.
+fn write_section(out: &mut Vec<u8>, value: &impl Serialize) {
+    let plain = postcard::to_stdvec(value).expect("world data serialises");
+    let packed = zstd::encode_all(&plain[..], 19).expect("in-memory compression");
+    out.extend((packed.len() as u64).to_le_bytes());
+    out.extend(packed);
+}
+
+fn read_section<T: DeserializeOwned>(rest: &mut &[u8]) -> Result<T, FormatError> {
+    let (len, tail) = rest.split_first_chunk().ok_or_else(|| corrupt("no section length"))?;
+    let len = usize::try_from(u64::from_le_bytes(*len)).map_err(corrupt)?;
+    let (packed, tail) = tail.split_at_checked(len).ok_or_else(|| corrupt("short section"))?;
+    *rest = tail;
+    let plain = zstd::decode_all(packed).map_err(corrupt)?;
+    postcard::from_bytes(&plain).map_err(corrupt)
+}
+
+fn corrupt(why: impl ToString) -> FormatError {
+    FormatError::Corrupt(why.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::tiny_world;
+
+    #[test]
+    fn round_trip() {
+        let w = tiny_world();
+        assert_eq!(decode(&encode(&w)).unwrap(), w);
+    }
+
+    #[test]
+    fn rejects_other_files() {
+        assert!(matches!(decode(b"not a world"), Err(FormatError::NotEcumene)));
+    }
+
+    #[test]
+    fn reports_newer_format() {
+        let mut b = encode(&tiny_world());
+        b[8..12].copy_from_slice(&2u32.to_le_bytes());
+        assert!(matches!(decode(&b), Err(FormatError::Unsupported { found: 2 })));
+    }
+
+    #[test]
+    fn truncated_is_corrupt_not_panic() {
+        let b = encode(&tiny_world());
+        for n in 12..b.len() {
+            assert!(matches!(decode(&b[..n]), Err(FormatError::Corrupt(_))), "length {n}");
+        }
+    }
+}

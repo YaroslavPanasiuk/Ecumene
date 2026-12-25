@@ -1,0 +1,94 @@
+//! A small invented world for tests.
+
+use crate::model::*;
+
+pub fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pt> {
+    vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+}
+
+pub fn shape(polygons: Vec<Polygon>) -> Shape {
+    let mut bbox = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    for p in polygons.iter().flat_map(|p| p.rings.iter().flatten()) {
+        bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
+    }
+    let label_at = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
+    Shape { lods: [polygons.clone(), polygons.clone(), polygons], bbox, label_at }
+}
+
+fn one(rings: Vec<Vec<Pt>>) -> Shape {
+    shape(vec![Polygon { rings }])
+}
+
+pub fn place(id: u16, name: &str, shape: Shape) -> Place {
+    Place {
+        id: PlaceId(id),
+        key: name.to_uppercase(),
+        qid: format!("Q{id}"),
+        name: name.into(),
+        aliases: vec![],
+        status: Status::UnMember,
+        sovereign: None,
+        recognition: None,
+        facts: Facts {
+            capital: Some(format!("{name} City")),
+            population: Some(900_000),
+            ..Facts::default()
+        },
+        neighbours: vec![],
+        flag_png: None,
+        shape,
+        color: (id % 6) as u8,
+    }
+}
+
+/// Bigland has a hole filled by Enclavia. Dotland is minute. Splitland sits on both map edges.
+/// Greyzone covers x 0..0.3 of Bigland; Redwar's rebels hold x 0.2..0.35, overlapping it.
+pub fn tiny_world() -> World {
+    let mut big =
+        place(0, "Bigland", one(vec![square(0.0, 0.0, 1.0, 1.0), square(0.4, 0.4, 0.6, 0.6)]));
+    let mut enclave = place(1, "Enclavia", one(vec![square(0.4, 0.4, 0.6, 0.6)]));
+    big.neighbours = vec![PlaceId(1)];
+    enclave.neighbours = vec![PlaceId(0)];
+    let dot = place(2, "Dotland", one(vec![square(-1.0, 0.0, -0.9999, 0.0001)]));
+    let split = place(
+        3,
+        "Splitland",
+        shape(vec![
+            Polygon { rings: vec![square(-2.65, -0.05, -2.55, 0.05)] },
+            Polygon { rings: vec![square(2.55, -0.05, 2.65, 0.05)] },
+        ]),
+    );
+    let rebels = one(vec![square(0.2, 0.0, 0.35, 1.0)]);
+    World {
+        data_version: "2026-12-01".into(),
+        built: 1_796_083_200,
+        places: vec![big, enclave, dot, split],
+        disputes: vec![Dispute {
+            id: DisputeId(0),
+            key: "GREYZONE".into(),
+            name: "Greyzone".into(),
+            claimants: vec!["Bigland".into(), "Splitland".into()],
+            controller: "Bigland".into(),
+            summary: "Claimed by both.".into(),
+            places: vec![PlaceId(0)],
+            shape: one(vec![square(0.0, 0.0, 0.3, 1.0)]),
+        }],
+        conflicts: vec![Conflict {
+            id: ConflictId(0),
+            key: "redwar".into(),
+            name: "Redwar".into(),
+            places: vec![PlaceId(0)],
+            parties: vec![
+                Party { name: "Government".into(), government: true, red_shade: 0 },
+                Party { name: "Rebels".into(), government: false, red_shade: 0 },
+            ],
+            areas: vec![ControlArea {
+                party: Some(1),
+                bands: [rebels.clone(), rebels.clone(), rebels],
+            }],
+            towns: vec![Town { name: "Redtown".into(), at: [0.25, 0.5], party: Some(1) }],
+            source_url: "https://example.org/redwar".into(),
+            source_edited: 1_796_083_200,
+        }],
+    }
+}
