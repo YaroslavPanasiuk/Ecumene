@@ -2,7 +2,7 @@
 
 use atlas_core::model::{Place, World};
 use atlas_core::spatial::Hit;
-use gtk::{gdk, glib, prelude::*};
+use gtk::{gdk, glib, graphene, gsk, prelude::*};
 
 use crate::hover::card_text;
 use crate::map::{MapView, now};
@@ -18,8 +18,34 @@ pub struct HoverCard {
     shown: std::cell::Cell<Option<Hit>>,
 }
 
-pub fn flag(place: &Place) -> Option<gdk::Texture> {
-    gdk::Texture::from_bytes(&glib::Bytes::from(place.flag_png.as_ref()?)).ok()
+/// The flag, scaled to fit a height and width.
+pub fn flag(place: &Place, height: f32, max_width: f32) -> Option<gdk::Paintable> {
+    let texture = gdk::Texture::from_bytes(&glib::Bytes::from(place.flag_png.as_ref()?)).ok()?;
+    let (width, height) = fit(texture.width() as f32, texture.height() as f32, height, max_width);
+    // The full image is kept, so it stays sharp on dense screens.
+    let snapshot = gtk::Snapshot::new();
+    let bounds = graphene::Rect::new(0.0, 0.0, width, height);
+    snapshot.append_scaled_texture(&texture, gsk::ScalingFilter::Trilinear, &bounds);
+    snapshot.to_paintable(Some(&graphene::Size::new(width, height)))
+}
+
+/// The flag as a widget of exactly its own size, however much room there is.
+pub fn flag_view(place: &Place, height: f32, max_width: f32) -> Option<adw::Clamp> {
+    let flag = flag(place, height, max_width)?;
+    let width = flag.intrinsic_width();
+    let picture = gtk::Picture::builder().paintable(&flag).can_shrink(false).build();
+    Some(
+        adw::Clamp::builder()
+            .maximum_size(width)
+            .tightening_threshold(width)
+            .child(&picture)
+            .build(),
+    )
+}
+
+fn fit(width: f32, height: f32, max_height: f32, max_width: f32) -> (f32, f32) {
+    let scale = (max_height / height).min(max_width / width);
+    (width * scale, height * scale)
 }
 
 /// The place whose flag suits a hit: itself, or the one under a disputed or held area.
@@ -33,12 +59,7 @@ pub fn place_of<'a>(world: &'a World, hit: &Hit) -> Option<&'a Place> {
 
 impl HoverCard {
     pub fn new() -> Self {
-        let flag = gtk::Picture::builder()
-            .height_request(24)
-            .can_shrink(true)
-            .content_fit(gtk::ContentFit::Contain)
-            .valign(gtk::Align::Start)
-            .build();
+        let flag = gtk::Picture::builder().can_shrink(false).valign(gtk::Align::Start).build();
         let title = gtk::Label::builder().xalign(0.0).css_classes(["heading"]).build();
         let lines = gtk::Label::builder().xalign(0.0).css_classes(["caption"]).build();
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -72,7 +93,7 @@ impl HoverCard {
             let text = card_text(world, &hit, now());
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
-            let flag = place_of(world, &hit).and_then(flag);
+            let flag = place_of(world, &hit).and_then(|p| flag(p, 24.0, 40.0));
             // Without a flag, the text needs the left margin itself.
             self.lines
                 .parent()
@@ -99,5 +120,16 @@ impl HoverCard {
     pub fn reset(&self) {
         self.shown.set(None);
         self.root.set_visible(false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn flags_keep_their_proportions() {
+        assert_eq!(fit(250.0, 125.0, 24.0, 40.0), (40.0, 20.0));
+        assert_eq!(fit(100.0, 125.0, 25.0, 40.0), (20.0, 25.0));
     }
 }

@@ -217,10 +217,7 @@ impl MapView {
             disputed: colors::disputed(dark).alpha(0.55),
             fills: &[0, 1, 2, 3, 4, 5].map(|slot| colors::fill(slot, dark).alpha(1.0)),
             reds: &[0, 1, 2, 3].map(|shade| colors::conflict(shade, false, dark).alpha(0.34)),
-            selected: match imp.selected.get() {
-                Some(Hit::Place(id)) => Some(id.index()),
-                _ => None,
-            },
+            selected: imp.selected.get(),
             conflicts: imp.show_conflicts.get(),
         });
     }

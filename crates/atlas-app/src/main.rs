@@ -1,9 +1,15 @@
 #![allow(dead_code)]
+mod about;
 mod bench;
 mod hover;
 mod hover_card;
 mod i18n;
+mod legend;
 mod map;
+mod pane;
+mod pane_view;
+mod search_ui;
+mod settings;
 mod store;
 mod window;
 
@@ -26,6 +32,8 @@ fn main() -> glib::ExitCode {
             gtk::style_context_add_provider_for_display(&display, &css, priority);
         }
     });
+    app.set_accels_for_action("win.search", &["<Control>f"]);
+    app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
             window.present();

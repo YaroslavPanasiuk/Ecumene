@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
 use atlas_core::model::World;
+use atlas_core::spatial::Hit;
 use glow::HasContext;
 use gtk::gdk::RGBA;
 
@@ -131,8 +132,7 @@ pub struct Frame<'a> {
     pub disputed: RGBA,
     pub fills: &'a [RGBA],
     pub reds: &'a [RGBA],
-    /// Index of the selected place.
-    pub selected: Option<usize>,
+    pub selected: Option<Hit>,
     pub conflicts: bool,
 }
 
@@ -228,8 +228,15 @@ impl Renderer {
                 self.fill(&level.control, f, f.reds, 0.0);
             }
             self.outline(&level.places, f, f.border, 1.1, None);
-            if f.selected.is_some() {
-                self.outline(&level.places, f, f.accent, 2.6, f.selected);
+            match f.selected {
+                Some(Hit::Place(id)) => {
+                    self.outline(&level.places, f, f.accent, 2.6, Some(id.index()));
+                }
+                Some(Hit::Dispute { id, .. }) => {
+                    self.outline(&level.disputes, f, f.accent, 2.6, Some(id.index()));
+                }
+                // A crisp line would make an estimated area look surveyed.
+                Some(Hit::Control { .. }) | None => {}
             }
         }
         unsafe {

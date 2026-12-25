@@ -1,0 +1,330 @@
+//! What the side pane says.
+
+use atlas_core::model::*;
+use atlas_core::spatial::Hit;
+use gtk::glib;
+
+use crate::hover::{grouped, holder, is_outdated, status};
+use crate::i18n::{tr, trf};
+
+#[derive(Debug, Default, PartialEq)]
+pub struct PaneModel {
+    pub title: String,
+    pub subtitle: String,
+    pub note: Option<String>,
+    pub rows: Vec<(String, String)>,
+    /// Headings with what they lead to.
+    pub links: Vec<(String, Vec<(String, Hit)>)>,
+    /// The source's name and address.
+    pub source: Option<(String, String)>,
+}
+
+pub fn rows(world: &World, hit: &Hit, now: i64) -> PaneModel {
+    match *hit {
+        Hit::Place(id) => place(world, &world.places[id.index()]),
+        Hit::Dispute { id, .. } => dispute(world, &world.disputes[id.index()]),
+        Hit::Control { conflict, area, .. } => {
+            control(world, &world.conflicts[conflict.index()], area, now)
+        }
+    }
+}
+
+fn place(world: &World, p: &Place) -> PaneModel {
+    let f = &p.facts;
+    let list = |l: &[String]| (!l.is_empty()).then(|| l.join(", "));
+    let same_head = f.head_of_state.is_some() && f.head_of_state == f.head_of_government;
+    let head = if same_head { tr("Head of state and government") } else { tr("Head of state") };
+    let rows = [
+        (tr("Official name"), f.official_name.clone().filter(|n| *n != p.name)),
+        (tr("Recognition"), p.recognition.clone()),
+        (tr("Capital"), f.capital.clone()),
+        (tr("Population"), f.population.map(grouped)),
+        (tr("Area"), f.area_km2.map(area)),
+        (tr("Government"), f.government.as_deref().map(capitalised)),
+        (head, f.head_of_state.clone()),
+        (tr("Head of government"), f.head_of_government.clone().filter(|_| !same_head)),
+        (tr("Languages"), list(&f.languages)),
+        (tr("Currency"), list(&f.currencies)),
+        (tr("GDP"), f.gdp_usd.map(money)),
+        (tr("Calling code"), f.calling_code.clone()),
+        (tr("Internet domain"), f.tld.clone()),
+        (tr("Time zones"), time_zones(&f.time_zones)),
+        (tr("Data from"), Some(date(world.built))),
+    ];
+    let under = Some(p.id);
+    // Conflicts in which only the government holds land have no area to show.
+    let conflicts =
+        world.conflicts.iter().filter(|c| c.places.contains(&p.id) && !c.areas.is_empty());
+    let conflicts = conflicts
+        .map(|c| (c.name.clone(), Hit::Control { conflict: c.id, area: 0, under }))
+        .collect();
+    let disputes = world.disputes.iter().filter(|d| d.places.contains(&p.id) || d.covers == under);
+    let disputes = disputes.map(|d| (d.name.clone(), Hit::Dispute { id: d.id, under })).collect();
+    PaneModel {
+        title: p.name.clone(),
+        subtitle: status(world, p),
+        rows: rows.into_iter().filter_map(|(label, value)| Some((label, value?))).collect(),
+        links: some_links([
+            (tr("Conflicts"), conflicts),
+            (tr("Disputes"), disputes),
+            (tr("Neighbours"), place_links(world, &p.neighbours)),
+        ]),
+        ..PaneModel::default()
+    }
+}
+
+fn dispute(world: &World, d: &Dispute) -> PaneModel {
+    PaneModel {
+        title: d.name.clone(),
+        subtitle: tr("Disputed area"),
+        note: (!d.summary.is_empty()).then(|| d.summary.clone()),
+        rows: vec![
+            (tr("Claimed by"), d.claimants.join(", ")),
+            (tr("Controlled by"), d.controller.clone()),
+            (tr("Data from"), date(world.built)),
+        ],
+        links: some_links([(tr("Places"), place_links(world, &d.places))]),
+        source: None,
+    }
+}
+
+fn control(world: &World, c: &Conflict, area: usize, now: i64) -> PaneModel {
+    let approximate = tr("Approximate area, estimated from who holds nearby towns.");
+    let note = if is_outdated(c, now) {
+        format!(
+            "{} {approximate}",
+            tr("Outdated: the source has not been edited for over six months.")
+        )
+    } else {
+        approximate
+    };
+    let parties: Vec<&str> = c.parties.iter().map(|p| p.name.as_str()).collect();
+    PaneModel {
+        title: c.name.clone(),
+        subtitle: holder(c, area),
+        note: Some(note),
+        rows: vec![
+            (tr("Parties"), parties.join(", ")),
+            (tr("Source last edited"), date(c.source_edited)),
+        ],
+        links: some_links([(tr("Places"), place_links(world, &c.places))]),
+        source: Some((tr("Wikipedia"), c.source_url.clone())),
+    }
+}
+
+type Links = (String, Vec<(String, Hit)>);
+
+fn some_links<const N: usize>(links: [Links; N]) -> Vec<Links> {
+    links.into_iter().filter(|(_, l)| !l.is_empty()).collect()
+}
+
+fn place_links(world: &World, ids: &[PlaceId]) -> Vec<(String, Hit)> {
+    let mut links: Vec<_> =
+        ids.iter().map(|id| (world.places[id.index()].name.clone(), Hit::Place(*id))).collect();
+    links.sort_by(|a, b| a.0.cmp(&b.0));
+    links
+}
+
+fn capitalised(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+}
+
+/// A few zones are listed; many are given as a range. They come sorted from west to east.
+fn time_zones(zones: &[String]) -> Option<String> {
+    match zones {
+        [] => None,
+        [first, .., last] if zones.len() > 3 => Some(trf("{} to {}", &[first, last])),
+        _ => Some(zones.join(", ")),
+    }
+}
+
+fn area(km2: f64) -> String {
+    let number = if km2 < 10.0 { rounded(km2, 2) } else { grouped(km2.round() as u64) };
+    trf("{} km²", &[&number])
+}
+
+fn money(usd: f64) -> String {
+    if usd >= 1e12 {
+        trf("${} trillion", &[&rounded(usd / 1e12, 1)])
+    } else if usd >= 1e9 {
+        trf("${} billion", &[&rounded(usd / 1e9, if usd < 1e10 { 1 } else { 0 })])
+    } else {
+        trf("${} million", &[&rounded(usd / 1e6, 0)])
+    }
+}
+
+/// Rounds, without trailing zeros.
+fn rounded(value: f64, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    if digits == 0 { text } else { text.trim_end_matches('0').trim_end_matches('.').to_string() }
+}
+
+pub fn date(time: i64) -> String {
+    let date = glib::DateTime::from_unix_utc(time).and_then(|d| d.format("%-d %B %Y"));
+    date.map(Into::into).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use atlas_core::fixtures::tiny_world;
+
+    const BIG: PlaceId = PlaceId(0);
+
+    fn labels(m: &PaneModel) -> Vec<&str> {
+        m.rows.iter().map(|r| r.0.as_str()).collect()
+    }
+
+    fn value<'a>(m: &'a PaneModel, label: &str) -> &'a str {
+        &m.rows.iter().find(|r| r.0 == label).unwrap_or_else(|| panic!("no {label}")).1
+    }
+
+    fn full_world() -> World {
+        let mut w = tiny_world();
+        let text = |s: &str| Some(s.to_string());
+        w.places[0].recognition = text("Recognised by most");
+        w.places[0].facts = Facts {
+            official_name: text("Republic of Bigland"),
+            capital: text("Bigland City"),
+            population: Some(41_167_335),
+            area_km2: Some(603_550.4),
+            government: text("parliamentary republic"),
+            head_of_state: text("Ann"),
+            head_of_government: text("Bo"),
+            languages: vec!["Biggish".into(), "Small".into()],
+            currencies: vec!["crown".into()],
+            gdp_usd: Some(214_233_312_784.0),
+            calling_code: text("+999"),
+            tld: text(".bg"),
+            time_zones: vec!["UTC+02:00".into(), "UTC+03:00".into()],
+        };
+        w
+    }
+
+    #[test]
+    fn a_full_place_has_every_row_in_order() {
+        let w = full_world();
+        let m = rows(&w, &Hit::Place(BIG), w.built);
+        assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Bigland", "UN member state"));
+        assert_eq!(
+            labels(&m),
+            [
+                "Official name",
+                "Recognition",
+                "Capital",
+                "Population",
+                "Area",
+                "Government",
+                "Head of state",
+                "Head of government",
+                "Languages",
+                "Currency",
+                "GDP",
+                "Calling code",
+                "Internet domain",
+                "Time zones",
+                "Data from",
+            ]
+        );
+        assert_eq!(value(&m, "Population"), "41,167,335");
+        assert_eq!(value(&m, "Area"), "603,550 km²");
+        assert_eq!(value(&m, "Government"), "Parliamentary republic");
+        assert_eq!(value(&m, "Languages"), "Biggish, Small");
+        assert_eq!(value(&m, "GDP"), "$214 billion");
+        assert_eq!(value(&m, "Data from"), "1 December 2026");
+    }
+
+    #[test]
+    fn missing_facts_have_no_row() {
+        let mut w = tiny_world();
+        w.places[0].facts = Facts::default();
+        assert_eq!(labels(&rows(&w, &Hit::Place(BIG), 0)), ["Data from"]);
+    }
+
+    #[test]
+    fn repeated_facts_are_folded() {
+        let mut w = full_world();
+        let f = &mut w.places[0].facts;
+        f.official_name = Some("Bigland".into());
+        f.head_of_government = f.head_of_state.clone();
+        f.time_zones = (2..9).map(|h| format!("UTC+0{h}:00")).collect();
+        let m = rows(&w, &Hit::Place(BIG), 0);
+        assert!(!labels(&m).contains(&"Official name"));
+        assert_eq!(value(&m, "Head of state and government"), "Ann");
+        assert_eq!(value(&m, "Time zones"), "UTC+02:00 to UTC+08:00");
+    }
+
+    #[test]
+    fn a_place_links_to_what_concerns_it() {
+        let w = tiny_world();
+        let m = rows(&w, &Hit::Place(BIG), 0);
+        let under = Some(BIG);
+        assert_eq!(
+            m.links,
+            [
+                (
+                    "Conflicts".to_string(),
+                    vec![(
+                        "Redwar".to_string(),
+                        Hit::Control { conflict: ConflictId(0), area: 0, under }
+                    )]
+                ),
+                (
+                    "Disputes".to_string(),
+                    vec![("Greyzone".to_string(), Hit::Dispute { id: DisputeId(0), under })]
+                ),
+                ("Neighbours".to_string(), vec![("Enclavia".to_string(), Hit::Place(PlaceId(1)))]),
+            ]
+        );
+        assert_eq!(rows(&w, &Hit::Place(PlaceId(2)), 0).links, []);
+    }
+
+    #[test]
+    fn a_conflict_without_areas_has_no_link() {
+        let mut w = tiny_world();
+        w.conflicts[0].areas.clear();
+        assert_eq!(rows(&w, &Hit::Place(BIG), 0).links[0].0, "Disputes");
+    }
+
+    #[test]
+    fn a_dispute_says_who_and_why() {
+        let w = tiny_world();
+        let m = rows(&w, &Hit::Dispute { id: DisputeId(0), under: Some(BIG) }, 0);
+        assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Greyzone", "Disputed area"));
+        assert_eq!(value(&m, "Claimed by"), "Bigland, Splitland");
+        assert_eq!(value(&m, "Controlled by"), "Bigland");
+        assert_eq!(m.note.as_deref(), Some("Claimed by both."));
+        assert_eq!(
+            m.links,
+            [("Places".to_string(), vec![("Bigland".to_string(), Hit::Place(BIG))])]
+        );
+    }
+
+    #[test]
+    fn a_held_area_names_holder_parties_and_source() {
+        let w = tiny_world();
+        let hit = Hit::Control { conflict: ConflictId(0), area: 0, under: Some(BIG) };
+        let edited = w.conflicts[0].source_edited;
+        let m = rows(&w, &hit, edited);
+        assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Redwar", "Held by Rebels"));
+        assert_eq!(value(&m, "Parties"), "Government, Rebels");
+        assert_eq!(value(&m, "Source last edited"), "1 December 2026");
+        let (label, url) = m.source.as_ref().unwrap();
+        assert_eq!((label.as_str(), url.as_str()), ("Wikipedia", "https://example.org/redwar"));
+        assert_eq!(
+            m.links,
+            [("Places".to_string(), vec![("Bigland".to_string(), Hit::Place(BIG))])]
+        );
+        assert!(!m.note.unwrap().contains("Outdated"));
+        let old = rows(&w, &hit, edited + 184 * 86_400);
+        assert!(old.note.unwrap().starts_with("Outdated"));
+    }
+
+    #[test]
+    fn sizes_and_sums() {
+        assert_eq!([area(0.49), area(2.0), area(18_274.0)], ["0.49 km²", "2 km²", "18,274 km²"]);
+        assert_eq!(money(30_769_700_000_000.0), "$30.8 trillion");
+        assert_eq!(money(61_000_000.0), "$61 million");
+    }
+}
