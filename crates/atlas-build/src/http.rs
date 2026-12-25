@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use sha2::{Digest, Sha256};
 
 const MAX_BYTES: u64 = 200 << 20;
@@ -15,6 +15,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(60)))
+        .http_status_as_error(false) // `send` looks at the status and its headers.
         .user_agent(concat!("atlas-build/", env!("CARGO_PKG_VERSION")))
         .build()
         .into()
@@ -42,10 +43,41 @@ pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u
 }
 
 pub fn get(url: &str) -> Result<Vec<u8>> {
-    retry(|| {
-        Ok(agent().get(url).call()?.body_mut().with_config().limit(MAX_BYTES).read_to_vec()?)
-    })
-    .with_context(|| format!("downloading {url}"))
+    send(|| agent().get(url).call()).with_context(|| format!("downloading {url}"))
+}
+
+/// Sends a request, up to four times. Servers that ask for a pause get it.
+pub fn send(
+    mut request: impl FnMut() -> Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> Result<Vec<u8>> {
+    let mut wait = Duration::from_secs(2);
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        let (error, pause) = match request() {
+            Ok(mut reply) if reply.status().is_success() => {
+                match reply.body_mut().with_config().limit(MAX_BYTES).read_to_vec() {
+                    Ok(bytes) => return Ok(bytes),
+                    Err(error) => (anyhow::Error::from(error), wait),
+                }
+            }
+            Ok(reply) => {
+                let status = reply.status();
+                let error = anyhow!("the server answered {status}");
+                // Other refusals will not change by asking again.
+                ensure!(status.as_u16() == 429 || status.is_server_error(), error);
+                let asked = reply.headers().get("retry-after");
+                let asked = asked.and_then(|v| v.to_str().ok()?.parse().ok());
+                (error, asked.map_or(wait, |s: u64| Duration::from_secs(s.min(120))))
+            }
+            Err(error) => (error.into(), wait),
+        };
+        if attempt == 4 {
+            return Err(error);
+        }
+        std::thread::sleep(pause);
+        wait *= 3;
+    }
 }
 
 /// Keeps the result of a changing source for a day, which spares it repeated builds.
@@ -82,18 +114,6 @@ pub fn parallel<T: Sync, R: Send>(
     })
 }
 
-pub fn retry<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {
-    let mut wait = Duration::from_secs(2);
-    for _ in 0..2 {
-        match f() {
-            Ok(v) => return Ok(v),
-            Err(_) => std::thread::sleep(wait),
-        }
-        wait *= 4;
-    }
-    f()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +127,41 @@ mod tests {
         assert_eq!(cached_get(url, Some(&good), dir.path()).unwrap(), b"tampered");
         let err = cached_get(url, Some(&sha256_hex(b"original")), dir.path()).unwrap_err();
         assert!(err.to_string().contains("checksum mismatch"));
+    }
+
+    /// Serves the given answers, one connection each, and tells how many were used.
+    fn server(answers: Vec<&'static str>) -> (String, std::thread::JoinHandle<usize>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let served = std::thread::spawn(move || {
+            let count = answers.len();
+            for answer in answers {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = stream.read(&mut [0; 4096]);
+                let _ = stream.write_all(answer.as_bytes());
+            }
+            count
+        });
+        (url, served)
+    }
+
+    #[test]
+    fn waits_when_a_server_asks_for_it() {
+        let (url, served) = server(vec![
+            "HTTP/1.1 429 Slow\r\nretry-after: 1\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+            "HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok",
+        ]);
+        let started = std::time::Instant::now();
+        assert_eq!(get(&url).unwrap(), b"ok");
+        assert!((1000..1900).contains(&started.elapsed().as_millis()), "{:?}", started.elapsed());
+        assert_eq!(served.join().unwrap(), 2);
+    }
+
+    #[test]
+    fn a_missing_page_is_an_error_at_once() {
+        let (url, _) =
+            server(vec!["HTTP/1.1 404 No\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"]);
+        assert!(format!("{:#}", get(&url).unwrap_err()).contains("404"));
     }
 }

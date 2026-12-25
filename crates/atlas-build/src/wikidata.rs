@@ -25,12 +25,11 @@ pub fn fetch(qids: &[String], cache: &Path) -> Result<HashMap<String, Entity>> {
     let answers = http::parallel(&batches, 3, |batch| {
         let query = query(batch);
         let json = http::daily(&query, cache, || {
-            http::retry(|| {
-                let mut reply = http::agent()
+            http::send(|| {
+                http::agent()
                     .post("https://query.wikidata.org/sparql")
                     .header("Accept", "application/sparql-results+json")
-                    .send_form([("query", query.as_str())])?;
-                Ok(reply.body_mut().with_config().limit(50 << 20).read_to_vec()?)
+                    .send_form([("query", query.as_str())])
             })
             .context("asking Wikidata")
         })?;

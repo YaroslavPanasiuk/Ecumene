@@ -1,0 +1,32 @@
+# The module's legend predates December 2024. Grey now marks what the government holds (Damascus, Aleppo),
+# yellow the Kurdish-led forces (Qamishli), lime the Druze National Guard (Suwayda) and blue Israel.
+# The Kurdish-led forces dissolved into the national army in August 2026, so they are not shown as
+# opponents: aljazeera.com/news/2026/8/26/kurdish-led-sdf-has-dissolved-but-has-syria-really-unified-its-military
+key = "syria"
+name = "Syrian conflict"
+modules = ["Syrian Civil War detailed map", "Israeli-Palestinian conflict detailed map"]
+active = true
+places = ["SYR"]
+
+[[parties]]
+name = "Syrian government"
+government = true
+
+[[parties]]
+name = "Former Syrian Democratic Forces"
+government = true
+
+[[parties]]
+name = "Suwayda National Guard"
+
+[[parties]]
+name = "Israel"
+red_shade = 1
+
+[markers]
+"Map dot grey 68a" = "Syrian government"
+"Location dot dark red" = "Syrian government"
+"Location dot darkred" = "Syrian government"
+"Dot yellow ff4" = "Former Syrian Democratic Forces"
+"Location dot lime" = "Suwayda National Guard"
+"Location dot blue" = "Israel"

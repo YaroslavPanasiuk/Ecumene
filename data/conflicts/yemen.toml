@@ -1,0 +1,34 @@
+# Legend: en.wikipedia.org/wiki/Module:Yemeni_Civil_War_detailed_map/doc
+key = "yemen"
+name = "Yemeni civil war"
+modules = ["Yemeni Civil War detailed map"]
+active = true
+places = ["YEM"]
+max_distance_km = 100
+
+[[parties]]
+name = "Presidential Leadership Council"
+government = true
+
+[[parties]]
+name = "Houthis"
+
+[[parties]]
+name = "Al-Qaeda and allies"
+red_shade = 1
+
+[[parties]]
+name = "Tribal forces"
+red_shade = 2
+
+[[parties]]
+name = "Islamic State"
+red_shade = 3
+
+[markers]
+"Location dot red" = "Presidential Leadership Council"
+"Dot green 0d0" = "Houthis"
+"Map dot grey 68a" = "Al-Qaeda and allies"
+"Location dot blue" = "Tribal forces"
+"Location dot black" = "Islamic State"
+"Location dot grey" = "ignore" # The name of a neighbouring country.

@@ -1,0 +1,22 @@
+# Legend: en.wikipedia.org/wiki/Module:Russo-Ukrainian_war_detailed_map/doc
+key = "ukraine"
+name = "Russo-Ukrainian war"
+modules = ["Russo-Ukrainian war overview map", "Russo-Ukrainian war detailed map"]
+active = true
+places = ["UKR"]
+
+[[parties]]
+name = "Ukraine"
+government = true
+
+[[parties]]
+name = "Russia"
+
+[markers]
+"mk.ukr" = "Ukraine"
+"mk.rus" = "Russia"
+"mk.con" = "contested"
+"mk.shr" = "contested"
+"mk.grz" = "ignore" # Uncontrolled.
+"Location dot blue" = "Ukraine"
+"Location dot red" = "Russia"

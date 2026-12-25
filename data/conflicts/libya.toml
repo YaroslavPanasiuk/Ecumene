@@ -1,0 +1,20 @@
+# Legend: commons.wikimedia.org/wiki/File:Libyan_Civil_War.svg, drawn from this module. The Government of
+# National Unity succeeded that of National Accord in 2021. A ceasefire has held between the two sides
+# since 2020, but the country stays divided and there is fighting from time to time.
+key = "libya"
+name = "Libyan conflict"
+modules = ["Libyan Civil War detailed map"]
+active = true
+places = ["LBY"]
+max_distance_km = 150
+
+[[parties]]
+name = "Government of National Unity"
+government = true
+
+[[parties]]
+name = "House of Representatives and Libyan National Army"
+
+[markers]
+"Dot green ff4" = "Government of National Unity"
+"Location dot red" = "House of Representatives and Libyan National Army"

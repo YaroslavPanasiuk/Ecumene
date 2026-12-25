@@ -1,0 +1,44 @@
+# Legend: commons.wikimedia.org/wiki/File:Somali_Civil_War_(2009-present).svg, drawn from this module.
+# Puntland and Jubaland are member states of the federation.
+key = "somalia"
+name = "Somali civil war"
+modules = ["Somali Civil War detailed map"]
+active = true
+places = ["SOM"]
+max_distance_km = 100
+
+[[parties]]
+name = "Federal government"
+government = true
+
+[[parties]]
+name = "Puntland"
+government = true
+
+[[parties]]
+name = "Jubaland"
+government = true
+
+[[parties]]
+name = "Somaliland"
+red_shade = 2
+
+[[parties]]
+name = "Al-Shabaab"
+
+[[parties]]
+name = "Islamic State"
+red_shade = 1
+
+[[parties]]
+name = "Holder unclear"
+red_shade = 3
+
+[markers]
+"Location dot red" = "Federal government"
+"Location dot purple" = "Puntland" # Garoowe
+"Location dot green" = "Jubaland" # Kismayo
+"Dot yellow ff4" = "Somaliland"
+"Map dot grey 68a" = "Al-Shabaab"
+"Location dot black" = "Islamic State"
+"Location dot yellow" = "Holder unclear" # One village.

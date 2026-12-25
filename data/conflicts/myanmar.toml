@@ -1,0 +1,79 @@
+# The module has no legend. Each colour is identified by the headquarters or well-documented holdings
+# it marks, checked against the list of groups in commons.wikimedia.org/wiki/File:Myanmar_civil_war.svg
+key = "myanmar"
+name = "Myanmar civil war"
+modules = ["Myanmar Civil War detailed map"]
+active = true
+places = ["MMR"]
+
+[[parties]]
+name = "Myanmar military government"
+government = true
+
+[[parties]]
+name = "Pa-O National Army (government ally)"
+government = true
+
+[[parties]]
+name = "Arakan Army"
+
+[[parties]]
+name = "Kachin Independence Army"
+red_shade = 1
+
+[[parties]]
+name = "United Wa State Army"
+red_shade = 2
+
+[[parties]]
+name = "Myanmar National Democratic Alliance Army"
+
+[[parties]]
+name = "Ta'ang National Liberation Army"
+red_shade = 3
+
+[[parties]]
+name = "Karenni resistance"
+red_shade = 2
+
+[[parties]]
+name = "Chin resistance"
+red_shade = 2
+
+[[parties]]
+name = "Karen National Liberation Army"
+red_shade = 1
+
+[[parties]]
+name = "Shan State Army – South"
+red_shade = 3
+
+[[parties]]
+name = "Shan State Army – North"
+
+[[parties]]
+name = "National Democratic Alliance Army"
+red_shade = 1
+
+[[parties]]
+name = "People's Defence Force"
+red_shade = 3
+
+[markers]
+"Location dot red" = "Myanmar military government"
+"Location dot lightgrey" = "Pa-O National Army (government ally)" # Hopong, Hsi Hseng, Pinlaung
+"Location dot green" = "Arakan Army" # Mrauk U, Paletwa
+"Location dot blue" = "Kachin Independence Army" # Laiza
+"Location dot ochre200" = "United Wa State Army" # Pangsang
+"Map dot grey 68a" = "Myanmar National Democratic Alliance Army" # Laukkai
+"Dot yellow ff4" = "Ta'ang National Liberation Army" # Namhsan
+"Location dot cyan" = "Karenni resistance" # Mese, Shadaw
+"Location dot magenta" = "Chin resistance" # Rikhawdar
+"Location dot orange" = "Chin resistance" # Matupi
+"Location dot black" = "Karen National Liberation Army" # Papun
+"Location dot purple" = "Shan State Army – South" # Loi Tai Leng
+"Location dot darkslategray" = "Shan State Army – North" # Mongyai
+"Location dot coral" = "National Democratic Alliance Army" # Mong La
+"Location dot lime" = "People's Defence Force" # Pinlebu
+"Location dot red blue" = "contested"
+"Map circle yellow" = "contested"

@@ -5,6 +5,7 @@ mod corrections;
 mod flags;
 mod http;
 mod leaders;
+mod modules;
 mod natural_earth;
 mod topology;
 mod wikidata;

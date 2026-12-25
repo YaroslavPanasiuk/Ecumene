@@ -1,0 +1,28 @@
+# The module has no legend. Red marks the government (Bangui). The other colours are armed groups that the
+# module does not name, so they share one entry. Most signed peace deals in 2025, while others still
+# fight in the south-east: ecoi.net/en/file/local/2142234/n2611550.pdf
+key = "central-african-republic"
+name = "Central African Republic conflict"
+modules = ["Central African Republic Civil War detailed map"]
+active = true
+places = ["CAF"]
+
+[[parties]]
+name = "Government"
+government = true
+
+[[parties]]
+name = "Armed groups (not distinguished)"
+
+[markers]
+"Location dot red" = "Government"
+"Dot green 0d0" = "Armed groups (not distinguished)"
+"Location dot green" = "Armed groups (not distinguished)"
+"Dot yellow ff4" = "Armed groups (not distinguished)"
+"Map dot grey 68a" = "Armed groups (not distinguished)"
+"Location dot cyan" = "Armed groups (not distinguished)"
+"Location dot teal" = "Armed groups (not distinguished)"
+"Location dot bluish magenta" = "Armed groups (not distinguished)"
+"Location dot orange" = "Armed groups (not distinguished)"
+"Location dot blue" = "Armed groups (not distinguished)"
+"Location dot red yellow" = "contested"

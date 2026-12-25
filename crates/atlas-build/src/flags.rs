@@ -33,7 +33,7 @@ pub fn fetch(files: &[String], cache: &Path) -> Result<HashMap<String, Flag>> {
     for batch in names.chunks(BATCH) {
         let titles = batch.iter().map(|n| format!("File:{n}")).collect::<Vec<_>>().join("|");
         let json = http::daily(&format!("{API} {titles}"), cache, || {
-            http::retry(|| {
+            http::send(|| {
                 let form = [
                     ("action", "query"),
                     ("format", "json"),
@@ -43,7 +43,7 @@ pub fn fetch(files: &[String], cache: &Path) -> Result<HashMap<String, Flag>> {
                     ("iiurlwidth", WIDTH),
                     ("titles", titles.as_str()),
                 ];
-                Ok(http::agent().post(API).send_form(form)?.body_mut().read_to_vec()?)
+                http::agent().post(API).send_form(form)
             })
             .context("asking Wikimedia Commons")
         })?;

@@ -1,0 +1,30 @@
+# Legend: en.wikipedia.org/wiki/Module:Israeli-Palestinian_conflict_detailed_map/doc, whose module covers
+# the south of Lebanon and is part of the Lebanese map.
+key = "lebanon"
+name = "Israel–Hezbollah conflict"
+modules = ["Lebanese insurgency detailed map", "Israeli-Palestinian conflict detailed map"]
+active = true
+places = ["LBN"]
+max_distance_km = 15
+
+[[parties]]
+name = "Lebanese Armed Forces"
+government = true
+
+[[parties]]
+name = "Lebanese locals"
+government = true
+
+[[parties]]
+name = "Hezbollah"
+
+[[parties]]
+name = "Israel"
+red_shade = 1
+
+[markers]
+"Map dot grey 68a" = "Lebanese Armed Forces"
+"Location dot purple" = "Lebanese locals"
+"Location dot red" = "Hezbollah"
+"Location dot blue" = "Israel"
+"Map circle blue" = "contested"

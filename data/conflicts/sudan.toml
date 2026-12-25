@@ -1,0 +1,36 @@
+# Legend: commons.wikimedia.org/wiki/File:War_in_Sudan_(2023).svg, drawn from this module. The module
+# marks the Rapid Support Forces blue (Nyala, El Fasher, Geneina).
+key = "sudan"
+name = "Sudanese civil war"
+modules = ["2023 Sudanese Clashes detailed map"]
+active = true
+places = ["SDN"]
+max_distance_km = 120
+
+[[parties]]
+name = "Sudanese Armed Forces"
+government = true
+
+[[parties]]
+name = "Rapid Support Forces"
+
+[[parties]]
+name = "SPLM-N (al-Hilu)"
+red_shade = 1
+
+[[parties]]
+name = "Rapid Support Forces and SPLM-N"
+red_shade = 2
+
+[[parties]]
+name = "Sudan Liberation Movement (al-Nur)"
+red_shade = 3
+
+[markers]
+"Location dot red" = "Sudanese Armed Forces"
+"Location dot blue" = "Rapid Support Forces"
+"Dot yellow ff4" = "SPLM-N (al-Hilu)"
+"Location dot orange" = "Rapid Support Forces and SPLM-N"
+"Location dot purple" = "Sudan Liberation Movement (al-Nur)"
+"Map circle red" = "contested"
+"Location dot teal" = "ignore" # Only Abyei, which is a disputed area of its own.

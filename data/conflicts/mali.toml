@@ -1,0 +1,39 @@
+# The module has no legend. Red marks the government (Bamako), light green the Azawad Liberation Front
+# (Tessalit, Tinzaouaten), grey JNIM and black the Islamic State (Andéramboukane, siege of Ménaka).
+# The war: aljazeera.com/news/2026/7/27/why-malis-northern-conflict-has-entered-a-dangerous-new-phase
+key = "mali"
+name = "Mali war"
+modules = ["Mali War detailed map"]
+active = true
+places = ["MLI"]
+max_distance_km = 100
+
+[[parties]]
+name = "Government of Mali"
+government = true
+
+[[parties]]
+name = "Azawad Liberation Front"
+
+[[parties]]
+name = "JNIM"
+red_shade = 1
+
+[[parties]]
+name = "Islamic State – Sahel Province"
+red_shade = 2
+
+[[parties]]
+name = "Holder unclear"
+red_shade = 3
+
+[markers]
+"Location dot red" = "Government of Mali"
+"Dot green 0d0" = "Azawad Liberation Front"
+"Map dot grey 68a" = "JNIM"
+"Location dot black" = "Islamic State – Sahel Province"
+"Map circle grey" = "contested"
+"Map circle black" = "contested"
+# Four villages whose holders are not documented.
+"Dot yellow ff4" = "Holder unclear"
+"Location dot green" = "Holder unclear"

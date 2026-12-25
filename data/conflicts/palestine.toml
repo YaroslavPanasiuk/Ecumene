@@ -1,0 +1,30 @@
+# Legend: en.wikipedia.org/wiki/Module:Israeli-Palestinian_conflict_detailed_map/doc
+key = "palestine"
+name = "Israeli–Palestinian conflict"
+modules = ["Israeli-Palestinian conflict detailed map"]
+active = true
+places = ["PSE"]
+max_distance_km = 15
+
+[[parties]]
+name = "Palestinian Authority"
+government = true
+
+[[parties]]
+name = "Israel"
+
+[[parties]]
+name = "Hamas"
+red_shade = 1
+
+[[parties]]
+name = "Popular Forces"
+red_shade = 2
+
+[markers]
+"Dot green 0d0" = "Palestinian Authority"
+"Location dot blue" = "Israel"
+"Location dot lime" = "Hamas"
+"Location dot yellow" = "Popular Forces"
+"Map circle blue" = "contested"
+"Map circle lime" = "contested"

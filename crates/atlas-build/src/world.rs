@@ -11,7 +11,8 @@ use crate::corrections::{Assembled, Inputs, PlaceDraft, apply};
 use crate::leaders::{self, Leaders};
 use crate::{cache_dir, flags, natural_earth, read_toml, repo, sources, topology, wikidata};
 
-pub fn build() -> Result<World> {
+/// Places and disputes with their borders, before facts are added.
+pub fn drafts() -> Result<Assembled> {
     let s = sources()?;
     let input = Inputs {
         countries: natural_earth::parse_countries(&s.countries.get(cache_dir())?)?,
@@ -20,7 +21,11 @@ pub fn build() -> Result<World> {
     };
     let corrections = read_toml(&repo().join("data/corrections.toml"))?;
     let disputes: crate::corrections::Disputes = read_toml(&repo().join("data/disputes.toml"))?;
-    let mut drafts = apply(input, &corrections, disputes.dispute)?;
+    apply(input, &corrections, disputes.dispute)
+}
+
+pub fn build() -> Result<World> {
+    let mut drafts = drafts()?;
     let credits = add_facts(&mut drafts)?;
     let mut world = assemble(drafts, now())?;
     world.credits = credits;
