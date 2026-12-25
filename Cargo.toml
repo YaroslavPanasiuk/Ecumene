@@ -13,6 +13,7 @@ atlas-core = { path = "crates/atlas-core" }
 serde = { version = "1", features = ["derive"] }
 
 [profile.dev]
+opt-level = 1
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
