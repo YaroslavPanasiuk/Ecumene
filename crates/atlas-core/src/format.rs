@@ -34,6 +34,7 @@ impl std::error::Error for FormatError {}
 struct Base<'a> {
     data_version: Cow<'a, str>,
     built: i64,
+    credits: Cow<'a, [String]>,
     places: Cow<'a, [Place]>,
     disputes: Cow<'a, [Dispute]>,
 }
@@ -42,6 +43,7 @@ pub fn encode(w: &World) -> Vec<u8> {
     let base = Base {
         data_version: Cow::Borrowed(&w.data_version),
         built: w.built,
+        credits: Cow::Borrowed(&w.credits),
         places: Cow::Borrowed(&w.places),
         disputes: Cow::Borrowed(&w.disputes),
     };
@@ -64,6 +66,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
     Ok(World {
         data_version: base.data_version.into_owned(),
         built: base.built,
+        credits: base.credits.into_owned(),
         places: base.places.into_owned(),
         disputes: base.disputes.into_owned(),
         conflicts,

@@ -3,12 +3,13 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use atlas_core::model::*;
 use geo::MultiPolygon;
 
-use crate::corrections::{Assembled, Inputs, apply};
-use crate::{cache_dir, natural_earth, read_toml, repo, sources, topology};
+use crate::corrections::{Assembled, Inputs, PlaceDraft, apply};
+use crate::leaders::{self, Leaders};
+use crate::{cache_dir, flags, natural_earth, read_toml, repo, sources, topology, wikidata};
 
 pub fn build() -> Result<World> {
     let s = sources()?;
@@ -19,9 +20,92 @@ pub fn build() -> Result<World> {
     };
     let corrections = read_toml(&repo().join("data/corrections.toml"))?;
     let disputes: crate::corrections::Disputes = read_toml(&repo().join("data/disputes.toml"))?;
-    let drafts = apply(input, &corrections, disputes.dispute)?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
-    assemble(drafts, now)
+    let mut drafts = apply(input, &corrections, disputes.dispute)?;
+    let credits = add_facts(&mut drafts)?;
+    let mut world = assemble(drafts, now())?;
+    world.credits = credits;
+    Ok(world)
+}
+
+/// The current time in Unix seconds.
+pub fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// Fills in facts and flags, and returns the credits that the flags need.
+fn add_facts(drafts: &mut Assembled) -> Result<Vec<String>> {
+    let qids: Vec<String> =
+        drafts.places.iter().map(|p| p.qid.clone()).filter(|q| q.starts_with('Q')).collect();
+    let mut entities = wikidata::fetch(&qids, cache_dir())?;
+    let files: Vec<String> = entities.values().filter_map(|e| e.flag.clone()).collect();
+    let flags = flags::fetch(&files, cache_dir())?;
+    let mut credits = Vec::new();
+    let mut corrections = Vec::new();
+    for p in &mut drafts.places {
+        let entity = entities.remove(&p.qid).unwrap_or_default();
+        corrections.push(std::mem::replace(&mut p.facts, entity.facts));
+        if p.facts.official_name.is_none() && !p.formal.is_empty() {
+            p.facts.official_name = Some(p.formal.clone());
+        }
+        if let Some(flag) = entity.flag.and_then(|f| flags.get(&f)) {
+            p.flag_png = Some(flag.png.clone());
+            credits.extend(flag.credit.as_ref().map(|c| format!("Flag of {}: {c}", p.name)));
+        }
+    }
+    set_leaders(&mut drafts.places, &leaders::fetch(cache_dir())?)?;
+    for (p, correction) in drafts.places.iter_mut().zip(corrections) {
+        p.facts = merge(correction, std::mem::take(&mut p.facts));
+    }
+    Ok(credits)
+}
+
+/// Puts the listed leaders in place of what Wikidata says, and gives territories the head of state
+/// of the country they belong to.
+fn set_leaders(places: &mut [PlaceDraft], listed: &HashMap<String, Leaders>) -> Result<()> {
+    let mut heads = HashMap::new();
+    let mut missing = Vec::new();
+    for p in places.iter_mut() {
+        let mut names = std::iter::once(&p.name).chain(&p.aliases);
+        if let Some(leaders) = names.find_map(|n| listed.get(n)) {
+            p.facts.head_of_state = leaders.state.clone();
+            p.facts.head_of_government = leaders.government.clone();
+            heads.insert(p.key.clone(), leaders.state.clone());
+        } else if matches!(p.status, Status::UnMember | Status::UnObserver) {
+            missing.push(format!("{} {}", p.key, p.name));
+        }
+    }
+    ensure!(
+        missing.is_empty(),
+        "not in Wikipedia's list of leaders, so add the name used there as an alias: {}",
+        missing.join(", ")
+    );
+    for p in places.iter_mut().filter(|p| !heads.contains_key(&p.key)) {
+        p.facts.head_of_state = None;
+        if let Some(head) = p.sovereign.as_ref().and_then(|s| heads.get(s)) {
+            p.facts.head_of_state = head.clone();
+        }
+    }
+    Ok(())
+}
+
+/// Takes each field from `first` where it has one, otherwise from `second`.
+fn merge(first: Facts, second: Facts) -> Facts {
+    let list = |a: Vec<String>, b: Vec<String>| if a.is_empty() { b } else { a };
+    Facts {
+        official_name: first.official_name.or(second.official_name),
+        capital: first.capital.or(second.capital),
+        population: first.population.or(second.population),
+        area_km2: first.area_km2.or(second.area_km2),
+        government: first.government.or(second.government),
+        head_of_state: first.head_of_state.or(second.head_of_state),
+        head_of_government: first.head_of_government.or(second.head_of_government),
+        languages: list(first.languages, second.languages),
+        currencies: list(first.currencies, second.currencies),
+        gdp_usd: first.gdp_usd.or(second.gdp_usd),
+        calling_code: first.calling_code.or(second.calling_code),
+        tld: first.tld.or(second.tld),
+        time_zones: list(first.time_zones, second.time_zones),
+    }
 }
 
 pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
@@ -73,7 +157,14 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
             shape: shapes.next().context("a shape per dispute")?,
         });
     }
-    Ok(World { data_version: iso_date(now), built: now, places, disputes, conflicts: vec![] })
+    Ok(World {
+        data_version: iso_date(now),
+        built: now,
+        credits: vec![],
+        places,
+        disputes,
+        conflicts: vec![],
+    })
 }
 
 /// Gives neighbours different palette slots. Dependencies take their sovereign's where they can.
@@ -129,6 +220,7 @@ mod tests {
             key: key.into(),
             qid: String::new(),
             name: key.into(),
+            formal: String::new(),
             aliases: vec![],
             status: Status::UnMember,
             sovereign: sovereign.map(String::from),
@@ -162,6 +254,33 @@ mod tests {
             (w.disputes[0].covers, &w.disputes[0].places),
             (Some(PlaceId(1)), &vec![PlaceId(1)])
         );
+    }
+
+    #[test]
+    fn listed_leaders_replace_others_and_territories_share_the_head_of_state() {
+        let person = |s: &str| Some(s.to_string());
+        let mut mainland = draft("AAA", 0.0, None);
+        mainland.aliases = vec!["Aland".into()];
+        mainland.facts.head_of_government = person("Stale");
+        let mut island = draft("BBB", 5.0, Some("AAA"));
+        island.status = Status::Dependency;
+        island.facts.head_of_state = person("Stale");
+        island.facts.head_of_government = person("Premier");
+        let mut places = vec![island, mainland];
+        let listed = Leaders { state: person("Queen"), government: None };
+        set_leaders(&mut places, &HashMap::from([("Aland".to_string(), listed)])).unwrap();
+        assert_eq!(places[0].facts.head_of_state, person("Queen"));
+        assert_eq!(places[0].facts.head_of_government, person("Premier"));
+        assert_eq!(places[1].facts.head_of_government, None);
+        assert!(set_leaders(&mut places, &HashMap::new()).is_err(), "a UN member must be listed");
+    }
+
+    #[test]
+    fn corrections_win_over_wikidata() {
+        let capital = |s: &str| Facts { capital: Some(s.into()), ..Facts::default() };
+        let wikidata = Facts { population: Some(5), ..capital("Old") };
+        let merged = merge(capital("New"), wikidata);
+        assert_eq!((merged.capital.as_deref(), merged.population), (Some("New"), Some(5)));
     }
 
     #[test]

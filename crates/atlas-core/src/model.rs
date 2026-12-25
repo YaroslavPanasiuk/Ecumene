@@ -90,6 +90,7 @@ pub enum Status {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default, deny_unknown_fields)] // For hand-written corrections; the world file has every field.
 pub struct Facts {
     pub official_name: Option<String>,
     pub capital: Option<String>,
@@ -180,6 +181,8 @@ pub struct World {
     /// `YYYY-MM-DD`, so versions compare as text.
     pub data_version: String,
     pub built: i64,
+    /// Attribution that the sources ask for.
+    pub credits: Vec<String>,
     pub places: Vec<Place>,
     pub disputes: Vec<Dispute>,
     pub conflicts: Vec<Conflict>,

@@ -25,14 +25,12 @@ fn cache_file(url: &str, cache: &Path) -> PathBuf {
 }
 
 /// Returns the cached copy if there is one, otherwise downloads it, trying up to three times.
+/// Suits addresses whose content never changes.
 pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u8>> {
     let file = cache_file(url, cache);
     let bytes = match std::fs::read(&file) {
         Ok(bytes) => bytes,
-        Err(_) => retry(|| {
-            Ok(agent().get(url).call()?.body_mut().with_config().limit(MAX_BYTES).read_to_vec()?)
-        })
-        .with_context(|| format!("downloading {url}"))?,
+        Err(_) => get(url)?,
     };
     if let Some(expected) = sha256 {
         let found = sha256_hex(&bytes);
@@ -41,6 +39,47 @@ pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u
     std::fs::create_dir_all(cache)?;
     std::fs::write(&file, &bytes)?;
     Ok(bytes)
+}
+
+pub fn get(url: &str) -> Result<Vec<u8>> {
+    retry(|| {
+        Ok(agent().get(url).call()?.body_mut().with_config().limit(MAX_BYTES).read_to_vec()?)
+    })
+    .with_context(|| format!("downloading {url}"))
+}
+
+/// Keeps the result of a changing source for a day, which spares it repeated builds.
+pub fn daily(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) -> Result<Vec<u8>> {
+    let file = cache_file(key, cache);
+    let age =
+        std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+    if age.is_some_and(|a| a < Duration::from_secs(86_400)) {
+        return Ok(std::fs::read(&file)?);
+    }
+    let bytes = fetch()?;
+    std::fs::create_dir_all(cache)?;
+    std::fs::write(&file, &bytes)?;
+    Ok(bytes)
+}
+
+/// Runs `f` over the items on a few threads, keeping their order.
+pub fn parallel<T: Sync, R: Send>(
+    items: &[T],
+    threads: usize,
+    f: impl Fn(&T) -> Result<R> + Sync,
+) -> Result<Vec<R>> {
+    let size = items.len().div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        let work: Vec<_> = items
+            .chunks(size)
+            .map(|chunk| scope.spawn(|| chunk.iter().map(&f).collect::<Result<Vec<R>>>()))
+            .collect();
+        let mut out = Vec::new();
+        for w in work {
+            out.extend(w.join().map_err(|_| anyhow::anyhow!("a download thread panicked"))??);
+        }
+        Ok(out)
+    })
 }
 
 pub fn retry<T>(mut f: impl FnMut() -> Result<T>) -> Result<T> {

@@ -193,15 +193,15 @@ KOS = { name = "Kosovo", status = "PartlyRecognised", recognition = "Recognised 
 TWN = { status = "PartlyRecognised", recognition = "Recognised by about a dozen states; claimed by China", aliases = ["Republic of China", "Formosa"] }
 CYN = { name = "Northern Cyprus", status = "PartlyRecognised", recognition = "Recognised only by Türkiye; claimed by Cyprus" }
 SOL = { name = "Somaliland", status = "PartlyRecognised", recognition = "Recognised only by Israel, since December 2025; claimed by Somalia" }
-ABK = { name = "Abkhazia", status = "PartlyRecognised", recognition = "Recognised by Russia and a few other states; claimed by Georgia" }
+ABK = { qid = "Q31354462", name = "Abkhazia", status = "PartlyRecognised", recognition = "Recognised by Russia and a few other states; claimed by Georgia" }
 OSS = { name = "South Ossetia", status = "PartlyRecognised", recognition = "Recognised by Russia and a few other states; claimed by Georgia", aliases = ["Tskhinvali Region"] }
 TRN = { name = "Transnistria", status = "Unrecognised", recognition = "Not recognised by any UN member; claimed by Moldova", aliases = ["Pridnestrovie"] }
 ESH = { name = "Western Sahara", status = "PartlyRecognised", recognition = "The Sahrawi Republic is recognised by some states, Moroccan sovereignty by others", aliases = ["Sahrawi Arab Democratic Republic"] }
-PSE = { name = "Palestine", recognition = "UN observer state, recognised by more than 150 UN members", aliases = ["State of Palestine", "West Bank", "Gaza"] }
+PSE = { qid = "Q219060", facts = { official_name = "State of Palestine" }, name = "Palestine", recognition = "UN observer state, recognised by more than 150 UN members", aliases = ["State of Palestine", "West Bank", "Gaza"] }
 VAT = { name = "Vatican City", recognition = "UN observer state", aliases = ["Holy See"] }
 ATA = { name = "Antarctica", status = "Special", recognition = "Governed under the Antarctic Treaty; territorial claims are frozen" }
 BRT = { name = "Bir Tawil", status = "Special", recognition = "Claimed by neither Egypt nor Sudan" }
-PGA = { name = "Spratly Islands", status = "Special", recognition = "Claimed by six governments", aliases = ["Nansha", "Truong Sa", "Kalayaan"] }
+PGA = { qid = "Q215664", name = "Spratly Islands", status = "Special", recognition = "Claimed by six governments", aliases = ["Nansha", "Truong Sa", "Kalayaan"] }
 SCR = { name = "Scarborough Shoal", status = "Special", recognition = "Claimed by China, the Philippines and Taiwan" }
 BJN = { name = "Bajo Nuevo Bank", status = "Special", recognition = "Administered by Colombia", aliases = ["Petrel Islands"] }
 SER = { name = "Serranilla Bank", status = "Special", recognition = "Administered by Colombia" }
@@ -244,11 +244,11 @@ WLF = { name = "Wallis and Futuna" }
 SGS = { name = "South Georgia and the South Sandwich Islands" }
 MNP = { name = "Northern Mariana Islands" }
 ATC = { name = "Ashmore and Cartier Islands" }
-SHN = { name = "Saint Helena, Ascension and Tristan da Cunha" }
+SHN = { qid = "Q192184", name = "Saint Helena, Ascension and Tristan da Cunha" }
 SSD = { name = "South Sudan" }
 GNQ = { name = "Equatorial Guinea" }
 SWZ = { name = "Eswatini", aliases = ["Swaziland"] }
-TUR = { name = "Türkiye", aliases = ["Turkey"] }
+TUR = { facts = { official_name = "Republic of Türkiye" }, name = "Türkiye", aliases = ["Turkey"] }
 CPV = { name = "Cape Verde", aliases = ["Cabo Verde"] }
 CIV = { aliases = ["Ivory Coast"] }
 CZE = { name = "Czechia", aliases = ["Czech Republic"] }
@@ -278,3 +278,4 @@ CLP = { name = "Clipperton Island" }
 MAF = { name = "Saint Martin" }
 BLM = { name = "Saint Barthélemy" }
 MAC = { name = "Macao", aliases = ["Macau"] }
+IRL = { aliases = ["Republic of Ireland"] }

@@ -9,6 +9,8 @@ pub struct RawArea {
     pub key: String,
     pub qid: String,
     pub name: String,
+    /// The formal name, which may be empty.
+    pub formal: String,
     pub sovereign_key: String,
     /// Longitude and latitude.
     pub geom: MultiPolygon<f64>,
@@ -66,6 +68,7 @@ fn parse(json: &[u8], key: &str, name: &str) -> Result<Vec<RawArea>> {
                 key: text(key),
                 qid: text("WIKIDATAID"),
                 name: text(name),
+                formal: text("FORMAL_EN"),
                 sovereign_key: text("SOV_A3"),
                 geom: polygons.into_iter().map(polygon).collect(),
             };

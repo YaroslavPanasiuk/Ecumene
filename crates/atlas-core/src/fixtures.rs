@@ -62,6 +62,7 @@ pub fn tiny_world() -> World {
     World {
         data_version: "2026-12-01".into(),
         built: 1_796_083_200,
+        credits: vec!["Flag of Bigland: Ann, CC BY 4.0".into()],
         places: vec![big, enclave, dot, split],
         disputes: vec![Dispute {
             id: DisputeId(0),

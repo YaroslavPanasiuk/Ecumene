@@ -82,6 +82,17 @@ fn contested_cities_are_where_the_design_says() {
 }
 
 #[test]
+fn every_un_member_has_the_essentials() {
+    for p in world().places.iter().filter(|p| p.status == Status::UnMember) {
+        let f = &p.facts;
+        assert!(f.capital.is_some(), "{} has no capital", p.name);
+        assert!(f.population.is_some_and(|n| n > 5_000), "{} has no population", p.name);
+        assert!(f.area_km2.is_some_and(|a| a > 1.0), "{} has no area", p.name);
+        assert!(p.flag_png.is_some(), "{} has no flag", p.name);
+    }
+}
+
+#[test]
 fn stays_small() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
     assert!(std::fs::metadata(path).unwrap().len() < 15_000_000);

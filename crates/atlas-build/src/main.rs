@@ -2,9 +2,12 @@
 #![allow(dead_code)] // Until every stage is wired up.
 
 mod corrections;
+mod flags;
 mod http;
+mod leaders;
 mod natural_earth;
 mod topology;
+mod wikidata;
 mod world;
 
 use std::path::Path;

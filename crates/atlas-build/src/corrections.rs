@@ -61,6 +61,9 @@ struct Override {
     recognition: Option<String>,
     #[serde(default)]
     aliases: Vec<String>,
+    /// Replaces what Wikidata says, field by field.
+    #[serde(default)]
+    facts: Facts,
 }
 
 #[derive(Deserialize)]
@@ -97,6 +100,9 @@ pub struct PlaceDraft {
     pub status: Status,
     pub sovereign: Option<String>,
     pub recognition: Option<String>,
+    /// Used when Wikidata has no official name in English.
+    pub formal: String,
+    /// Corrections at first; the rest is filled in from Wikidata.
     pub facts: Facts,
     pub flag_png: Option<Vec<u8>>,
     pub geom: MultiPolygon<f64>,
@@ -208,8 +214,9 @@ pub fn apply(input: Inputs, c: &Corrections, disputes: Vec<DisputeEntry>) -> Res
             qid: over.and_then(|o| o.qid.clone()).unwrap_or(a.qid),
             aliases: over.map(|o| o.aliases.clone()).unwrap_or_default(),
             recognition: over.and_then(|o| o.recognition.clone()),
-            facts: Facts::default(),
+            facts: over.map(|o| o.facts.clone()).unwrap_or_default(),
             flag_png: None,
+            formal: a.formal,
             key: a.key,
             geom: a.geom,
         })
@@ -272,6 +279,7 @@ mod tests {
             key: key.into(),
             qid: format!("Q-{key}"),
             name: format!("Name of {key}"),
+            formal: String::new(),
             sovereign_key: key.into(),
             geom: MultiPolygon(vec![polygon(vec![ring])]),
         }
