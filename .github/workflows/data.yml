@@ -1,5 +1,7 @@
 name: Map data
 on:
+  push:
+    branches: [try-data-early, try-data-real]
   schedule:
     - cron: "0 4 1 * *"
   workflow_dispatch:
