@@ -1,0 +1,136 @@
+//! Converts a world from the projection of its file to another.
+
+use crate::model::{Polygon, Pt, Shape, World};
+use crate::project::{Projection, locate};
+
+/// The longest edge left whole, in degrees. Longer ones are split, because a border that is straight
+/// in one projection may be curved in another.
+const LONGEST: f64 = 1.0;
+
+impl World {
+    /// Expects a world as it comes from its file, in Equal Earth.
+    pub fn into_projection(mut self, to: Projection) -> Self {
+        if to == Projection::EqualEarth {
+            return self;
+        }
+        let places = self.places.iter_mut().map(|p| &mut p.shape);
+        let disputes = self.disputes.iter_mut().map(|d| &mut d.shape);
+        places.chain(disputes).for_each(|s| convert(s, to));
+        for c in &mut self.conflicts {
+            c.areas.iter_mut().flat_map(|a| &mut a.bands).for_each(|s| convert(s, to));
+            c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
+        }
+        self
+    }
+}
+
+fn point(p: Pt, to: Projection) -> Pt {
+    let (lon, lat) = locate(p);
+    to.project(lon, lat)
+}
+
+fn convert(shape: &mut Shape, to: Projection) {
+    shape.label_at = point(shape.label_at, to);
+    for polygon in shape.lods.iter_mut().flatten() {
+        polygon.rings.iter_mut().for_each(|r| *r = ring(r, to));
+    }
+    let boxes = shape.lods.iter().flatten().map(Polygon::bbox);
+    let whole =
+        boxes.reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+    let [x, y] = shape.label_at;
+    shape.bbox = whole.unwrap_or([x, y, x, y]);
+}
+
+fn ring(points: &[Pt], to: Projection) -> Vec<Pt> {
+    let corners: Vec<(f64, f64)> = points.iter().map(|p| locate(*p)).collect();
+    let mut out = Vec::with_capacity(points.len());
+    for (i, a) in corners.iter().enumerate() {
+        let b = &corners[(i + 1) % corners.len()];
+        out.push(to.project(a.0, a.1));
+        let length = (b.0 - a.0).abs().max((b.1 - a.1).abs());
+        // The little less keeps rounding from adding a part.
+        let parts = (length / LONGEST - 1e-3).ceil() as usize;
+        // Always counted from the same end, so that neighbours get the same points.
+        let forward = a <= b;
+        let (from, end) = if forward { (a, b) } else { (b, a) };
+        for k in 1..parts {
+            let k = if forward { k } else { parts - k };
+            let t = k as f64 / parts as f64;
+            out.push(to.project(from.0 + (end.0 - from.0) * t, from.1 + (end.1 - from.1) * t));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::{shape, tiny_world};
+    use crate::project::project;
+
+    fn near(a: Pt, b: Pt) -> bool {
+        (a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5
+    }
+
+    #[test]
+    fn the_projection_of_the_file_changes_nothing() {
+        assert_eq!(tiny_world().into_projection(Projection::EqualEarth), tiny_world());
+    }
+
+    #[test]
+    fn long_edges_are_split_and_curve() {
+        let corners = [project(0.0, 60.0), project(90.0, 60.0), project(45.0, 0.0)];
+        let out = ring(&corners, Projection::WinkelTripel);
+        assert_eq!(out.len(), 90 + 60 + 60);
+        for (lon, p) in out[..=90].iter().enumerate() {
+            let want = Projection::WinkelTripel.project(lon as f64, 60.0);
+            assert!(near(*p, want), "{lon}: {p:?} and not {want:?}");
+        }
+    }
+
+    #[test]
+    fn neighbours_share_the_points_of_a_split_edge() {
+        let (a, b) = (project(-120.0, 49.0), project(-95.0, 48.3));
+        let there = ring(&[a, b, project(-110.0, 60.0)], Projection::WinkelTripel);
+        let back = ring(&[b, a, project(-110.0, 40.0)], Projection::WinkelTripel);
+        let mut back = back[..=25].to_vec();
+        back.reverse();
+        assert_eq!(there[..=25], back[..]);
+    }
+
+    #[test]
+    fn the_edge_of_the_globe_stays_there() {
+        for to in Projection::ALL {
+            for lat in -90..=90 {
+                for lon in [-180.0, 180.0] {
+                    let want = to.project(lon, lat.into());
+                    let got = point(project(lon, lat.into()), to);
+                    // Near the poles a rounding error in the file is worth more.
+                    let off = (got[0] - want[0]).abs().max((got[1] - want[1]).abs());
+                    assert!(off < 2e-3, "{to:?} {lon},{lat}: {got:?} and not {want:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn everything_about_a_shape_moves() {
+        let w = tiny_world().into_projection(Projection::Mercator);
+        assert_eq!(w.validate(), Ok(()));
+        let to = |p| point(p, Projection::Mercator);
+        assert_eq!(w.conflicts[0].towns[0].at, to([0.25, 0.5]));
+        assert_eq!(w.disputes[0].shape.label_at, to([0.15, 0.5]));
+        let shapes = w.places.iter().map(|p| &p.shape);
+        for s in shapes.chain(&w.conflicts[0].areas[0].bands) {
+            let again = shape(s.lods[2].clone());
+            assert_eq!(s.bbox, again.bbox);
+        }
+    }
+
+    #[test]
+    fn a_shape_without_parts_is_harmless() {
+        let mut s = Shape { label_at: [0.5, 0.5], ..Shape::default() };
+        convert(&mut s, Projection::Robinson);
+        assert!(s.is_sound());
+    }
+}

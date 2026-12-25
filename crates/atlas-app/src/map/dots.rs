@@ -62,7 +62,7 @@ impl Dots {
 pub fn shown(groups: &[Group], camera: &Camera, size: (f32, f32)) -> Vec<Range<u32>> {
     let [left, top] = camera.to_world((-8.0, -8.0), size);
     let [right, bottom] = camera.to_world((size.0 + 8.0, size.1 + 8.0), size);
-    if camera.scale < Camera::fit(size).scale * MIN_ZOOM {
+    if camera.zoom(size) < MIN_ZOOM {
         return vec![];
     }
     let in_view = |b: [f32; 4]| b[0] < right && b[2] > left && b[1] < top && b[3] > bottom;
@@ -79,8 +79,8 @@ mod tests {
     const SIZE: (f32, f32) = (1200.0, 700.0);
 
     fn at_zoom(zoom: f32) -> Camera {
-        let fit = Camera::fit(SIZE);
-        Camera { center: [0.5, 0.5], scale: fit.scale * zoom }
+        let fit = Camera::fit(SIZE, Default::default());
+        Camera { center: [0.5, 0.5], scale: fit.scale * zoom, ..fit }
     }
 
     /// Towns on a grid, `n` by `n`, filling `width`.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 23:33+0200\n"
+"POT-Creation-Date: 2026-12-26 01:12+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -130,7 +130,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:344
+#: crates/atlas-app/src/map/mod.rs:386
 msgid "World map"
 msgstr ""
 
@@ -296,38 +296,75 @@ msgstr ""
 msgid "Conflict"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:65
+#: crates/atlas-app/src/window.rs:42
+msgid "Equal Earth"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:43
+msgid "Robinson"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:44
+msgid "Winkel Tripel"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:45
+msgid "Natural Earth"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:46
+msgid "Mollweide"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:47
+msgid "Mercator"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:48
+msgid "Gall–Peters"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:49
+msgid "Equirectangular"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:82
 msgid "Show _Conflict Areas"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:68
+#. Translators: how the globe is flattened into a map.
+#: crates/atlas-app/src/window.rs:89
+msgid "_Projection"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:92
 msgid "_Update Map Data Monthly"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:69
+#: crates/atlas-app/src/window.rs:93
 msgid "Check for _New Data Now"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:72
+#: crates/atlas-app/src/window.rs:96
 msgid "_About Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:76
+#: crates/atlas-app/src/window.rs:100
 msgid "Main Menu"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:370
+#: crates/atlas-app/src/window.rs:448
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:373
+#: crates/atlas-app/src/window.rs:451
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:377
+#: crates/atlas-app/src/window.rs:455
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:379
+#: crates/atlas-app/src/window.rs:457
 msgid "The map data is up to date"
 msgstr ""

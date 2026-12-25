@@ -4,6 +4,7 @@ A political world map for GNOME. It shows every country, dependency, territory a
 offline, and refreshes its data once a month.
 
 - Hover over a place for the essentials, click it for details.
+- Choose between eight map projections in the menu, from Equal Earth to Mercator.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

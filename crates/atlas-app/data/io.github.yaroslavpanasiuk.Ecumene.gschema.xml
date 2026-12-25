@@ -5,6 +5,20 @@
       <default>true</default>
       <summary>Show conflict areas on the map</summary>
     </key>
+    <key name="projection" type="s">
+      <choices>
+        <choice value="equal-earth"/>
+        <choice value="robinson"/>
+        <choice value="winkel-tripel"/>
+        <choice value="natural-earth"/>
+        <choice value="mollweide"/>
+        <choice value="mercator"/>
+        <choice value="gall-peters"/>
+        <choice value="equirectangular"/>
+      </choices>
+      <default>'equal-earth'</default>
+      <summary>How the globe is flattened</summary>
+    </key>
     <key name="auto-update" type="b">
       <default>true</default>
       <summary>Check for new map data every month</summary>

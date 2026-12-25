@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
 use atlas_core::model::World;
+use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
 use glow::HasContext;
 use gtk::gdk::RGBA;
@@ -193,7 +194,7 @@ fn bytes<T>(data: &[T]) -> &[u8] {
 // all objects used were created in that context.
 impl Renderer {
     /// The caller must have a current OpenGL context.
-    pub fn new() -> Result<Self> {
+    pub fn new(projection: Projection) -> Result<Self> {
         let gl = unsafe { glow::Context::from_loader_function(gl_function) };
         let header = if gl.version().is_embedded {
             "#version 300 es\nprecision highp float;\nprecision highp int;\n"
@@ -202,12 +203,24 @@ impl Renderer {
         };
         let fill = program(&gl, header, FILL_VERTEX, FILL_FRAGMENT)?;
         let line = program(&gl, header, LINE_VERTEX, LINE_FRAGMENT)?;
-        let globe = upload(&gl, Mesh::build(std::iter::once((&globe(), 0)), 0))?;
+        let globe = upload(&gl, Mesh::build(std::iter::once((&globe(projection), 0)), 0))?;
         let dot = program(&gl, header, DOT_VERTEX, DOT_FRAGMENT)?;
         if !gl.version().is_embedded {
             unsafe { gl.enable(glow::PROGRAM_POINT_SIZE) };
         }
         Ok(Self { gl, fill, line, dot, globe, dots: None, levels: [None, None, None] })
+    }
+
+    /// Forgets all shapes and draws an empty globe in another projection.
+    pub fn restart(&mut self, projection: Projection) -> Result<()> {
+        for lod in 0..self.levels.len() {
+            self.clear_level(lod);
+        }
+        self.clear_dots();
+        let globe = Mesh::build(std::iter::once((&globe(projection), 0)), 0);
+        let old = std::mem::replace(&mut self.globe, upload(&self.gl, globe)?);
+        self.delete(old);
+        Ok(())
     }
 
     pub fn set_level(&mut self, lod: usize, level: Level) -> Result<()> {
@@ -364,7 +377,7 @@ impl Renderer {
         let gl = &self.gl;
         let palette: Vec<f32> = f.dots.iter().flat_map(premultiplied).collect();
         // Grows from 5 to 9 pixels while zooming in.
-        let zoom = f.camera.scale / Camera::fit(size).scale;
+        let zoom = f.camera.zoom(size);
         let width = (5.0 + (zoom / 12.0).log2()).clamp(5.0, 9.0) * f.pixel_ratio;
         unsafe {
             gl.use_program(Some(self.dot));

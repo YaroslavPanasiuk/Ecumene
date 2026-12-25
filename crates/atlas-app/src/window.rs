@@ -5,12 +5,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use adw::prelude::*;
+use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
 use gtk::{gdk, gio, glib};
 
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::legend::Legend;
+use crate::map::gl::Level;
 use crate::map::{self, MapView};
 use crate::pane_view::Pane;
 use crate::search_ui::Search;
@@ -31,6 +33,21 @@ pub struct Window {
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
     updating: Cell<bool>,
+    /// Counts loads, so that only the latest one is shown.
+    loads: Cell<u32>,
+}
+
+fn projection_name(projection: Projection) -> String {
+    match projection {
+        Projection::EqualEarth => tr("Equal Earth"),
+        Projection::Robinson => tr("Robinson"),
+        Projection::WinkelTripel => tr("Winkel Tripel"),
+        Projection::NaturalEarth => tr("Natural Earth"),
+        Projection::Mollweide => tr("Mollweide"),
+        Projection::Mercator => tr("Mercator"),
+        Projection::GallPeters => tr("Gall–Peters"),
+        Projection::Equirectangular => tr("Equirectangular"),
+    }
 }
 
 impl Window {
@@ -63,6 +80,13 @@ impl Window {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
         options.append(Some(&tr("Show _Conflict Areas")), Some("win.show-conflicts"));
+        let projections = gio::Menu::new();
+        for p in Projection::ALL {
+            let action = format!("win.projection::{}", p.id());
+            projections.append(Some(&projection_name(p)), Some(&action));
+        }
+        // Translators: how the globe is flattened into a map.
+        options.append_submenu(Some(&tr("_Projection")), &projections);
         menu.append_section(None, &options);
         let updates = gio::Menu::new();
         updates.append(Some(&tr("_Update Map Data Monthly")), Some("win.auto-update"));
@@ -114,6 +138,7 @@ impl Window {
         narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
         window.add_breakpoint(narrow);
         let settings = settings::open();
+        map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
         Self {
             window,
@@ -127,6 +152,7 @@ impl Window {
             toasts,
             atlas,
             updating: Default::default(),
+            loads: Default::default(),
         }
     }
 
@@ -154,6 +180,17 @@ impl Window {
             ),
         );
         self.show_conflicts();
+        self.window.add_action(&self.settings.create_action("projection"));
+        self.settings.connect_changed(
+            Some("projection"),
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| {
+                    glib::spawn_future_local(async move { this.load().await });
+                }
+            ),
+        );
 
         self.pane.close.connect_clicked(glib::clone!(
             #[weak(rename_to = this)]
@@ -288,7 +325,7 @@ impl Window {
         self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
         // world until now.
-        self.map.set_atlas(atlas.clone());
+        self.map.set_atlas(atlas.clone(), None);
         self.search.set_atlas(atlas);
         self.show_conflicts();
         if let Some(hit) = selected {
@@ -296,10 +333,39 @@ impl Window {
         }
     }
 
-    /// Reads the world on a worker thread, so that the window appears at once.
+    /// Shows the world that is already open in another projection.
+    fn show_projected(self: &Rc<Self>, atlas: Arc<Atlas>, first: Option<(usize, Level)>) {
+        self.card.reset();
+        self.atlas.replace(Some(atlas.clone()));
+        let selected = self.map.selected();
+        self.map.set_atlas(atlas.clone(), first);
+        self.map.select(selected);
+        self.search.set_atlas(atlas);
+    }
+
+    /// Reads the world on a worker thread, so that the window appears at once. The file is read again for
+    /// each projection, so that only one has to be kept in memory.
     async fn load(self: &Rc<Self>) {
-        match gio::spawn_blocking(store::load).await {
-            Ok(Ok(atlas)) => self.show(Arc::new(atlas)),
+        let number = self.loads.get().wrapping_add(1);
+        self.loads.set(number);
+        let projection = settings::projection(&self.settings);
+        let shown = self.atlas.borrow().as_ref().map(|a| a.world.data_version.clone());
+        // The old map stays until there is something to put in its place.
+        let lod = shown.is_some().then(|| self.map.camera_in(projection).lod());
+        let work = move || {
+            let atlas = store::load(projection)?;
+            let first = lod.map(|lod| (lod, Level::build(&atlas.world, lod, map::now())));
+            anyhow::Ok((atlas, first))
+        };
+        let result = gio::spawn_blocking(work).await;
+        if self.loads.get() != number {
+            return;
+        }
+        match result {
+            Ok(Ok((atlas, first))) if shown.as_ref() == Some(&atlas.world.data_version) => {
+                self.show_projected(Arc::new(atlas), first);
+            }
+            Ok(Ok((atlas, _))) => self.show(Arc::new(atlas)),
             Ok(Err(error)) => glib::g_critical!("ecumene", "cannot load the world: {error:#}"),
             Err(_) => glib::g_critical!("ecumene", "loading the world failed unexpectedly"),
         }
@@ -345,10 +411,11 @@ impl Window {
             #[weak(rename_to = this)]
             self,
             async move {
+                let projection = settings::projection(&this.settings);
                 let work = move || {
                     let outcome = updater::update(&Https, &version, &updater::data_dir());
                     match outcome {
-                        Outcome::Updated(world) => Ok(Atlas::new(*world)),
+                        Outcome::Updated(world) => Ok(Atlas::new(*world, projection)),
                         other => Err(other),
                     }
                 };
@@ -367,7 +434,17 @@ impl Window {
         }
         let (message, always) = match result {
             Ok(atlas) => {
-                self.show(Arc::new(atlas));
+                if atlas.projection == settings::projection(&self.settings) {
+                    self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
+                    self.show(Arc::new(atlas));
+                } else {
+                    // Another projection was chosen meanwhile. The new data is on disk by now.
+                    glib::spawn_future_local(glib::clone!(
+                        #[strong(rename_to = this)]
+                        self,
+                        async move { this.load().await }
+                    ));
+                }
                 (tr("The map data has been updated"), false)
             }
             Err(Outcome::NeedsNewApp) => {

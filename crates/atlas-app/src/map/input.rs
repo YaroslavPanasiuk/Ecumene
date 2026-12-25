@@ -188,7 +188,7 @@ impl MapView {
         self.set_camera(camera);
     }
 
-    fn stop_flight(&self) {
+    pub(super) fn stop_flight(&self) {
         if let Some(flight) = self.imp().flight.take() {
             flight.pause();
         }

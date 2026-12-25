@@ -5,5 +5,6 @@ pub mod fixtures;
 pub mod format;
 pub mod model;
 pub mod project;
+mod reproject;
 pub mod search;
 pub mod spatial;

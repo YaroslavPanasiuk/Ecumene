@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
+use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
 use atlas_core::spatial::{Hit, SpatialIndex};
 
@@ -12,15 +13,18 @@ use crate::updater::{data_dir, load_best};
 /// A world with everything needed to look things up in it.
 pub struct Atlas {
     pub world: World,
+    pub projection: Projection,
     pub index: SpatialIndex,
     pub search: SearchIndex,
 }
 
 impl Atlas {
-    pub fn new(world: World) -> Self {
+    /// Takes a world as it comes from its file.
+    pub fn new(world: World, projection: Projection) -> Self {
+        let world = world.into_projection(projection);
         let index = SpatialIndex::new(&world);
         let search = SearchIndex::new(&world);
-        Self { world, index, search }
+        Self { world, projection, index, search }
     }
 }
 
@@ -33,12 +37,12 @@ fn bundled_path() -> PathBuf {
 }
 
 /// The newest data on this computer.
-pub fn load() -> Result<Atlas> {
+pub fn load(projection: Projection) -> Result<Atlas> {
     let path = bundled_path();
     // Downloaded data still works if the packaged file is missing.
     let bundled = std::fs::read(&path).unwrap_or_default();
     let world = load_best(&data_dir(), &bundled).with_context(|| path.display().to_string())?;
-    Ok(Atlas::new(world))
+    Ok(Atlas::new(world, projection))
 }
 
 /// Finds what was selected in a newer world, where everything may be numbered differently.

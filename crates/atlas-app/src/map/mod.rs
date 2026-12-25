@@ -3,7 +3,7 @@
 pub mod camera;
 pub mod colors;
 mod dots;
-mod gl;
+pub mod gl;
 mod input;
 pub mod labels;
 pub mod mesh;
@@ -16,6 +16,7 @@ use std::sync::{Arc, OnceLock};
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
+use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
 use gtk::{gio, glib, glib::subclass::Signal};
 
@@ -30,6 +31,7 @@ mod imp {
     pub struct MapView {
         pub atlas: RefCell<Option<Arc<Atlas>>>,
         pub camera: Cell<Option<Camera>>,
+        pub projection: Cell<Projection>,
         pub selected: Cell<Option<Hit>>,
         pub cache: render::Cache,
         pub area: gtk::GLArea,
@@ -107,7 +109,7 @@ mod imp {
                     c.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
                     c
                 }
-                None => Camera::fit(size),
+                None => Camera::fit(size, self.projection.get()),
             };
             self.camera.set(Some(camera));
         }
@@ -165,12 +167,12 @@ impl MapView {
                 area.make_current();
                 let renderer = match area.error() {
                     Some(error) => Err(error.into()),
-                    None => gl::Renderer::new(),
+                    None => gl::Renderer::new(map.imp().projection.get()),
                 };
                 match renderer {
                     Ok(renderer) => {
                         map.imp().renderer.replace(Some(renderer));
-                        map.prepare_levels();
+                        map.prepare_levels(None);
                     }
                     Err(error) => glib::g_critical!("ecumene", "cannot draw the map: {error:#}"),
                 }
@@ -226,19 +228,60 @@ impl MapView {
         });
     }
 
-    pub fn set_atlas(&self, atlas: Arc<Atlas>) {
+    /// Chooses the projection of the empty globe that is shown until there is an atlas.
+    pub fn start_in(&self, projection: Projection) {
+        self.imp().projection.set(projection);
+    }
+
+    /// Where the camera would be in another projection.
+    pub fn camera_in(&self, projection: Projection) -> Camera {
+        self.camera().into_projection(projection, self.size())
+    }
+
+    /// `first` is a level of detail that is ready to be shown at once.
+    pub fn set_atlas(&self, atlas: Arc<Atlas>, first: Option<(usize, gl::Level)>) {
+        self.change_projection(atlas.projection);
         self.imp().cache.clear();
         // Numbers from the old world mean nothing in the new one.
         self.imp().hovered.set(None);
         self.imp().selected.set(None);
         self.imp().atlas.replace(Some(atlas));
-        self.prepare_levels();
+        let ready = first.as_ref().map(|(lod, _)| *lod);
+        if let Some((lod, level)) = first {
+            self.set_level(lod, level);
+        }
+        self.prepare_levels(ready);
         self.update_hover();
         self.redraw();
     }
 
-    /// Builds each level of detail on a worker thread, coarsest first.
-    fn prepare_levels(&self) {
+    fn change_projection(&self, to: Projection) {
+        let imp = self.imp();
+        if imp.projection.get() == to {
+            return;
+        }
+        self.stop_flight(); // It leads to a place in the old projection.
+        imp.camera.set(imp.camera.get().map(|c| c.into_projection(to, self.size())));
+        imp.projection.set(to);
+        imp.area.make_current();
+        if let Some(renderer) = imp.renderer.borrow_mut().as_mut()
+            && let Err(error) = renderer.restart(to)
+        {
+            glib::g_critical!("ecumene", "cannot change the projection: {error:#}");
+        }
+    }
+
+    fn set_level(&self, lod: usize, level: gl::Level) {
+        self.imp().area.make_current();
+        if let Some(renderer) = self.imp().renderer.borrow_mut().as_mut()
+            && let Err(error) = renderer.set_level(lod, level)
+        {
+            glib::g_critical!("ecumene", "cannot prepare the map: {error:#}");
+        }
+    }
+
+    /// Builds each level of detail on a worker thread, coarsest first, except one that is `ready`.
+    fn prepare_levels(&self, ready: Option<usize>) {
         let imp = self.imp();
         let Some(atlas) = imp.atlas.borrow().clone() else { return };
         if imp.renderer.borrow().is_none() {
@@ -257,7 +300,7 @@ impl MapView {
             #[weak(rename_to = map)]
             self,
             async move {
-                for lod in 0..3 {
+                for lod in (0..3).filter(|lod| Some(*lod) != ready) {
                     let atlas = atlas.clone();
                     let level =
                         gio::spawn_blocking(move || gl::Level::build(&atlas.world, lod, now));
@@ -265,14 +308,11 @@ impl MapView {
                     if map.imp().generation.get() != generation {
                         return;
                     }
-                    map.imp().area.make_current();
-                    if let Some(renderer) = map.imp().renderer.borrow_mut().as_mut()
-                        && let Err(error) = renderer.set_level(lod, level)
-                    {
-                        glib::g_critical!("ecumene", "cannot prepare the map: {error:#}");
-                    }
+                    map.set_level(lod, level);
                     map.redraw();
                 }
+                drop(atlas);
+                return_memory();
             }
         ));
     }
@@ -283,7 +323,10 @@ impl MapView {
     }
 
     pub fn camera(&self) -> Camera {
-        self.imp().camera.get().unwrap_or_else(|| Camera::fit(self.size()))
+        self.imp()
+            .camera
+            .get()
+            .unwrap_or_else(|| Camera::fit(self.size(), self.imp().projection.get()))
     }
 
     pub fn set_camera(&self, camera: Camera) {
@@ -345,6 +388,16 @@ impl MapView {
         self.update_property(&[gtk::accessible::Property::Label(&name)]);
         self.redraw();
     }
+}
+
+/// Hands freed memory back to the system. Without this, about 80 MB of old maps stay with the
+/// allocator after a few changes of projection.
+fn return_memory() {
+    #[cfg(target_env = "gnu")]
+    gio::spawn_blocking(|| {
+        // SAFETY: may be called at any time from any thread.
+        unsafe { libc::malloc_trim(0) }
+    });
 }
 
 /// The current time in Unix seconds.

@@ -25,18 +25,20 @@ pub fn run(map: &MapView, started: Instant) {
         let t = begin.elapsed().as_secs_f32();
         let took = last.replace(Instant::now()).elapsed().as_secs_f32() * 1000.0;
         let size = (map.width() as f32, map.height() as f32);
-        let zoom = map.camera().scale / crate::map::camera::Camera::fit(size).scale;
+        let projection = map.camera().projection;
+        let zoom = map.camera().zoom(size);
         frames.borrow_mut().push((zoom, took));
         if t > SECONDS {
             report(&frames.borrow());
             std::process::exit(0);
         }
         // Zooms in to 60x over central Europe and out again, panning throughout.
-        let mut camera = crate::map::camera::Camera::fit(size);
+        let mut camera = crate::map::camera::Camera::fit(size, projection);
+        let center = projection.project(19.6 + 7.0 * f64::from((t * 1.3).sin()), 52.5);
         let phase = (t / SECONDS * std::f32::consts::PI).sin();
-        camera.center = [0.28 + 0.1 * (t * 1.3).sin(), 0.98];
+        camera.center = center;
         camera.zoom_at((size.0 / 2.0, size.1 / 2.0), 60f32.powf(phase), size);
-        camera.center = [0.28 + 0.1 * (t * 1.3).sin(), 0.98];
+        camera.center = center;
         map.set_camera(camera);
         glib::ControlFlow::Continue
     });

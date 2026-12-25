@@ -43,6 +43,7 @@ dependencies = [
  "glow",
  "gtk4",
  "libadwaita",
+ "libc",
  "libloading",
  "serde_json",
  "sha2",
