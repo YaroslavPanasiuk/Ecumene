@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use atlas_core::model::{Place, PlaceId, Shape};
-use atlas_core::spatial::DOT_THRESHOLD_PX;
+use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
 use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
@@ -32,7 +32,7 @@ pub struct Scene<'a> {
     pub size: (f32, f32),
     pub dark: bool,
     pub accent: gtk::gdk::RGBA,
-    pub selected: Option<PlaceId>,
+    pub selected: Option<Hit>,
     pub widget: &'a gtk::Widget,
 }
 
@@ -41,12 +41,23 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
     let world = &atlas.world;
     let shown: Vec<&Place> =
         world.places.iter().filter(|p| in_view(&p.shape, &camera, size)).collect();
-    let is_dot = |p: &Place| atlas.index.size(p.id) * camera.scale < DOT_THRESHOLD_PX;
+    let slop = DOT_THRESHOLD_PX / camera.scale;
+    let is_dot = |p: &Place| atlas.index.is_dot(p.id, slop);
 
     snapshot.push_clip(&graphene::Rect::new(0.0, 0.0, size.0, size.1));
+    let disputes = world.disputes.iter().filter(|d| atlas.index.is_dispute_dot(d, slop));
+    for d in disputes.filter(|d| in_view(&d.shape, &camera, size)) {
+        let at = camera.to_screen(d.shape.label_at, size);
+        if matches!(scene.selected, Some(Hit::Dispute { id, .. }) if id == d.id) {
+            dot(snapshot, at, DOT_RADIUS + 2.5, scene.accent);
+        }
+        // A grey ring, where places have a filled dot.
+        dot(snapshot, at, DOT_RADIUS + 0.8, colors::disputed(dark).alpha(1.0));
+        dot(snapshot, at, DOT_RADIUS - 0.8, colors::border(dark).alpha(1.0));
+    }
     for p in shown.iter().filter(|p| is_dot(p)) {
         let at = camera.to_screen(p.shape.label_at, size);
-        if Some(p.id) == scene.selected {
+        if Some(Hit::Place(p.id)) == scene.selected {
             dot(snapshot, at, DOT_RADIUS + 2.5, scene.accent);
         }
         dot(snapshot, at, DOT_RADIUS + 0.8, colors::border(dark).alpha(1.0));

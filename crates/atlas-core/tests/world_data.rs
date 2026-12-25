@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use atlas_core::format::decode;
 use atlas_core::model::*;
 use atlas_core::project::project;
+use atlas_core::search::{Found, SearchIndex};
 use atlas_core::spatial::{Hit, SpatialIndex};
 
 fn world() -> World {
@@ -96,4 +97,58 @@ fn every_un_member_has_the_essentials() {
 fn stays_small() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
     assert!(std::fs::metadata(path).unwrap().len() < 15_000_000);
+}
+
+/// At its label, or a few pixels beside it, without zooming in all the way.
+#[test]
+fn small_disputes_can_be_clicked_from_afar() {
+    let w = world();
+    let index = SpatialIndex::new(&w);
+    let found_at = |d: &Dispute, zoom: f32| {
+        let pixel = 1.0 / (215.0 * zoom); // 215 fits the world into a window.
+        let slop = 6.0 * pixel;
+        let at = [d.shape.label_at[0] + 3.0 * pixel, d.shape.label_at[1]];
+        let hit = |at| index.hit(&w, at, slop, true);
+        let is_it = |hit| matches!(hit, Some(Hit::Dispute { id, .. }) if id == d.id);
+        is_it(hit(d.shape.label_at)) && is_it(hit(at))
+    };
+    let small = |d: &&Dispute| index.is_dispute_dot(d, 6.0 / 215.0);
+    for d in w.disputes.iter().filter(small) {
+        // Neighbours such as the Golan Heights and its buffer zone share a dot when far away.
+        assert!([1.0, 3.0, 9.0, 27.0].iter().any(|zoom| found_at(d, *zoom)), "{}", d.name);
+    }
+    for name in ["Dokdo / Takeshima", "Rockall"] {
+        let d = w.disputes.iter().find(|d| d.name.starts_with(name)).expect(name);
+        assert!(found_at(d, 1.0), "{name} on the whole map");
+    }
+}
+
+#[test]
+fn common_searches_find_the_right_place_first() {
+    let w = world();
+    let index = SearchIndex::new(&w);
+    for (query, expected) in [
+        ("uk", "United Kingdom"),
+        ("us", "United States"),
+        ("falklands", "Falkland Islands"),
+        ("st lucia", "Saint Lucia"),
+        ("st. vincent", "Saint Vincent and the Grenadines"),
+        ("st kitts", "Saint Kitts and Nevis"),
+        ("cote d ivoire", "Côte d'Ivoire"),
+        ("cote divoire", "Côte d'Ivoire"),
+        ("drc", "DR Congo"),
+        ("moldavia", "Moldova"),
+        ("liancourt", "Dokdo / Takeshima"),
+        ("donbas", "Ukraine"),
+        ("kiev", "Ukraine"),
+        ("turkey", "Türkiye"),
+        ("niger", "Niger"),
+    ] {
+        let name = match index.find(query, 1).first() {
+            Some(Found::Place(id)) => w.places[id.index()].name.as_str(),
+            Some(Found::Dispute(id)) => w.disputes[id.index()].name.as_str(),
+            None => "nothing",
+        };
+        assert_eq!(name.replace('’', "'"), expected, "{query}");
+    }
 }

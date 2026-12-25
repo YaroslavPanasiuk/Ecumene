@@ -8,8 +8,9 @@ use adw::subclass::prelude::*;
 use atlas_core::spatial::DOT_THRESHOLD_PX;
 use gtk::{gdk, glib};
 
+use super::MapView;
 use super::camera::Camera;
-use super::{MapView, is_click};
+use super::press::Press;
 
 const ZOOM_STEP: f32 = 1.25;
 const PAN_STEP: f32 = 80.0;
@@ -55,31 +56,33 @@ impl MapView {
 
     fn set_up_drag(&self) {
         let drag = gtk::GestureDrag::new();
-        let done = Rc::new(Cell::new((0.0, 0.0)));
+        let press = Rc::new(Cell::new(Press::default()));
         drag.connect_drag_begin(glib::clone!(
             #[weak(rename_to = map)]
             self,
             #[strong]
-            done,
-            move |_, _, _| {
+            press,
+            move |drag, _, _| {
                 map.grab_focus();
                 map.stop_flight();
-                done.set((0.0, 0.0));
+                let fresh =
+                    event_is(drag, &[gdk::EventType::ButtonPress, gdk::EventType::TouchBegin]);
+                press.set(Press::begin(fresh));
             }
         ));
         drag.connect_drag_update(glib::clone!(
             #[weak(rename_to = map)]
             self,
             #[strong]
-            done,
+            press,
             move |_, x, y| {
+                let mut now = press.get();
+                let step = now.move_to((x, y));
+                press.set(now);
                 // Until the pointer has clearly moved, this may still be a click.
-                if done.get() == (0.0, 0.0) && is_click((0.0, 0.0), (x, y)) {
-                    return;
-                }
-                let (px, py) = done.replace((x, y));
+                let Some((dx, dy)) = step else { return };
                 map.imp().pointer.set(None);
-                map.change_camera(|c, size| c.pan((x - px) as f32, (y - py) as f32, size));
+                map.change_camera(|c, size| c.pan(dx as f32, dy as f32, size));
             }
         ));
         drag.connect_drag_end(glib::clone!(
@@ -88,7 +91,8 @@ impl MapView {
             move |drag, x, y| {
                 let Some((sx, sy)) = drag.start_point() else { return };
                 let end = ((sx + x) as f32, (sy + y) as f32);
-                if done.get() == (0.0, 0.0) && is_click((0.0, 0.0), (x, y)) {
+                let ends = [gdk::EventType::ButtonRelease, gdk::EventType::TouchEnd];
+                if press.get().is_click((x, y), event_is(drag, &ends)) {
                     map.imp().activated.set(map.hit_at(end));
                     map.emit_by_name::<()>("activated", &[]);
                 }
@@ -208,4 +212,9 @@ impl MapView {
             self.emit_by_name::<()>("hovered", &[]);
         }
     }
+}
+
+/// Whether one of these events caused the signal being handled.
+fn event_is(gesture: &gtk::GestureDrag, kinds: &[gdk::EventType]) -> bool {
+    gesture.current_event().is_some_and(|event| kinds.contains(&event.event_type()))
 }

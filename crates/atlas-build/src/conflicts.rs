@@ -28,6 +28,11 @@ pub fn drafts(places: &[PlaceDraft]) -> Result<Vec<Draft>> {
     configs.into_iter().map(|config| draft(config, &texts, places)).collect()
 }
 
+/// When the least recently edited of a conflict's maps changed, so that old data never looks new.
+fn last_edit(modules: &[String], texts: &HashMap<String, Module>) -> i64 {
+    modules.iter().filter_map(|m| texts.get(m)).map(|m| m.edited).min().unwrap_or(0)
+}
+
 fn draft(
     config: ConflictConfig,
     texts: &HashMap<String, Module>,
@@ -40,7 +45,7 @@ fn draft(
         area.0.extend(place.geom.0.iter().cloned());
     }
     let sources = config.modules.iter().filter_map(|m| texts.get(m));
-    let edited = sources.clone().map(|m| m.edited).max().unwrap_or(0);
+    let edited = last_edit(&config.modules, texts);
     let marks = sources.flat_map(|m| modules::parse_marks(&m.text)).collect();
     let others = places.iter().filter(|p| !config.places.contains(&p.key));
     let others: Vec<_> = others.map(|p| &p.geom).collect();
@@ -122,5 +127,15 @@ mod tests {
         drop_unused(&mut parties, &mut towns);
         assert_eq!(parties.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["A", "C"]);
         assert_eq!(towns.map(|t| t.1), [Some(1), None, Some(0)]);
+    }
+
+    #[test]
+    fn a_conflict_is_as_old_as_its_oldest_map() {
+        let module = |edited| Module { text: String::new(), edited };
+        let texts = HashMap::from([("A".to_string(), module(500)), ("B".to_string(), module(100))]);
+        let names = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        assert_eq!(last_edit(&names(&["A", "B"]), &texts), 100);
+        assert_eq!(last_edit(&names(&["A"]), &texts), 500);
+        assert_eq!(last_edit(&names(&["C"]), &texts), 0);
     }
 }

@@ -224,7 +224,7 @@ CCK = { name = "Cocos (Keeling) Islands" }
 KOR = { name = "South Korea", aliases = ["Republic of Korea"] }
 PRK = { name = "North Korea", aliases = ["Democratic People's Republic of Korea", "DPRK"] }
 COG = { name = "Republic of the Congo", aliases = ["Congo-Brazzaville"] }
-COD = { name = "DR Congo", aliases = ["Democratic Republic of the Congo", "Congo-Kinshasa", "Zaire"] }
+COD = { name = "DR Congo", aliases = ["Democratic Republic of the Congo", "Congo-Kinshasa", "Zaire", "DRC"] }
 CAF = { name = "Central African Republic" }
 DOM = { name = "Dominican Republic" }
 BIH = { name = "Bosnia and Herzegovina" }
@@ -259,7 +259,8 @@ NLD = { aliases = ["Holland"] }
 GBR = { aliases = ["Great Britain", "UK", "England", "Scotland", "Wales", "Northern Ireland"] }
 USA = { aliases = ["America", "US", "USA"] }
 ARE = { aliases = ["UAE", "Dubai"] }
-UKR = { aliases = ["Kiev"] }
+UKR = { aliases = ["Kiev", "Donbas"] }
+MDA = { aliases = ["Moldavia"] }
 LKA = { aliases = ["Ceylon"] }
 IRN = { aliases = ["Persia"] }
 KHM = { aliases = ["Kampuchea"] }
@@ -268,7 +269,7 @@ BHS = { aliases = ["The Bahamas"] }
 FSM = { name = "Micronesia", aliases = ["Federated States of Micronesia"] }
 COK = { name = "Cook Islands" }
 CYM = { name = "Cayman Islands" }
-FLK = { name = "Falkland Islands", aliases = ["Islas Malvinas"] }
+FLK = { name = "Falkland Islands", aliases = ["Falklands", "Islas Malvinas"] }
 MHL = { name = "Marshall Islands" }
 SLB = { name = "Solomon Islands" }
 PCN = { name = "Pitcairn Islands" }

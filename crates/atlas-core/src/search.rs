@@ -12,8 +12,23 @@ pub enum Found {
 
 struct Entry {
     found: Found,
-    name: String,
-    aliases: Vec<String>,
+    name: Text,
+    aliases: Vec<Text>,
+    /// Only searched when nothing else matches.
+    summary: String,
+}
+
+/// Something to search in, also without its spaces: "cote d ivoire" is "cotedivoire".
+struct Text {
+    spaced: String,
+    joined: String,
+}
+
+impl Text {
+    fn new(s: &str) -> Self {
+        let spaced = normalise(s);
+        Self { joined: spaced.replace(' ', ""), spaced }
+    }
 }
 
 pub struct SearchIndex {
@@ -25,28 +40,30 @@ impl SearchIndex {
     pub fn new(w: &World) -> Self {
         let places = w.places.iter().map(|p| Entry {
             found: Found::Place(p.id),
-            name: normalise(&p.name),
+            name: Text::new(&p.name),
             aliases: p
                 .aliases
                 .iter()
                 .chain(&p.facts.official_name)
                 .chain(&p.facts.capital)
-                .map(|a| normalise(a))
+                .map(|a| Text::new(a))
                 .collect(),
+            summary: String::new(),
         });
         let disputes = w.disputes.iter().map(|d| Entry {
             found: Found::Dispute(d.id),
-            name: normalise(&d.name),
+            name: Text::new(&d.name),
             aliases: vec![],
+            summary: normalise(&d.summary),
         });
         let mut entries: Vec<_> = places.chain(disputes).collect();
-        entries.sort_by(|a, b| a.name.cmp(&b.name));
+        entries.sort_by(|a, b| a.name.spaced.cmp(&b.name.spaced));
         Self { entries }
     }
 
     pub fn find(&self, query: &str, limit: usize) -> Vec<Found> {
-        let query = normalise(query);
-        if query.is_empty() {
+        let query = Text::new(query);
+        if query.joined.is_empty() {
             return vec![];
         }
         let mut ranked: Vec<_> =
@@ -56,18 +73,26 @@ impl SearchIndex {
     }
 }
 
-fn rank(e: &Entry, query: &str) -> Option<u8> {
-    let word_prefix = |s: &str| s.split(' ').any(|word| word.starts_with(query));
-    if e.name == query {
+/// How well an entry matches. Lower is better.
+fn rank(e: &Entry, query: &Text) -> Option<u8> {
+    let (spaced, joined) = (query.spaced.as_str(), query.joined.as_str());
+    let word_starts = |s: &str| s.split(' ').any(|word| word.starts_with(spaced));
+    let any_alias = |matches: &dyn Fn(&Text) -> bool| e.aliases.iter().any(matches);
+    let within = |t: &Text| t.joined.contains(joined);
+    if e.name.spaced == spaced {
         Some(0)
-    } else if e.name.starts_with(query) {
+    } else if any_alias(&|a| a.spaced == spaced) {
         Some(1)
-    } else if word_prefix(&e.name) {
+    } else if e.name.spaced.starts_with(spaced) {
         Some(2)
-    } else if e.aliases.iter().any(|a| a.starts_with(query) || word_prefix(a)) {
+    } else if word_starts(&e.name.spaced) {
         Some(3)
-    } else if e.name.contains(query) || e.aliases.iter().any(|a| a.contains(query)) {
+    } else if any_alias(&|a| a.spaced.starts_with(spaced) || word_starts(&a.spaced)) {
         Some(4)
+    } else if within(&e.name) || any_alias(&within) {
+        Some(5)
+    } else if joined.len() > 3 && word_starts(&e.summary) {
+        Some(6)
     } else {
         None
     }
@@ -88,7 +113,11 @@ fn normalise(s: &str) -> String {
             _ => {}
         }
     }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut words: Vec<&str> = out.split_whitespace().collect();
+    // At the end, "st" may be the start of a longer word.
+    let last = words.len().saturating_sub(1);
+    words[..last].iter_mut().filter(|w| **w == "st").for_each(|w| *w = "saint");
+    words.join(" ")
 }
 
 #[cfg(test)]
@@ -162,5 +191,34 @@ mod tests {
     fn respects_limit() {
         let w = world();
         assert_eq!(SearchIndex::new(&w).find("land", 2).len(), 2);
+    }
+
+    #[test]
+    fn short_forms_and_spacing_do_not_matter() {
+        let mut w = world();
+        for (name, aliases) in
+            [("Saint Lucia", vec![]), ("United Kingdom", vec!["UK"]), ("Stanland", vec![])]
+        {
+            let mut p = place(w.places.len() as u16, name, w.places[0].shape.clone());
+            p.aliases = aliases.into_iter().map(String::from).collect();
+            w.places.push(p);
+        }
+        w.disputes[0].summary = "Also called the Liancourt Rocks.".into();
+        let first = |query: &str| match SearchIndex::new(&w).find(query, 1)[..] {
+            [Found::Place(id)] => w.places[id.index()].name.clone(),
+            [Found::Dispute(id)] => w.disputes[id.index()].name.clone(),
+            _ => "nothing".into(),
+        };
+        for (query, expected) in [
+            ("st lucia", "Saint Lucia"),
+            ("St. Lucia", "Saint Lucia"),
+            ("st", "Stanland"),
+            ("uk", "United Kingdom"),
+            ("ukr", "Ukraine"),
+            ("cote d ivoire", "Côte d'Ivoire"),
+            ("liancourt", "Greyzone"),
+        ] {
+            assert_eq!(first(query), expected, "{query}");
+        }
     }
 }

@@ -286,10 +286,11 @@ impl Window {
         let selected = self.map.selected().filter(|_| self.split.shows_sidebar());
         let selected = selected.and_then(|hit| store::same_in(hit, &old?.world, &atlas.world));
         self.close();
-        self.map.select(None);
-        self.search.set_atlas(atlas.clone());
+        // Before anything else that makes the map look under the pointer, which still sees the old
+        // world until now.
+        self.map.set_atlas(atlas.clone());
+        self.search.set_atlas(atlas);
         self.show_conflicts();
-        self.map.set_atlas(atlas);
         if let Some(hit) = selected {
             self.select(hit);
         }

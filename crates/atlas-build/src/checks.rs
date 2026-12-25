@@ -1,14 +1,18 @@
 //! Decides whether a new build can be trusted.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use atlas_core::model::*;
 
-use crate::shading::area_km2;
+use crate::shading::{EARTH_KM, area_km2};
 
 /// About 20% of the people of a country do not appear or vanish within a month.
 const POPULATION_CHANGE: f64 = 0.20;
 const AREA_CHANGE: f64 = 0.25;
+/// A party with more than this share of the land is also compared by itself.
+const LARGE_PARTY: f64 = 0.25;
+const HOLDERS_CHANGE: f64 = 0.25;
+const TOWN_MOVE_KM: f64 = 50.0;
 const UNKNOWN_MARKERS: f64 = 0.05;
 const MAX_SIZE: usize = 15 << 20;
 
@@ -102,27 +106,85 @@ pub fn check(
             problem("too-few-towns", format!("{}: towns fell from {before} to {now}.", c.name));
             continue; // The area then changes too, which would say the same again.
         }
-        let held = |c: &Conflict| c.areas.iter().map(|a| area_km2(&a.bands[1])).sum::<f64>();
-        let (now, before) = (held(c), held(earlier));
-        if (now - before).abs() > AREA_CHANGE * before {
-            let message = format!(
-                "{}: the area not held by the government went from {before:.0} to {now:.0} km².",
-                c.name
-            );
-            problem("area", message);
+        let moved = moved_towns(earlier, c);
+        if !moved.is_empty() {
+            let message = format!("{}: towns are now elsewhere: {}.", c.name, moved.join(", "));
+            problem("towns-moved", message);
+        }
+        let (changed, both) = changed_hands(earlier, c);
+        if changed as f64 > HOLDERS_CHANGE * both as f64 {
+            problem("holders", format!("{}: {changed} of {both} towns changed hands.", c.name));
+        }
+        if let Some(message) = changed_area(earlier, c) {
+            problem("area", format!("{}: {message}", c.name));
         }
     }
     problems.retain(|p| !approved.iter().any(|a| a == p.id()));
     problems
 }
 
-fn is_valid(shape: &Shape) -> bool {
-    shape.lods.iter().all(|polygons| {
-        let mut rings = polygons.iter().flat_map(|p| &p.rings);
-        !polygons.is_empty()
-            && polygons.iter().all(|p| !p.rings.is_empty())
-            && rings.all(|r| r.len() >= 3 && r.iter().flatten().all(|x| x.is_finite()))
+fn holder(c: &Conflict, party: Option<u8>) -> &str {
+    party.map_or("contested", |p| &c.parties[p as usize].name)
+}
+
+/// How many towns have another holder than before, and how many are in both versions.
+fn changed_hands(old: &Conflict, new: &Conflict) -> (usize, usize) {
+    let at = |t: &Town| t.at.map(f32::to_bits);
+    let before: HashMap<_, _> = old.towns.iter().map(|t| (at(t), holder(old, t.party))).collect();
+    let both = new.towns.iter().filter_map(|t| Some((*before.get(&at(t))?, holder(new, t.party))));
+    both.fold((0, 0), |(changed, all), (a, b)| (changed + usize::from(a != b), all + 1))
+}
+
+/// Towns that a mistyped coordinate may have sent elsewhere.
+fn moved_towns<'a>(old: &'a Conflict, new: &'a Conflict) -> Vec<&'a str> {
+    // Names that occur more than once say nothing.
+    let unique = |c: &'a Conflict| {
+        let mut found: HashMap<&str, Option<Pt>> = HashMap::new();
+        for t in &c.towns {
+            found.entry(&t.name).and_modify(|at| *at = None).or_insert(Some(t.at));
+        }
+        found
+    };
+    let before = unique(old);
+    let mut moved: Vec<&str> = unique(new)
+        .into_iter()
+        .filter_map(|(name, now)| {
+            let (now, was) = (now?, (*before.get(name)?)?);
+            let km = f64::from((now[0] - was[0]).hypot(now[1] - was[1])) * EARTH_KM;
+            (km > TOWN_MOVE_KM).then_some(name)
+        })
+        .collect();
+    moved.sort_unstable();
+    moved
+}
+
+/// Says what changed when the land held against the government, or by a large party, did so a lot.
+fn changed_area(old: &Conflict, new: &Conflict) -> Option<String> {
+    let by_holder = |c: &Conflict| {
+        let mut held: BTreeMap<String, f64> = BTreeMap::new();
+        for a in &c.areas {
+            *held.entry(holder(c, a.party).to_string()).or_default() += area_km2(&a.bands[1]);
+        }
+        held
+    };
+    let (before, now) = (by_holder(old), by_holder(new));
+    let (all_before, all_now): (f64, f64) = (before.values().sum(), now.values().sum());
+    let too_much = |before: f64, now: f64| (now - before).abs() > AREA_CHANGE * before;
+    if too_much(all_before, all_now) {
+        return Some(format!(
+            "the area not held by the government went from {all_before:.0} to {all_now:.0} km²."
+        ));
+    }
+    before.iter().find_map(|(name, before)| {
+        let now = now.get(name).copied().unwrap_or(0.0);
+        let large = *before > LARGE_PARTY * all_before;
+        let message = || format!("the area of {name} went from {before:.0} to {now:.0} km².");
+        (large && too_much(*before, now)).then(message)
     })
+}
+
+fn is_valid(shape: &Shape) -> bool {
+    shape.is_sound() && shape.lods.iter().all(|polygons| !polygons.is_empty())
 }
 
 /// Puts back the earlier state of every conflict with a problem, or leaves it out if there is none.
@@ -282,5 +344,61 @@ mod tests {
         let problems = check(&new, Some(&old), &unknown(50, 100), &[]);
         keep_earlier(&mut new, Some(&old), &problems);
         assert!(new.conflicts.is_empty());
+    }
+
+    /// Redwar with ten towns, all held by the rebels.
+    fn ten_towns() -> World {
+        let mut w = tiny_world();
+        let town =
+            |i: usize| Town { name: format!("T{i}"), at: [0.3, i as f32 / 10.0], party: Some(1) };
+        w.conflicts[0].towns = (0..10).map(town).collect();
+        w
+    }
+
+    #[test]
+    fn a_quarter_of_the_towns_may_change_hands() {
+        let old = ten_towns();
+        let with = |n: usize, party| {
+            let mut w = ten_towns();
+            w.conflicts[0].towns[..n].iter_mut().for_each(|t| t.party = party);
+            ids(&w, &old, &BuildStats::default(), &[])
+        };
+        assert_eq!(with(2, None), [""; 0]);
+        assert_eq!(with(3, None), ["holders:redwar"], "contested");
+        assert_eq!(with(3, Some(0)), ["holders:redwar"], "government");
+        // Parties are compared by name, because their numbers may shift.
+        let mut w = ten_towns();
+        let first = w.conflicts[0].parties[0].clone();
+        w.conflicts[0].parties.insert(0, first);
+        w.conflicts[0].towns.iter_mut().for_each(|t| t.party = Some(2));
+        w.conflicts[0].areas[0].party = Some(2);
+        assert_eq!(ids(&w, &old, &BuildStats::default(), &[]), [""; 0]);
+    }
+
+    #[test]
+    fn a_large_party_may_not_lose_its_area_to_another() {
+        let mut new = tiny_world();
+        let other = Party { name: "Others".into(), government: false, red_shade: 1 };
+        new.conflicts[0].parties.push(other);
+        new.conflicts[0].areas[0].party = Some(2);
+        assert_eq!(found(&new), ["area:redwar"]);
+    }
+
+    #[test]
+    fn a_town_does_not_jump_across_the_country() {
+        let old = ten_towns();
+        let moved = |by_km: f32| {
+            let mut w = ten_towns();
+            w.conflicts[0].towns[4].at[0] += by_km / 6371.0;
+            ids(&w, &old, &BuildStats::default(), &[])
+        };
+        assert_eq!(moved(40.0), [""; 0]);
+        assert_eq!(moved(60.0), ["towns-moved:redwar"]);
+        // Two places of one name cannot be told apart.
+        let mut old = ten_towns();
+        old.conflicts[0].towns[5].name = "T4".into();
+        let mut new = old.clone();
+        new.conflicts[0].towns[4].at[0] += 0.1;
+        assert_eq!(ids(&new, &old, &BuildStats::default(), &[]), [""; 0]);
     }
 }

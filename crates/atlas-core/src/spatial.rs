@@ -29,7 +29,8 @@ type Part = GeomWithData<Rectangle<Pt>, (Owner, usize)>;
 
 pub struct SpatialIndex {
     parts: RTree<Part>,
-    sizes: Vec<f32>,
+    place_sizes: Vec<f32>,
+    dispute_sizes: Vec<f32>,
 }
 
 const FINEST: usize = 2;
@@ -55,22 +56,36 @@ impl SpatialIndex {
                 add(Owner::Control(c.id, i), &area.bands[0]);
             }
         }
-        let sizes = w.places.iter().map(|p| p.shape.main_part_size()).collect();
-        Self { parts: RTree::bulk_load(parts), sizes }
+        Self {
+            parts: RTree::bulk_load(parts),
+            place_sizes: w.places.iter().map(|p| p.shape.main_part_size()).collect(),
+            dispute_sizes: w.disputes.iter().map(|d| d.shape.main_part_size()).collect(),
+        }
     }
 
     /// The longer side of the place's largest part, in projected units.
     pub fn size(&self, id: PlaceId) -> f32 {
-        self.sizes[id.index()]
+        self.place_sizes[id.index()]
     }
 
-    /// `slop` is the pointer tolerance in projected units. Places no larger than it win over
+    /// Whether a place is so small that it is shown as a dot. `slop` is as for `hit`.
+    pub fn is_dot(&self, id: PlaceId, slop: f32) -> bool {
+        self.size(id) <= slop
+    }
+
+    /// The same for a dispute. One about a whole place is shown by that place.
+    pub fn is_dispute_dot(&self, d: &Dispute, slop: f32) -> bool {
+        d.covers.is_none() && self.dispute_sizes[d.id.index()] <= slop
+    }
+
+    /// `slop` is the pointer tolerance in projected units. Places and disputes no larger than it win over
     /// everything else, because they are shown as dots and would otherwise be unreachable.
     pub fn hit(&self, w: &World, p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
         if !p[0].is_finite() || !p[1].is_finite() {
             return None;
         }
-        if let Some(id) = self.nearest_dot(w, p, slop) {
+        let dot = self.nearest_dot(w, p, slop);
+        if let Some(Owner::Place(id)) = dot {
             return Some(Hit::Place(id));
         }
         let mut found: Vec<Owner> = self
@@ -88,6 +103,9 @@ impl SpatialIndex {
             Owner::Place(id) => Some(*id),
             _ => None,
         });
+        if let Some(Owner::Dispute(id)) = dot {
+            return Some(Hit::Dispute { id, under });
+        }
         Some(match *found.first()? {
             Owner::Control(conflict, area) => Hit::Control { conflict, area, under },
             Owner::Dispute(id) => match w.disputes[id.index()].covers {
@@ -98,26 +116,37 @@ impl SpatialIndex {
         })
     }
 
-    fn nearest_dot(&self, w: &World, p: Pt, slop: f32) -> Option<PlaceId> {
+    fn nearest_dot(&self, w: &World, p: Pt, slop: f32) -> Option<Owner> {
         let near = AABB::from_corners([p[0] - slop, p[1] - slop], [p[0] + slop, p[1] + slop]);
-        let by_part =
-            self.parts.locate_in_envelope_intersecting(near).filter_map(|part| match part.data.0 {
-                Owner::Place(id) if self.size(id) <= slop => {
-                    let nearest = part.geom().nearest_point(&p);
-                    Some((distance(p, nearest), id))
-                }
-                _ => None,
-            });
-        let by_label = w
-            .places
-            .iter()
-            .filter(|place| self.size(place.id) <= slop)
-            .map(|place| (distance(p, place.shape.label_at), place.id));
+        let is_dot = |owner: &Owner| match owner {
+            Owner::Place(id) => self.is_dot(*id, slop),
+            Owner::Dispute(id) => self.is_dispute_dot(&w.disputes[id.index()], slop),
+            Owner::Control(..) => false,
+        };
+        let by_part = self
+            .parts
+            .locate_in_envelope_intersecting(near)
+            .filter(|part| is_dot(&part.data.0))
+            .map(|part| (distance(p, part.geom().nearest_point(&p)), part.data.0));
+        let places = w.places.iter().map(|x| (x.shape.label_at, Owner::Place(x.id)));
+        let disputes = w.disputes.iter().map(|x| (x.shape.label_at, Owner::Dispute(x.id)));
+        let by_label = places
+            .chain(disputes)
+            .filter(|(_, owner)| is_dot(owner))
+            .map(|(at, owner)| (distance(p, at), owner));
         by_part
             .chain(by_label)
             .filter(|(d, _)| *d <= slop)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, id)| id)
+            .min_by(|a, b| {
+                let size = |owner| match owner {
+                    Owner::Place(id) => self.place_sizes[id.index()],
+                    Owner::Dispute(id) => self.dispute_sizes[id.index()],
+                    Owner::Control(..) => f32::MAX,
+                };
+                // Where several overlap, the smallest is the hardest to reach otherwise.
+                a.0.total_cmp(&b.0).then(size(a.1).total_cmp(&size(b.1)))
+            })
+            .map(|(_, owner)| owner)
     }
 }
 
@@ -137,7 +166,7 @@ fn polygon_of(w: &World, owner: Owner, i: usize) -> &Polygon {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::tiny_world;
+    use crate::fixtures::{shape, square, tiny_world};
 
     fn hit(p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
         let w = tiny_world();
@@ -191,5 +220,18 @@ mod tests {
     fn ocean_is_none() {
         assert_eq!(hit([1.5, 0.5], 0.0, true), None);
         assert_eq!(hit([0.0, 0.0 - 0.5], 0.0, true), None);
+    }
+
+    #[test]
+    fn minute_disputes_are_reachable_too() {
+        let mut w = tiny_world();
+        let outline = square(0.5, -0.8, 0.5001, -0.7999);
+        w.disputes[0].shape = shape(vec![Polygon { rings: vec![outline] }]);
+        let find = |w: &World, slop| SpatialIndex::new(w).hit(w, [0.505, -0.8], slop, true);
+        let dispute = Some(Hit::Dispute { id: DisputeId(0), under: None });
+        assert_eq!(find(&w, 0.01), dispute);
+        assert_eq!(find(&w, 0.001), None);
+        w.disputes[0].covers = Some(PlaceId(2));
+        assert_eq!(find(&w, 0.01), None, "its place has a dot instead");
     }
 }

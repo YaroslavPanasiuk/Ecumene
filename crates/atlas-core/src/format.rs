@@ -64,14 +64,16 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
     }
     let base: Base = read_section(&mut rest)?;
     let conflicts = read_section(&mut rest)?;
-    Ok(World {
+    let world = World {
         data_version: base.data_version.into_owned(),
         built: base.built,
         credits: base.credits.into_owned(),
         places: base.places.into_owned(),
         disputes: base.disputes.into_owned(),
         conflicts,
-    })
+    };
+    world.validate().map_err(corrupt)?;
+    Ok(world)
 }
 
 /// What the newest published data is. Older apps must be able to read `format` for ever.
@@ -121,6 +123,7 @@ fn corrupt(why: impl ToString) -> FormatError {
 mod tests {
     use super::*;
     use crate::fixtures::tiny_world;
+    use crate::model::PlaceId;
 
     #[test]
     fn round_trip() {
@@ -155,5 +158,31 @@ mod tests {
         assert_eq!(peek_version(&bytes), Some(w.data_version));
         assert_eq!(peek_version(&bytes[..20]), None);
         assert_eq!(peek_version(b"not a world"), None);
+    }
+
+    #[test]
+    fn files_that_do_not_fit_together_are_refused() {
+        type Damage = (&'static str, fn(&mut World));
+        let broken: [Damage; 12] = [
+            ("place number", |w| w.places[1].id = PlaceId(9)),
+            ("sovereign", |w| w.places[1].sovereign = Some(PlaceId(4))),
+            ("neighbour", |w| w.places[0].neighbours.push(PlaceId(4))),
+            ("colour", |w| w.places[0].color = 6),
+            ("place outline", |w| w.places[0].shape.lods[1][0].rings[0].truncate(2)),
+            ("dispute place", |w| w.disputes[0].places.push(PlaceId(4))),
+            ("covered place", |w| w.disputes[0].covers = Some(PlaceId(4))),
+            ("conflict place", |w| w.conflicts[0].places.push(PlaceId(4))),
+            ("holder", |w| w.conflicts[0].areas[0].party = Some(2)),
+            ("town holder", |w| w.conflicts[0].towns[0].party = Some(2)),
+            ("shade", |w| w.conflicts[0].parties[1].red_shade = 4),
+            ("area outline", |w| {
+                w.conflicts[0].areas[0].bands[2].lods[0][0].rings[0][0][1] = f32::NAN
+            }),
+        ];
+        for (what, damage) in broken {
+            let mut w = tiny_world();
+            damage(&mut w);
+            assert!(matches!(decode(&encode(&w)), Err(FormatError::Corrupt(_))), "{what}");
+        }
     }
 }

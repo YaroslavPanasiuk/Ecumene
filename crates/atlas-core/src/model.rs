@@ -72,6 +72,14 @@ impl Shape {
             .unwrap_or(self.bbox)
     }
 
+    /// Whether every ring encloses something and every number is one. Parts may be missing.
+    pub fn is_sound(&self) -> bool {
+        let ring = |r: &Vec<Pt>| r.len() >= 3 && r.iter().flatten().all(|x| x.is_finite());
+        let polygon = |p: &Polygon| !p.rings.is_empty() && p.rings.iter().all(ring);
+        let place = self.bbox.iter().chain(&self.label_at).all(|x| x.is_finite());
+        place && self.lods.iter().flatten().all(polygon)
+    }
+
     /// The longer side of the largest part.
     pub fn main_part_size(&self) -> f32 {
         let b = self.main_part();
@@ -186,4 +194,41 @@ pub struct World {
     pub places: Vec<Place>,
     pub disputes: Vec<Dispute>,
     pub conflicts: Vec<Conflict>,
+}
+
+/// Number of colours for ordinary countries, and of reds for conflicts.
+pub const FILL_COLORS: u8 = 6;
+pub const RED_SHADES: u8 = 4;
+
+impl World {
+    /// Checks that everything one part says about another holds, so that lookups cannot fail later.
+    pub fn validate(&self) -> Result<(), String> {
+        let ensure = |ok: bool, what: &str, key: &str| {
+            if ok { Ok(()) } else { Err(format!("{what} of {key} is wrong")) }
+        };
+        let is_place = |id: &PlaceId| id.index() < self.places.len();
+        for (i, p) in self.places.iter().enumerate() {
+            ensure(p.id.index() == i, "the number", &p.key)?;
+            ensure(p.sovereign.iter().all(is_place), "the sovereign", &p.key)?;
+            ensure(p.neighbours.iter().all(is_place), "a neighbour", &p.key)?;
+            ensure(p.color < FILL_COLORS, "the colour", &p.key)?;
+            ensure(p.shape.is_sound(), "the outline", &p.key)?;
+        }
+        for (i, d) in self.disputes.iter().enumerate() {
+            ensure(d.id.index() == i, "the number", &d.key)?;
+            ensure(d.places.iter().chain(&d.covers).all(is_place), "a place", &d.key)?;
+            ensure(d.shape.is_sound(), "the outline", &d.key)?;
+        }
+        for (i, c) in self.conflicts.iter().enumerate() {
+            let is_party = |party: Option<u8>| party.is_none_or(|p| (p as usize) < c.parties.len());
+            ensure(c.id.index() == i, "the number", &c.key)?;
+            ensure(c.places.iter().all(is_place), "a place", &c.key)?;
+            ensure(c.parties.iter().all(|p| p.red_shade < RED_SHADES), "a shade", &c.key)?;
+            ensure(c.areas.iter().all(|a| is_party(a.party)), "a holder", &c.key)?;
+            ensure(c.areas.iter().all(|a| a.bands.iter().all(Shape::is_sound)), "an area", &c.key)?;
+            let town = |t: &Town| is_party(t.party) && t.at.iter().all(|x| x.is_finite());
+            ensure(c.towns.iter().all(town), "a town", &c.key)?;
+        }
+        Ok(())
+    }
 }

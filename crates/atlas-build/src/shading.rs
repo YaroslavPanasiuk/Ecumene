@@ -6,7 +6,7 @@ use geo::{Area, BooleanOps, BoundingRect, LineString, MultiPolygon, Simplify};
 use rstar::RTree;
 use rstar::primitives::GeomWithData;
 
-const EARTH_KM: f64 = 6371.0;
+pub const EARTH_KM: f64 = 6371.0;
 /// Fine enough to follow villages, and coarser than what the sources really know.
 const CELL_KM: f64 = 5.0;
 /// Small territories get at least this many cells along their longer side.

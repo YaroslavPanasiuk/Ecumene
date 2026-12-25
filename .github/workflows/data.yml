@@ -17,19 +17,29 @@ concurrency:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+defaults:
+  run:
+    shell: bash # With pipefail, unlike the default.
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Get the previous data
         run: |
-          if gh release view data-latest > /dev/null; then
-            gh release download data-latest --pattern world.ecu --dir previous
+          # A versioned release appears whole, while data-latest changes file by file. If GitHub cannot be
+          # asked, this fails instead of comparing with something old.
+          newest=$(gh release list --limit 200 --exclude-drafts --json tagName \
+            --jq '[.[].tagName | select(test("^data-[0-9]"))] | max // ""')
+          if [ -n "$newest" ]; then
+            gh release download "$newest" --pattern world.ecu --dir previous
           else
             mkdir previous && cp assets/world.ecu previous/
           fi
@@ -55,21 +65,19 @@ jobs:
         run: |
           version=$(jq -r .data_version out/manifest.json)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          release() {
-            gh release view "$1" > /dev/null 2>&1 ||
-              gh release create "$1" --latest=false --target "$GITHUB_SHA" --title "$2" --notes-file "$3"
-          }
-          release "data-$version" "Map data $version" out/report.md
-          gh release upload "data-$version" out/world.ecu out/manifest.json --clobber
-          echo "The newest map data. Ecumene checks this for updates." > latest.md
-          release data-latest "Newest map data" latest.md
+          # Creating a release together with its files publishes it only once they are uploaded.
+          gh release create "data-$version" out/world.ecu out/manifest.json --latest=false \
+            --target "$GITHUB_SHA" --title "Map data $version" --notes-file out/report.md
+          gh release view data-latest > /dev/null 2>&1 ||
+            gh release create data-latest --latest=false --target "$GITHUB_SHA" \
+              --title "Newest map data" --notes "The newest map data. Ecumene checks this for updates."
           # Apps read the manifest first, so it must be last to change.
           gh release upload data-latest out/world.ecu --clobber
           gh release upload data-latest out/manifest.json --clobber
 
       # GitHub stops scheduled jobs in repositories where nothing changes for 60 days.
       - name: Record the run
-        if: always() && steps.build.outcome != 'skipped'
+        if: always() && steps.checkout.outcome == 'success'
         env:
           CODE: ${{ steps.build.outputs.code }}
           VERSION: ${{ steps.publish.outputs.version }}
@@ -84,7 +92,7 @@ jobs:
           git push
 
       - name: Tell the owner
-        if: always() && steps.build.outcome != 'skipped'
+        if: always()
         env:
           CODE: ${{ steps.build.outputs.code }}
           PUBLISHED: ${{ steps.publish.outcome }}
@@ -97,6 +105,7 @@ jobs:
             exit
           fi
           [ -f out/report.md ] || { mkdir -p out; echo "The job failed before it could build." > out/report.md; }
+          [ "$PUBLISHED" = failure ] && printf '\nThe data is good, but publishing it failed.\n' >> out/report.md
           printf '\nLog: %s\n' "$RUN" >> out/report.md
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --body-file out/report.md
@@ -105,5 +114,5 @@ jobs:
           fi
 
       - name: Fail if nothing was published
-        if: steps.build.outputs.code != '0' && steps.build.outputs.code != '3'
+        if: always() && steps.publish.outcome != 'success'
         run: exit 1

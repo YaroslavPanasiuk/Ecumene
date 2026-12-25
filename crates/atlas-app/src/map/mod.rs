@@ -7,6 +7,7 @@ mod gl;
 mod input;
 pub mod labels;
 pub mod mesh;
+mod press;
 mod render;
 mod shapes;
 
@@ -123,10 +124,7 @@ mod imp {
                 size: map.size(),
                 dark: style.is_dark(),
                 accent: style.accent_color_rgba(),
-                selected: match self.selected.get() {
-                    Some(Hit::Place(id)) => Some(id),
-                    _ => None,
-                },
+                selected: self.selected.get(),
                 widget: map.upcast_ref(),
             };
             render::draw(&scene, &self.cache, snapshot);
@@ -232,6 +230,9 @@ impl MapView {
 
     pub fn set_atlas(&self, atlas: Arc<Atlas>) {
         self.imp().cache.clear();
+        // Numbers from the old world mean nothing in the new one.
+        self.imp().hovered.set(None);
+        self.imp().selected.set(None);
         self.imp().atlas.replace(Some(atlas));
         self.prepare_levels();
         self.update_hover();
@@ -351,21 +352,4 @@ impl MapView {
 /// The current time in Unix seconds.
 pub fn now() -> i64 {
     glib::real_time() / 1_000_000
-}
-
-/// Whether a press and release count as a click and not a drag.
-fn is_click(start: (f64, f64), end: (f64, f64)) -> bool {
-    (end.0 - start.0).hypot(end.1 - start.1) < 6.0
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_a_still_pointer_clicks() {
-        assert!(is_click((0.0, 0.0), (3.0, 3.0)));
-        assert!(!is_click((0.0, 0.0), (10.0, 0.0)));
-        assert!(!is_click((0.0, 0.0), (0.0, -6.0)));
-    }
 }
