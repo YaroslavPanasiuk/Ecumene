@@ -33,11 +33,18 @@
             install -Dm644 $data/$id.metainfo.xml -t $out/share/metainfo
             install -Dm644 $data/$id.svg -t $out/share/icons/hicolor/scalable/apps
             install -Dm644 $data/$id.gschema.xml -t $out/share/glib-2.0/schemas
+            glib-compile-schemas --strict $out/share/glib-2.0/schemas
             for po in po/*.po; do
               [ -e "$po" ] || continue
               dir=$out/share/locale/$(basename "$po" .po)/LC_MESSAGES
               mkdir -p "$dir" && msgfmt "$po" -o "$dir/ecumene.mo"
             done
+          '';
+          # Without the compiled schema the program cannot start.
+          doInstallCheck = true;
+          installCheckPhase = ''
+            schemas=$(find $out/share -name gschemas.compiled -printf '%h\n')
+            gsettings --schemadir "$schemas" list-keys io.github.yaroslavpanasiuk.Ecumene
           '';
           meta = {
             description = "Political world map that works offline";
