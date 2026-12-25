@@ -2,6 +2,7 @@
 //! Conflicts are separate because their source licence (CC BY-SA) differs.
 
 use std::borrow::Cow;
+use std::io::Read;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -73,6 +74,28 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
     })
 }
 
+/// What the newest published data is. Older apps must be able to read `format` for ever.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Manifest {
+    pub format: u32,
+    pub data_version: String,
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// Reads only the data version, which is quick.
+pub fn peek_version(bytes: &[u8]) -> Option<String> {
+    // The version is the first field: its length in one byte, then the text.
+    let packed = bytes.strip_prefix(MAGIC)?.get(4 + 8..)?;
+    let mut plain = zstd::Decoder::new(packed).ok()?;
+    let mut len = [0];
+    plain.read_exact(&mut len).ok()?;
+    let mut text = vec![0; usize::from(len[0] & 0x7f)];
+    plain.read_exact(&mut text).ok()?;
+    String::from_utf8(text).ok()
+}
+
 // Serialising plain data into memory cannot fail, so failures here are bugs.
 fn write_section(out: &mut Vec<u8>, value: &impl Serialize) {
     let plain = postcard::to_stdvec(value).expect("world data serialises");
@@ -123,5 +146,14 @@ mod tests {
         for n in 12..b.len() {
             assert!(matches!(decode(&b[..n]), Err(FormatError::Corrupt(_))), "length {n}");
         }
+    }
+
+    #[test]
+    fn the_version_can_be_read_alone() {
+        let w = tiny_world();
+        let bytes = encode(&w);
+        assert_eq!(peek_version(&bytes), Some(w.data_version));
+        assert_eq!(peek_version(&bytes[..20]), None);
+        assert_eq!(peek_version(b"not a world"), None);
     }
 }

@@ -332,6 +332,10 @@ impl MapView {
         }
     }
 
+    pub fn selected(&self) -> Option<Hit> {
+        self.imp().selected.get()
+    }
+
     pub fn select(&self, hit: Option<Hit>) {
         self.imp().selected.set(hit);
         let atlas = self.imp().atlas.borrow();

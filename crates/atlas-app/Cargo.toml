@@ -17,6 +17,10 @@ gettext-rs = { version = "0.7", features = ["gettext-system"] }
 glow = "0.18"
 gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
 libloading = "0.9"
+serde_json = "1"
+sha2 = "0.10"
+ureq = "3"
 
 [dev-dependencies]
 atlas-core = { workspace = true, features = ["fixtures"] }
+tempfile = "3"

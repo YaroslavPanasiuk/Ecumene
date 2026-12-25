@@ -3,10 +3,11 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use atlas_core::format::decode;
-use atlas_core::model::World;
+use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::search::SearchIndex;
-use atlas_core::spatial::SpatialIndex;
+use atlas_core::spatial::{Hit, SpatialIndex};
+
+use crate::updater::{data_dir, load_best};
 
 /// A world with everything needed to look things up in it.
 pub struct Atlas {
@@ -31,8 +32,63 @@ fn bundled_path() -> PathBuf {
     }
 }
 
-pub fn load_bundled() -> Result<Atlas> {
+/// The newest data on this computer.
+pub fn load() -> Result<Atlas> {
     let path = bundled_path();
-    let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
-    Ok(Atlas::new(decode(&bytes)?))
+    // Downloaded data still works if the packaged file is missing.
+    let bundled = std::fs::read(&path).unwrap_or_default();
+    let world = load_best(&data_dir(), &bundled).with_context(|| path.display().to_string())?;
+    Ok(Atlas::new(world))
+}
+
+/// Finds what was selected in a newer world, where everything may be numbered differently.
+pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
+    let place = |id: PlaceId| {
+        let key = &old.places[id.index()].key;
+        new.places.iter().find(|p| p.key == *key).map(|p| p.id)
+    };
+    Some(match hit {
+        Hit::Place(id) => Hit::Place(place(id)?),
+        Hit::Dispute { id, under } => {
+            let key = &old.disputes[id.index()].key;
+            let id = new.disputes.iter().find(|d| d.key == *key)?.id;
+            Hit::Dispute { id, under: under.and_then(place) }
+        }
+        Hit::Control { conflict, area, under } => {
+            let before = &old.conflicts[conflict.index()];
+            let holder = |c: &Conflict, area: &ControlArea| {
+                area.party.map(|p| c.parties[p as usize].name.clone())
+            };
+            let held_by = holder(before, &before.areas[area]);
+            let after = new.conflicts.iter().find(|c| c.key == before.key)?;
+            let area = after.areas.iter().position(|a| holder(after, a) == held_by)?;
+            Hit::Control { conflict: after.id, area, under: under.and_then(place) }
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use atlas_core::fixtures::tiny_world;
+    use atlas_core::model::{ConflictId, DisputeId};
+
+    #[test]
+    fn a_selection_is_found_again_by_key() {
+        let old = tiny_world();
+        let mut new = tiny_world();
+        new.places.reverse();
+        new.places.iter_mut().zip(0..).for_each(|(p, i)| p.id = PlaceId(i));
+        let last = PlaceId(new.places.len() as u16 - 1);
+        assert_eq!(same_in(Hit::Place(PlaceId(0)), &old, &new), Some(Hit::Place(last)));
+        let dispute = Hit::Dispute { id: DisputeId(0), under: Some(PlaceId(0)) };
+        let expected = Hit::Dispute { id: DisputeId(0), under: Some(last) };
+        assert_eq!(same_in(dispute, &old, &new), Some(expected));
+        let area = Hit::Control { conflict: ConflictId(0), area: 0, under: None };
+        assert_eq!(same_in(area, &old, &new), Some(area));
+        new.conflicts[0].areas.clear();
+        assert_eq!(same_in(area, &old, &new), None, "that party holds nothing any more");
+        new.places.pop();
+        assert_eq!(same_in(Hit::Place(PlaceId(0)), &old, &new), None);
+    }
 }

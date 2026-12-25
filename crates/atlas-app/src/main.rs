@@ -11,6 +11,7 @@ mod pane_view;
 mod search_ui;
 mod settings;
 mod store;
+mod updater;
 mod window;
 
 use std::time::Instant;
@@ -39,7 +40,7 @@ fn main() -> glib::ExitCode {
             window.present();
             return;
         }
-        let window = window::Window::new(app);
+        let window = window::Window::new(app, bench);
         window.window.present();
         if bench {
             bench::run(&window.map, started);

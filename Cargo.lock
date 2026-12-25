@@ -44,6 +44,10 @@ dependencies = [
  "gtk4",
  "libadwaita",
  "libloading",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ureq",
 ]
 
 [[package]]
