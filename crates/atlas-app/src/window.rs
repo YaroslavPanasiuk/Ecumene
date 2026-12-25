@@ -92,8 +92,9 @@ impl Window {
 
     fn show(&self, atlas: Arc<Atlas>) {
         self.card.reset();
-        self.map.set_atlas(atlas.clone());
-        self.atlas.replace(Some(atlas));
+        // Stored first, because the map announces what is under the pointer straight away.
+        self.atlas.replace(Some(atlas.clone()));
+        self.map.set_atlas(atlas);
     }
 
     /// Reads the world on a worker thread, so that the window appears at once.

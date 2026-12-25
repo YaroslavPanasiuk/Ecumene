@@ -52,6 +52,12 @@ impl HoverCard {
             .visible(false)
             .css_classes(["hover-card"])
             .build();
+        // Margins, because some themes remove padding.
+        flag.set_margin_start(12);
+        text.set_margin_end(12);
+        text.set_margin_top(8);
+        text.set_margin_bottom(8);
+        flag.set_margin_top(10);
         root.append(&flag);
         root.append(&text);
         Self { root, flag, title, lines, shown: Default::default() }
@@ -67,6 +73,10 @@ impl HoverCard {
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
             let flag = place_of(world, &hit).and_then(flag);
+            // Without a flag, the text needs the left margin itself.
+            self.lines
+                .parent()
+                .inspect(|t| t.set_margin_start(if flag.is_some() { 0 } else { 12 }));
             self.flag.set_visible(flag.is_some());
             self.flag.set_paintable(flag.as_ref());
         }

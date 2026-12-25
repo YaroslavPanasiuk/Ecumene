@@ -229,6 +229,7 @@ impl MapView {
         self.imp().cache.clear();
         self.imp().atlas.replace(Some(atlas));
         self.prepare_levels();
+        self.update_hover();
         self.redraw();
     }
 

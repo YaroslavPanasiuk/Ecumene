@@ -24,6 +24,14 @@ impl MapView {
 
     fn set_up_pointer(&self) {
         let motion = gtk::EventControllerMotion::new();
+        motion.connect_enter(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |_, x, y| {
+                map.imp().pointer.set(Some((x as f32, y as f32)));
+                map.update_hover();
+            }
+        ));
         motion.connect_motion(glib::clone!(
             #[weak(rename_to = map)]
             self,
