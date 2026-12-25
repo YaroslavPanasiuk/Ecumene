@@ -1,16 +1,29 @@
 //! About and credits.
 
 use adw::prelude::*;
+use gtk::glib;
 
 use crate::APP_ID;
 use crate::i18n::tr;
 use crate::store::Atlas;
 
-const DATA: &str = "Shapes and borders: Natural Earth, public domain.\n\
-    Facts: Wikidata, CC0.\n\
-    Leaders and areas of control: derived from Wikipedia, CC BY-SA 4.0. \
-    The derived areas are available under the same licence.\n\
-    Flags: Wikimedia Commons; those that ask for attribution are listed under Credits.";
+/// Where the data comes from, as markup.
+fn sources(atlas: Option<&Atlas>) -> String {
+    let mut lines = vec![
+        tr("Shapes and borders: Natural Earth, public domain."),
+        tr("Facts: Wikidata, CC0."),
+        tr("Flags: Wikimedia Commons. Those that ask for attribution are listed under Credits."),
+        tr("Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The adapted areas \
+            are available under the same licence. They are estimates, based on who holds each town."),
+        String::new(),
+    ];
+    for c in atlas.iter().flat_map(|a| &a.world.conflicts) {
+        let (url, name) =
+            (glib::markup_escape_text(&c.source_url), glib::markup_escape_text(&c.name));
+        lines.push(format!("<a href=\"{url}\">{name}</a>"));
+    }
+    lines.join("\n")
+}
 
 pub fn present(parent: &impl IsA<gtk::Widget>, atlas: Option<&Atlas>) {
     let about = adw::AboutDialog::builder()
@@ -22,7 +35,7 @@ pub fn present(parent: &impl IsA<gtk::Widget>, atlas: Option<&Atlas>) {
         .issue_url("https://github.com/YaroslavPanasiuk/Ecumene/issues")
         .license_type(gtk::License::Gpl30)
         .build();
-    about.add_legal_section(&tr("Map data"), None, gtk::License::Custom, Some(DATA));
+    about.add_legal_section(&tr("Map data"), None, gtk::License::Custom, Some(&sources(atlas)));
     if let Some(atlas) = atlas {
         about.set_debug_info(&format!("Map data: {}", atlas.world.data_version));
         let credits: Vec<&str> = atlas.world.credits.iter().map(String::as_str).collect();

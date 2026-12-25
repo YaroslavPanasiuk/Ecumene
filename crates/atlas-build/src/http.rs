@@ -42,11 +42,13 @@ pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u
     Ok(bytes)
 }
 
+const ATTEMPTS: u32 = 6;
+
 pub fn get(url: &str) -> Result<Vec<u8>> {
     send(|| agent().get(url).call()).with_context(|| format!("downloading {url}"))
 }
 
-/// Sends a request, up to four times. Servers that ask for a pause get it.
+/// Sends a request, up to six times over about three minutes. Servers that ask for a pause get it.
 pub fn send(
     mut request: impl FnMut() -> Result<ureq::http::Response<ureq::Body>, ureq::Error>,
 ) -> Result<Vec<u8>> {
@@ -72,11 +74,11 @@ pub fn send(
             }
             Err(error) => (error.into(), wait),
         };
-        if attempt == 4 {
+        if attempt == ATTEMPTS {
             return Err(error);
         }
         std::thread::sleep(pause);
-        wait *= 3;
+        wait = (wait * 3).min(Duration::from_secs(90));
     }
 }
 

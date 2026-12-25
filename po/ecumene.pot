@@ -1,0 +1,333 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the ecumene package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ecumene\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 23:33+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: crates/atlas-app/src/about.rs:13
+msgid "Shapes and borders: Natural Earth, public domain."
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:14
+msgid "Facts: Wikidata, CC0."
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:15
+msgid ""
+"Flags: Wikimedia Commons. Those that ask for attribution are listed under "
+"Credits."
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:16
+msgid ""
+"Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The "
+"adapted areas are available under the same licence. They are estimates, "
+"based on who holds each town."
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:33
+msgid "Political world map"
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:38
+msgid "Map data"
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:43
+msgid "Flags"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:37
+#, rust-format
+msgid "Disputed: {}"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:38
+#, rust-format
+msgid "Controlled by {}"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:45
+msgid "Approximate"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:47
+msgid "Outdated"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:56
+#, rust-format
+msgid "Held by {}"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:57
+msgid "Contested"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:63
+msgid "UN member state"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:64
+msgid "UN observer state"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:65
+msgid "Partly recognised state"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:66
+msgid "Unrecognised state"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:67
+#, rust-format
+msgid "Territory of {}"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:68
+msgid "Special territory"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:79
+#, rust-format
+msgid "{} million"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:80
+#, rust-format
+msgid "{} billion"
+msgstr ""
+
+#: crates/atlas-app/src/i18n.rs:42
+#, rust-format
+msgid "{} holds {}"
+msgstr ""
+
+#: crates/atlas-app/src/i18n.rs:43
+#, rust-format
+msgid "{} and {}"
+msgstr ""
+
+#: crates/atlas-app/src/legend.rs:14
+msgid "Conflict area, approximate"
+msgstr ""
+
+#: crates/atlas-app/src/legend.rs:26
+msgid "Disputed"
+msgstr ""
+
+#: crates/atlas-app/src/map/mod.rs:344
+msgid "World map"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:36
+msgid "Head of state and government"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:36
+msgid "Head of state"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:38
+msgid "Official name"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:39
+msgid "Recognition"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:40
+msgid "Capital"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:41
+msgid "Population"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:42
+msgid "Area"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:43
+msgid "Government"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:45
+msgid "Head of government"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:46
+msgid "Languages"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:47
+msgid "Currency"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:48
+msgid "GDP"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:49
+msgid "Calling code"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:50
+msgid "Internet domain"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:51
+msgid "Time zones"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:52 crates/atlas-app/src/pane.rs:84
+msgid "Data from"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:68
+msgid "Conflicts"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:69
+msgid "Disputes"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:70
+msgid "Neighbours"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:79 crates/atlas-app/src/search_ui.rs:172
+msgid "Disputed area"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:82
+msgid "Claimed by"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:83
+msgid "Controlled by"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:86 crates/atlas-app/src/pane.rs:110
+msgid "Places"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:92
+msgid "Approximate area, estimated from who holds nearby towns."
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:96
+msgid "Outdated: the source has not been edited for over six months."
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:107
+msgid "Parties"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:108
+msgid "Source last edited"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:111
+msgid "Wikipedia"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:137
+#, rust-format
+msgid "{} to {}"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:144
+#, rust-format
+msgid "{} km²"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:149
+#, rust-format
+msgid "${} trillion"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:151
+#, rust-format
+msgid "${} billion"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:153
+#, rust-format
+msgid "${} million"
+msgstr ""
+
+#: crates/atlas-app/src/pane_view.rs:25
+msgid "Close"
+msgstr ""
+
+#: crates/atlas-app/src/pane_view.rs:79
+#, rust-format
+msgid "Source: {}"
+msgstr ""
+
+#: crates/atlas-app/src/search_ui.rs:43
+msgid "Search places"
+msgstr ""
+
+#: crates/atlas-app/src/search_ui.rs:53
+msgid "No places found"
+msgstr ""
+
+#: crates/atlas-app/src/search_ui.rs:73
+msgid "Search"
+msgstr ""
+
+#: crates/atlas-app/src/search_ui.rs:178
+msgid "Conflict"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:65
+msgid "Show _Conflict Areas"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:68
+msgid "_Update Map Data Monthly"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:69
+msgid "Check for _New Data Now"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:72
+msgid "_About Ecumene"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:76
+msgid "Main Menu"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:370
+msgid "The map data has been updated"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:373
+msgid "New map data needs a newer version of Ecumene"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:377
+msgid "Could not check for new map data"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:379
+msgid "The map data is up to date"
+msgstr ""

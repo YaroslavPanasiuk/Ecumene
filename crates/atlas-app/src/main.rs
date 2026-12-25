@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 mod about;
 mod bench;
 mod hover;
@@ -22,6 +21,7 @@ pub const APP_ID: &str = "io.github.yaroslavpanasiuk.Ecumene";
 
 fn main() -> glib::ExitCode {
     let started = Instant::now();
+    i18n::init();
     let bench = std::env::args().any(|a| a == "--bench-pan");
     let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
     let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
