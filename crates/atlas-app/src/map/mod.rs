@@ -1,0 +1,269 @@
+//! The map widget.
+
+pub mod camera;
+pub mod colors;
+mod gl;
+pub mod labels;
+pub mod mesh;
+mod render;
+mod shapes;
+
+use std::cell::{Cell, RefCell};
+use std::sync::Arc;
+
+use adw::subclass::prelude::*;
+use atlas_core::spatial::Hit;
+use gtk::{gio, glib, prelude::*};
+
+use crate::store::Atlas;
+use camera::Camera;
+
+mod imp {
+    use super::*;
+
+    #[derive(Default)]
+    pub struct MapView {
+        pub atlas: RefCell<Option<Arc<Atlas>>>,
+        pub camera: Cell<Option<Camera>>,
+        pub selected: Cell<Option<Hit>>,
+        pub cache: render::Cache,
+        pub area: gtk::GLArea,
+        pub renderer: RefCell<Option<gl::Renderer>>,
+        /// Distinguishes the current world from ones still being prepared.
+        pub generation: Cell<u32>,
+        pub show_conflicts: Cell<bool>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for MapView {
+        const NAME: &'static str = "EcumeneMapView";
+        type Type = super::MapView;
+        type ParentType = gtk::Widget;
+
+        fn class_init(class: &mut Self::Class) {
+            class.set_css_name("map");
+            class.set_accessible_role(gtk::AccessibleRole::Img);
+        }
+    }
+
+    impl ObjectImpl for MapView {
+        fn constructed(&self) {
+            self.parent_constructed();
+            let map = self.obj();
+            map.set_hexpand(true);
+            map.set_vexpand(true);
+            map.set_focusable(true);
+            map.set_overflow(gtk::Overflow::Hidden);
+            self.show_conflicts.set(true);
+            map.set_up_drawing();
+            let style = adw::StyleManager::default();
+            let redraw = glib::clone!(
+                #[weak]
+                map,
+                move |_: &adw::StyleManager| map.redraw()
+            );
+            style.connect_dark_notify(redraw.clone());
+            style.connect_accent_color_notify(redraw);
+        }
+
+        fn dispose(&self) {
+            self.area.unparent();
+        }
+    }
+
+    impl WidgetImpl for MapView {
+        fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
+            match orientation {
+                gtk::Orientation::Horizontal => (300, 1000, -1, -1),
+                _ => (220, 520, -1, -1),
+            }
+        }
+
+        fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
+            self.parent_size_allocate(width, height, baseline);
+            self.area.allocate(width, height, baseline, None);
+            // Settles the camera within the new size, or fits the globe the first time.
+            let size = (width as f32, height as f32);
+            let camera = match self.camera.get() {
+                Some(mut c) => {
+                    c.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
+                    c
+                }
+                None => Camera::fit(size),
+            };
+            self.camera.set(Some(camera));
+        }
+
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let map = self.obj();
+            map.snapshot_child(&self.area, snapshot);
+            let (atlas, Some(camera)) = (self.atlas.borrow(), self.camera.get()) else { return };
+            let Some(atlas) = atlas.as_deref() else { return };
+            let style = adw::StyleManager::default();
+            let scene = render::Scene {
+                atlas,
+                camera,
+                size: map.size(),
+                dark: style.is_dark(),
+                accent: style.accent_color_rgba(),
+                selected: match self.selected.get() {
+                    Some(Hit::Place(id)) => Some(id),
+                    _ => None,
+                },
+                widget: map.upcast_ref(),
+            };
+            render::draw(&scene, &self.cache, snapshot);
+        }
+    }
+}
+
+glib::wrapper! {
+    pub struct MapView(ObjectSubclass<imp::MapView>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl Default for MapView {
+    fn default() -> Self {
+        glib::Object::new()
+    }
+}
+
+impl MapView {
+    fn size(&self) -> (f32, f32) {
+        (self.width() as f32, self.height() as f32)
+    }
+
+    fn redraw(&self) {
+        self.imp().area.queue_render();
+        self.queue_draw();
+    }
+
+    fn set_up_drawing(&self) {
+        let area = &self.imp().area;
+        area.set_parent(self);
+        area.set_auto_render(false);
+        area.set_can_target(false);
+        area.connect_realize(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |area| {
+                area.make_current();
+                let renderer = match area.error() {
+                    Some(error) => Err(error.into()),
+                    None => gl::Renderer::new(),
+                };
+                match renderer {
+                    Ok(renderer) => {
+                        map.imp().renderer.replace(Some(renderer));
+                        map.prepare_levels();
+                    }
+                    Err(error) => glib::g_critical!("ecumene", "cannot draw the map: {error:#}"),
+                }
+            }
+        ));
+        area.connect_unrealize(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            move |area| {
+                area.make_current();
+                if let Some(renderer) = map.imp().renderer.take() {
+                    renderer.destroy();
+                }
+            }
+        ));
+        area.connect_render(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |area, _| {
+                map.draw_shapes(area.scale_factor() as f32);
+                glib::Propagation::Stop
+            }
+        ));
+    }
+
+    fn draw_shapes(&self, pixel_ratio: f32) {
+        let imp = self.imp();
+        let renderer = imp.renderer.borrow();
+        let Some(renderer) = renderer.as_ref() else { return };
+        let style = adw::StyleManager::default();
+        let dark = style.is_dark();
+        let size = self.size();
+        renderer.draw(&gl::Frame {
+            camera: self.camera(),
+            size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
+            pixel_ratio,
+            ocean: colors::ocean(dark).alpha(1.0),
+            border: colors::border(dark).alpha(1.0),
+            accent: style.accent_color_rgba(),
+            disputed: colors::disputed(dark).alpha(0.55),
+            fills: &[0, 1, 2, 3, 4, 5].map(|slot| colors::fill(slot, dark).alpha(1.0)),
+            reds: &[0, 1, 2, 3].map(|shade| colors::conflict(shade, false, dark).alpha(0.34)),
+            selected: match imp.selected.get() {
+                Some(Hit::Place(id)) => Some(id.index()),
+                _ => None,
+            },
+            conflicts: imp.show_conflicts.get(),
+        });
+    }
+
+    pub fn set_atlas(&self, atlas: Arc<Atlas>) {
+        self.imp().cache.clear();
+        self.imp().atlas.replace(Some(atlas));
+        self.prepare_levels();
+        self.redraw();
+    }
+
+    /// Builds each level of detail on a worker thread, coarsest first.
+    fn prepare_levels(&self) {
+        let imp = self.imp();
+        let Some(atlas) = imp.atlas.borrow().clone() else { return };
+        if imp.renderer.borrow().is_none() {
+            return;
+        }
+        let generation = imp.generation.get().wrapping_add(1);
+        imp.generation.set(generation);
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            async move {
+                for lod in 0..3 {
+                    let atlas = atlas.clone();
+                    let level = gio::spawn_blocking(move || gl::Level::build(&atlas.world, lod));
+                    let Ok(level) = level.await else { return };
+                    if map.imp().generation.get() != generation {
+                        return;
+                    }
+                    map.imp().area.make_current();
+                    if let Some(renderer) = map.imp().renderer.borrow_mut().as_mut()
+                        && let Err(error) = renderer.set_level(lod, level)
+                    {
+                        glib::g_critical!("ecumene", "cannot prepare the map: {error:#}");
+                    }
+                    map.redraw();
+                }
+            }
+        ));
+    }
+
+    /// Whether shapes are on the graphics card and can be drawn.
+    pub fn is_ready(&self) -> bool {
+        self.imp().renderer.borrow().as_ref().is_some_and(|r| r.is_ready())
+    }
+
+    pub fn camera(&self) -> Camera {
+        self.imp().camera.get().unwrap_or_else(|| Camera::fit(self.size()))
+    }
+
+    pub fn set_camera(&self, camera: Camera) {
+        self.imp().camera.set(Some(camera));
+        self.redraw();
+    }
+
+    pub fn select(&self, hit: Option<Hit>) {
+        self.imp().selected.set(hit);
+        self.redraw();
+    }
+}

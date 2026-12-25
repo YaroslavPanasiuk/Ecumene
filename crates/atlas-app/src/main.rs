@@ -1,0 +1,37 @@
+#![allow(dead_code)]
+mod bench;
+mod hover;
+mod i18n;
+mod map;
+mod store;
+mod window;
+
+use std::time::Instant;
+
+use gtk::{gio, glib, prelude::*};
+
+pub const APP_ID: &str = "io.github.yaroslavpanasiuk.Ecumene";
+
+fn main() -> glib::ExitCode {
+    let started = Instant::now();
+    let bench = std::env::args().any(|a| a == "--bench-pan");
+    let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
+    let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
+    app.connect_activate(move |app| {
+        if let Some(window) = app.active_window() {
+            window.present();
+            return;
+        }
+        let window = window::Window::new(app);
+        window.window.present();
+        if bench {
+            bench::run(&window.map, started);
+        }
+        // The window owns its contents for as long as it is open.
+        let keep = std::cell::RefCell::new(Some(window.clone()));
+        window.window.connect_destroy(move |_| {
+            keep.take();
+        });
+    });
+    app.run_with_args::<&str>(&[])
+}

@@ -1,0 +1,160 @@
+//! What the hover card says.
+
+use atlas_core::model::{Conflict, Place, Status, World};
+use atlas_core::spatial::Hit;
+
+use crate::i18n::{tr, trf};
+
+#[derive(Debug, PartialEq)]
+pub struct CardText {
+    pub title: String,
+    pub lines: Vec<String>,
+}
+
+const OUTDATED_AFTER: i64 = 183 * 86_400;
+
+pub fn is_outdated(c: &Conflict, now: i64) -> bool {
+    now - c.source_edited > OUTDATED_AFTER
+}
+
+pub fn card_text(world: &World, hit: &Hit, now: i64) -> CardText {
+    match *hit {
+        Hit::Place(id) => {
+            let p = &world.places[id.index()];
+            let facts = [p.facts.capital.clone(), p.facts.population.map(population)];
+            let facts: Vec<String> = facts.into_iter().flatten().collect();
+            let mut lines = vec![status(world, p)];
+            if !facts.is_empty() {
+                lines.push(facts.join(" · "));
+            }
+            CardText { title: p.name.clone(), lines }
+        }
+        Hit::Dispute { id, .. } => {
+            let d = &world.disputes[id.index()];
+            CardText {
+                title: d.name.clone(),
+                lines: vec![
+                    trf("Disputed: {}", &[&d.claimants.join(", ")]),
+                    trf("Controlled by {}", &[&d.controller]),
+                ],
+            }
+        }
+        Hit::Control { conflict, area, under } => {
+            let c = &world.conflicts[conflict.index()];
+            let title = under.map_or(&c.name, |p| &world.places[p.index()].name);
+            let mut note = tr("Approximate");
+            if is_outdated(c, now) {
+                note = format!("{note} · {}", tr("Outdated"));
+            }
+            CardText { title: title.clone(), lines: vec![holder(c, area), c.name.clone(), note] }
+        }
+    }
+}
+
+pub fn holder(c: &Conflict, area: usize) -> String {
+    match c.areas[area].party {
+        Some(party) => trf("Held by {}", &[&c.parties[party as usize].name]),
+        None => tr("Contested"),
+    }
+}
+
+pub fn status(world: &World, p: &Place) -> String {
+    match (p.status, p.sovereign) {
+        (Status::UnMember, _) => tr("UN member state"),
+        (Status::UnObserver, _) => tr("UN observer state"),
+        (Status::PartlyRecognised, _) => tr("Partly recognised state"),
+        (Status::Unrecognised, _) => tr("Unrecognised state"),
+        (Status::Dependency, Some(s)) => trf("Territory of {}", &[&world.places[s.index()].name]),
+        (Status::Dependency | Status::Special, _) => tr("Special territory"),
+    }
+}
+
+pub fn population(n: u64) -> String {
+    let short = |v: f64, digits: usize| {
+        let text = format!("{v:.digits$}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    };
+    match n {
+        0..500_000 => grouped(n),
+        500_000..1_000_000_000 => trf("{} million", &[&short(n as f64 / 1e6, 1)]),
+        _ => trf("{} billion", &[&short(n as f64 / 1e9, 2)]),
+    }
+}
+
+/// 56600 becomes "56,600".
+pub fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use atlas_core::fixtures::tiny_world;
+    use atlas_core::model::*;
+
+    const DAY: i64 = 86_400;
+
+    #[test]
+    fn place_card() {
+        let w = tiny_world();
+        let c = card_text(&w, &Hit::Place(PlaceId(0)), w.built);
+        assert_eq!(c.title, "Bigland");
+        assert_eq!(c.lines, ["UN member state", "Bigland City · 0.9 million"]);
+    }
+
+    #[test]
+    fn missing_facts_are_left_out() {
+        let mut w = tiny_world();
+        w.places[0].facts = Facts::default();
+        w.places[1].facts.capital = None;
+        w.places[1].status = Status::Dependency;
+        w.places[1].sovereign = Some(PlaceId(0));
+        assert_eq!(card_text(&w, &Hit::Place(PlaceId(0)), 0).lines, ["UN member state"]);
+        let c = card_text(&w, &Hit::Place(PlaceId(1)), 0);
+        assert_eq!(c.lines, ["Territory of Bigland", "0.9 million"]);
+    }
+
+    #[test]
+    fn dispute_card() {
+        let w = tiny_world();
+        let c = card_text(&w, &Hit::Dispute { id: DisputeId(0), under: None }, 0);
+        assert_eq!(c.title, "Greyzone");
+        assert_eq!(c.lines, ["Disputed: Bigland, Splitland", "Controlled by Bigland"]);
+    }
+
+    #[test]
+    fn control_card_turns_outdated_after_183_days() {
+        let mut w = tiny_world();
+        let hit = Hit::Control { conflict: ConflictId(0), area: 0, under: Some(PlaceId(0)) };
+        let edited = w.conflicts[0].source_edited;
+        let fresh = card_text(&w, &hit, edited + 182 * DAY);
+        assert_eq!(fresh.title, "Bigland");
+        assert_eq!(fresh.lines, ["Held by Rebels", "Redwar", "Approximate"]);
+        let old = card_text(&w, &hit, edited + 184 * DAY);
+        assert_eq!(old.lines.last().unwrap(), "Approximate · Outdated");
+        w.conflicts[0].areas[0].party = None;
+        assert_eq!(card_text(&w, &hit, edited).lines[0], "Contested");
+    }
+
+    #[test]
+    fn numbers_read_naturally() {
+        for (n, text) in [
+            (0, "0"),
+            (825, "825"),
+            (56_600, "56,600"),
+            (900_000, "0.9 million"),
+            (38_940_000, "38.9 million"),
+            (1_425_000_000, "1.43 billion"),
+        ] {
+            assert_eq!(population(n), text);
+        }
+    }
+}

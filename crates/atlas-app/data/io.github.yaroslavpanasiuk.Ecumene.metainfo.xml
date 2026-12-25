@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.yaroslavpanasiuk.Ecumene</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Ecumene</name>
+  <summary>Political world map</summary>
+  <developer id="io.github.yaroslavpanasiuk">
+    <name>Ecumene contributors</name>
+  </developer>
+  <description>
+    <p>Explore every country, dependency, territory and disputed area on a map that works offline.</p>
+    <ul>
+      <li>Hover for the essentials, click for details</li>
+      <li>See who holds what in current conflicts, in red</li>
+      <li>See areas claimed by more than one side, in grey</li>
+      <li>Get fresh data every month</li>
+    </ul>
+    <p>Conflict areas are estimates based on which side holds each town. They are not front lines.</p>
+  </description>
+  <url type="homepage">https://github.com/YaroslavPanasiuk/Ecumene</url>
+  <url type="bugtracker">https://github.com/YaroslavPanasiuk/Ecumene/issues</url>
+  <launchable type="desktop-id">io.github.yaroslavpanasiuk.Ecumene.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-25"/>
+  </releases>
+</component>

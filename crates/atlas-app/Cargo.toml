@@ -1,0 +1,22 @@
+[package]
+name = "atlas-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ecumene"
+path = "src/main.rs"
+
+[dependencies]
+adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
+anyhow = "1"
+atlas-core.workspace = true
+earcut = "0.4"
+gettext-rs = { version = "0.7", features = ["gettext-system"] }
+glow = "0.18"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+libloading = "0.9"
+
+[dev-dependencies]
+atlas-core = { workspace = true, features = ["fixtures"] }

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Ecumene
+GenericName=Political World Map
+Comment=Explore the countries, territories and disputes of the world
+Exec=ecumene
+Icon=io.github.yaroslavpanasiuk.Ecumene
+Terminal=false
+Type=Application
+Categories=Education;Geography;GTK;
+Keywords=map;world;country;countries;geography;atlas;flag;
+StartupNotify=true

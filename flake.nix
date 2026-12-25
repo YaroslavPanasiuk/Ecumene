@@ -9,6 +9,45 @@
       each = f: nixpkgs.lib.genAttrs systems (s: f nixpkgs.legacyPackages.${s});
     in
     {
+      packages = each (pkgs: rec {
+        ecumene = pkgs.rustPlatform.buildRustPackage {
+          pname = "ecumene";
+          version = "0.1.0";
+          src = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./crates ./assets ./data ./po ];
+          };
+          cargoLock.lockFile = ./Cargo.lock;
+          buildType = "dist";
+          cargoBuildFlags = [ "-p" "atlas-app" ];
+          cargoTestFlags = [ "-p" "atlas-app" "-p" "atlas-core" ];
+          nativeBuildInputs = with pkgs; [ pkg-config wrapGAppsHook4 gettext glib ];
+          buildInputs = with pkgs; [ gtk4 libadwaita ];
+          ECUMENE_DATADIR = "${placeholder "out"}/share/ecumene";
+          ECUMENE_LOCALEDIR = "${placeholder "out"}/share/locale";
+          postInstall = ''
+            id=io.github.yaroslavpanasiuk.Ecumene
+            data=crates/atlas-app/data
+            install -Dm644 assets/world.ecu -t $out/share/ecumene
+            install -Dm644 $data/$id.desktop -t $out/share/applications
+            install -Dm644 $data/$id.metainfo.xml -t $out/share/metainfo
+            install -Dm644 $data/$id.svg -t $out/share/icons/hicolor/scalable/apps
+            install -Dm644 $data/$id.gschema.xml -t $out/share/glib-2.0/schemas
+            for po in po/*.po; do
+              [ -e "$po" ] || continue
+              dir=$out/share/locale/$(basename "$po" .po)/LC_MESSAGES
+              mkdir -p "$dir" && msgfmt "$po" -o "$dir/ecumene.mo"
+            done
+          '';
+          meta = {
+            description = "Political world map that works offline";
+            license = pkgs.lib.licenses.gpl3Plus;
+            mainProgram = "ecumene";
+          };
+        };
+        default = ecumene;
+      });
+
       devShells = each (pkgs: {
         default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [

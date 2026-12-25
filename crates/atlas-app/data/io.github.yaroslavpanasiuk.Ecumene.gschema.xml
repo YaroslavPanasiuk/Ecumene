@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="io.github.yaroslavpanasiuk.Ecumene" path="/io/github/yaroslavpanasiuk/Ecumene/">
+    <key name="show-conflicts" type="b">
+      <default>true</default>
+      <summary>Show conflict areas on the map</summary>
+    </key>
+    <key name="auto-update" type="b">
+      <default>true</default>
+      <summary>Check for new map data every month</summary>
+    </key>
+    <key name="last-check" type="x">
+      <default>0</default>
+      <summary>When data was last checked successfully, in Unix seconds</summary>
+    </key>
+  </schema>
+</schemalist>
