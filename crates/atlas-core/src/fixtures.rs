@@ -71,6 +71,7 @@ pub fn tiny_world() -> World {
             controller: "Bigland".into(),
             summary: "Claimed by both.".into(),
             places: vec![PlaceId(0)],
+            covers: None,
             shape: one(vec![square(0.0, 0.0, 0.3, 1.0)]),
         }],
         conflicts: vec![Conflict {

@@ -288,9 +288,9 @@ fn weights(points: &[Pt]) -> Vec<f64> {
     let size = |a: usize, b: usize, c: usize| triangle(points[a], points[b], points[c]);
     let mut current: Vec<f64> = vec![f64::INFINITY; n];
     let mut heap = BinaryHeap::new();
-    for i in 1..n - 1 {
-        current[i] = size(i - 1, i, i + 1);
-        heap.push(Candidate(current[i], i));
+    for (i, area) in current.iter_mut().enumerate().take(n - 1).skip(1) {
+        *area = size(i - 1, i, i + 1);
+        heap.push(Candidate(*area, i));
     }
     let mut removed = 0.0f64;
     while let Some(Candidate(area, i)) = heap.pop() {

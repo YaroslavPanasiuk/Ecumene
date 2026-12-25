@@ -90,7 +90,10 @@ impl SpatialIndex {
         });
         Some(match *found.first()? {
             Owner::Control(conflict, area) => Hit::Control { conflict, area, under },
-            Owner::Dispute(id) => Hit::Dispute { id, under },
+            Owner::Dispute(id) => match w.disputes[id.index()].covers {
+                Some(place) => Hit::Place(place),
+                None => Hit::Dispute { id, under },
+            },
             Owner::Place(id) => Hit::Place(id),
         })
     }
@@ -155,6 +158,14 @@ mod tests {
         assert_eq!(hit([0.25, 0.5], 0.0, true), Some(control));
         assert_eq!(hit([0.25, 0.5], 0.0, false), Some(dispute));
         assert_eq!(hit([0.1, 0.5], 0.0, true), Some(dispute));
+    }
+
+    #[test]
+    fn dispute_over_a_whole_place_yields_the_place() {
+        let mut w = tiny_world();
+        w.disputes[0].covers = Some(PlaceId(0));
+        let hit = SpatialIndex::new(&w).hit(&w, [0.1, 0.5], 0.0, true);
+        assert_eq!(hit, Some(Hit::Place(PlaceId(0))));
     }
 
     #[test]

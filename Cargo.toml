@@ -21,5 +21,11 @@ opt-level = 2
 debug = false
 
 [profile.release]
+incremental = true
+
+# What gets packaged.
+[profile.dist]
+inherits = "release"
+incremental = false
 lto = "thin"
 strip = true

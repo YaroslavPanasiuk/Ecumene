@@ -133,6 +133,8 @@ pub struct Dispute {
     pub controller: String,
     pub summary: String,
     pub places: Vec<PlaceId>,
+    /// Set when the dispute is about a whole place, which then answers for it when clicked.
+    pub covers: Option<PlaceId>,
     pub shape: Shape,
 }
 

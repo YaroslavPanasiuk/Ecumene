@@ -1,9 +1,11 @@
 //! Builds the Ecumene world file.
 #![allow(dead_code)] // Until every stage is wired up.
 
+mod corrections;
 mod http;
 mod natural_earth;
 mod topology;
+mod world;
 
 use std::path::Path;
 
@@ -46,33 +48,27 @@ fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     toml::from_str(&text).with_context(|| path.display().to_string())
 }
 
+fn usage() -> ! {
+    eprintln!("usage: atlas-build build --out <file>");
+    std::process::exit(2)
+}
+
 fn main() -> Result<()> {
-    let s = sources()?;
-    let c = natural_earth::parse_countries(&s.countries.get(cache_dir())?)?;
-    let d = natural_earth::parse_disputed(&s.disputed.get(cache_dir())?)?;
-    let geoms: Vec<_> = c.iter().chain(&d).map(|a| a.geom.clone()).collect();
-    let t = std::time::Instant::now();
-    let built = topology::build_shapes(&geoms);
-    println!("built in {:?}", t.elapsed());
-    for lod in 0..3 {
-        let polys = built.shapes[..c.len()].iter().flat_map(|s| &s.lods[lod]);
-        let (n, pts) = polys
-            .fold((0, 0), |(n, k), p| (n + 1, k + p.rings.iter().map(Vec::len).sum::<usize>()));
-        println!("lod {lod}: {n} polygons, {pts} points");
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["build", "--out", out] => {
+            let world = world::build()?;
+            let bytes = atlas_core::format::encode(&world);
+            std::fs::write(out, &bytes)?;
+            println!(
+                "{out}: {} places, {} disputes, {} conflicts, {:.1} MB",
+                world.places.len(),
+                world.disputes.len(),
+                world.conflicts.len(),
+                bytes.len() as f64 / 1e6
+            );
+            Ok(())
+        }
+        _ => usage(),
     }
-    let bad = |s: &&atlas_core::model::Shape| !s.lods[2].iter().any(|p| p.contains(s.label_at));
-    println!("labels outside: {}", built.shapes.iter().filter(bad).count());
-    for k in ["FRA", "UKR", "LSO", "PSX"] {
-        let i = c.iter().position(|a| a.key == k).unwrap();
-        let n: Vec<_> =
-            built.neighbours[i].iter().filter(|j| **j < c.len()).map(|j| &c[*j].key).collect();
-        println!("{k}: {n:?}");
-    }
-    let find = |k: &str| d.iter().position(|a| a.key == k).unwrap() + c.len();
-    for k in ["B51", "C04", "B56"] {
-        println!("{k} bbox {:?}", built.shapes[find(k)].bbox);
-    }
-    let belize = c.iter().position(|a| a.key == "BLZ").unwrap();
-    println!("BLZ bbox {:?}", built.shapes[belize].bbox);
-    Ok(())
 }

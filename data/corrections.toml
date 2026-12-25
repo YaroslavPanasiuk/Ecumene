@@ -1,0 +1,280 @@
+# Hand-kept corrections to Natural Earth 5.1.2 (2022). Keys are ISO 3166-1 alpha-3 where one exists.
+# Entries that change borders or status say why.
+
+[members]
+un = """
+AFG ALB DZA AND AGO ATG ARG ARM AUS AUT AZE BHS BHR BGD BRB BLR BEL BLZ BEN BTN BOL BIH BWA BRA BRN
+BGR BFA BDI CPV KHM CMR CAN CAF TCD CHL CHN COL COM COG CRI CIV HRV CUB CYP CZE PRK COD DNK DJI DMA
+DOM ECU EGY SLV GNQ ERI EST SWZ ETH FJI FIN FRA GAB GMB GEO DEU GHA GRC GRD GTM GIN GNB GUY HTI HND
+HUN ISL IND IDN IRN IRQ IRL ISR ITA JAM JPN JOR KAZ KEN KIR KWT KGZ LAO LVA LBN LSO LBR LBY LIE LTU
+LUX MDG MWI MYS MDV MLI MLT MHL MRT MUS MEX FSM MCO MNG MNE MAR MOZ MMR NAM NRU NPL NLD NZL NIC NER
+NGA MKD NOR OMN PAK PLW PAN PNG PRY PER PHL POL PRT QAT KOR MDA ROU RUS RWA KNA LCA VCT WSM SMR STP
+SAU SEN SRB SYC SLE SGP SVK SVN SLB SOM ZAF SSD ESP LKA SDN SUR SWE CHE SYR TJK THA TLS TGO TON TTO
+TUN TUR TKM TUV UGA UKR ARE GBR TZA USA URY UZB VUT VEN VNM YEM ZMB ZWE
+"""
+observers = "VAT PSE"
+
+# Natural Earth key = ISO key.
+[rekey]
+PSX = "PSE"
+SDS = "SSD"
+SAH = "ESH"
+ALD = "ALA"
+
+# Natural Earth sovereignty codes that are not plain country keys.
+[sovereigns]
+AU1 = "AUS"
+CH1 = "CHN"
+CU1 = "CUB"
+DN1 = "DNK"
+FI1 = "FIN"
+FR1 = "FRA"
+GB1 = "GBR"
+IS1 = "ISR"
+KA1 = "KAZ"
+NL1 = "NLD"
+NZ1 = "NZL"
+US1 = "USA"
+
+# Cut a territory out of its sovereign state, using the map-units file.
+[[split]]
+units = ["GUF"]
+from = "FRA"
+key = "GUF"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["MTQ"]
+from = "FRA"
+key = "MTQ"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["GLP"]
+from = "FRA"
+key = "GLP"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["REU"]
+from = "FRA"
+key = "REU"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["MYT"]
+from = "FRA"
+key = "MYT"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["NLY"]
+from = "NLD"
+key = "BES"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["NSV", "NJM"]
+from = "NOR"
+key = "SJM"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["BVT"]
+from = "NOR"
+key = "BVT"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["TKL"]
+from = "NZL"
+key = "TKL"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["CXR"]
+from = "IOA"
+key = "CXR"
+reason = "Own ISO 3166-1 code"
+[[split]]
+units = ["CCK"]
+from = "IOA"
+key = "CCK"
+reason = "Own ISO 3166-1 code"
+
+# Turn a disputed area into a place of its own.
+[[promote]]
+area = "B57"
+from = "SRB"
+key = "KOS"
+reason = "Independent since 2008, recognised by most UN members"
+[[promote]]
+area = "B20"
+from = "CYP"
+key = "CYN"
+reason = "Self-governing since 1974"
+[[promote]]
+area = "B30"
+from = "SOM"
+key = "SOL"
+reason = "Self-governing since 1991, recognised by Israel in December 2025"
+[[promote]]
+area = "B35"
+from = "GEO"
+key = "ABK"
+reason = "Self-governing, recognised by Russia and a few others"
+[[promote]]
+area = "B37"
+from = "GEO"
+key = "OSS"
+reason = "Self-governing, recognised by Russia and a few others"
+[[promote]]
+area = "B36"
+from = "MDA"
+key = "TRN"
+reason = "Self-governing since 1992"
+[[promote]]
+area = "B41"
+key = "BJN"
+reason = "Missing from the base file"
+[[promote]]
+area = "B42"
+key = "SER"
+reason = "Missing from the base file"
+
+[[transfer]]
+area = "B52"
+from = "GAB"
+to = "GNQ"
+reason = "ICJ judgment of 19 May 2025, and the implementation agreement of 28 July 2026"
+
+[[merge]]
+key = "BRI"
+into = "BRA"
+reason = "River island administered by Brazil; shown as a dispute"
+
+# Areas in the disputed file that are not shown as disputes.
+[[ignore]]
+area = "B38"
+reason = "Artsakh was dissolved on 1 January 2024"
+[[ignore]]
+area = "B21"
+reason = "Hans Island was divided by the Canada-Denmark agreement of June 2022"
+[[ignore]]
+area = "B52"
+reason = "Settled in 2026; see transfer"
+[[ignore]]
+area = "B91"
+reason = "Israel is a UN member; recognition is not a border dispute"
+[[ignore]]
+area = "B53"
+reason = "Gaza is part of Palestine and is covered by the conflict"
+[[ignore]]
+area = "B10"
+reason = "Demilitarised zone, not a claimed area"
+[[ignore]]
+area = "B11"
+reason = "Demilitarised zone, not a claimed area"
+[[ignore]]
+area = "B84"
+reason = "South Korean islands; the dispute is over the sea border"
+[[ignore]]
+area = "B40"
+reason = "Baikonur is leased, not disputed"
+[[ignore]]
+area = "B44"
+reason = "Part of the Chagos Archipelago dispute"
+[[ignore]]
+area = "B48"
+reason = "Dominica dropped its claim to Bird Island in 2006"
+[[ignore]]
+area = "B94"
+reason = "Bir Tawil is claimed by nobody and has its own entry"
+[[ignore]]
+area = "C02"
+reason = "Russian-occupied Donetsk is covered by the conflict"
+[[ignore]]
+area = "C03"
+reason = "Russian-occupied Luhansk is covered by the conflict"
+
+[places]
+KOS = { name = "Kosovo", status = "PartlyRecognised", recognition = "Recognised by about 110 UN members; claimed by Serbia" }
+TWN = { status = "PartlyRecognised", recognition = "Recognised by about a dozen states; claimed by China", aliases = ["Republic of China", "Formosa"] }
+CYN = { name = "Northern Cyprus", status = "PartlyRecognised", recognition = "Recognised only by Türkiye; claimed by Cyprus" }
+SOL = { name = "Somaliland", status = "PartlyRecognised", recognition = "Recognised only by Israel, since December 2025; claimed by Somalia" }
+ABK = { name = "Abkhazia", status = "PartlyRecognised", recognition = "Recognised by Russia and a few other states; claimed by Georgia" }
+OSS = { name = "South Ossetia", status = "PartlyRecognised", recognition = "Recognised by Russia and a few other states; claimed by Georgia", aliases = ["Tskhinvali Region"] }
+TRN = { name = "Transnistria", status = "Unrecognised", recognition = "Not recognised by any UN member; claimed by Moldova", aliases = ["Pridnestrovie"] }
+ESH = { name = "Western Sahara", status = "PartlyRecognised", recognition = "The Sahrawi Republic is recognised by some states, Moroccan sovereignty by others", aliases = ["Sahrawi Arab Democratic Republic"] }
+PSE = { name = "Palestine", recognition = "UN observer state, recognised by more than 150 UN members", aliases = ["State of Palestine", "West Bank", "Gaza"] }
+VAT = { name = "Vatican City", recognition = "UN observer state", aliases = ["Holy See"] }
+ATA = { name = "Antarctica", status = "Special", recognition = "Governed under the Antarctic Treaty; territorial claims are frozen" }
+BRT = { name = "Bir Tawil", status = "Special", recognition = "Claimed by neither Egypt nor Sudan" }
+PGA = { name = "Spratly Islands", status = "Special", recognition = "Claimed by six governments", aliases = ["Nansha", "Truong Sa", "Kalayaan"] }
+SCR = { name = "Scarborough Shoal", status = "Special", recognition = "Claimed by China, the Philippines and Taiwan" }
+BJN = { name = "Bajo Nuevo Bank", status = "Special", recognition = "Administered by Colombia", aliases = ["Petrel Islands"] }
+SER = { name = "Serranilla Bank", status = "Special", recognition = "Administered by Colombia" }
+USG = { name = "Guantanamo Bay Naval Base", status = "Special", sovereign = "CUB", recognition = "Held by the United States under a lease that Cuba rejects" }
+ESB = { name = "Dhekelia", sovereign = "GBR", aliases = ["Sovereign Base Areas"] }
+WSB = { name = "Akrotiri", sovereign = "GBR", aliases = ["Sovereign Base Areas"] }
+
+GUF = { name = "French Guiana" }
+MTQ = { name = "Martinique" }
+GLP = { name = "Guadeloupe" }
+REU = { name = "Réunion" }
+MYT = { name = "Mayotte" }
+BES = { name = "Caribbean Netherlands", aliases = ["Bonaire", "Sint Eustatius", "Saba"] }
+SJM = { name = "Svalbard and Jan Mayen", qid = "Q842829" }
+BVT = { name = "Bouvet Island" }
+TKL = { name = "Tokelau" }
+CXR = { name = "Christmas Island" }
+CCK = { name = "Cocos (Keeling) Islands" }
+
+KOR = { name = "South Korea", aliases = ["Republic of Korea"] }
+PRK = { name = "North Korea", aliases = ["Democratic People's Republic of Korea", "DPRK"] }
+COG = { name = "Republic of the Congo", aliases = ["Congo-Brazzaville"] }
+COD = { name = "DR Congo", aliases = ["Democratic Republic of the Congo", "Congo-Kinshasa", "Zaire"] }
+CAF = { name = "Central African Republic" }
+DOM = { name = "Dominican Republic" }
+BIH = { name = "Bosnia and Herzegovina" }
+TCA = { name = "Turks and Caicos Islands" }
+SPM = { name = "Saint Pierre and Miquelon" }
+ATF = { name = "French Southern and Antarctic Lands" }
+VCT = { name = "Saint Vincent and the Grenadines" }
+UMI = { name = "U.S. Minor Outlying Islands" }
+ATG = { name = "Antigua and Barbuda" }
+VIR = { name = "U.S. Virgin Islands" }
+VGB = { name = "British Virgin Islands" }
+HMD = { name = "Heard and McDonald Islands" }
+STP = { name = "São Tomé and Príncipe" }
+FRO = { name = "Faroe Islands" }
+IOT = { name = "British Indian Ocean Territory", aliases = ["Chagos Archipelago", "Diego Garcia"] }
+WLF = { name = "Wallis and Futuna" }
+SGS = { name = "South Georgia and the South Sandwich Islands" }
+MNP = { name = "Northern Mariana Islands" }
+ATC = { name = "Ashmore and Cartier Islands" }
+SHN = { name = "Saint Helena, Ascension and Tristan da Cunha" }
+SSD = { name = "South Sudan" }
+GNQ = { name = "Equatorial Guinea" }
+SWZ = { name = "Eswatini", aliases = ["Swaziland"] }
+TUR = { name = "Türkiye", aliases = ["Turkey"] }
+CPV = { name = "Cape Verde", aliases = ["Cabo Verde"] }
+CIV = { aliases = ["Ivory Coast"] }
+CZE = { name = "Czechia", aliases = ["Czech Republic"] }
+MKD = { aliases = ["Macedonia"] }
+MMR = { aliases = ["Burma"] }
+TLS = { name = "Timor-Leste", aliases = ["East Timor"] }
+NLD = { aliases = ["Holland"] }
+GBR = { aliases = ["Great Britain", "UK", "England", "Scotland", "Wales", "Northern Ireland"] }
+USA = { aliases = ["America", "US", "USA"] }
+ARE = { aliases = ["UAE", "Dubai"] }
+UKR = { aliases = ["Kiev"] }
+LKA = { aliases = ["Ceylon"] }
+IRN = { aliases = ["Persia"] }
+KHM = { aliases = ["Kampuchea"] }
+GMB = { aliases = ["The Gambia"] }
+BHS = { aliases = ["The Bahamas"] }
+FSM = { name = "Micronesia", aliases = ["Federated States of Micronesia"] }
+COK = { name = "Cook Islands" }
+CYM = { name = "Cayman Islands" }
+FLK = { name = "Falkland Islands", aliases = ["Islas Malvinas"] }
+MHL = { name = "Marshall Islands" }
+SLB = { name = "Solomon Islands" }
+PCN = { name = "Pitcairn Islands" }
+PYF = { name = "French Polynesia", aliases = ["Tahiti"] }
+CSI = { name = "Coral Sea Islands" }
+CLP = { name = "Clipperton Island" }
+MAF = { name = "Saint Martin" }
+BLM = { name = "Saint Barthélemy" }
+MAC = { name = "Macao", aliases = ["Macau"] }
