@@ -7,9 +7,12 @@ use anyhow::{Context, Result, ensure};
 use atlas_core::model::*;
 use geo::MultiPolygon;
 
+use crate::checks::BuildStats;
 use crate::corrections::{Assembled, Inputs, PlaceDraft, apply};
 use crate::leaders::{self, Leaders};
-use crate::{cache_dir, flags, natural_earth, read_toml, repo, sources, topology, wikidata};
+use crate::{
+    cache_dir, conflicts, flags, natural_earth, read_toml, repo, sources, topology, wikidata,
+};
 
 /// Places and disputes with their borders, before facts are added.
 pub fn drafts() -> Result<Assembled> {
@@ -24,12 +27,15 @@ pub fn drafts() -> Result<Assembled> {
     apply(input, &corrections, disputes.dispute)
 }
 
-pub fn build() -> Result<World> {
+pub fn build() -> Result<(World, BuildStats)> {
     let mut drafts = drafts()?;
     let credits = add_facts(&mut drafts)?;
+    let conflicts = conflicts::drafts(&drafts.places)?;
     let mut world = assemble(drafts, now())?;
+    let mut stats = BuildStats::default();
+    world.conflicts = conflicts::assemble(conflicts, &world.places, &mut stats)?;
     world.credits = credits;
-    Ok(world)
+    Ok((world, stats))
 }
 
 /// The current time in Unix seconds.

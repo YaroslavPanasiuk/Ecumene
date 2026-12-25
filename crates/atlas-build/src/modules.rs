@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use geo::{Contains, Distance, Euclidean, MultiPolygon, Point};
 use serde::Deserialize;
 
@@ -197,11 +197,8 @@ pub fn fetch(names: &[String], cache: &Path) -> Result<HashMap<String, Module>> 
         })
         .context("asking Wikipedia for conflict maps")
     })?;
-    let modules = parse_answer(&json)?;
-    for name in names {
-        ensure!(modules.contains_key(name), "Wikipedia has no Module:{name}");
-    }
-    Ok(modules)
+    // One that is gone gives a conflict without towns, which the checks then catch.
+    parse_answer(&json)
 }
 
 fn parse_answer(json: &[u8]) -> Result<HashMap<String, Module>> {

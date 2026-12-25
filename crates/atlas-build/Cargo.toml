@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 anyhow = "1"
 atlas-core.workspace = true
+contour = { version = "0.13", default-features = false }
 geo = { version = "0.34", default-features = false }
 rstar = "0.14"
 serde.workspace = true
@@ -16,4 +17,5 @@ toml = "0.9"
 ureq = "3"
 
 [dev-dependencies]
+atlas-core = { workspace = true, features = ["fixtures"] }
 tempfile = "3"

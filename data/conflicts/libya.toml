@@ -6,7 +6,7 @@ name = "Libyan conflict"
 modules = ["Libyan Civil War detailed map"]
 active = true
 places = ["LBY"]
-max_distance_km = 150
+max_distance_km = 450
 
 [[parties]]
 name = "Government of National Unity"

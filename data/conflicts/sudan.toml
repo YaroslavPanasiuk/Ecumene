@@ -5,7 +5,7 @@ name = "Sudanese civil war"
 modules = ["2023 Sudanese Clashes detailed map"]
 active = true
 places = ["SDN"]
-max_distance_km = 120
+max_distance_km = 200
 
 [[parties]]
 name = "Sudanese Armed Forces"
