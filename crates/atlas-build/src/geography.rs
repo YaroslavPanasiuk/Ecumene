@@ -26,7 +26,7 @@ pub struct List {
     change: Vec<Change>,
     #[serde(default)]
     place: Vec<Listed>,
-    /// Areas by the smallest one that they belong to, of the same layer.
+    /// Areas and rivers by the smallest one that they belong to, of the same layer.
     #[serde(default)]
     parts: BTreeMap<String, Vec<String>>,
 }
@@ -49,7 +49,7 @@ struct Change {
     area_km2: Option<u32>,
     #[serde(default)]
     aliases: Vec<String>,
-    /// Instead of those that its position says.
+    /// Instead of those that its position says. Games never ask about a feature that is in none.
     continents: Option<Vec<String>>,
 }
 
@@ -165,12 +165,13 @@ fn mainlands(json: &[u8]) -> Result<Vec<(Continent, Polygon)>> {
 
 fn set_parts(all: &mut [Feature], parts: &BTreeMap<String, Vec<String>>) -> Result<()> {
     let named = |all: &[Feature], name: &str| -> Vec<usize> {
-        let fits = |f: &Feature| f.name == name && !f.areas(0).is_empty();
+        let has_extent = |f: &Feature| matches!(f.form, Form::Line(_)) || !f.areas(0).is_empty();
+        let fits = |f: &Feature| f.name == name && has_extent(f);
         (0..all.len()).filter(|i| fits(&all[*i])).collect()
     };
     for (whole, names) in parts {
         let [i] = named(all, whole)[..] else {
-            bail!("{whole} in the parts of geography.toml does not match one area")
+            bail!("{whole} in the parts of geography.toml does not match one area or river")
         };
         for name in names {
             // Namesakes are all parts of it.
@@ -999,6 +1000,24 @@ mod tests {
         assert_eq!(whole, Some(FeatureId(of("Big") as u16)));
         let error = features(&files, list("[parts]\nBig = ['Sea']")).unwrap_err().to_string();
         assert!(error.contains("Sea"), "{error}");
+    }
+
+    #[test]
+    fn rivers_have_parts_too() {
+        let mut files = rivers();
+        let text = String::from_utf8(files.rivers).unwrap();
+        files.rivers = text.replacen("Colorado", "Upper", 2).into();
+        let all = features(&files, list("[parts]\nDanube = ['Upper']")).unwrap();
+        let of = |name: &str| all.iter().position(|f| f.name == name).unwrap();
+        let whole = all[of("Upper")].play.as_ref().unwrap().part_of;
+        assert_eq!(whole, Some(FeatureId(of("Danube") as u16)));
+    }
+
+    #[test]
+    fn a_feature_in_no_continent_is_kept() {
+        let change = "[[change]]\nname = 'Danube'\nkind = 'river'\ncontinents = []";
+        let all = features(&rivers(), list(change)).unwrap();
+        assert_eq!(all[0].play.as_ref().unwrap().continents, []);
     }
 
     /// Run in release mode.

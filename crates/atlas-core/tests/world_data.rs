@@ -240,6 +240,39 @@ fn well_known_features_are_there() {
     assert_eq!(feature(&w, Peak, "Mount Everest").fact, Some(Fact::HeightM(8849)));
 }
 
+/// The source has them as lakes, but nobody would look for a lake.
+const NEVER_ASKED: [&str; 3] = ["North Channel", "Saginaw Bay", "St. Marys River"];
+
+#[test]
+fn bays_and_rivers_among_the_lakes_are_not_asked() {
+    let w = world();
+    for name in NEVER_ASKED {
+        assert_eq!(feature(&w, Kind::Lake, name).play.as_ref().unwrap().continents, [], "{name}");
+    }
+    let huron = feature(&w, Kind::Lake, "Lake Huron");
+    for name in ["North Channel", "Saginaw Bay"] {
+        let at = feature(&w, Kind::Lake, name).label_at;
+        assert!(huron.areas(2).iter().any(|a| a.contains(at)), "{name} is still part of the lake");
+    }
+}
+
+#[test]
+fn every_stretch_of_the_nile_is_the_nile() {
+    let w = world();
+    let whole = |name: &str| {
+        let id = feature(&w, Kind::River, name).play.as_ref().unwrap().part_of;
+        id.map(|id| &*w.features[id.index()].name)
+    };
+    for name in ["White Nile", "Blue Nile"] {
+        assert_eq!(whole(name), Some("Nile"), "{name}");
+    }
+    for name in ["Mountain Nile", "Albert Nile", "Victoria Nile"] {
+        assert_eq!(whole(name), Some("White Nile"), "{name}");
+    }
+    assert_eq!(whole("Abay"), Some("Blue Nile"));
+    assert_eq!(whole("Nile"), None);
+}
+
 #[test]
 fn games_know_every_named_feature() {
     use Group::*;
@@ -248,14 +281,16 @@ fn games_know_every_named_feature() {
         (Seas, 50, 69),
         (Bays, 18, 90),
         (Straits, 6, 33),
-        (Lakes, 85, 327),
+        (Lakes, 82, 324),
         (Rivers, 77, 338),
         (Peaks, 50, 276),
         (Ranges, 75, 219),
         (Deserts, 17, 57),
         (FamousPlaces, 32, 51),
     ] {
-        let named = w.features.iter().filter(|f| !f.name.is_empty() && f.kind.group() == group);
+        let named = w.features.iter().filter(|f| {
+            !f.name.is_empty() && f.kind.group() == group && !NEVER_ASKED.contains(&&*f.name)
+        });
         let named: Vec<&Feature> = named.collect();
         let count = named.iter().filter(|f| f.rank <= FAMOUS_RANK).count();
         assert_eq!((count, named.len()), (famous, all), "{group:?}");

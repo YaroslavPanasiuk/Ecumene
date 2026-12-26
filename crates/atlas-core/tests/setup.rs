@@ -2,7 +2,8 @@
 
 use atlas_core::continents::Continent;
 use atlas_core::format::decode;
-use atlas_core::geography::{FeatureId, Form, Group};
+use atlas_core::game::Game;
+use atlas_core::geography::{Feature, FeatureId, Form, Group};
 use atlas_core::lists::CountryList;
 use atlas_core::model::{Pt, World};
 use atlas_core::setup::{ALIKE, Catalog, Setup, Topic};
@@ -64,8 +65,28 @@ fn nature_has_the_questions_of_the_design() {
             catalog.available(&Setup { famous, ..setup })
         })
     };
-    assert_eq!(count(true), [50, 18, 6, 85, 77, 50, 75, 17, 32]);
-    assert_eq!(count(false), [69, 90, 33, 327, 338, 276, 219, 57, 51]);
+    assert_eq!(count(true), [50, 18, 6, 82, 77, 50, 75, 17, 32]);
+    assert_eq!(count(false), [69, 90, 33, 324, 338, 276, 219, 57, 51]);
+}
+
+#[test]
+fn the_white_nile_is_right_for_the_nile_but_not_the_reverse() {
+    let w = world();
+    let river = |name: &str| {
+        let is_it = |f: &Feature| f.kind.group() == Group::Rivers && f.name == name;
+        Thing::Feature(FeatureId(w.features.iter().position(is_it).unwrap() as u16))
+    };
+    let setup = setup(&[Topic::Nature(Group::Rivers)], CountryList::Iso, &[Continent::Africa]);
+    let answers = |name: &str| {
+        let mut games = (0..).map(|seed| Game::new(&w, &setup, seed).unwrap());
+        let game = games.find(|game| game.question().unwrap().thing == river(name)).unwrap();
+        game.question().unwrap().answers.clone()
+    };
+    let nile = answers("Nile");
+    for part in ["Nile", "White Nile", "Blue Nile", "Abay", "Mountain Nile", "Victoria Nile"] {
+        assert!(nile.contains(&river(part)), "{part}");
+    }
+    assert!(!answers("White Nile").contains(&river("Nile")));
 }
 
 /// Every named feature can be answered with a click on it, whatever is around.
