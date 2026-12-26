@@ -4,6 +4,7 @@ pub mod continents;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 pub mod format;
+pub mod game;
 pub mod model;
 pub mod project;
 mod reproject;
