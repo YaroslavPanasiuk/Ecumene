@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use atlas_core::format::decode;
 use atlas_core::geography::FeatureId;
-use atlas_core::history;
+use atlas_core::history::{self, Index};
 use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::project::Projection;
@@ -28,12 +28,12 @@ impl Catalogs {
     /// Takes today's world with all of its places, and the file with earlier years. There are only games
     /// about today without that file.
     pub fn new(today: &World, history: &[u8]) -> Self {
-        let index = if history.is_empty() { Ok(vec![]) } else { history::index(history) };
+        let index = if history.is_empty() { Ok(Index::default()) } else { history::index(history) };
         let index = index.unwrap_or_else(|error| {
             glib::g_warning!("ecumene", "there are no games on old maps: {error}");
-            vec![]
+            Index::default()
         });
-        let old = index.iter().map(|(year, states)| (*year, Catalog::of_year(*year, states)));
+        let old = index.years.iter().map(|(year, states)| (*year, Catalog::of_year(*year, states)));
         Self { today: Catalog::new(today), old: old.collect() }
     }
 
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn an_old_atlas_keeps_the_version_of_its_land() {
-        let world = old_world(&encode(&[tiny_era()]), 1914, tiny_world()).unwrap();
+        let world = old_world(&encode(&[tiny_era()], &[]), 1914, tiny_world()).unwrap();
         let atlas = Atlas::of_today(world, Projection::Mercator, CountryList::Iso);
         assert_eq!(atlas.world.data_version, tiny_world().data_version);
         assert_eq!((atlas.year(), atlas.world.places.len()), (Some(1914), 2));
@@ -290,7 +290,7 @@ mod tests {
         assert!(!today.suits(&places(list, Some(1914))));
         let lakes = [Topic::Nature(Group::Lakes)];
         assert!(today.suits(&setup(CountryList::Iso, &lakes, None)), "asks about no country");
-        let bytes = encode(&[tiny_era()]);
+        let bytes = encode(&[tiny_era()], &[]);
         let old = old_atlas(&bytes, 1914, tiny_world(), Projection::Mercator, list).unwrap();
         assert!(!old.suits(&places(list, None)), "an old map");
         assert!(!old.suits(&setup(list, &lakes, None)));
@@ -304,7 +304,7 @@ mod tests {
         let mut early = tiny_era();
         early.year = -500;
         early.states.truncate(1);
-        let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()]));
+        let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()], &[]));
         let count = |year| {
             catalogs.of(year).available(&setup(CountryList::Everything, &[Topic::Location], year))
         };
@@ -331,7 +331,7 @@ mod tests {
             })
         };
         let list = CountryList::UnMembers;
-        let bytes = encode(&[tiny_era()]);
+        let bytes = encode(&[tiny_era()], &[]);
         let old = old_atlas(&bytes, 1914, world.clone(), Projection::Mercator, list).unwrap();
         let today = Atlas::of_today(world, Projection::Mercator, list);
         for atlas in [today, old] {
@@ -346,7 +346,7 @@ mod tests {
     fn a_list_applies_to_today_only() {
         let mut world = tiny_world();
         world.places[3].status = Status::Unrecognised;
-        let year = old_world(&encode(&[tiny_era()]), 1914, world.clone()).unwrap();
+        let year = old_world(&encode(&[tiny_era()], &[]), 1914, world.clone()).unwrap();
         let atlas = |world, list| Atlas::of_today(world, Projection::Mercator, list);
         let old = atlas(year, CountryList::UnMembers).world;
         assert_eq!((old.places.len(), old.plain.len()), (2, 0));
@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn a_damaged_history_file_is_an_error_and_not_a_panic() {
-        let bytes = encode(&[tiny_era()]);
+        let bytes = encode(&[tiny_era()], &[]);
         for damaged in [&bytes[..0], &bytes[..bytes.len() / 2], b"something else"] {
             assert!(old_world(damaged, 1914, tiny_world()).is_err());
         }

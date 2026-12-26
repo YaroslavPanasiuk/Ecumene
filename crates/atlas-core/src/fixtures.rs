@@ -182,7 +182,7 @@ pub fn playable_world() -> World {
 }
 
 /// Over `tiny_world`: Oldland has the right half of Bigland and reaches past its coast. Its colony has the
-/// left part of Splitland.
+/// left part of Splitland, and its flag.
 pub fn tiny_era() -> Era {
     let state = |name: &str, shape| State {
         name: name.into(),
@@ -196,8 +196,11 @@ pub fn tiny_era() -> Era {
         shape,
         color: 2,
         continents: vec![Continent::Europe],
+        capital: None,
+        flag_png: Some(vec![7]),
     };
-    let old = state("Oldland", one(vec![square(0.5, -0.2, 1.2, 1.2)]));
+    let mut old = state("Oldland", one(vec![square(0.5, -0.2, 1.2, 1.2)]));
+    old.capital = Some("Old City".into());
     let mut colony = state("Oldland Colony", one(vec![square(-2.7, -0.1, -2.5, 0.1)]));
     colony.ruler = Some(PlaceId(0));
     colony.continents = vec![Continent::Africa, Continent::Asia];

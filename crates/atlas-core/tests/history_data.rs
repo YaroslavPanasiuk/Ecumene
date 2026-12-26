@@ -89,13 +89,13 @@ fn names_are_on_land() {
 fn the_index_fits_the_maps() {
     let bytes = std::fs::read(HISTORY).unwrap();
     let index = index(&bytes).unwrap();
-    assert_eq!(index.iter().map(|(year, _)| *year).collect::<Vec<_>>(), YEARS);
-    let counts: Vec<usize> = index.iter().map(|(_, states)| states.len()).collect();
+    assert_eq!(index.years.iter().map(|(year, _)| *year).collect::<Vec<_>>(), YEARS);
+    let counts: Vec<usize> = index.years.iter().map(|(_, states)| states.len()).collect();
     assert_eq!(counts, [8, 44, 36, 36, 76, 121, 128, 139, 84, 95]);
-    for (year, homes) in index {
-        let states = decode(&bytes, year).unwrap().states;
-        assert!(states.iter().map(|s| &s.continents).eq(&homes), "{year}");
-        for s in states {
+    for (year, known) in index.years {
+        let era = decode(&bytes, year).unwrap();
+        assert_eq!(era.known(), known, "{year}");
+        for s in era.states {
             let has_one = !s.continents.is_empty();
             assert_eq!(has_one, YEARS_WITH_CONTINENTS.contains(&year), "{} in {year}", s.name);
         }

@@ -2,7 +2,7 @@
 
 use crate::continents::Continent;
 use crate::geography::{FAMOUS_RANK, Feature, FeatureId, Group};
-use crate::history::YEARS_WITH_CONTINENTS;
+use crate::history::{Known, YEARS_WITH_CONTINENTS};
 use crate::lists::CountryList;
 use crate::model::{Place, PlaceId, World};
 use crate::thing::Thing;
@@ -57,26 +57,12 @@ pub struct Setup {
     pub gray_out: bool,
     /// Whether only famous natural places are asked. It says nothing about countries.
     pub famous: bool,
-    /// The year of an old map, or nothing for today's. Old states are only asked for their location, so that
-    /// the topics, the list and `famous` say nothing about them.
+    /// The year of an old map, or nothing for today's. The list and `famous` say nothing about old states, and
+    /// neither do topics that their map does not have.
     pub year: Option<i32>,
 }
 
 impl Setup {
-    /// Without the choices that mean nothing on the chosen map.
-    pub fn effective(&self) -> Self {
-        let mut setup = self.clone();
-        if self.year.is_some() {
-            setup.topics = vec![Topic::Location];
-            setup.list = CountryList::Everything;
-            setup.famous = true;
-        }
-        if !self.has_continents() {
-            setup.continents = Continent::ALL.to_vec();
-        }
-        setup
-    }
-
     /// Whether it matters on the chosen map where something is.
     pub fn has_continents(&self) -> bool {
         self.year.is_none_or(|year| YEARS_WITH_CONTINENTS.contains(&year))
@@ -90,6 +76,9 @@ impl Setup {
 
 /// Flags that cannot be told apart fairly.
 pub const ALIKE: &[&[&str]] = &[&["ROU", "TCD"], &["IDN", "MCO"]];
+
+/// The same for states of earlier years, by name.
+pub const ALIKE_OLD: &[&[&str]] = &[];
 
 /// Territories with the flag of their ruler, but in another file.
 const RULERS_FLAG: &[&str] = &["SHN", "UMI"];
@@ -113,15 +102,28 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// What can be asked about the states of an earlier year, from their continents in order.
-    pub fn of_year(year: i32, states: &[Vec<Continent>]) -> Self {
+    /// What can be asked about the states of an earlier year, in order.
+    pub fn of_year(year: i32, states: &[Known]) -> Self {
         let has_continents = YEARS_WITH_CONTINENTS.contains(&year);
-        let entry = |(i, homes): (usize, &Vec<Continent>)| Entry {
+        let topics = |known: &Known| {
+            let has = |topic: &Topic| match topic {
+                Topic::Location => true,
+                Topic::Flag => known.flag,
+                Topic::Capital => known.capital,
+                Topic::Nature(_) => false,
+            };
+            Topic::COUNTRIES.into_iter().filter(has).collect()
+        };
+        let entry = |(i, known): (usize, &Known)| Entry {
             thing: Thing::Place(PlaceId(i as u16)),
             lists: CountryList::ALL.to_vec(),
             // Where a state is does not matter in the other years, so it is everywhere.
-            continents: if has_continents { homes.clone() } else { Continent::ALL.to_vec() },
-            topics: vec![Topic::Location],
+            continents: if has_continents {
+                known.continents.clone()
+            } else {
+                Continent::ALL.to_vec()
+            },
+            topics: topics(known),
             is_famous: true,
         };
         Self { entries: states.iter().enumerate().map(entry).collect() }
@@ -130,9 +132,12 @@ impl Catalog {
     /// Takes the world of an earlier year, or today's with all places or those of one list.
     pub fn new(world: &World) -> Self {
         if let Some(old) = &world.old {
-            let homes = |p: &Place| p.past.as_ref().map(|p| p.continents.clone());
-            let states: Vec<_> =
-                world.places.iter().map(|p| homes(p).unwrap_or_default()).collect();
+            let known = |p: &Place| Known {
+                continents: p.past.as_ref().map(|p| p.continents.clone()).unwrap_or_default(),
+                capital: can_ask(world, p, Topic::Capital),
+                flag: can_ask(world, p, Topic::Flag),
+            };
+            let states: Vec<Known> = world.places.iter().map(known).collect();
             return Self::of_year(old.year, &states);
         }
         let entry = |place: &Place| Entry {
@@ -155,6 +160,31 @@ impl Catalog {
         Self { entries: world.places.iter().map(entry).chain(nature).collect() }
     }
 
+    /// The topics about countries that have a question on this map, in the order of `Topic::COUNTRIES`.
+    pub fn topics(&self) -> Vec<Topic> {
+        let has = |topic: &Topic| self.entries.iter().any(|e| e.topics.contains(topic));
+        Topic::COUNTRIES.into_iter().filter(has).collect()
+    }
+
+    /// The setup without what means nothing on this map.
+    pub fn effective(&self, setup: &Setup) -> Setup {
+        let mut setup = setup.clone();
+        if setup.year.is_some() {
+            let on_map = self.topics();
+            if on_map == [Topic::Location] {
+                setup.topics = on_map;
+            } else {
+                setup.topics.retain(|topic| on_map.contains(topic));
+            }
+            setup.list = CountryList::Everything;
+            setup.famous = true;
+        }
+        if !setup.has_continents() {
+            setup.continents = Continent::ALL.to_vec();
+        }
+        setup
+    }
+
     fn entries(&self, setup: &Setup) -> impl Iterator<Item = &Entry> {
         self.entries.iter().filter(move |e| {
             let is_chosen = match e.thing {
@@ -170,13 +200,13 @@ impl Catalog {
 
     /// Everything that takes part, also places that no question is about.
     pub fn things(&self, setup: &Setup) -> Vec<Thing> {
-        let setup = &setup.effective();
+        let setup = &self.effective(setup);
         self.entries(setup).map(|e| e.thing).collect()
     }
 
     /// Everything that fits, whatever the limit.
     pub fn questions(&self, setup: &Setup) -> Vec<(Thing, Topic)> {
-        let setup = &setup.effective();
+        let setup = &self.effective(setup);
         let asked = |e: &Entry| {
             let topics = e.topics.iter().filter(|t| setup.topics.contains(t));
             topics.map(|t| (e.thing, *t)).collect::<Vec<_>>()
@@ -197,7 +227,7 @@ impl Catalog {
     /// What the best score is kept under. Games that are the same have the same key. Parts are only added
     /// where they matter, so that scores from before there were such choices stay valid.
     pub fn key(&self, setup: &Setup) -> String {
-        let setup = &setup.effective();
+        let setup = &self.effective(setup);
         let is_asked = |e: &&Entry| e.topics.iter().any(|t| setup.topics.contains(t));
         let asked: Vec<&Entry> = self.entries(setup).filter(is_asked).collect();
         let homes: Vec<Continent> = asked.iter().flat_map(|e| e.continents.clone()).collect();
@@ -250,22 +280,24 @@ pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
         RULERS_FLAG.contains(&of.key.as_str()) && of.sovereign == Some(ruler.id)
     };
     let alike = |keys: &&[&str]| [a, b].iter().all(|p| keys.contains(&p.key.as_str()));
+    // The key of an old state is its name.
+    let lists = if a.past.is_some() && b.past.is_some() { ALIKE_OLD } else { ALIKE };
     a.id == b.id
-        || (a.flag_png.is_some() && a.flag_png == b.flag_png)
+        || (a.flag().is_some() && a.flag() == b.flag())
         || has_rulers(a, b)
         || has_rulers(b, a)
-        || ALIKE.iter().any(alike)
+        || lists.iter().any(alike)
 }
 
 fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
     match topic {
         Topic::Nature(_) => false,
         Topic::Location => true,
-        Topic::Capital => place.facts.capital.is_some(),
+        Topic::Capital => place.capital().is_some(),
         Topic::Flag => {
             let ruler = place.sovereign.map(|id| &world.places[id.index()]);
-            place.flag_png.is_some()
-                && ruler.is_none_or(|ruler| ruler.flag_png != place.flag_png)
+            place.flag().is_some()
+                && ruler.is_none_or(|ruler| ruler.flag() != place.flag())
                 && !RULERS_FLAG.contains(&place.key.as_str())
         }
     }
@@ -277,6 +309,7 @@ mod tests {
     use crate::continents::Continent::*;
     use crate::fixtures::{playable_world, tiny_era, tiny_world};
     use crate::geography::Group;
+    use crate::history::Era;
     use crate::model::PlaceId;
     use crate::model::World;
     use Topic::*;
@@ -466,24 +499,41 @@ mod tests {
         Setup { year: Some(year), ..setup(&[Location], continents) }
     }
 
+    fn catalogs(era: Era) -> [Catalog; 2] {
+        let index = Catalog::of_year(era.year, &era.known());
+        [Catalog::new(&era.into_world(tiny_world())), index]
+    }
+
     /// The states of `tiny_era` in another year, from the world and from the index of the file.
     fn old_catalogs(year: i32) -> [Catalog; 2] {
-        let mut era = tiny_era();
-        era.year = year;
-        let homes: Vec<_> = era.states.iter().map(|s| s.continents.clone()).collect();
-        [Catalog::new(&era.into_world(tiny_world())), Catalog::of_year(year, &homes)]
+        catalogs(Era { year, ..tiny_era() })
+    }
+
+    /// The same, with nothing known but where they are.
+    fn bare_catalogs(year: i32) -> [Catalog; 2] {
+        let mut era = Era { year, ..tiny_era() };
+        for state in &mut era.states {
+            (state.capital, state.flag_png) = (None, None);
+        }
+        catalogs(era)
     }
 
     #[test]
     fn the_index_of_old_states_says_the_same_as_their_map() {
-        for year in [-500, 1914] {
-            let [map, index] = old_catalogs(year);
-            for continent in Continent::ALL {
-                let setup = old(year, &[continent]);
-                assert_eq!(map.things(&setup), index.things(&setup));
-                assert_eq!(map.available(&setup), index.available(&setup));
-                assert_eq!(map.total(&setup), index.total(&setup));
-                assert_eq!(map.key(&setup), index.key(&setup));
+        let sets: [&[Topic]; 6] =
+            [&[], &[Location], &[Flag], &[Capital], &[Flag, Capital], &Topic::COUNTRIES];
+        for [map, index] in
+            [-500, 1914].into_iter().flat_map(|y| [old_catalogs(y), bare_catalogs(y)])
+        {
+            assert_eq!(map.topics(), index.topics());
+            for (topics, continent) in sets.iter().flat_map(|t| Continent::ALL.map(|c| (t, c))) {
+                for year in [-500, 1914] {
+                    let setup = Setup { topics: topics.to_vec(), ..old(year, &[continent]) };
+                    assert_eq!(map.things(&setup), index.things(&setup));
+                    assert_eq!(map.available(&setup), index.available(&setup));
+                    assert_eq!(map.total(&setup), index.total(&setup));
+                    assert_eq!(map.key(&setup), index.key(&setup));
+                }
             }
         }
     }
@@ -501,26 +551,69 @@ mod tests {
     }
 
     #[test]
-    fn old_states_are_only_asked_for_their_location() {
-        let [catalog, _] = old_catalogs(1914);
-        let setup = Setup {
-            topics: vec![Flag, Nature(Group::Lakes)],
-            list: CountryList::UnMembers,
-            ..old(1914, &[Europe])
+    fn a_colony_with_its_rulers_flag_is_not_asked_for_it() {
+        let (state, colony) = (Thing::Place(PlaceId(0)), Thing::Place(PlaceId(1)));
+        let all = Setup { topics: Topic::COUNTRIES.to_vec(), ..old(1914, &Continent::ALL) };
+        for catalog in old_catalogs(1914) {
+            assert_eq!(catalog.topics(), Topic::COUNTRIES);
+            let expected = [(state, Location), (state, Flag), (state, Capital), (colony, Location)];
+            assert_eq!(catalog.questions(&all), expected);
+        }
+    }
+
+    #[test]
+    fn a_map_without_facts_only_asks_for_locations() {
+        for catalog in bare_catalogs(1914) {
+            assert_eq!(catalog.topics(), [Location]);
+            let setup = Setup {
+                topics: vec![Flag, Nature(Group::Lakes)],
+                list: CountryList::UnMembers,
+                ..old(1914, &[Europe])
+            };
+            assert_eq!(catalog.questions(&setup), [(Thing::Place(PlaceId(0)), Location)]);
+            assert_eq!(catalog.key(&setup), "find-places@1914:europe");
+        }
+    }
+
+    #[test]
+    fn what_a_map_does_not_have_is_not_asked() {
+        let mut era = tiny_era();
+        era.states.iter_mut().for_each(|s| s.flag_png = None);
+        let [_, catalog] = catalogs(era);
+        assert_eq!(catalog.topics(), [Location, Capital]);
+        let of = |topics: &[Topic]| {
+            let setup = Setup { topics: topics.to_vec(), ..old(1914, &Continent::ALL) };
+            catalog.effective(&setup).topics
         };
-        assert_eq!(catalog.questions(&setup), [(Thing::Place(PlaceId(0)), Location)]);
-        assert_eq!(catalog.key(&setup), "find-places@1914:europe");
+        assert_eq!(of(&[Flag, Capital]), [Capital]);
+        assert_eq!(of(&[Flag, Nature(Group::Lakes)]), [], "there is something else to choose");
     }
 
     #[test]
     fn keys_of_old_maps() {
-        let key = |setup: &Setup| old_catalogs(setup.year.unwrap())[1].key(setup);
+        let key = |setup: &Setup| bare_catalogs(setup.year.unwrap())[1].key(setup);
         assert_eq!(key(&old(1914, &Continent::ALL)), "find-places@1914:africa+asia+europe");
         assert_eq!(key(&old(1914, &[Asia, Africa])), "find-places@1914:africa+asia");
         assert_eq!(key(&old(-500, &[Asia])), "find-places@-500");
+        for topics in [vec![Flag], vec![Location, Flag]] {
+            assert_eq!(key(&Setup { topics, ..old(-500, &[]) }), "find-places@-500");
+        }
         let short = Setup { limit: Some(1), gray_out: false, ..old(-500, &[]) };
         assert_eq!(key(&short), "find-places@-500:limit-1:no-gray");
         let short = Setup { limit: Some(2), famous: false, ..old(1914, &[Europe]) };
         assert_eq!(key(&short), "find-places@1914:europe");
+    }
+
+    #[test]
+    fn keys_of_flags_and_capitals_on_old_maps() {
+        let key = |year, topics: &[Topic], continents: &[Continent]| {
+            let mut era = Era { year, ..tiny_era() };
+            era.states[0].continents = vec![Africa];
+            let setup = Setup { topics: topics.to_vec(), ..old(year, continents) };
+            catalogs(era).map(|c| c.key(&setup))
+        };
+        assert_eq!(key(800, &[Capital], &[]), ["capital@800"; 2]);
+        assert_eq!(key(1492, &[Location, Capital], &[]), ["capital+find-places@1492"; 2]);
+        assert_eq!(key(1914, &[Flag], &Continent::ALL), ["flag@1914:africa"; 2]);
     }
 }

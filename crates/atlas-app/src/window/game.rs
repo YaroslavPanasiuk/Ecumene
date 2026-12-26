@@ -171,9 +171,10 @@ impl Window {
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
         }
-        let key = atlas.catalogs.of(setup.year).key(&setup);
+        let catalog = atlas.catalogs.of(setup.year);
+        let key = catalog.key(&setup);
         let best_before = settings::best(&self.settings, &key);
-        let asked = setup.effective();
+        let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         self.game_bar.begin(asked.topics.contains(&Topic::Flag));
         self.round.replace(Some(Round { game, setup, key, best_before, before }));

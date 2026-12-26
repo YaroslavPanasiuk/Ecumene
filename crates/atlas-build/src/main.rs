@@ -155,7 +155,7 @@ fn main() -> Result<ExitCode> {
             replace_geography(option("--into").context(USAGE)?)?
         }
         (Some("history"), Some(out), None, None) => {
-            std::fs::write(out, atlas_core::history::encode(&history::build()?))?;
+            std::fs::write(out, atlas_core::history::encode(&history::build()?, &[]))?;
             0
         }
         (Some("descriptions"), None, None, None) => {

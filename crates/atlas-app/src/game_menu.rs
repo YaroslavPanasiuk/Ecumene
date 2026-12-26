@@ -491,6 +491,7 @@ pub fn present(
 mod tests {
     use super::*;
     use atlas_core::fixtures::playable_world;
+    use atlas_core::history::Known;
 
     /// Two places in Africa, two in Europe. A famous lake in Africa, and one that is not.
     fn catalog() -> Catalog {
@@ -588,7 +589,7 @@ mod tests {
 
     #[test]
     fn the_summary_counts_old_states() {
-        let states = vec![vec![]; 121];
+        let states = vec![Known { continents: vec![], capital: false, flag: false }; 121];
         let catalog = Catalog::of_year(1279, &states);
         let nothing = Setup { topics: vec![], continents: vec![], ..setup() };
         let old = Setup { year: Some(1279), ..nothing.clone() };

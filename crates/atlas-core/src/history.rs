@@ -11,7 +11,7 @@ use crate::format::{
 use crate::model::{FILL_COLORS, Facts, Old, Past, Place, PlaceId, Shape, Status, World};
 
 const MAGIC: &[u8] = b"ECUHIST\0";
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 /// The years that have a map. Years BC are negative; there is no year 0.
 pub const YEARS: [i32; 10] = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938];
@@ -19,8 +19,23 @@ pub const YEARS: [i32; 10] = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 191
 /// Those whose states are sorted into continents. Older maps have too few, or too little of the world.
 pub const YEARS_WITH_CONTINENTS: [i32; 3] = [1815, 1914, 1938];
 
-/// What the game menu needs: the continents of each state of each year, in order.
-pub type Index = Vec<(i32, Vec<Vec<Continent>>)>;
+/// What the game menu and About need; unpacks no map.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Index {
+    /// The states of each year, in order.
+    pub years: Vec<(i32, Vec<Known>)>,
+    /// Authors of flags that ask for attribution.
+    pub credits: Vec<String>,
+}
+
+/// What is known of a state: its continents, and what can be asked besides where it is.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Known {
+    pub continents: Vec<Continent>,
+    pub capital: bool,
+    /// Not if its ruler has the same.
+    pub flag: bool,
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct State {
@@ -41,6 +56,9 @@ pub struct State {
     pub color: u8,
     /// Where at least a twentieth of its land is. Empty outside of `YEARS_WITH_CONTINENTS`.
     pub continents: Vec<Continent>,
+    /// In the year of the map, as the flag. Both are only for games.
+    pub capital: Option<String>,
+    pub flag_png: Option<Vec<u8>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -49,14 +67,13 @@ pub struct Era {
     pub states: Vec<State>,
 }
 
-pub fn encode(eras: &[Era]) -> Vec<u8> {
+pub fn encode(eras: &[Era], credits: &[String]) -> Vec<u8> {
     let mut out = MAGIC.to_vec();
     out.extend(VERSION.to_le_bytes());
     let years: Vec<i32> = eras.iter().map(|era| era.year).collect();
     write_section(&mut out, &years);
-    let homes = |era: &Era| era.states.iter().map(|s| s.continents.clone()).collect();
-    let index: Index = eras.iter().map(|era| (era.year, homes(era))).collect();
-    write_section(&mut out, &index);
+    let known = eras.iter().map(|era| (era.year, era.known())).collect();
+    write_section(&mut out, &Index { years: known, credits: credits.to_vec() });
     for era in eras {
         write_section(&mut out, &era.states);
     }
@@ -97,6 +114,20 @@ pub fn decode(bytes: &[u8], year: i32) -> Result<Era, FormatError> {
 }
 
 impl Era {
+    /// What games can ask about each state, in order.
+    pub fn known(&self) -> Vec<Known> {
+        let has_own_flag = |s: &State| {
+            let ruler = s.ruler.and_then(|id| self.states.get(id.index()));
+            s.flag_png.is_some() && ruler.is_none_or(|ruler| ruler.flag_png != s.flag_png)
+        };
+        let known = |s: &State| Known {
+            continents: s.continents.clone(),
+            capital: s.capital.is_some(),
+            flag: has_own_flag(s),
+        };
+        self.states.iter().map(known).collect()
+    }
+
     /// Checks that everything one state says about another holds.
     pub fn validate(&self) -> Result<(), String> {
         let ensure = |ok: bool, what: &str, name: &str| {
@@ -136,6 +167,8 @@ impl Era {
                 article: s.article,
                 description: s.description,
                 continents: s.continents,
+                capital: s.capital,
+                flag_png: s.flag_png,
             }),
             color: s.color,
         });
@@ -161,20 +194,29 @@ mod tests {
         let mut early = tiny_era();
         early.year = 800;
         early.states.truncate(1);
-        encode(&[early, tiny_era()])
+        encode(&[early, tiny_era()], &["Flag of Oldland, 1914: Ann, CC BY 4.0".into()])
     }
 
     #[test]
     fn round_trip() {
-        assert_eq!(decode(&file(), 1914).unwrap(), tiny_era());
+        let era = decode(&file(), 1914).unwrap();
+        assert_eq!(era, tiny_era());
+        assert_eq!(era.states[0].capital.as_deref(), Some("Old City"));
+        assert_eq!(era.states[1].flag_png, Some(vec![7]));
         assert_eq!(decode(&file(), 800).unwrap().states.len(), 1);
     }
 
     #[test]
     fn the_index_needs_no_maps() {
         let mut bytes = file();
-        let homes = vec![vec![Continent::Europe], vec![Continent::Africa, Continent::Asia]];
-        let expected = vec![(800, vec![vec![Continent::Europe]]), (1914, homes)];
+        let old = Known { continents: vec![Continent::Europe], capital: true, flag: true };
+        let homes = vec![Continent::Africa, Continent::Asia];
+        // It has the flag of its ruler.
+        let colony = Known { continents: homes, capital: false, flag: false };
+        let expected = Index {
+            years: vec![(800, vec![old.clone()]), (1914, vec![old, colony])],
+            credits: vec!["Flag of Oldland, 1914: Ann, CC BY 4.0".into()],
+        };
         assert_eq!(index(&bytes).unwrap(), expected);
         let whole = bytes.len();
         bytes[whole - 200..].fill(0xff);
@@ -184,11 +226,14 @@ mod tests {
     }
 
     #[test]
-    fn a_file_of_the_first_version_is_refused() {
-        let mut first = file();
-        first[8] = 1;
-        assert!(matches!(index(&first), Err(FormatError::Unsupported { found: 1 })));
-        assert!(matches!(decode(&first, 1914), Err(FormatError::Unsupported { found: 1 })));
+    fn a_file_of_an_earlier_version_is_refused() {
+        for version in [1, 2] {
+            let mut earlier = file();
+            earlier[8] = version;
+            let is_refused = |error| matches!(error, FormatError::Unsupported { found } if found == u32::from(version));
+            assert!(is_refused(index(&earlier).unwrap_err()));
+            assert!(is_refused(decode(&earlier, 1914).unwrap_err()));
+        }
     }
 
     #[test]
@@ -200,8 +245,8 @@ mod tests {
     fn other_files_and_versions_are_refused() {
         assert!(matches!(decode(b"not a file", 1914), Err(FormatError::NotEcumene)));
         let mut newer = file();
-        newer[8] = 3;
-        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 3 })));
+        newer[8] = 4;
+        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 4 })));
     }
 
     #[test]
@@ -242,7 +287,7 @@ mod tests {
             let mut era = tiny_era();
             damage(&mut era);
             assert!(era.validate().is_err(), "{what}");
-            let read = decode(&encode(&[era]), 1914);
+            let read = decode(&encode(&[era], &[]), 1914);
             assert!(matches!(read, Err(FormatError::Corrupt(_))), "{what}");
         }
     }
@@ -265,5 +310,18 @@ mod tests {
         assert_eq!((past.from, past.to), (1801, Some(1922)));
         assert_eq!(past.description, "Oldland Colony was a state.");
         assert_eq!(past.continents, [Continent::Africa, Continent::Asia]);
+    }
+
+    /// What the pane, the hover card and the search show stays empty.
+    #[test]
+    fn games_only() {
+        let w = tiny_era().into_world(tiny_world());
+        for place in &w.places {
+            assert_eq!((&place.facts, &place.flag_png), (&Facts::default(), &None));
+        }
+        assert_eq!((w.places[0].capital(), w.places[1].capital()), (Some("Old City"), None));
+        assert_eq!(w.places[1].flag(), Some(&[7][..]));
+        let today = &tiny_world().places[0];
+        assert_eq!((today.capital(), today.flag()), (Some("Bigland City"), None));
     }
 }
