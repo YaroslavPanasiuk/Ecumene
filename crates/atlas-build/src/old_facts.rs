@@ -104,7 +104,7 @@ impl List {
 /// How far from the outline of its state a capital may be, as old outlines are coarse.
 const NEAR_KM: f64 = 50.0;
 /// Capitals closer than this are one city.
-const SAME_CITY_KM: f64 = 20.0;
+const SAME_CITY_KM: f64 = 15.0;
 /// Of files that show no flag that was in use.
 const INVENTED: [&str; 4] = ["fictitious", "alleged", "proposed", "hypothetical"];
 
@@ -695,8 +695,10 @@ mod tests {
 
     #[test]
     fn one_city_has_one_name() {
-        let near = EAST.replace("[15, 5]", "[10.1, 5]");
+        let near = EAST.replace("[15, 5]", "[10.05, 5]");
         let west = WEST.replace("[5, 5]", "[9.95, 5]");
+        let next = EAST.replace("[15, 5]", "[10.11, 5]");
+        assert!(run(&format!("{west}{next}")).is_ok(), "two towns, 18 km apart");
         refused(&format!("{west}{near}"), ["Weston", "Easton"]);
         assert!(run(&format!("{west}{}", near.replace("Easton", "Weston"))).is_ok());
         assert!(run(&format!("{west}{}", near.replace("1914", "1492"))).is_ok(), "names change");

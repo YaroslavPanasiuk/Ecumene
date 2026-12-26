@@ -6,7 +6,7 @@
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = [1492, 1815, 1914, 1938]
+capital = [1279, 1492, 1815, 1914, 1938]
 flag = [1815, 1914, 1938]
 
 [[capital]]
@@ -39,7 +39,7 @@ revision = 1393373099
 
 [[capital]]
 of = "Alodia"
-years = [1492]
+years = [1279, 1492]
 name = "Soba"
 at = [32.68, 15.52]
 revision = 1389442622
@@ -57,6 +57,13 @@ years = [1914, 1938]
 name = "Buenos Aires"
 at = [-58.38, -34.6]
 revision = 1392618040
+
+[[capital]]
+of = "Armenian Kingdom of Cilicia"
+years = [1279]
+name = "Sis"
+at = [35.81, 37.45]
+revision = 1388783984
 
 [[capital]]
 of = "Ashanti Empire"
@@ -140,6 +147,12 @@ years = [1815]
 name = "Ségou"
 at = [-6.27, 13.45]
 revision = 1377666711
+
+[[none]]
+of = "Banate of Bosnia"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
 
 [[capital]]
 of = "Belgian Congo"
@@ -272,6 +285,13 @@ at = [77.21, 28.61]
 revision = 1386075962
 
 [[capital]]
+of = "Byzantine Empire"
+years = [1279]
+name = "Constantinople"
+at = [28.98, 41.01]
+revision = 1393397511
+
+[[capital]]
 of = "Cambodia"
 years = [1492]
 name = "Chaktomuk"
@@ -291,6 +311,38 @@ years = [1914, 1938]
 name = "Ottawa"
 at = [-75.69, 45.42]
 revision = 1393081128
+
+[[none]]
+of = "Capetian House of Anjou"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "Ceylon kingdoms"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
+[[none]]
+of = "Chandela Kingdom"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Chimu Empire"
+years = [1279]
+name = "Chan Chan"
+at = [-79.08, -8.11]
+revision = 1393008911
+
+[[capital]]
+of = "Chámpa"
+years = [1279]
+name = "Vijaya"
+at = [109.08, 13.93]
+revision = 1392949159
 
 [[none]]
 of = "Chámpa"
@@ -321,10 +373,30 @@ revision = 1392864271
 
 [[capital]]
 of = "Comtat Venaissin"
+years = [1279]
+name = "Venasque"
+at = [5.15, 44.0]
+revision = 1379386298
+
+[[capital]]
+of = "Comtat Venaissin"
 years = [1492]
 name = "Carpentras"
 at = [5.05, 44.05]
 revision = 1379386298
+
+[[capital]]
+of = "County of Ampuria"
+years = [1279]
+name = "Castelló d'Empúries"
+at = [3.07, 42.26]
+revision = 1349115986
+
+[[none]]
+of = "County of Armagnac"
+topic = "capital"
+years = [1279]
+why = "Lectoure only became the capital in 1325"
 
 [[capital]]
 of = "County of Armagnac"
@@ -333,18 +405,60 @@ name = "Lectoure"
 at = [0.62, 43.93]
 revision = 1392722428
 
+[[capital]]
+of = "County of Artois"
+years = [1279]
+name = "Arras"
+at = [2.78, 50.29]
+revision = 1347978595
+
 [[none]]
 of = "County of Auvergne"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Its article names none"
 
 [[capital]]
+of = "County of Blôis"
+years = [1279]
+name = "Blois"
+at = [1.33, 47.59]
+revision = 1392095302
+
+[[capital]]
+of = "County of Brabant"
+years = [1279]
+name = "Brussels"
+at = [4.35, 50.85]
+revision = 1383041727
+
+[[capital]]
+of = "County of Champagne"
+years = [1279]
+name = "Troyes"
+at = [4.08, 48.3]
+revision = 1383806653
+
+[[capital]]
+of = "County of Flanders"
+years = [1279]
+name = "Bruges"
+at = [3.22, 51.21]
+revision = 1392723005
+
+[[capital]]
 of = "County of Foix"
-years = [1492]
+years = [1279, 1492]
 name = "Foix"
 at = [1.61, 42.97]
 revision = 1392438254
+
+[[capital]]
+of = "County of Holland"
+years = [1279]
+name = "The Hague"
+at = [4.31, 52.08]
+revision = 1387346505
 
 [[capital]]
 of = "County of Nevers"
@@ -352,6 +466,38 @@ years = [1492]
 name = "Nevers"
 at = [3.16, 46.99]
 revision = 1253227568
+
+[[capital]]
+of = "County of Périgord"
+years = [1279]
+name = "Périgueux"
+at = [0.72, 45.18]
+revision = 1328878412
+
+[[none]]
+of = "County of Savoy"
+topic = "capital"
+years = [1279]
+why = "Chambéry became the capital in 1295"
+
+[[none]]
+of = "County of Touraine"
+topic = "capital"
+years = [1279]
+why = "Tours is outside of the area that the map shows"
+
+[[capital]]
+of = "County of Tripoli"
+years = [1279]
+name = "Tripoli"
+at = [35.83, 34.44]
+revision = 1392058019
+
+[[none]]
+of = "County of Urgell"
+topic = "capital"
+years = [1279]
+why = "Its article names two without saying when"
 
 [[none]]
 of = "Crimean Khanate"
@@ -362,13 +508,13 @@ why = "Bakhchysarai is from 1532, and its article does not date the others"
 [[none]]
 of = "Crown of Aragon"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "A union of states; Barcelona only in practice"
 
 [[none]]
 of = "Crown of Castile"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "The court moved until 1561"
 
 [[capital]]
@@ -392,6 +538,12 @@ name = "Tranquebar"
 at = [79.85, 11.03]
 revision = 1391815813
 
+[[none]]
+of = "Dauphiné"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
 [[capital]]
 of = "Demak Sultanate"
 years = [1492]
@@ -405,6 +557,13 @@ years = [1815, 1914, 1938]
 name = "Copenhagen"
 at = [12.57, 55.68]
 revision = 1392769301
+
+[[capital]]
+of = "Despotate of Epirus"
+years = [1279]
+name = "Arta"
+at = [20.99, 39.16]
+revision = 1388721262
 
 [[capital]]
 of = "Dominican Republic"
@@ -428,16 +587,46 @@ at = [174.78, -41.29]
 revision = 1387504812
 
 [[none]]
+of = "Duchies of Poland"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
+[[none]]
 of = "Duchy of Anhalt"
 topic = "capital"
 years = [1815]
 why = "Three duchies in 1815, each with its own seat"
 
 [[none]]
+of = "Duchy of Aquitaine"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[none]]
+of = "Duchy of Athens"
+topic = "capital"
+years = [1279]
+why = "Its article names Athens and Thebes without saying when"
+
+[[none]]
+of = "Duchy of Bavaria"
+topic = "capital"
+years = [1279]
+why = "Divided since 1255"
+
+[[none]]
 of = "Duchy of Bavaria"
 topic = "capital"
 years = [1492]
 why = "Divided until 1505, with seats in Munich and Landshut"
+
+[[none]]
+of = "Duchy of Brittany"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
 
 [[capital]]
 of = "Duchy of Brunswick"
@@ -447,11 +636,52 @@ at = [10.52, 52.27]
 revision = 1387825709
 
 [[capital]]
+of = "Duchy of Greater Poland"
+years = [1279]
+name = "Poznań"
+at = [16.93, 52.41]
+revision = 1360126796
+
+[[capital]]
+of = "Duchy of Głogów"
+years = [1279]
+name = "Głogów"
+at = [16.08, 51.66]
+revision = 1361321717
+
+[[capital]]
+of = "Duchy of Jawor"
+years = [1279]
+name = "Jawor"
+at = [16.18, 51.05]
+revision = 1328211757
+
+[[capital]]
+of = "Duchy of Kraków"
+years = [1279]
+name = "Kraków"
+at = [19.94, 50.06]
+revision = 1327479609
+
+[[capital]]
+of = "Duchy of Legnica"
+years = [1279]
+name = "Legnica"
+at = [16.16, 51.21]
+revision = 1370582706
+
+[[capital]]
 of = "Duchy of Lorraine"
 years = [1492]
 name = "Nancy"
 at = [6.18, 48.69]
 revision = 1387323467
+
+[[none]]
+of = "Duchy of Masovia"
+topic = "capital"
+years = [1279]
+why = "Divided since 1275"
 
 [[capital]]
 of = "Duchy of Mecklenburg"
@@ -489,11 +719,25 @@ at = [8.21, 53.14]
 revision = 1345895241
 
 [[capital]]
+of = "Duchy of Opole"
+years = [1279]
+name = "Opole"
+at = [17.92, 50.67]
+revision = 1358213384
+
+[[capital]]
 of = "Duchy of Parma and Piacenza"
 years = [1815]
 name = "Parma"
 at = [10.33, 44.8]
 revision = 1392395291
+
+[[capital]]
+of = "Duchy of Sandomierz"
+years = [1279]
+name = "Sandomierz"
+at = [21.75, 50.68]
+revision = 1392013431
 
 [[capital]]
 of = "Duchy of Savoy"
@@ -502,11 +746,25 @@ name = "Chambéry"
 at = [5.92, 45.57]
 revision = 1388972978
 
+[[capital]]
+of = "Duchy of Silesia"
+years = [1279]
+name = "Wrocław"
+at = [17.03, 51.11]
+revision = 1370203072
+
 [[none]]
 of = "Duchy of Styria"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Graz is outside of the area that the map shows"
+
+[[capital]]
+of = "Duchy of the Archipelago"
+years = [1279]
+name = "Naxos"
+at = [25.38, 37.1]
+revision = 1386052028
 
 [[capital]]
 of = "Durrani Empire"
@@ -528,6 +786,13 @@ years = [1815]
 name = "Elmina"
 at = [-1.35, 5.08]
 revision = 1390010237
+
+[[capital]]
+of = "Eastern Ganga Kingdom"
+years = [1279]
+name = "Kataka"
+at = [85.88, 20.46]
+revision = 1391910311
 
 [[capital]]
 of = "Electorate of Brandenburg"
@@ -579,6 +844,13 @@ at = [46.58, 24.73]
 revision = 1387209469
 
 [[capital]]
+of = "Emirate of Granada"
+years = [1279]
+name = "Granada"
+at = [-3.6, 37.17]
+revision = 1393182411
+
+[[capital]]
 of = "Emirate of Jabal Shammar"
 years = [1914]
 name = "Ha'il"
@@ -599,6 +871,19 @@ name = "Tokyo"
 at = [139.76, 35.68]
 revision = 1390666012
 
+[[none]]
+of = "Empire of Kanem"
+topic = "capital"
+years = [1279]
+why = "Nobody knows where its capital Njimi lay"
+
+[[capital]]
+of = "Empire of Trebizond"
+years = [1279]
+name = "Trebizond"
+at = [39.72, 41.0]
+revision = 1384533786
+
 [[capital]]
 of = "Estado Novo"
 years = [1938]
@@ -616,7 +901,7 @@ revision = 1392607748
 [[none]]
 of = "Ethiopian Empire"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "The court travelled until 1635"
 
 [[capital]]
@@ -731,6 +1016,13 @@ name = "Berlin"
 at = [13.38, 52.52]
 revision = 1392857193
 
+[[capital]]
+of = "Giudicato of Arborea"
+years = [1279]
+name = "Oristano"
+at = [8.59, 39.9]
+revision = 1381079628
+
 [[none]]
 of = "Golden Horde"
 topic = "capital"
@@ -756,6 +1048,13 @@ years = [1815]
 name = "Darmstadt"
 at = [8.65, 49.87]
 revision = 1389912255
+
+[[capital]]
+of = "Grand Duchy of Lithuania"
+years = [1279]
+name = "Kernavė"
+at = [24.85, 54.88]
+revision = 1393383699
 
 [[capital]]
 of = "Grand Duchy of Saxe-Weimar-Eisenach"
@@ -805,7 +1104,7 @@ why = "Vienna is outside of the area that the map shows"
 
 [[capital]]
 of = "Hafsid Dynasty"
-years = [1492]
+years = [1279, 1492]
 name = "Tunis"
 at = [10.18, 36.8]
 revision = 1392713029
@@ -818,6 +1117,13 @@ at = [96.5, 17.34]
 revision = 1381579652
 
 [[capital]]
+of = "Haripuñjaya"
+years = [1279]
+name = "Haripuñjaya"
+at = [99.01, 18.58]
+revision = 1378633757
+
+[[capital]]
 of = "Haudenosaunee"
 years = [1492]
 name = "Onondaga"
@@ -827,7 +1133,7 @@ revision = 1391058223
 [[none]]
 of = "Holy Roman Empire Minor States"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Many states"
 
 [[capital]]
@@ -838,6 +1144,18 @@ at = [-87.2, 14.11]
 revision = 1391498860
 
 [[none]]
+of = "House of Anjou-Sicily"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Ascania"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
 of = "House of Bourbon"
 topic = "capital"
 years = [1492]
@@ -846,7 +1164,7 @@ why = "Lands of a family"
 [[none]]
 of = "House of Habsburg"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Lands of a family"
 
 [[none]]
@@ -860,6 +1178,25 @@ of = "House of Khalifa"
 topic = "capital"
 years = [1815]
 why = "Two rulers with seats on two islands"
+
+[[none]]
+of = "House of Luxembourg"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Wittelsbach"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[capital]]
+of = "Hoysala Kingdom"
+years = [1279]
+name = "Halebidu"
+at = [75.99, 13.22]
+revision = 1389843043
 
 [[capital]]
 of = "Imamate of Oman"
@@ -908,11 +1245,25 @@ name = "Hanseong"
 at = [127.0, 37.58]
 revision = 1392441109
 
+[[capital]]
+of = "Kakatiya Dynasty"
+years = [1279]
+name = "Orugallu"
+at = [79.6, 17.98]
+revision = 1387700955
+
 [[none]]
 of = "Kalmar Union"
 topic = "capital"
 years = [1492]
 why = "Three kingdoms, and none by law"
+
+[[capital]]
+of = "Kamakura Shogunate"
+years = [1279]
+name = "Kamakura"
+at = [139.55, 35.32]
+revision = 1392317400
 
 [[none]]
 of = "Kapisa"
@@ -933,6 +1284,12 @@ years = [1492]
 name = "Srinagar"
 at = [74.81, 34.09]
 revision = 1392658797
+
+[[none]]
+of = "Kathmandu"
+topic = "capital"
+years = [1279]
+why = "Its article does not say where the court was before 1482"
 
 [[capital]]
 of = "Kathmandu"
@@ -989,11 +1346,30 @@ at = [65.52, 57.15]
 revision = 1388844989
 
 [[capital]]
+of = "Khmer Empire"
+years = [1279]
+name = "Yasodharapura"
+at = [103.87, 13.41]
+revision = 1386610712
+
+[[capital]]
 of = "Kingdom of Afghanistan"
 years = [1938]
 name = "Kabul"
 at = [69.17, 34.53]
 revision = 1390996799
+
+[[none]]
+of = "Kingdom of Alba"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[none]]
+of = "Kingdom of Arles"
+topic = "capital"
+years = [1279]
+why = "Arles is outside of the area that the map shows"
 
 [[capital]]
 of = "Kingdom of Bavaria"
@@ -1018,7 +1394,7 @@ revision = 1393174598
 
 [[capital]]
 of = "Kingdom of Bohemia"
-years = [1492]
+years = [1279, 1492]
 name = "Prague"
 at = [14.42, 50.09]
 revision = 1389392147
@@ -1037,6 +1413,27 @@ years = [1815]
 why = "Pakse, which its article names, is later"
 
 [[capital]]
+of = "Kingdom of Cyprus"
+years = [1279]
+name = "Nicosia"
+at = [33.37, 35.17]
+revision = 1392255006
+
+[[capital]]
+of = "Kingdom of Dambadeniya"
+years = [1279]
+name = "Yapahuwa"
+at = [80.31, 7.82]
+revision = 1390321720
+
+[[capital]]
+of = "Kingdom of Denmark"
+years = [1279]
+name = "Roskilde"
+at = [12.08, 55.64]
+revision = 1387096019
+
+[[capital]]
 of = "Kingdom of Egypt"
 years = [1938]
 name = "Cairo"
@@ -1045,14 +1442,14 @@ revision = 1389049644
 
 [[capital]]
 of = "Kingdom of England"
-years = [1492]
+years = [1279, 1492]
 name = "London"
 at = [-0.12, 51.51]
 revision = 1392880262
 
 [[capital]]
 of = "Kingdom of France"
-years = [1492]
+years = [1279, 1492]
 name = "Paris"
 at = [2.35, 48.86]
 revision = 1390838536
@@ -1065,10 +1462,23 @@ at = [23.73, 37.98]
 revision = 1392404081
 
 [[none]]
+of = "Kingdom of Gwynedd"
+topic = "capital"
+years = [1279]
+why = "Had none"
+
+[[none]]
 of = "Kingdom of Hawaï'i"
 topic = "capital"
 years = [1815]
 why = "The court moved with Kamehameha I until 1820"
+
+[[capital]]
+of = "Kingdom of Hungary"
+years = [1279]
+name = "Buda"
+at = [19.04, 47.5]
+revision = 1390668751
 
 [[capital]]
 of = "Kingdom of Hungary"
@@ -1113,6 +1523,13 @@ at = [12.48, 41.89]
 revision = 1390668763
 
 [[capital]]
+of = "Kingdom of Jerusalem"
+years = [1279]
+name = "Acre"
+at = [35.07, 32.92]
+revision = 1393391276
+
+[[capital]]
 of = "Kingdom of Kakheti"
 years = [1492]
 name = "Gremi"
@@ -1153,6 +1570,12 @@ topic = "capital"
 years = [1815]
 why = "The seat moved with each ruler"
 
+[[none]]
+of = "Kingdom of Majorca"
+topic = "capital"
+years = [1279]
+why = "Its article names both Palma and Perpignan"
+
 [[capital]]
 of = "Kingdom of Montenegro"
 years = [1914]
@@ -1173,6 +1596,13 @@ years = [1492]
 name = "Naples"
 at = [14.25, 40.84]
 revision = 1389999186
+
+[[capital]]
+of = "Kingdom of Navarre"
+years = [1279]
+name = "Pamplona"
+at = [-1.65, 42.82]
+revision = 1391337537
 
 [[capital]]
 of = "Kingdom of Nepal"
@@ -1197,7 +1627,7 @@ revision = 1393292488
 
 [[capital]]
 of = "Kingdom of Portugal"
-years = [1492, 1815]
+years = [1279, 1492, 1815]
 name = "Lisbon"
 at = [-9.14, 38.71]
 revision = 1393365325
@@ -1230,12 +1660,24 @@ name = "Edinburgh"
 at = [-3.19, 55.95]
 revision = 1393040169
 
+[[none]]
+of = "Kingdom of Serbia"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
 [[capital]]
 of = "Kingdom of Serbia"
 years = [1914]
 name = "Belgrade"
 at = [20.46, 44.82]
 revision = 1393133318
+
+[[none]]
+of = "Kingdom of Sicily"
+topic = "capital"
+years = [1279]
+why = "Its article names Palermo, but the king ruled from Naples"
 
 [[capital]]
 of = "Kingdom of Spain"
@@ -1250,6 +1692,12 @@ years = [1914]
 name = "Madrid"
 at = [-3.7, 40.42]
 revision = 1393427704
+
+[[none]]
+of = "Kingdom of Sweden"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
 
 [[capital]]
 of = "Kingdom of Sweden"
@@ -1323,8 +1771,15 @@ revision = 1374792038
 [[none]]
 of = "Later Mayan City-States"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Many states"
+
+[[capital]]
+of = "Lavo Kingdom"
+years = [1279]
+name = "Ayodhya"
+at = [100.56, 14.35]
+revision = 1389900736
 
 [[capital]]
 of = "Liechtenstein"
@@ -1376,12 +1831,19 @@ revision = 1392667214
 [[none]]
 of = "Mali Empire"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Historians do not agree where it was"
 
 [[capital]]
+of = "Mamluk Dynasty"
+years = [1279]
+name = "Delhi"
+at = [77.22, 28.67]
+revision = 1385175187
+
+[[capital]]
 of = "Mamluk Sultanate"
-years = [1492]
+years = [1279, 1492]
 name = "Cairo"
 at = [31.24, 30.04]
 revision = 1387802160
@@ -1392,6 +1854,20 @@ years = [1815]
 name = "Poona"
 at = [73.86, 18.52]
 revision = 1392820056
+
+[[capital]]
+of = "Margraviate of Brandenburg"
+years = [1279]
+name = "Brandenburg an der Havel"
+at = [12.55, 52.41]
+revision = 1391214567
+
+[[capital]]
+of = "Marinid Sultanate"
+years = [1279]
+name = "Fez"
+at = [-5.0, 34.04]
+revision = 1390178466
 
 [[capital]]
 of = "Merina Kingdom"
@@ -1434,6 +1910,13 @@ years = [1492]
 why = "Its article names several without saying when"
 
 [[capital]]
+of = "Mongol Empire"
+years = [1279]
+name = "Khanbaliq"
+at = [116.4, 39.93]
+revision = 1392463692
+
+[[capital]]
 of = "Mongolian People's Republic"
 years = [1938]
 name = "Ulaanbaatar"
@@ -1457,6 +1940,12 @@ revision = 1387663163
 [[none]]
 of = "Nabhani Dynasty"
 topic = "capital"
+years = [1279]
+why = "Moved between several towns"
+
+[[none]]
+of = "Nabhani Dynasty"
+topic = "capital"
 years = [1492]
 why = "Bahla is outside of the area that the map shows"
 
@@ -1470,7 +1959,7 @@ revision = 1387295661
 [[none]]
 of = "Namayan"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "A legend rather than a known place"
 
 [[capital]]
@@ -1540,6 +2029,13 @@ topic = "capital"
 years = [1492]
 why = "None after 1388"
 
+[[capital]]
+of = "Old Kingdom of Norway"
+years = [1279]
+name = "Bergen"
+at = [5.32, 60.39]
+revision = 1387108559
+
 [[none]]
 of = "Omani Slave Coast"
 topic = "capital"
@@ -1568,6 +2064,13 @@ at = [4.31, 8.97]
 revision = 1392916506
 
 [[capital]]
+of = "Pagan Kingdom"
+years = [1279]
+name = "Pagan"
+at = [94.86, 21.17]
+revision = 1387343871
+
+[[capital]]
 of = "Pahlavi Dynasty"
 years = [1938]
 name = "Tehran"
@@ -1575,8 +2078,15 @@ at = [51.39, 35.69]
 revision = 1393429358
 
 [[capital]]
+of = "Pandya Empire"
+years = [1279]
+name = "Madurai"
+at = [78.12, 9.92]
+revision = 1390808507
+
+[[capital]]
 of = "Papal States"
-years = [1492, 1815]
+years = [1279, 1492, 1815]
 name = "Rome"
 at = [12.48, 41.89]
 revision = 1391175142
@@ -1587,6 +2097,13 @@ years = [1815, 1914, 1938]
 name = "Asunción"
 at = [-57.63, -25.28]
 revision = 1392524770
+
+[[capital]]
+of = "Patriarchate of Aquileia"
+years = [1279]
+name = "Udine"
+at = [13.24, 46.06]
+revision = 1333618128
 
 [[capital]]
 of = "Pontianak Kadriyah Sultanate"
@@ -1652,6 +2169,13 @@ at = [41.87, 42.51]
 revision = 1363468679
 
 [[capital]]
+of = "Principality of Minsk"
+years = [1279]
+name = "Minsk"
+at = [27.56, 53.9]
+revision = 1384471509
+
+[[capital]]
 of = "Principality of Moldavia"
 years = [1492]
 name = "Suceava"
@@ -1680,7 +2204,7 @@ revision = 1384829944
 
 [[capital]]
 of = "Principality of Orange"
-years = [1492]
+years = [1279, 1492]
 name = "Orange"
 at = [4.81, 44.14]
 revision = 1381019626
@@ -1740,6 +2264,12 @@ name = "Pskov"
 at = [28.33, 57.82]
 revision = 1384472233
 
+[[none]]
+of = "Puebloans - Aztec Regional System"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
 [[capital]]
 of = "Qajar Dynasty"
 years = [1815, 1914]
@@ -1774,6 +2304,12 @@ years = [1492]
 name = "Adana"
 at = [35.33, 36.99]
 revision = 1383048613
+
+[[none]]
+of = "Rasulid Dynasty"
+topic = "capital"
+years = [1279]
+why = "Its article names both Zabid and Taiz"
 
 [[capital]]
 of = "Rattanakosin Kingdom"
@@ -1854,10 +2390,17 @@ revision = 1393333374
 
 [[capital]]
 of = "Republic of Florence"
-years = [1492]
+years = [1279, 1492]
 name = "Florence"
 at = [11.25, 43.77]
 revision = 1387762032
+
+[[capital]]
+of = "Republic of Genoa"
+years = [1279]
+name = "Genoa"
+at = [8.93, 44.41]
+revision = 1393382724
 
 [[none]]
 of = "Republic of Genoa"
@@ -1922,6 +2465,13 @@ at = [-77.04, -12.06]
 revision = 1389269315
 
 [[capital]]
+of = "Republic of Pisa"
+years = [1279]
+name = "Pisa"
+at = [10.4, 43.72]
+revision = 1371599595
+
+[[capital]]
 of = "Republic of Ragusa"
 years = [1492]
 name = "Ragusa"
@@ -1937,7 +2487,7 @@ revision = 1393208446
 
 [[capital]]
 of = "Republic of Venice"
-years = [1492]
+years = [1279, 1492]
 name = "Venice"
 at = [12.33, 45.44]
 revision = 1392650879
@@ -1979,7 +2529,7 @@ revision = 1392093443
 
 [[capital]]
 of = "Samudera Pasai Sultanate"
-years = [1492]
+years = [1279, 1492]
 name = "Pasai"
 at = [97.2, 5.13]
 revision = 1386978674
@@ -1996,6 +2546,13 @@ of = "Saxe-Altenburg"
 topic = "capital"
 years = [1815]
 why = "Part of another duchy from 1672 to 1825"
+
+[[capital]]
+of = "Second Bulgarian Empire"
+years = [1279]
+name = "Tarnovo"
+at = [25.65, 43.08]
+revision = 1392673306
 
 [[capital]]
 of = "Second Polish Republic"
@@ -2037,6 +2594,12 @@ name = "Baku"
 at = [49.84, 40.37]
 revision = 1377024301
 
+[[none]]
+of = "Shunten Dynasty"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
 [[capital]]
 of = "Sikh Empire"
 years = [1815]
@@ -2050,6 +2613,13 @@ years = [1492]
 name = "Samanagar"
 at = [67.92, 24.75]
 revision = 1387150896
+
+[[capital]]
+of = "Singhasari"
+years = [1279]
+name = "Kutaraja Singhasari"
+at = [112.66, -7.89]
+revision = 1381325881
 
 [[capital]]
 of = "Sokoto Caliphate"
@@ -2077,6 +2647,19 @@ years = [1938]
 name = "Burgos"
 at = [-3.7, 42.34]
 revision = 1389124113
+
+[[none]]
+of = "Srivijaya"
+topic = "capital"
+years = [1279]
+why = "Palembang was no longer the capital, and what followed is disputed"
+
+[[capital]]
+of = "Sukhothai Kingdom"
+years = [1279]
+name = "Sukhothai"
+at = [99.7, 17.02]
+revision = 1392195856
 
 [[capital]]
 of = "Sultan of Yogyakarta"
@@ -2162,7 +2745,7 @@ why = "Its article leaves open where it was in 1815"
 [[none]]
 of = "Sultanate of Kedah"
 topic = "capital"
-years = [1492]
+years = [1279, 1492]
 why = "Alor Setar, which its article names, is from 1735"
 
 [[capital]]
@@ -2264,6 +2847,12 @@ topic = "capital"
 years = [1815]
 why = "Its article names none"
 
+[[none]]
+of = "Sunda Kingdom"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
 [[capital]]
 of = "Sunda Kingdom"
 years = [1492]
@@ -2310,12 +2899,30 @@ name = "Tangier"
 at = [-5.8, 35.77]
 revision = 1392975419
 
+[[none]]
+of = "Teutonic Order"
+topic = "capital"
+years = [1279]
+why = "Led from Acre, far from this area"
+
 [[capital]]
 of = "Teutonic Order"
 years = [1492]
 name = "Königsberg"
 at = [20.51, 54.71]
 revision = 1392291673
+
+[[none]]
+of = "Texcoco"
+topic = "capital"
+years = [1279]
+why = "Only became a capital in about 1337"
+
+[[none]]
+of = "Thessaly"
+topic = "capital"
+years = [1279]
+why = "Its article is about today's region"
 
 [[capital]]
 of = "Third Saudi State"
@@ -2414,6 +3021,12 @@ at = [-77.04, 38.9]
 revision = 1392697736
 
 [[none]]
+of = "Usfurids"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[none]]
 of = "Vatican City"
 topic = "capital"
 years = [1938]
@@ -2432,6 +3045,12 @@ years = [1492]
 name = "Vijayanagara"
 at = [76.47, 15.32]
 revision = 1387767640
+
+[[none]]
+of = "Viking settlements"
+topic = "capital"
+years = [1279]
+why = "Many states"
 
 [[capital]]
 of = "Wadai Empire"
@@ -2454,8 +3073,15 @@ at = [-5.0, 34.04]
 revision = 1387342297
 
 [[capital]]
+of = "Yadava Dynasty"
+years = [1279]
+name = "Devagiri"
+at = [75.21, 19.94]
+revision = 1392278806
+
+[[capital]]
 of = "Zayyanid Dynasty"
-years = [1492]
+years = [1279, 1492]
 name = "Tlemcen"
 at = [-1.32, 34.88]
 revision = 1384513990
@@ -2466,6 +3092,13 @@ years = [1938]
 name = "Dublin"
 at = [-6.26, 53.35]
 revision = 1380622637
+
+[[capital]]
+of = "Đại Việt"
+years = [1279]
+name = "Thăng Long"
+at = [105.84, 21.04]
+revision = 1393340052
 
 [[none]]
 of = "Đại Việt"

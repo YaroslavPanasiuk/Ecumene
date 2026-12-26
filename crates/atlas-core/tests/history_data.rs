@@ -120,7 +120,16 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 4] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 5] = [
+    (
+        1279,
+        &[
+            ("Mongol Empire", "Khanbaliq"),
+            ("Kingdom of Jerusalem", "Acre"),
+            ("Khmer Empire", "Yasodharapura"),
+            ("Kamakura Shogunate", "Kamakura"),
+        ],
+    ),
     (
         1492,
         &[
