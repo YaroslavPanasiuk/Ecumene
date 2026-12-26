@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::geography::{Feature, FeatureId, Kind};
+use crate::geography::{Feature, FeatureId, Group, Kind};
 use crate::model::{Place, PlaceId, World};
 use crate::setup::{Catalog, Setup, Topic, same_flag};
 use crate::spatial::Click;
@@ -142,6 +142,12 @@ impl Game {
         self.marks.get(&thing).copied().unwrap_or(Mark::Outside)
     }
 
+    /// The group that is asked, or that was asked last if the game is over. Nothing for countries.
+    pub fn group(&self) -> Option<Group> {
+        let last = self.questions.len().checked_sub(1)?;
+        self.questions[self.found.min(last)].topic.group()
+    }
+
     /// The features that a click may mean now, in order: those of the group that is asked, and every part of
     /// the answer. Empty while a country is asked.
     pub fn targets(&self, world: &World) -> Vec<FeatureId> {
@@ -251,7 +257,6 @@ mod tests {
     use super::*;
     use crate::continents::Continent;
     use crate::fixtures::{playable_world, tiny_world};
-    use crate::geography::{FeatureId, Group};
     use crate::lists::CountryList;
 
     const fn at(number: u16) -> Thing {
@@ -564,9 +569,11 @@ mod tests {
             assert_eq!(g.targets(&w), [WIDE, NEAR, FAR].map(FeatureId));
             assert_eq!(g.judge(&on(feature(part))), Verdict::Won);
             assert!(g.targets(&w).is_empty(), "nothing is asked anymore");
+            assert_eq!(g.group(), Some(Group::Seas), "what was asked last");
         }
         let g = Game::new(&w, &setup(&[Topic::Location]), 1).unwrap();
         assert!(g.targets(&w).is_empty(), "a country is asked");
+        assert_eq!(g.group(), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! The palette. Red only ever means conflict, and grey only ever means disputed. A game, which shows
-//! neither, uses red for a mistake and grey for places already found.
+//! neither, uses red for a mistake and grey for what is already found.
 //! Everything else follows the desktop theme.
 
 use adw::prelude::*;
@@ -90,11 +90,13 @@ impl Theme {
         oklch(if self.dark { 0.32 } else { 0.85 }, 0.0, 0.0)
     }
 
-    /// The colour of a place in a game, unless it keeps its own.
+    /// The colour of a lake in a game, where countries may be nearly as pale as the sea.
+    pub fn game_lake(&self) -> Rgb {
+        mix(self.ocean, self.river, 0.65)
+    }
+
+    /// The colour of something in a game, unless it keeps its own.
     pub fn mark(&self, mark: Mark) -> Option<Rgb> {
-        let mix = |a: Rgb, b: Rgb, t: f32| {
-            Rgb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
-        };
         match mark {
             Mark::Open | Mark::Answer => None,
             Mark::Found => Some(oklch(if self.dark { 0.6 } else { 0.62 }, 0.0, 0.0)),
@@ -106,6 +108,14 @@ impl Theme {
                 let hue = if chroma < 0.02 { 255.0 } else { clear_of_red(hue) };
                 Some(oklch(if self.dark { 0.75 } else { 0.55 }, 0.14, hue))
             }
+        }
+    }
+
+    /// The same for a natural place, which may be blue.
+    pub fn feature_mark(&self, mark: Mark) -> Option<Rgb> {
+        match mark {
+            Mark::Right => Some(oklch(if self.dark { 0.80 } else { 0.62 }, 0.17, 145.0)),
+            _ => self.mark(mark),
         }
     }
 
@@ -136,6 +146,10 @@ impl Theme {
             }),
         }
     }
+}
+
+fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
+    Rgb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
 }
 
 /// The nearest middle hue, going around the circle.
@@ -384,6 +398,27 @@ mod tests {
                 }
             }
             assert_eq!([Mark::Open, Mark::Answer].map(|m| theme.mark(m)), [None, None]);
+        }
+    }
+
+    #[test]
+    fn waters_in_a_game_stand_out_and_change_when_found() {
+        for (name, theme) in themes() {
+            let marks = [Mark::Found, Mark::Right, Mark::Wrong];
+            let marks = marks.map(|m| theme.feature_mark(m).unwrap());
+            assert!(distance(marks[1], marks[2]) >= 0.1, "{name}: right is like a mistake");
+            let outside = theme.mark(Mark::Outside).unwrap();
+            let lake = theme.game_lake();
+            for ground in theme.fills.into_iter().chain([outside, theme.ocean]) {
+                let d = distance(lake, ground);
+                assert!(d >= 0.06, "{name}: {d} between a lake and {ground:?}");
+            }
+            for water in [lake, theme.river, theme.ocean] {
+                for mark in marks {
+                    let d = distance(water, mark);
+                    assert!(d >= 0.04, "{name}: {d} between {water:?} and {mark:?}");
+                }
+            }
         }
     }
 }

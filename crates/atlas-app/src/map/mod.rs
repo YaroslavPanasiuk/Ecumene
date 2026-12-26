@@ -18,10 +18,11 @@ use std::sync::{Arc, OnceLock};
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
-use atlas_core::geography::{Feature, FeatureId};
+use atlas_core::geography::{Feature, FeatureId, Group, Layer};
 use atlas_core::model::PlaceId;
 use atlas_core::project::Projection;
 use atlas_core::spatial::{Click, Hit};
+use atlas_core::thing::Thing;
 use gtk::{gio, glib, glib::subclass::Signal};
 
 use crate::i18n::tr;
@@ -30,23 +31,47 @@ use crate::store::Atlas;
 use camera::Camera;
 
 /// How a game shows the map: without names, disputes and conflicts.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Look {
     /// By place number.
     pub marks: Vec<Mark>,
+    /// By feature number.
+    pub features: Vec<Mark>,
+    /// Which natural places are asked, or nothing for countries.
+    pub group: Option<Group>,
+    /// The features that a click may mean, in order.
+    pub targets: Vec<FeatureId>,
     /// Whether places can still be clicked, so that the one under the pointer is outlined.
     pub playing: bool,
 }
 
 impl Look {
-    pub fn mark(&self, place: PlaceId) -> Mark {
-        self.marks.get(place.index()).copied().unwrap_or(Mark::Outside)
+    pub fn mark(&self, thing: Thing) -> Mark {
+        let mark = match thing {
+            Thing::Place(id) => self.marks.get(id.index()),
+            Thing::Feature(id) => self.features.get(id.index()),
+        };
+        mark.copied().unwrap_or(Mark::Outside)
     }
 
-    /// The place that should have been clicked, once the game is lost.
-    fn answer(&self) -> Option<PlaceId> {
-        let i = self.marks.iter().position(|m| *m == Mark::Answer)?;
-        Some(PlaceId(i as u16))
+    /// Whether a feature is on the map. Lakes and rivers help to find the way, but the others would cover
+    /// too much of it.
+    pub fn shows(&self, id: FeatureId, f: &Feature) -> bool {
+        let group = f.kind.group();
+        match self.mark(Thing::Feature(id)) {
+            Mark::Outside => false,
+            Mark::Right | Mark::Wrong | Mark::Answer => true,
+            Mark::Open | Mark::Found => {
+                matches!(group, Group::Lakes | Group::Rivers) || self.group == Some(group)
+            }
+        }
+    }
+
+    /// What should have been clicked, once the game is lost.
+    fn answer(&self) -> Option<Thing> {
+        let find = |marks: &[Mark]| marks.iter().position(|m| *m == Mark::Answer);
+        let place = find(&self.marks).map(|i| Thing::Place(PlaceId(i as u16)));
+        place.or_else(|| Some(Thing::Feature(FeatureId(find(&self.features)? as u16))))
     }
 }
 
@@ -77,8 +102,10 @@ mod imp {
         /// What was last clicked in a game.
         pub clicked: RefCell<Click>,
         pub clicks: Cell<press::Clicks>,
-        /// The place that a click in a game would be on.
-        pub aimed: Cell<Option<PlaceId>>,
+        /// What a click in a game would be on.
+        pub aimed: Cell<Option<Thing>>,
+        /// Whether the renderer has the outlines that games need, or gets them soon.
+        pub has_outlines: Cell<bool>,
         /// Where the pointer is, unless it is away or dragging the map.
         pub pointer: Cell<Option<(f32, f32)>>,
         pub flight: RefCell<Option<adw::TimedAnimation>>,
@@ -171,13 +198,15 @@ mod imp {
             let (atlas, Some(camera)) = (self.atlas.borrow(), self.camera.get()) else { return };
             let Some(atlas) = atlas.as_deref() else { return };
             let look = self.look.borrow();
+            let (selected, bright) = map.outlined();
             let scene = render::Scene {
                 atlas,
                 camera,
                 size: map.size(),
                 theme: colors::Theme::of(&*map),
-                selected: map.outlined(),
+                selected,
                 look: look.as_ref(),
+                bright,
                 layers: self.layers.get(),
                 spotlight: self.spotlight.get(),
                 widget: map.upcast_ref(),
@@ -274,14 +303,14 @@ impl MapView {
         let layers = imp.layers.get();
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         let look = imp.look.borrow();
-        // A game is about countries, so it always shows them.
+        // A game always shows countries, as they are asked or help to find the way.
         let borders = layers.borders || look.is_some();
         let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
         let marks: Vec<_> =
             marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
         let atlas = imp.atlas.borrow();
         let old = atlas.as_ref().is_some_and(|a| a.world.old.is_some());
-        let atlas = atlas.as_deref().filter(|_| look.is_none());
+        let world = atlas.as_ref().map(|a| &a.world);
         let land = match &*look {
             // It takes no part, like some places.
             Some(_) => theme.mark(Mark::Outside).unwrap_or(theme.empty_land()),
@@ -291,17 +320,39 @@ impl MapView {
         };
         let zoom = self.camera().zoom(size);
         let spotlight = imp.spotlight.get();
-        let shows = |id, f: &Feature| spotlight == Some(id) || layers.shows(f, zoom);
-        let lakes = atlas.iter().flat_map(|a| gl::lakes(&a.world));
-        let lakes: Vec<bool> = lakes.map(|(id, f)| shows(id, f)).collect();
-        let rivers = atlas.iter().flat_map(|a| gl::rivers(&a.world));
+        // The colour of a feature that is shown.
+        let ink = |id, f: &Feature, usual: colors::Rgb| {
+            let color = match &*look {
+                Some(look) => {
+                    let mark = look.shows(id, f).then(|| look.mark(Thing::Feature(id)))?;
+                    theme.feature_mark(mark).unwrap_or(usual)
+                }
+                None => (spotlight == Some(id) || layers.shows(f, zoom)).then_some(usual)?,
+            };
+            Some(color.alpha(1.0))
+        };
+        let lake = if look.is_some() { theme.game_lake() } else { theme.ocean };
+        let lakes = world.into_iter().flat_map(gl::lakes);
+        let lakes: Vec<_> = lakes.map(|(id, f)| ink(id, f, lake)).collect();
         let width = |rank: u8| match rank {
             0..=1 => 1.6,
             2..=3 => 1.2,
             _ => 0.9,
         };
-        let rivers = rivers.map(|(id, f)| if shows(id, f) { width(f.rank) } else { 0.0 });
-        let rivers: Vec<f32> = rivers.collect();
+        let rivers = world.into_iter().flat_map(gl::rivers);
+        let rivers: Vec<_> =
+            rivers.map(|(id, f)| Some((width(f.rank), ink(id, f, theme.river)?))).collect();
+        let outlines = world.into_iter().filter(|_| look.is_some()).flat_map(gl::outlined);
+        let outlines: Vec<_> = outlines
+            .map(|(id, f)| {
+                let is_water = f.kind.layer() == Layer::Seas;
+                let usual = if is_water { theme.river } else { theme.text };
+                let color = ink(id, f, usual)?;
+                Some(gl::Outline { is_water, color, is_marked: color != usual.alpha(1.0) })
+            })
+            .collect();
+        let (selected, bright) = self.outlined();
+        let bright = bright.and_then(|id| gl::find(world?, id));
         renderer.draw(&gl::Frame {
             camera: self.camera(),
             size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
@@ -321,13 +372,14 @@ impl MapView {
                 dots::CONTESTED => red(0).alpha(1.0),
                 slot => red(slot as u8).alpha(1.0),
             }),
-            selected: self.outlined(),
+            selected,
             conflicts: layers.areas.conflicts && look.is_none(),
             disputes: layers.areas.disputes && look.is_none(),
             marks: &marks,
-            river: theme.river.alpha(1.0),
             lakes: &lakes,
             rivers: &rivers,
+            outlines: &outlines,
+            bright,
         });
     }
 
@@ -352,6 +404,7 @@ impl MapView {
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
+        self.clear_outlines();
         let shown = (atlas.year(), atlas.list);
         let old = self.imp().atlas.replace(Some(atlas));
         if old.is_some_and(|old| (old.year(), old.list) != shown) {
@@ -397,6 +450,56 @@ impl MapView {
         {
             glib::g_critical!("ecumene", "cannot prepare the map: {error:#}");
         }
+    }
+
+    fn clear_outlines(&self) {
+        let imp = self.imp();
+        if !imp.has_outlines.replace(false) {
+            return;
+        }
+        imp.area.make_current();
+        if let Some(renderer) = imp.renderer.borrow_mut().as_mut() {
+            (0..3).for_each(|lod| renderer.clear_outlines(lod));
+        }
+    }
+
+    /// Has the outlines ready while a game needs them, and only then.
+    fn prepare_outlines(&self) {
+        let imp = self.imp();
+        let Some(atlas) = imp.atlas.borrow().clone() else { return };
+        let is_needed = imp.look.borrow().as_ref().is_some_and(|look| {
+            let mut all = gl::outlined(&atlas.world);
+            all.any(|(id, _)| look.mark(Thing::Feature(id)) != Mark::Outside)
+        });
+        if !is_needed {
+            return self.clear_outlines();
+        }
+        if imp.renderer.borrow().is_none() || imp.has_outlines.replace(true) {
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            async move {
+                for lod in 0..3 {
+                    let own = atlas.clone();
+                    let mesh = gio::spawn_blocking(move || gl::outlines(&own.world, lod));
+                    let Ok(mesh) = mesh.await else { return };
+                    let imp = map.imp();
+                    let same = imp.atlas.borrow().as_ref().is_some_and(|a| Arc::ptr_eq(a, &atlas));
+                    if !same || !imp.has_outlines.get() {
+                        return; // The game is over.
+                    }
+                    imp.area.make_current();
+                    if let Some(renderer) = imp.renderer.borrow_mut().as_mut()
+                        && let Err(error) = renderer.set_outlines(lod, mesh)
+                    {
+                        glib::g_critical!("ecumene", "cannot prepare outlines: {error:#}");
+                    }
+                    map.redraw();
+                }
+            }
+        ));
     }
 
     /// Builds each level of detail on a worker thread, coarsest first, except one that is `ready`.
@@ -478,6 +581,7 @@ impl MapView {
         self.imp().hovered_feature.set(None);
         self.imp().aimed.set(None);
         self.imp().look.replace(look);
+        self.prepare_outlines();
         self.update_hover();
         // In a game that says nothing, but the card has to go.
         self.emit_by_name::<()>("hovered", &[]);
@@ -489,11 +593,14 @@ impl MapView {
         self.imp().clicked.borrow().clone()
     }
 
-    /// What has the accent colour around it.
-    fn outlined(&self) -> Option<Hit> {
+    /// What has the accent colour around it. Features only have it in a game.
+    fn outlined(&self) -> (Option<Hit>, Option<FeatureId>) {
         let answer = self.imp().look.borrow().as_ref().and_then(Look::answer);
-        let place = self.imp().aimed.get().or(answer);
-        place.map(Hit::Place).or(self.imp().selected.get())
+        match self.imp().aimed.get().or(answer) {
+            Some(Thing::Place(id)) => (Some(Hit::Place(id)), None),
+            Some(Thing::Feature(id)) => (None, Some(id)),
+            None => (self.imp().selected.get(), None),
+        }
     }
 
     pub fn pointer(&self) -> Option<(f32, f32)> {
@@ -579,9 +686,54 @@ pub fn now() -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{playable_world, tiny_world};
 
     use super::*;
+
+    /// Which features of `playable_world` a game shows while it asks about a group.
+    fn shown(marks: &[(u16, Mark)], group: Option<Group>) -> Vec<u16> {
+        let w = playable_world();
+        let mut features = vec![Mark::Outside; w.features.len()];
+        marks.iter().for_each(|(i, mark)| features[usize::from(*i)] = *mark);
+        let look = Look { features, group, playing: true, ..Look::default() };
+        let all = w.features.iter().enumerate();
+        all.filter(|(i, f)| look.shows(FeatureId(*i as u16), f)).map(|(i, _)| i as u16).collect()
+    }
+
+    const LAKE: u16 = 0;
+    const POND: u16 = 1;
+    const RIVER: u16 = 2;
+    const PEAK: u16 = 3;
+    const SEA: u16 = 4;
+    const RANGE: u16 = 7;
+
+    #[test]
+    fn lakes_and_rivers_are_shown_all_the_time_and_others_while_they_are_asked() {
+        let open = [LAKE, RIVER, PEAK, SEA, RANGE].map(|i| (i, Mark::Open));
+        assert_eq!(shown(&open, None), [LAKE, RIVER], "a country is asked");
+        assert_eq!(shown(&open, Some(Group::Lakes)), [LAKE, RIVER]);
+        assert_eq!(shown(&open, Some(Group::Peaks)), [LAKE, RIVER, PEAK]);
+        assert_eq!(shown(&open, Some(Group::Seas)), [LAKE, RIVER, SEA]);
+        assert_eq!(shown(&open, Some(Group::Ranges)), [LAKE, RIVER, RANGE]);
+        assert_eq!(shown(&[(PEAK, Mark::Found)], Some(Group::Peaks)), [PEAK]);
+        assert!(shown(&[], Some(Group::Lakes)).is_empty(), "they take no part");
+    }
+
+    #[test]
+    fn what_a_click_was_about_is_shown_whatever_is_asked_next() {
+        for mark in [Mark::Right, Mark::Wrong, Mark::Answer] {
+            assert_eq!(shown(&[(PEAK, mark), (POND, mark)], None), [POND, PEAK], "{mark:?}");
+        }
+    }
+
+    #[test]
+    fn a_look_tells_the_answer_of_a_lost_game() {
+        let answer = |marks, features| Look { marks, features, ..Look::default() }.answer();
+        let (open, right) = (vec![Mark::Open; 2], vec![Mark::Open, Mark::Answer]);
+        assert_eq!(answer(open.clone(), open.clone()), None);
+        assert_eq!(answer(right.clone(), open.clone()), Some(Thing::Place(PlaceId(1))));
+        assert_eq!(answer(open, right), Some(Thing::Feature(FeatureId(1))));
+    }
 
     #[test]
     #[ignore = "needs a display"]
@@ -601,7 +753,7 @@ mod tests {
             seen.set(map.hovered().is_none() && map.hovered_feature().is_none());
             None
         });
-        map.set_look(Some(Look { marks: vec![], playing: true }));
+        map.set_look(Some(Look { playing: true, ..Look::default() }));
         assert!(told.get());
     }
 }

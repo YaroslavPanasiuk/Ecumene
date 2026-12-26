@@ -4,9 +4,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use atlas_core::game::Mark;
-use atlas_core::geography::FeatureId;
+use atlas_core::geography::{FeatureId, Form};
 use atlas_core::model::{Place, PlaceId, Shape};
 use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
+use atlas_core::thing::Thing;
 use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
@@ -53,6 +54,8 @@ pub struct Scene<'a> {
     pub selected: Option<Hit>,
     /// How a game shows the map, if one is on.
     pub look: Option<&'a Look>,
+    /// A feature that has the accent colour around it in a game.
+    pub bright: Option<FeatureId>,
     pub layers: Layers,
     /// A feature to show whatever the layers are.
     pub spotlight: Option<FeatureId>,
@@ -89,13 +92,16 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) -> bool {
         dot(snapshot, at, DOT_RADIUS + 0.8, theme.border.alpha(1.0));
         let color = match scene.look {
             // Darker than usual, to tell them from the grey ones that are found.
-            Some(look) => theme.mark(look.mark(p.id)).unwrap_or(theme.text).alpha(1.0),
+            Some(look) => {
+                theme.mark(look.mark(Thing::Place(p.id))).unwrap_or(theme.text).alpha(1.0)
+            }
             None => theme.text.alpha(0.55),
         };
         dot(snapshot, at, DOT_RADIUS, color);
     }
     if let Some(look) = scene.look {
-        name_ending(scene, look, cache, &shown, &is_dot, snapshot);
+        features::draw_game_markers(scene, look, scene.bright, snapshot);
+        name_ending(scene, look, &is_dot, snapshot);
         snapshot.pop();
         return !cache.named.take().is_empty();
     }
@@ -122,29 +128,37 @@ fn in_view(shape: &Shape, camera: &Camera, size: (f32, f32)) -> bool {
     right > -8.0 && bottom > -8.0 && left < size.0 + 8.0 && top < size.1 + 8.0
 }
 
-/// Names the place that ended the game and the one that was asked for, and nothing else.
+/// Names what ended the game and what was asked for, and nothing else.
 fn name_ending(
     scene: &Scene,
     look: &Look,
-    cache: &Cache,
-    shown: &[&Place],
     is_dot: &dyn Fn(&Place) -> bool,
     snapshot: &gtk::Snapshot,
 ) {
-    let mut layouts = cache.labels.borrow_mut();
+    let world = &scene.atlas.world;
+    let find = |marks: &[Mark], mark| marks.iter().position(|m| *m == mark);
     let mut first: Option<Rect> = None;
     for mark in [Mark::Answer, Mark::Wrong] {
-        let Some(p) = shown.iter().find(|p| look.mark(p.id) == mark) else { continue };
-        let layout = layouts.entry(p.id).or_insert_with(|| layout(scene.widget, &p.name, 0.92));
+        // The name, where it goes, and whether that is a dot or marker.
+        let (text, at, is_beside) = if let Some(i) = find(&look.marks, mark) {
+            let p = &world.places[i];
+            (&p.name, p.shape.label_at, is_dot(p))
+        } else if let Some(i) = find(&look.features, mark) {
+            let f = &world.features[i];
+            (&f.name, f.label_at, matches!(f.form, Form::Point))
+        } else {
+            continue;
+        };
+        let layout = layout(scene.widget, text, 0.92);
         let (w, h) = layout.pixel_size();
         let (w, h) = (w as f32 + 4.0, h as f32);
-        let (x, y) = scene.camera.to_screen(p.shape.label_at, scene.size);
-        let (left, top) =
-            if is_dot(p) { (x + 5.0, y - h / 2.0) } else { (x - w / 2.0, y - h / 2.0) };
+        let (x, y) = scene.camera.to_screen(at, scene.size);
+        let left = if is_beside { x + 7.0 } else { x - w / 2.0 };
+        let top = y - h / 2.0;
         let rect = [left, top, left + w, top + h];
         let rect = first.map_or(rect, |first| clear_of(rect, first));
         first = Some(rect);
-        label(snapshot, layout, rect, &scene.theme, scene.theme.text.alpha(1.0));
+        label(snapshot, &layout, rect, &scene.theme, scene.theme.text.alpha(1.0));
     }
 }
 
@@ -266,7 +280,7 @@ fn star(snapshot: &gtk::Snapshot, at: (f32, f32), theme: &colors::Theme) {
     snapshot.append_fill(&path, gsk::FillRule::Winding, &theme.text.alpha(1.0));
 }
 
-fn dot(snapshot: &gtk::Snapshot, at: (f32, f32), radius: f32, color: gtk::gdk::RGBA) {
+pub(super) fn dot(snapshot: &gtk::Snapshot, at: (f32, f32), radius: f32, color: gtk::gdk::RGBA) {
     let bounds = graphene::Rect::new(at.0 - radius, at.1 - radius, radius * 2.0, radius * 2.0);
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, radius));
     snapshot.append_color(&color, &bounds);

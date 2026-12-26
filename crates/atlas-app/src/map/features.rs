@@ -2,12 +2,16 @@
 
 use std::collections::HashMap;
 
+use atlas_core::game::Mark;
 use atlas_core::geography::{Fact, Feature, FeatureId, Form, Kind, Layer, MAX_RANK};
 use atlas_core::model::World;
+use atlas_core::thing::Thing;
 use gtk::{gdk, gsk, pango, prelude::*};
 
+use super::Look;
+use super::colors::Rgb;
 use super::labels::{LabelCand, Rect, overlap};
-use super::render::Scene;
+use super::render::{Scene, dot};
 use crate::hover::fact;
 use crate::layers::Layers;
 
@@ -70,7 +74,9 @@ pub fn draw_markers(scene: &Scene, cached: &mut Layouts, snapshot: &gtk::Snapsho
     let places = |kept: &[usize]| kept.iter().map(|k| markers[*k].0).collect::<Vec<_>>();
     for (n, &i) in kept.iter().enumerate() {
         let (id, at) = (points[i], markers[i].0);
-        marker(scene, snapshot, feature(id).kind, at, scene.spotlight == Some(id));
+        let bright = scene.spotlight == Some(id);
+        let ink = if bright { scene.theme.accent } else { scene.theme.text };
+        marker(scene, snapshot, feature(id).kind, at, ink);
         let (greater, lesser) = (places(&kept[..n]), places(&kept[n + 1..]));
         let (layout, size) = layout(id);
         names.push(name(id, beside_marker(at, size, &greater, &lesser), layout));
@@ -83,6 +89,44 @@ pub fn draw_markers(scene: &Scene, cached: &mut Layouts, snapshot: &gtk::Snapsho
         names.push(name(id, vec![rect], layout));
     }
     names
+}
+
+/// The features with a marker that a game shows. Those that matter most come last, over the others.
+fn game_markers(world: &World, look: &Look) -> Vec<FeatureId> {
+    let ids = (0..world.features.len()).map(|i| FeatureId(i as u16)).zip(&world.features);
+    let points = ids.filter(|(id, f)| matches!(f.form, Form::Point) && look.shows(*id, f));
+    let mut ids: Vec<FeatureId> = points.map(|(id, _)| id).collect();
+    ids.sort_by_key(|id| match look.mark(Thing::Feature(*id)) {
+        Mark::Outside | Mark::Found => 0,
+        Mark::Open => 1,
+        Mark::Right | Mark::Wrong | Mark::Answer => 2,
+    });
+    ids
+}
+
+/// Draws the markers of a game, without names. `bright` has a ring around it.
+pub fn draw_game_markers(
+    scene: &Scene,
+    look: &Look,
+    bright: Option<FeatureId>,
+    snapshot: &gtk::Snapshot,
+) {
+    let world = &scene.atlas.world;
+    let (width, height) = scene.size;
+    for id in game_markers(world, look) {
+        let f = &world.features[id.index()];
+        let (x, y) = scene.camera.to_screen(f.label_at, scene.size);
+        if x < -MARKER || y < -MARKER || x > width + MARKER || y > height + MARKER {
+            continue;
+        }
+        if bright == Some(id) {
+            dot(snapshot, (x, y), MARKER + 4.0, scene.theme.accent.alpha(1.0));
+            dot(snapshot, (x, y), MARKER + 1.5, scene.theme.border.alpha(1.0));
+        }
+        let ink =
+            scene.theme.feature_mark(look.mark(Thing::Feature(id))).unwrap_or(scene.theme.text);
+        marker(scene, snapshot, f.kind, (x, y), ink);
+    }
 }
 
 /// The features that may be named at a zoom, the greatest first.
@@ -160,7 +204,7 @@ fn layout(widget: &gtk::Widget, feature: &Feature) -> pango::Layout {
 }
 
 /// A triangle for a peak and a diamond for any other point.
-fn marker(scene: &Scene, snapshot: &gtk::Snapshot, kind: Kind, at: (f32, f32), bright: bool) {
+fn marker(scene: &Scene, snapshot: &gtk::Snapshot, kind: Kind, at: (f32, f32), ink: Rgb) {
     let corners: &[(f32, f32)] = match kind {
         Kind::Peak => &[(0.0, -4.5), (4.5, 3.5), (-4.5, 3.5)],
         _ => &[(0.0, -4.0), (4.0, 0.0), (0.0, 4.0), (-4.0, 0.0)],
@@ -172,14 +216,14 @@ fn marker(scene: &Scene, snapshot: &gtk::Snapshot, kind: Kind, at: (f32, f32), b
     }
     path.close();
     let path = path.to_path();
-    let ink = if bright { scene.theme.accent } else { scene.theme.text };
     snapshot.append_stroke(&path, &gsk::Stroke::new(2.0), &scene.theme.border.alpha(1.0));
     snapshot.append_fill(&path, gsk::FillRule::Winding, &ink.alpha(1.0));
 }
 
 #[cfg(test)]
 mod tests {
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{playable_world, tiny_world};
+    use atlas_core::geography::Group;
     use atlas_core::geography::{FeatureId, Layer, MAX_RANK};
 
     use super::*;
@@ -199,6 +243,19 @@ mod tests {
         assert_eq!(candidates(&world, &layers, 400.0, None), [0, 3].map(FeatureId));
         world.features[3].rank = 3;
         assert_eq!(candidates(&world, &all(), 4.0, None), [2, 0].map(FeatureId));
+    }
+
+    #[test]
+    fn markers_of_a_game_are_all_drawn_and_the_important_ones_last() {
+        let mut w = playable_world();
+        let peak = w.features[3].clone();
+        w.features = vec![peak; 4];
+        w.features[1].rank = MAX_RANK;
+        let features = vec![Mark::Answer, Mark::Open, Mark::Found, Mark::Outside];
+        let look = Look { features, group: Some(Group::Peaks), ..Look::default() };
+        assert_eq!(game_markers(&w, &look), [2, 1, 0].map(FeatureId), "though all are in one spot");
+        let look = Look { group: None, ..look };
+        assert_eq!(game_markers(&w, &look), [FeatureId(0)]);
     }
 
     #[test]

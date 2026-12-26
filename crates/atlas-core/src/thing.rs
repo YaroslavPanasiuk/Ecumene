@@ -51,8 +51,11 @@ fn touch(f: &Feature, p: Pt, scale: f32) -> Option<Touch> {
             let away = segments.map(|s| segment_distance(p, s[0], s[1])).fold(f32::MAX, f32::min);
             (away <= reach).then_some(Touch::Near(away))
         }
-        // The box may be only that of the main part.
         Form::Area(_) | Form::Name => {
+            // The box may be only that of the main part, if there is no form.
+            if !is_near && matches!(f.form, Form::Area(_)) {
+                return None;
+            }
             let areas = f.areas(2);
             if areas.iter().any(|polygon| polygon.contains(p)) {
                 return Some(Touch::Inside(size));

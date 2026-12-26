@@ -8,6 +8,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Verdict};
+use atlas_core::geography::FeatureId;
 use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
 use atlas_core::thing::Thing;
@@ -210,11 +211,15 @@ impl Window {
             None => self.game_bar.over(),
         }
         self.game_bar.count(game.found(), game.total());
+        let world = &atlas.world;
         let mut marks: Vec<Mark> =
-            atlas.world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
+            world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
+        let ids = (0..world.features.len()).map(|i| FeatureId(i as u16));
+        let mut features: Vec<Mark> = ids.map(|id| game.mark(Thing::Feature(id))).collect();
         if let Some(right) = right.filter(|thing| game.mark(*thing) == Mark::Open) {
-            if let Thing::Place(id) = right {
-                marks[id.index()] = Mark::Right;
+            match right {
+                Thing::Place(id) => marks[id.index()] = Mark::Right,
+                Thing::Feature(id) => features[id.index()] = Mark::Right,
             }
             glib::timeout_add_local_once(
                 FLASH,
@@ -229,7 +234,13 @@ impl Window {
                 ),
             );
         }
-        self.map.set_look(Some(Look { marks, playing: game.question().is_some() }));
+        self.map.set_look(Some(Look {
+            marks,
+            features,
+            group: game.group(),
+            targets: game.targets(world),
+            playing: game.question().is_some(),
+        }));
     }
 
     pub(super) fn click_in_game(self: &Rc<Self>) {

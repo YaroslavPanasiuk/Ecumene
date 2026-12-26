@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
 use atlas_core::geography::{Feature, FeatureId, Form};
-use atlas_core::model::World;
+use atlas_core::model::{Polygon, World};
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
 use glow::HasContext;
@@ -130,6 +130,53 @@ pub fn rivers(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
     features(world).filter(|(_, f)| matches!(f.form, Form::Line(_)))
 }
 
+/// The features that `outlines` has an item for, in order: those that are only a name on the usual map.
+pub fn outlined(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
+    features(world).filter(|(_, f)| matches!(f.form, Form::Name) && !f.areas(0).is_empty())
+}
+
+/// Slow enough to belong on a worker thread.
+pub fn outlines(world: &World, lod: usize) -> Mesh {
+    Mesh::areas(outlined(world).map(|(_, f)| {
+        let areas = f.areas(lod);
+        // That of the feature may be only for its main part.
+        let bbox = areas
+            .iter()
+            .map(Polygon::bbox)
+            .reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+        (areas, bbox.unwrap_or(f.bbox), 0)
+    }))
+}
+
+/// A feature by its place in the mesh that has it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Part {
+    Lake(usize),
+    River(usize),
+    Outline(usize),
+}
+
+/// Where a feature is drawn from. Those with a marker are in no mesh.
+pub fn find(world: &World, id: FeatureId) -> Option<Part> {
+    let f = world.features.get(id.index())?;
+    match f.form {
+        Form::Area(_) => lakes(world).position(|(i, _)| i == id).map(Part::Lake),
+        Form::Line(_) => rivers(world).position(|(i, _)| i == id).map(Part::River),
+        Form::Name => outlined(world).position(|(i, _)| i == id).map(Part::Outline),
+        Form::Point => None,
+    }
+}
+
+/// How a game shows a sea, a range or the like.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Outline {
+    /// Whether it lies below the land.
+    pub is_water: bool,
+    pub color: RGBA,
+    /// Whether the colour says something, and so has to be seen well.
+    pub is_marked: bool,
+}
+
 fn features(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
     world.features.iter().enumerate().map(|(i, f)| (FeatureId(i as u16), f))
 }
@@ -197,6 +244,8 @@ pub struct Renderer {
     globe: GpuMesh,
     dots: Option<GpuDots>,
     levels: [Option<GpuLevel>; 3],
+    /// Only while a game needs them.
+    outlines: [Option<GpuMesh>; 3],
 }
 
 pub struct Frame<'a> {
@@ -226,11 +275,14 @@ pub struct Frame<'a> {
     pub disputes: bool,
     /// By place number, the colours of places that do not have their usual one. Empty if all do.
     pub marks: &'a [Option<RGBA>],
-    pub river: RGBA,
-    /// Whether each lake is shown, in the order of `lakes`.
-    pub lakes: &'a [bool],
-    /// How wide each river is, or 0 if it is not shown, in the order of `rivers`.
-    pub rivers: &'a [f32],
+    /// The colour of each lake that is shown, in the order of `lakes`.
+    pub lakes: &'a [Option<RGBA>],
+    /// How wide each river that is shown is, and its colour, in the order of `rivers`.
+    pub rivers: &'a [Option<(f32, RGBA)>],
+    /// In the order of `outlined`. Empty outside of games.
+    pub outlines: &'a [Option<Outline>],
+    /// A feature to emphasize.
+    pub bright: Option<Part>,
 }
 
 fn bytes<T>(data: &[T]) -> &[u8] {
@@ -256,13 +308,23 @@ impl Renderer {
         if !gl.version().is_embedded {
             unsafe { gl.enable(glow::PROGRAM_POINT_SIZE) };
         }
-        Ok(Self { gl, fill, line, dot, globe, dots: None, levels: [None, None, None] })
+        Ok(Self {
+            gl,
+            fill,
+            line,
+            dot,
+            globe,
+            dots: None,
+            levels: [None, None, None],
+            outlines: [None, None, None],
+        })
     }
 
     /// Forgets all shapes and draws an empty globe in another projection.
     pub fn restart(&mut self, projection: Projection) -> Result<()> {
         for lod in 0..self.levels.len() {
             self.clear_level(lod);
+            self.clear_outlines(lod);
         }
         self.clear_dots();
         let globe = Mesh::build(std::iter::once((&globe(projection), 0)), 0);
@@ -283,6 +345,18 @@ impl Renderer {
             rivers: upload(&self.gl, level.rivers)?,
         });
         Ok(())
+    }
+
+    pub fn set_outlines(&mut self, lod: usize, mesh: Mesh) -> Result<()> {
+        self.clear_outlines(lod);
+        self.outlines[lod] = Some(upload(&self.gl, mesh)?);
+        Ok(())
+    }
+
+    pub fn clear_outlines(&mut self, lod: usize) {
+        if let Some(mesh) = self.outlines[lod].take() {
+            self.delete(mesh);
+        }
     }
 
     pub fn set_dots(&mut self, dots: Dots) -> Result<()> {
@@ -333,6 +407,7 @@ impl Renderer {
     pub fn destroy(mut self) {
         for lod in 0..self.levels.len() {
             self.clear_level(lod);
+            self.clear_outlines(lod);
         }
         self.clear_dots();
         let globe = GpuMesh { items: vec![], ..self.globe };
@@ -372,7 +447,12 @@ impl Renderer {
         self.outline(&self.globe, f, f.ocean, 1.5, None);
         // Uses the best level that is ready while finer ones are still being prepared.
         let wanted = f.camera.lod();
-        let ready = (0..=wanted).rev().chain(wanted + 1..3).find_map(|l| self.levels[l].as_ref());
+        let mut best = (0..=wanted).rev().chain(wanted + 1..3);
+        let outlines = best.clone().find_map(|l| self.outlines[l].as_ref());
+        let ready = best.find_map(|l| self.levels[l].as_ref());
+        if let Some(outlines) = outlines {
+            self.areas(outlines, f, true);
+        }
         if let Some(level) = ready.filter(|_| f.old) {
             self.old_map(level, f, f.land);
         } else if let Some(level) = ready {
@@ -386,6 +466,9 @@ impl Renderer {
                 // Smooths the coasts and closes hairline gaps, below the lakes on a border.
                 self.outline(&level.land, f, f.land, 1.1, None);
                 self.outline(&level.places, f, f.fills[0], 1.1, None);
+            }
+            if let Some(outlines) = outlines {
+                self.areas(outlines, f, false);
             }
             self.waters(level, f);
             if f.conflicts {
@@ -410,6 +493,16 @@ impl Renderer {
                 }
                 // A crisp line would make an estimated area look surveyed.
                 Some(Hit::Control { .. }) | None => {}
+            }
+            match (f.bright, outlines) {
+                (Some(Part::Lake(i)), _) => self.outline(&level.lakes, f, f.accent, 2.6, Some(i)),
+                (Some(Part::River(i)), _) => {
+                    self.outline(&level.rivers, f, f.accent, 3.4, Some(i));
+                }
+                (Some(Part::Outline(i)), Some(outlines)) => {
+                    self.outline(outlines, f, f.accent, 2.6, Some(i));
+                }
+                (Some(Part::Outline(_)), None) | (None, _) => {}
             }
         }
         if f.conflicts {
@@ -509,20 +602,38 @@ impl Renderer {
     /// Rivers, then the lakes that they run through.
     fn waters(&self, level: &GpuLevel, f: &Frame) {
         let shown = in_view(f);
-        let mut widths: Vec<f32> = f.rivers.iter().copied().filter(|w| *w > 0.0).collect();
-        widths.sort_by(f32::total_cmp);
-        widths.dedup();
-        for width in widths {
-            let rivers = level.rivers.items.iter().zip(f.rivers);
-            let rivers = rivers.filter(|(item, w)| **w == width && shown(item));
-            let ranges = join(rivers.map(|(item, _)| item.outline.clone()));
-            self.lines(&level.rivers, f, f.river, width, ranges);
+        for ((width, ink), ranges) in strokes(&level.rivers.items, f.rivers, &shown) {
+            self.lines(&level.rivers, f, ink, width, ranges);
         }
         let lakes = level.lakes.items.iter().zip(f.lakes);
-        let lakes = lakes.filter(|(item, on)| **on && shown(item));
-        let ranges = join(lakes.map(|(item, _)| item.triangles.clone()));
-        if !ranges.is_empty() {
-            self.triangles(&level.lakes, f, &[f.ocean], 0.0, ranges);
+        let lakes: Vec<_> = lakes.filter(|(item, _)| shown(item)).collect();
+        for ink in distinct(lakes.iter().filter_map(|(_, ink)| **ink)) {
+            let same = lakes.iter().filter(|(_, own)| **own == Some(ink));
+            let ranges = join(same.map(|(item, _)| item.triangles.clone()));
+            self.triangles(&level.lakes, f, &[ink], 0.0, ranges);
+        }
+    }
+
+    /// Seas, or ranges and deserts: a faint fill, as they may cover each other, and a line around it.
+    fn areas(&self, mesh: &GpuMesh, f: &Frame, water: bool) {
+        let shown = in_view(f);
+        let all = mesh.items.iter().zip(f.outlines);
+        let all = all.filter(|(item, _)| shown(item));
+        let all: Vec<(&Item, Outline)> = all
+            .filter_map(|(item, o)| Some((item, (*o).filter(|o| o.is_water == water)?)))
+            .collect();
+        let faint = |c: RGBA, a: f32| RGBA::new(c.red(), c.green(), c.blue(), a);
+        // Marked ones cover the others.
+        for marked in [false, true] {
+            let of = all.iter().filter(|(_, o)| o.is_marked == marked);
+            for ink in distinct(of.clone().map(|(_, o)| o.color)) {
+                let same = of.clone().filter(|(_, o)| o.color == ink);
+                let fills = join(same.clone().map(|(item, _)| item.triangles.clone()));
+                let lines = join(same.map(|(item, _)| item.outline.clone()));
+                let strength = if marked { 0.65 } else { 0.13 };
+                self.triangles(mesh, f, &[faint(ink, strength)], 0.0, fills);
+                self.lines(mesh, f, faint(ink, 0.7), 1.1, lines);
+            }
         }
     }
 
@@ -691,6 +802,41 @@ fn runs(
     out
 }
 
+/// Each different colour, in the order in which it first comes.
+fn distinct(colors: impl Iterator<Item = RGBA>) -> Vec<RGBA> {
+    let mut out = Vec::new();
+    for color in colors {
+        if !out.contains(&color) {
+            out.push(color);
+        }
+    }
+    out
+}
+
+/// The width and colour of a line.
+type Stroke = (f32, RGBA);
+
+/// Lines of the shown items for each width and colour, the thinnest first.
+fn strokes(
+    items: &[Item],
+    styles: &[Option<Stroke>],
+    shown: impl Fn(&Item) -> bool,
+) -> Vec<(Stroke, Vec<Range<u32>>)> {
+    let on_screen: Vec<_> = items.iter().zip(styles).filter(|(item, _)| shown(item)).collect();
+    let mut kinds: Vec<Stroke> = Vec::new();
+    for style in on_screen.iter().filter_map(|(_, style)| **style) {
+        if !kinds.contains(&style) {
+            kinds.push(style);
+        }
+    }
+    kinds.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let lines = |kind: Stroke| {
+        let same = on_screen.iter().filter(|(_, style)| **style == Some(kind));
+        join(same.map(|(item, _)| item.outline.clone()))
+    };
+    kinds.into_iter().map(|kind| (kind, lines(kind))).collect()
+}
+
 /// Ranges of the items on screen, with adjoining ones joined to save draw calls.
 fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Vec<Range<u32>> {
     let shown = in_view(f);
@@ -787,7 +933,7 @@ fn gl_function(name: &str) -> *const std::ffi::c_void {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::{tiny_era, tiny_world};
+    use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
 
     #[test]
     fn contested_land_and_old_sources_are_drawn_differently() {
@@ -813,6 +959,38 @@ mod tests {
         let level = Level::build(&old, 1, 0);
         assert_eq!((level.places.items.len(), level.land.items.len()), (2, 4));
         assert_eq!(Level::build(&tiny_world(), 1, 0).land.items.len(), 0);
+    }
+
+    #[test]
+    fn features_that_are_only_a_name_have_an_outline_for_games() {
+        let mut w = playable_world();
+        let ids: Vec<u16> = outlined(&w).map(|(id, _)| id.0).collect();
+        assert_eq!(ids, [4, 5, 6, 7, 8], "lakes, rivers and peaks have their own form");
+        // The box of a feature may be only that of its main part.
+        w.features[4].bbox = [0.0; 4];
+        for lod in 0..3 {
+            let mesh = outlines(&w, lod);
+            assert_eq!(mesh.items.len(), 5);
+            assert!(mesh.items.iter().all(|item| !item.triangles.is_empty()));
+            let [left, bottom, right, top] = mesh.items[0].bbox;
+            assert!(right > left && top > bottom, "it would never be on screen");
+        }
+        w.features[5].play = None;
+        assert_eq!(outlines(&w, 0).items.len(), 4);
+    }
+
+    #[test]
+    fn lines_are_drawn_together_by_width_and_colour() {
+        let item = |i: u32| Item { bbox: [0.0; 4], triangles: 0..0, outline: i * 2..i * 2 + 2 };
+        let items: Vec<Item> = (0..4).map(item).collect();
+        let (blue, grey) = (RGBA::new(0.0, 0.0, 1.0, 1.0), RGBA::new(0.5, 0.5, 0.5, 1.0));
+        let styles = [Some((1.0, blue)), Some((1.0, blue)), None, Some((0.5, grey))];
+        let found = strokes(&items, &styles, |_| true);
+        let kinds: Vec<Stroke> = found.iter().map(|(kind, _)| *kind).collect();
+        assert_eq!(kinds, [(0.5, grey), (1.0, blue)]);
+        let ranges: Vec<Range<u32>> = found.into_iter().flat_map(|(_, r)| r).collect();
+        assert_eq!(ranges, [6..8, 0..4], "adjoining ones are joined");
+        assert!(strokes(&items, &styles, |_| false).is_empty());
     }
 
     #[test]

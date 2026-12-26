@@ -7,9 +7,8 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, feature_at};
-use atlas_core::model::PlaceId;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
-use atlas_core::thing::Thing;
+use atlas_core::thing::{Thing, click_feature};
 use gtk::{gdk, glib, graphene};
 
 use super::MapView;
@@ -257,23 +256,23 @@ impl MapView {
             return Click::default();
         };
         let camera = self.camera();
-        let takes_part = |id| look.mark(id) != Mark::Outside;
         let at = camera.to_world(at, self.size());
+        if look.group.is_some() {
+            let is_meant = |id: FeatureId| look.targets.binary_search(&id).is_ok();
+            return click_feature(&atlas.world, at, camera.scale, is_meant);
+        }
+        let takes_part = |id| look.mark(Thing::Place(id)) != Mark::Outside;
         atlas.index.click(&atlas.world, at, camera.scale, takes_part)
     }
 
-    /// Outlines the place under the pointer without telling which one it is.
+    /// Outlines what is under the pointer without telling which one it is.
     fn update_aim(&self) {
-        let place = |thing| match thing {
-            Thing::Place(id) => Some(id),
-            Thing::Feature(_) => None,
-        };
-        let open = |id: &PlaceId| {
+        let open = |thing: &Thing| {
             let look = self.imp().look.borrow();
             let is_open = |mark| matches!(mark, Mark::Open | Mark::Right);
-            look.as_ref().is_some_and(|look| look.playing && is_open(look.mark(*id)))
+            look.as_ref().is_some_and(|look| look.playing && is_open(look.mark(*thing)))
         };
-        let aimed = self.pointer().and_then(|at| self.click_at(at).on).and_then(place).filter(open);
+        let aimed = self.pointer().and_then(|at| self.click_at(at).on).filter(open);
         self.set_cursor_from_name(aimed.map(|_| "pointer"));
         if self.imp().aimed.replace(aimed) != aimed {
             self.redraw();
