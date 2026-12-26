@@ -124,15 +124,21 @@ pub fn features(files: &Files, list: List, places: &[Place]) -> Result<Vec<Featu
             d.key = format!("{}:{count}", d.key);
         }
     }
-    let locator = Locator::new(mainlands(&files.regions)?, places);
+    let locator =
+        Locator::new(mainlands(&files.regions)?, places.iter().map(|p| (&*p.key, &p.shape)));
     let mut all = finish(drafts, &locator);
     set_parts(&mut all, &list.parts)?;
     Ok(all)
 }
 
-fn continents(ids: &[String]) -> Result<Vec<Continent>> {
+pub fn continents(ids: &[String]) -> Result<Vec<Continent>> {
     let known = |id: &String| Continent::from_id(id).with_context(|| format!("no continent {id}"));
     ids.iter().map(known).collect()
+}
+
+/// The outlines of the continents from the downloaded file.
+pub fn continent_outlines() -> Result<Vec<(Continent, Polygon)>> {
+    mainlands(&crate::sources()?.regions.get(crate::cache_dir())?)
 }
 
 /// The outlines of the continents, without most islands.

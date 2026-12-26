@@ -73,7 +73,8 @@ pub struct Game {
 }
 
 impl Game {
-    /// Asks each question once. The world must be today's, with the places of the chosen list. The same seed
+    /// Asks each question once. The world must be of the chosen year, or today's with the places of the
+    /// chosen list. The same seed
     /// gives the same order. `None` without questions.
     pub fn new(world: &World, setup: &Setup, seed: u64) -> Option<Self> {
         let catalog = Catalog::new(world);
@@ -298,6 +299,7 @@ mod tests {
             limit: None,
             gray_out: true,
             famous: false,
+            year: None,
         }
     }
 
@@ -622,5 +624,36 @@ mod tests {
             let seas = g.questions.iter().filter(|q| q.topic.group() == Some(Group::Seas));
             assert_eq!(seas.count(), 3);
         }
+    }
+
+    fn old_game(era: crate::history::Era) -> (World, Game) {
+        let setup = Setup { year: Some(era.year), ..setup(&[Topic::Location]) };
+        let world = era.into_world(crate::fixtures::tiny_world());
+        let game = Game::new(&world, &setup, 1).unwrap();
+        (world, game)
+    }
+
+    #[test]
+    fn a_game_on_an_old_map_is_won_by_clicking_each_state() {
+        let (world, mut game) = old_game(crate::fixtures::tiny_era());
+        let index = crate::spatial::SpatialIndex::new(&world);
+        let click = |p| index.click(&world, p, 100.0, |_| true);
+        assert_eq!(game.total(), 2);
+        let sea = click([1.1, 1.1]);
+        assert_eq!(game.judge(&sea), Verdict::Ignored, "off today's land");
+        while let Some(question) = game.question() {
+            let Thing::Place(id) = question.thing else { panic!("no state") };
+            let verdict = game.judge(&click(world.places[id.index()].shape.label_at));
+            assert!(matches!(verdict, Verdict::Found(_) | Verdict::Won), "{verdict:?}");
+        }
+        assert_eq!(game.found(), 2);
+    }
+
+    #[test]
+    fn old_states_with_one_name_are_both_right() {
+        let mut era = crate::fixtures::tiny_era();
+        era.states[1].name = era.states[0].name.clone();
+        let (_, game) = old_game(era);
+        assert_eq!(game.question().unwrap().answers.len(), 2);
     }
 }

@@ -236,6 +236,7 @@ impl Form {
             limit,
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
+            year: None,
         })
     }
 
@@ -425,6 +426,7 @@ mod tests {
             limit: None,
             gray_out: true,
             famous: true,
+            year: None,
         }
     }
 

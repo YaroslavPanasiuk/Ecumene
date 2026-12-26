@@ -2,8 +2,9 @@
 
 use std::collections::HashMap;
 
+use atlas_core::continents::Continent::{self, *};
 use atlas_core::format;
-use atlas_core::history::{YEARS, decode};
+use atlas_core::history::{YEARS, YEARS_WITH_CONTINENTS, decode, index};
 use atlas_core::spatial::{Areas, Hit, SpatialIndex};
 
 const ALL: Areas = Areas { conflicts: true, disputes: true };
@@ -82,4 +83,35 @@ fn names_are_on_land() {
         }
     }
     assert!(wrong.is_empty(), "{}\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn the_index_fits_the_maps() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    let index = index(&bytes).unwrap();
+    assert_eq!(index.iter().map(|(year, _)| *year).collect::<Vec<_>>(), YEARS);
+    let counts: Vec<usize> = index.iter().map(|(_, states)| states.len()).collect();
+    assert_eq!(counts, [8, 44, 36, 36, 76, 121, 128, 139, 84, 95]);
+    for (year, homes) in index {
+        let states = decode(&bytes, year).unwrap().states;
+        assert!(states.iter().map(|s| &s.continents).eq(&homes), "{year}");
+        for s in states {
+            let has_one = !s.continents.is_empty();
+            assert_eq!(has_one, YEARS_WITH_CONTINENTS.contains(&year), "{} in {year}", s.name);
+        }
+    }
+}
+
+#[test]
+fn states_are_in_the_right_continents() {
+    let era = decode(&std::fs::read(HISTORY).unwrap(), 1914).unwrap();
+    let expected: [(&str, &[Continent]); 3] = [
+        ("Russian Empire", &[Asia, Europe]),
+        ("Ottoman Empire", &[Asia]),
+        ("Ethiopian Empire", &[Africa]),
+    ];
+    for (name, continents) in expected {
+        let state = era.states.iter().find(|s| s.name == name);
+        assert_eq!(state.map(|s| &s.continents[..]), Some(continents), "{name}");
+    }
 }

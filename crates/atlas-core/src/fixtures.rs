@@ -195,9 +195,11 @@ pub fn tiny_era() -> Era {
         neighbours: vec![],
         shape,
         color: 2,
+        continents: vec![Continent::Europe],
     };
     let old = state("Oldland", one(vec![square(0.5, -0.2, 1.2, 1.2)]));
     let mut colony = state("Oldland Colony", one(vec![square(-2.7, -0.1, -2.5, 0.1)]));
     colony.ruler = Some(PlaceId(0));
+    colony.continents = vec![Continent::Africa, Continent::Asia];
     Era { year: 1914, states: vec![old, colony] }
 }

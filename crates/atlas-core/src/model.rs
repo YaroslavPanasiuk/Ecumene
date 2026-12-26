@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::continents::Continent;
 use crate::geography::Feature;
 
 /// A projected point: Earth radius = 1, y up.
@@ -156,6 +157,8 @@ pub struct Past {
     /// The title of its article in the English Wikipedia.
     pub article: String,
     pub description: String,
+    /// Empty in years whose states are not sorted into continents.
+    pub continents: Vec<Continent>,
 }
 
 /// What a world of an earlier year has besides its states.

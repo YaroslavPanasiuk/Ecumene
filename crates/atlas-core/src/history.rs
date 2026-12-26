@@ -1,18 +1,26 @@
 //! The world of earlier years: a file with the states of each, and turning one into a `World`.
-//! The file: magic, format version, then compressed sections: the years, then the states of each year.
+//! The file: magic, format version, then compressed sections: the years, the index,
+//! then the states of each year.
 
 use serde::{Deserialize, Serialize};
 
+use crate::continents::Continent;
 use crate::format::{
     FormatError, corrupt, parse_section, read_section, split_section, write_section,
 };
 use crate::model::{FILL_COLORS, Facts, Old, Past, Place, PlaceId, Shape, Status, World};
 
 const MAGIC: &[u8] = b"ECUHIST\0";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// The years that have a map. Years BC are negative; there is no year 0.
 pub const YEARS: [i32; 10] = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938];
+
+/// Those whose states are sorted into continents. Older maps have too few, or too little of the world.
+pub const YEARS_WITH_CONTINENTS: [i32; 3] = [1815, 1914, 1938];
+
+/// What the game menu needs: the continents of each state of each year, in order.
+pub type Index = Vec<(i32, Vec<Vec<Continent>>)>;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct State {
@@ -31,6 +39,8 @@ pub struct State {
     pub shape: Shape,
     /// Palette slot, 0..=5.
     pub color: u8,
+    /// Where at least a twentieth of its land is. Empty outside of `YEARS_WITH_CONTINENTS`.
+    pub continents: Vec<Continent>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -44,24 +54,41 @@ pub fn encode(eras: &[Era]) -> Vec<u8> {
     out.extend(VERSION.to_le_bytes());
     let years: Vec<i32> = eras.iter().map(|era| era.year).collect();
     write_section(&mut out, &years);
+    let homes = |era: &Era| era.states.iter().map(|s| s.continents.clone()).collect();
+    let index: Index = eras.iter().map(|era| (era.year, homes(era))).collect();
+    write_section(&mut out, &index);
     for era in eras {
         write_section(&mut out, &era.states);
     }
     out
 }
 
-/// Unpacks only the asked year.
-pub fn decode(bytes: &[u8], year: i32) -> Result<Era, FormatError> {
+/// What is after the format version.
+fn sections(bytes: &[u8]) -> Result<&[u8], FormatError> {
     let rest = bytes.strip_prefix(MAGIC).ok_or(FormatError::NotEcumene)?;
-    let (version, mut rest) = rest.split_first_chunk().ok_or_else(|| corrupt("no version"))?;
+    let (version, rest) = rest.split_first_chunk().ok_or_else(|| corrupt("no version"))?;
     let found = u32::from_le_bytes(*version);
     if found != VERSION {
         return Err(FormatError::Unsupported { found });
     }
+    Ok(rest)
+}
+
+/// Unpacks no map.
+pub fn index(bytes: &[u8]) -> Result<Index, FormatError> {
+    let mut rest = sections(bytes)?;
+    split_section(&mut rest)?;
+    read_section(&mut rest)
+}
+
+/// Unpacks only the asked year.
+pub fn decode(bytes: &[u8], year: i32) -> Result<Era, FormatError> {
+    let mut rest = sections(bytes)?;
     let years: Vec<i32> = read_section(&mut rest)?;
     let at = years.iter().position(|y| *y == year);
     let at = at.ok_or_else(|| corrupt(format!("the year {year} is missing")))?;
-    for _ in 0..at {
+    // The index comes before the maps.
+    for _ in 0..=at {
         split_section(&mut rest)?;
     }
     let era = Era { year, states: parse_section(split_section(&mut rest)?)? };
@@ -108,6 +135,7 @@ impl Era {
                 to: s.to,
                 article: s.article,
                 description: s.description,
+                continents: s.continents,
             }),
             color: s.color,
         });
@@ -143,6 +171,27 @@ mod tests {
     }
 
     #[test]
+    fn the_index_needs_no_maps() {
+        let mut bytes = file();
+        let homes = vec![vec![Continent::Europe], vec![Continent::Africa, Continent::Asia]];
+        let expected = vec![(800, vec![vec![Continent::Europe]]), (1914, homes)];
+        assert_eq!(index(&bytes).unwrap(), expected);
+        let whole = bytes.len();
+        bytes[whole - 200..].fill(0xff);
+        assert!(decode(&bytes, 1914).is_err());
+        assert_eq!(index(&bytes).unwrap(), expected);
+        assert!(matches!(index(&bytes[..30]), Err(FormatError::Corrupt(_))));
+    }
+
+    #[test]
+    fn a_file_of_the_first_version_is_refused() {
+        let mut first = file();
+        first[8] = 1;
+        assert!(matches!(index(&first), Err(FormatError::Unsupported { found: 1 })));
+        assert!(matches!(decode(&first, 1914), Err(FormatError::Unsupported { found: 1 })));
+    }
+
+    #[test]
     fn a_year_that_is_not_in_the_file_is_corrupt() {
         assert!(matches!(decode(&file(), 1938), Err(FormatError::Corrupt(_))));
     }
@@ -151,15 +200,16 @@ mod tests {
     fn other_files_and_versions_are_refused() {
         assert!(matches!(decode(b"not a file", 1914), Err(FormatError::NotEcumene)));
         let mut newer = file();
-        newer[8] = 2;
-        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 2 })));
+        newer[8] = 3;
+        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 3 })));
     }
 
     #[test]
     fn other_years_may_be_damaged() {
         let mut bytes = file();
-        let years = u64::from_le_bytes(bytes[12..20].try_into().unwrap()) as usize;
-        let first = 20 + years + 8;
+        let after =
+            |at: usize| at + 8 + u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()) as usize;
+        let first = after(after(12)) + 8;
         bytes[first..first + 20].fill(0xff);
         assert!(matches!(decode(&bytes, 800), Err(FormatError::Corrupt(_))));
         assert_eq!(decode(&bytes, 1914).unwrap(), tiny_era());
@@ -214,5 +264,6 @@ mod tests {
         let past = colony.past.as_ref().unwrap();
         assert_eq!((past.from, past.to), (1801, Some(1922)));
         assert_eq!(past.description, "Oldland Colony was a state.");
+        assert_eq!(past.continents, [Continent::Africa, Continent::Asia]);
     }
 }

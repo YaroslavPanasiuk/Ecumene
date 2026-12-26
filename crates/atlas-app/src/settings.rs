@@ -71,6 +71,7 @@ impl SavedGame {
             limit: (self.limit > 0).then_some(self.limit),
             gray_out: self.gray_out,
             famous: self.famous,
+            year: None,
         }
     }
 }
@@ -191,6 +192,7 @@ mod tests {
             limit: None,
             gray_out: false,
             famous: false,
+            year: None,
         };
         for limit in [None, Some(25)] {
             let setup = Setup { limit, ..setup.clone() };
@@ -227,6 +229,7 @@ mod tests {
             limit: None,
             gray_out: true,
             famous: true,
+            year: None,
         };
         assert_eq!(first.setup(), expected);
     }

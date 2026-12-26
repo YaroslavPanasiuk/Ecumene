@@ -1825,3 +1825,45 @@ from = 1336
 name = "Kingdom of Scotland"
 years = [1492]
 from = 843
+
+# Continents that the share of land gets wrong. The islands between Asia and Australia follow Bali's side.
+
+[[change]]
+name = "Kingdom of Hawaï'i"
+years = [1815]
+continents = ["oceania"]
+
+[[change]]
+name = "Balinese Kingdom"
+years = [1815]
+continents = ["asia"]
+
+[[change]]
+name = "Sultanate of Bima"
+years = [1815]
+continents = ["asia"]
+
+[[change]]
+name = "Sultanate of Bone"
+years = [1815]
+continents = ["asia"]
+
+[[change]]
+name = "Dutch East Indies"
+years = [1815]
+continents = ["asia"]
+
+[[change]]
+name = "Principality of Svaneti"
+years = [1815]
+continents = ["asia"]
+
+[[change]]
+name = "Portuguese Republic"
+years = [1914]
+continents = ["africa", "europe"]
+
+[[change]]
+name = "Estado Novo"
+years = [1938]
+continents = ["africa", "europe"]

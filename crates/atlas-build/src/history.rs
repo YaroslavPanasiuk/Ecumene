@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
 use anyhow::{Context, Result, bail, ensure};
-use atlas_core::history::{Era, State, YEARS};
-use atlas_core::model::{FILL_COLORS, PlaceId, Pt};
+use atlas_core::continents::Continent;
+use atlas_core::history::{Era, State, YEARS, YEARS_WITH_CONTINENTS};
+use atlas_core::model::{FILL_COLORS, PlaceId, Pt, Shape};
 use geo::orient::Direction;
 use geo::{
     Area, BooleanOps, BoundingRect, Buffer, ChamberlainDuquetteArea, Distance, Euclidean,
@@ -16,6 +17,7 @@ use rstar::primitives::{GeomWithData, Line};
 use serde::Deserialize;
 
 use crate::descriptions::Texts;
+use crate::locator::Locator;
 use crate::natural_earth::Geometry;
 use crate::topology::build_shapes;
 
@@ -60,6 +62,8 @@ struct Change {
     places: Vec<String>,
     /// Smaller parts are mistakes of the source, and go to the state around them.
     least_km2: Option<f64>,
+    /// Instead of those that its land says.
+    continents: Option<Vec<String>>,
     #[serde(default)]
     drop: bool,
 }
@@ -187,6 +191,8 @@ struct Draft {
     to: Option<i32>,
     ruler: Option<String>,
     geom: Areas,
+    /// Only if the list says so.
+    continents: Vec<Continent>,
 }
 
 /// The states of a year in the order of their names, with the corrections.
@@ -201,7 +207,7 @@ fn drafts_of(
         found.entry(&r.name).or_default().push(r);
     }
     let mut drafts: BTreeMap<String, Draft> = BTreeMap::new();
-    let mut given: Vec<(String, &[String])> = Vec::new();
+    let mut given: Vec<(String, Vec<&String>)> = Vec::new();
     let mut specks = Vec::new();
     for (name, parts) in found {
         let namesakes = || records.iter().filter(|r| r.name == name);
@@ -215,28 +221,37 @@ fn drafts_of(
             to: (last < TODAY).then_some(last),
             ruler: ruler.cloned(),
             geom: join(parts.iter().map(|r| &r.geom)),
+            continents: vec![],
         };
         let mut dropped = false;
+        let mut places_of: Vec<&String> = Vec::new();
         for c in list.change.iter().filter(|c| c.name == name && c.applies(year)) {
             dropped |= c.drop;
             c.apply(&mut draft);
+            if let Some(ids) = &c.continents {
+                draft.continents = crate::geography::continents(ids)?;
+                ensure!(!ids.is_empty(), "{} must be in a continent", c.name);
+            }
             if let Some(least) = c.least_km2 {
                 let (keep, small): (Vec<_>, Vec<_>) =
                     draft.geom.0.into_iter().partition(|p| km2(p) >= least);
                 draft.geom = MultiPolygon(keep);
                 specks.extend(small);
             }
-            if !c.places.is_empty() {
-                given.push((draft.name.clone(), &c.places[..]));
-            }
+            places_of.extend(&c.places);
         }
         if dropped {
             continue;
+        }
+        // Under the last name, as another correction may change it.
+        if !places_of.is_empty() {
+            given.push((draft.name.clone(), places_of));
         }
         match drafts.get_mut(&draft.name) {
             Some(same) => {
                 same.geom = same.geom.union(&draft.geom);
                 same.from = same.from.min(draft.from);
+                same.continents.extend(draft.continents);
                 same.to = same.to.zip(draft.to).map(|(a, b)| a.max(b));
             }
             None => _ = drafts.insert(draft.name.clone(), draft),
@@ -257,8 +272,8 @@ fn drafts_of(
         }
     };
     for (name, keys) in given {
-        let geom = places(land, keys)?;
-        take(&mut drafts, &around(land, keys, &geom));
+        let geom = places(land, &keys)?;
+        take(&mut drafts, &around(land, &keys, &geom));
         if let Some(d) = drafts.get_mut(&name) {
             d.geom = d.geom.union(&geom);
         }
@@ -284,17 +299,17 @@ fn join<'a>(areas: impl IntoIterator<Item = &'a Areas>) -> Areas {
 }
 
 /// Some of today's places as one area.
-fn places(land: &[(String, Areas)], keys: &[String]) -> Result<Areas> {
+fn places(land: &[(String, Areas)], keys: &[&String]) -> Result<Areas> {
     for key in keys {
-        ensure!(land.iter().any(|(k, _)| k == key), "there is no place {key}");
+        ensure!(land.iter().any(|(k, _)| k == *key), "there is no place {key}");
     }
-    Ok(join(land.iter().filter(|(key, _)| keys.contains(key)).map(|(_, g)| g)))
+    Ok(join(land.iter().filter(|(key, _)| keys.contains(&key)).map(|(_, g)| g)))
 }
 
 /// Places of today with the water in front of them, where coarse outlines of others would otherwise remain.
-fn around(land: &[(String, Areas)], keys: &[String], places: &Areas) -> Areas {
+fn around(land: &[(String, Areas)], keys: &[&String], places: &Areas) -> Areas {
     let around = places.buffer(REACH);
-    let others = land.iter().filter(|(key, _)| !keys.contains(key)).map(|(_, g)| g);
+    let others = land.iter().filter(|(key, _)| !keys.contains(&key)).map(|(_, g)| g);
     around.difference(&join(others.filter(|g| meet(g, &around))))
 }
 
@@ -330,8 +345,9 @@ impl Added {
                 (geom.clone(), geom)
             }
             (None, keys @ [_, ..]) => {
-                let geom = places(land, keys)?;
-                let taken = around(land, keys, &geom);
+                let keys: Vec<&String> = keys.iter().collect();
+                let geom = places(land, &keys)?;
+                let taken = around(land, &keys, &geom);
                 (geom, taken)
             }
             _ => bail!("{} needs either `like` or `places`", self.name),
@@ -345,6 +361,7 @@ impl Added {
             to: self.to,
             ruler: self.ruler.clone(),
             geom,
+            continents: vec![],
         };
         Ok((draft, taken))
     }
@@ -373,6 +390,10 @@ fn check_list(records: &[Record], list: &List, drafts: &[(i32, Vec<Draft>)]) -> 
         };
         if years.is_empty() || !years.iter().all(|y| YEARS.contains(y) && exists(y)) {
             wrong.push(format!("{} is not there in every year to change", c.name));
+        }
+        let matters = |y: &i32| YEARS_WITH_CONTINENTS.contains(y);
+        if c.continents.is_some() && !years.iter().any(matters) {
+            wrong.push(format!("the continents of {} matter in no year", c.name));
         }
         if let Some(ruler) = c.ruler.as_ref().filter(|r| !r.is_empty()) {
             let absent = years.iter().filter(|y| !has(**y, ruler));
@@ -466,10 +487,53 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
         neighbours: on_land(i).into_iter().map(id).collect(),
         shape,
         color: colors[i],
+        continents: d.continents.clone(),
     });
     let era = Era { year, states: states.collect() };
     era.validate().map_err(anyhow::Error::msg)?;
     Ok(era)
+}
+
+/// About how many points to look at in every state.
+const SAMPLES: f32 = 2_000.0;
+
+/// Where states are, unless the list has said so.
+fn set_continents(eras: &mut [Era], locator: &Locator) -> Result<()> {
+    for era in eras {
+        let matters = YEARS_WITH_CONTINENTS.contains(&era.year);
+        for s in &mut era.states {
+            if !matters {
+                s.continents.clear();
+            } else if s.continents.is_empty() {
+                s.continents = locator.of_land(&on_land(&s.shape, locator));
+                ensure!(!s.continents.is_empty(), "{} is in no continent in {}", s.name, era.year);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Points spread evenly over the land of a state. The projection keeps areas.
+fn on_land(shape: &Shape, locator: &Locator) -> Vec<Pt> {
+    let boxes: Vec<_> = shape.lods[2].iter().map(|p| (p.bbox(), p)).collect();
+    let size = |[x0, y0, x1, y1]: [f32; 4]| (x1 - x0) * (y1 - y0);
+    let step = (boxes.iter().map(|(b, _)| size(*b)).sum::<f32>() / SAMPLES).sqrt();
+    let along = |from: f32, to: f32| {
+        // On one grid for all parts, so that islands smaller than a step count by chance and not always.
+        let first = (from / step).ceil() as i32;
+        (first..).map(move |i| i as f32 * step).take_while(move |x| *x <= to)
+    };
+    let mut points = Vec::new();
+    for ([x0, y0, x1, y1], polygon) in boxes {
+        for x in along(x0, x1) {
+            points.extend(along(y0, y1).map(|y| [x, y]).filter(|p| polygon.contains(*p)));
+        }
+    }
+    points.retain(|p| locator.is_land(*p));
+    if points.is_empty() {
+        points.push(shape.label_at);
+    }
+    points
 }
 
 fn km2(p: &Polygon<f64>) -> f64 {
@@ -653,13 +717,19 @@ pub fn articles() -> Result<Vec<String>> {
 pub fn build() -> Result<Vec<Era>> {
     let (source, list, land) = inputs()?;
     let texts: Texts = crate::read_toml(&crate::repo().join("data/descriptions.toml"))?;
-    let eras = eras(&source, &list, &land, &texts)?;
+    let mut eras = eras(&source, &list, &land, &texts)?;
     let geoms: Vec<Areas> = land.iter().map(|(_, g)| g.clone()).collect();
-    let labels = build_shapes(&geoms).shapes.into_iter().map(|s| s.label_at);
+    let shapes = build_shapes(&geoms).shapes;
+    let places = land.iter().zip(&shapes).map(|((key, _), shape)| (&key[..], shape));
+    set_continents(&mut eras, &Locator::new(crate::geography::continent_outlines()?, places))?;
+    let labels = shapes.iter().map(|s| s.label_at);
     let middles: Vec<(String, Pt)> = land.into_iter().map(|(key, _)| key).zip(labels).collect();
     let mut wrong = Vec::new();
     for era in &eras {
         println!("{}", report(era));
+        if YEARS_WITH_CONTINENTS.contains(&era.year) {
+            println!("  continents: {}", homes(era));
+        }
         if MODERN.contains(&era.year) {
             println!("  today's places: {}", holders(era, &middles));
             wrong.extend(unexplained(era, &middles, &list));
@@ -681,6 +751,18 @@ fn holders(era: &Era, middles: &[(String, Pt)]) -> String {
     }
     let lines: Vec<String> =
         by_state.iter().map(|(name, keys)| format!("{name}: {}", keys.join(" "))).collect();
+    lines.join("; ")
+}
+
+/// The states of each continent, or of several, to be read through.
+fn homes(era: &Era) -> String {
+    let mut by_home: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for s in &era.states {
+        let ids: Vec<&str> = s.continents.iter().map(|c| c.id()).collect();
+        by_home.entry(ids.join("+")).or_default().push(&s.name);
+    }
+    let lines: Vec<String> =
+        by_home.iter().map(|(ids, names)| format!("{ids}: {}", names.join(", "))).collect();
     lines.join("; ")
 }
 
@@ -1065,6 +1147,82 @@ mod tests {
         assert_ne!(color("East"), color("Westland"));
     }
 
+    /// Africa in the west and Asia in the east, which meet in the middle of the land.
+    fn with_continents(records: &[Value], list: &str) -> Result<Vec<Era>> {
+        let mut eras = try_build(records, list, &land())?;
+        let half = |x0, x1| atlas_core::model::Polygon {
+            rings: vec![ring([x0, 0.0, x1, 10.0]).iter().map(|p| project(p[0], p[1])).collect()],
+        };
+        let outlines =
+            vec![(Continent::Africa, half(0.0, 5.0)), (Continent::Asia, half(5.0, 10.0))];
+        let shapes = build_shapes(&land().into_iter().map(|(_, g)| g).collect::<Vec<_>>()).shapes;
+        let places = ["WWW", "EEE"].into_iter().zip(&shapes);
+        set_continents(&mut eras, &Locator::new(outlines, places))?;
+        Ok(eras)
+    }
+
+    #[test]
+    fn a_renamed_state_gets_its_places() {
+        let records = [
+            record("Westland", [1800, 1850], "", [0.0, 0.0, 1.0, 1.0]),
+            record("Eastland", [1800, 1850], "", EAST),
+        ];
+        let list = "[[change]]\nname = 'Westland'\nplaces = ['WWW']\n\
+            [[change]]\nname = 'Westland'\nrename = 'West'";
+        assert_eq!(at(&build(&records, list, 1815), 3.0, 8.0), ["West"]);
+    }
+
+    #[test]
+    fn states_are_where_enough_of_their_land_is() {
+        let records = [
+            record("Both", [1800, 1950], "", [2.0, 0.0, 8.0, 5.0]),
+            record("Hardly", [1800, 1950], "", [0.0, 5.0, 5.1, 10.0]),
+            record("Early", [100, 1300], "", WEST),
+        ];
+        let eras = with_continents(&records, "").unwrap();
+        let of = |year, name| {
+            let era = eras.iter().find(|e| e.year == year).unwrap();
+            state(era, name).continents.clone()
+        };
+        for year in YEARS_WITH_CONTINENTS {
+            assert_eq!(of(year, "Both"), [Continent::Africa, Continent::Asia]);
+            assert_eq!(of(year, "Hardly"), [Continent::Africa]);
+        }
+        assert_eq!(of(1279, "Early"), [], "nobody asks");
+    }
+
+    #[test]
+    fn the_sea_in_front_of_a_state_does_not_count() {
+        // Most of what it reaches is beyond the eastern coast.
+        let records = [record("Coast", [1800, 1850], "", [9.95, 4.0, 10.6, 5.0])];
+        let eras = with_continents(&records, "").unwrap();
+        let era = eras.iter().find(|e| e.year == 1815).unwrap();
+        assert_eq!(state(era, "Coast").continents, [Continent::Asia]);
+    }
+
+    #[test]
+    fn continents_can_be_corrected() {
+        let records = [record("Westland", [1800, 1950], "", WEST)];
+        let with = |more: &str| {
+            let list = format!("[[change]]\nname = 'Westland'\nrename = 'West'\n{more}");
+            with_continents(&records, &list)
+        };
+        let eras = with("years = [1914]\ncontinents = ['europe']").unwrap();
+        let of = |year| {
+            let era = eras.iter().find(|e| e.year == year).unwrap();
+            era.states[0].continents.clone()
+        };
+        assert_eq!(of(1914), [Continent::Europe]);
+        assert_eq!(of(1938), [Continent::Africa]);
+        let wrong = |more: &str| with(more).unwrap_err().to_string();
+        assert!(wrong("continents = ['atlantis']").contains("atlantis"));
+        assert!(wrong("continents = []").contains("Westland"));
+        let early = [record("Early", [100, 1300], "", WEST)];
+        let list = "[[change]]\nname = 'Early'\ncontinents = ['asia']";
+        let error = with_continents(&early, list).unwrap_err().to_string();
+        assert!(error.contains("Early"), "no year where it matters: {error}");
+    }
+
     #[test]
     #[ignore = "needs the downloaded files"]
     fn the_real_list_fits_the_real_file() {
@@ -1078,7 +1236,7 @@ mod tests {
         assert_eq!(at(1914, 14.4, 50.1), ["Austria-Hungary"]);
         assert_eq!(at(1914, -99.1, 19.4), ["Mexico"]);
         assert_eq!(at(1938, 174.8, -41.3), ["Dominion of New Zealand"]);
-        assert_eq!(at(1938, 7.42, 43.74), ["Kingdom of Monaco"]);
+        assert_eq!(at(1938, 7.42, 43.74), ["Principality of Monaco"]);
         assert_eq!(at(1914, -100.0, -80.0), [] as [&str; 0]);
     }
 

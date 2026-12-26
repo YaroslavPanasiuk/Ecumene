@@ -253,6 +253,7 @@ mod tests {
                 limit: None,
                 gray_out: true,
                 famous: true,
+                year: None,
             })
         };
         let list = CountryList::UnMembers;
