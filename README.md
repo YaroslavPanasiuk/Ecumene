@@ -10,8 +10,8 @@ offline, and refreshes its data once a month.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
 - Go back in time: see the states of ten years from 1250 BC to 1938 under Advanced in the menu, each with a
   short description. Borders before 1815 are estimates.
-- Play a game: find countries by name, flag or capital, on one continent or all of them, until the first
-  mistake. Every combination has its own best score.
+- Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
+  deserts and famous places, on one continent or all of them, until the first mistake. Every combination has its own best score.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

@@ -58,6 +58,7 @@ struct SavedGame {
     /// 0 is no limit.
     limit: u32,
     gray_out: bool,
+    famous: bool,
 }
 
 impl SavedGame {
@@ -69,7 +70,7 @@ impl SavedGame {
             continents: self.continents.iter().filter_map(|id| Continent::from_id(id)).collect(),
             limit: (self.limit > 0).then_some(self.limit),
             gray_out: self.gray_out,
-            famous: true,
+            famous: self.famous,
         }
     }
 }
@@ -82,6 +83,7 @@ impl From<&Setup> for SavedGame {
             continents: setup.continents.iter().map(|c| c.id().into()).collect(),
             limit: setup.limit.unwrap_or(0),
             gray_out: setup.gray_out,
+            famous: setup.famous,
         }
     }
 }
@@ -95,6 +97,7 @@ pub fn game(settings: &gio::Settings) -> Setup {
         continents: ids("game-continents"),
         limit: settings.uint("game-limit"),
         gray_out: settings.boolean("game-gray-out"),
+        famous: settings.boolean("game-famous"),
     };
     saved.setup()
 }
@@ -106,6 +109,7 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_strv("game-continents", saved.continents));
     warn(settings.set_uint("game-limit", saved.limit));
     warn(settings.set_boolean("game-gray-out", saved.gray_out));
+    warn(settings.set_boolean("game-famous", saved.famous));
 }
 
 /// The best score under a key from a `Catalog`, or 0.
@@ -142,6 +146,7 @@ fn warn(result: Result<(), glib::BoolError>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use atlas_core::geography::Group;
 
     #[test]
     fn every_projection_and_list_can_be_saved() {
@@ -180,12 +185,12 @@ mod tests {
     #[test]
     fn a_game_survives_saving() {
         let setup = Setup {
-            topics: vec![Topic::Flag, Topic::Capital],
+            topics: vec![Topic::Flag, Topic::Capital, Topic::Nature(Group::Rivers)],
             list: CountryList::UnMembers,
             continents: vec![Continent::Asia, Continent::Europe],
             limit: None,
             gray_out: false,
-            famous: true,
+            famous: false,
         };
         for limit in [None, Some(25)] {
             let setup = Setup { limit, ..setup.clone() };
@@ -213,6 +218,7 @@ mod tests {
             continents: ids(default("game-continents")),
             limit: default("game-limit").parse().unwrap(),
             gray_out: default("game-gray-out").parse().unwrap(),
+            famous: default("game-famous").parse().unwrap(),
         };
         let expected = Setup {
             topics: vec![Topic::Location],

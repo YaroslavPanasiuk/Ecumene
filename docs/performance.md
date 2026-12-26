@@ -38,3 +38,12 @@ tables above:
 | Resident memory | 433 MB | 441 MB | 433 MB |
 
 After another year is chosen, its map appears in one step within 0.17 to 0.19 s.
+
+Games about natural places, measured in the same way on 26 December 2026, with every natural place in play.
+Reproduce with `ecumene --bench-game=seas`, or another group. What is asked decides what is drawn besides lakes
+and rivers:
+
+| | No game | Seas asked | Ranges asked | Lakes asked |
+|---|---|---|---|---|
+| Frame time, p50 / p95 | 17.2 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms |
+| Resident memory | 439 MB | 444 MB | 444 MB | 438 MB |

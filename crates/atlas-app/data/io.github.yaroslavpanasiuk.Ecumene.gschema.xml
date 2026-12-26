@@ -80,7 +80,7 @@
     </key>
     <key name="game-topics" type="as">
       <default>['find-places']</default>
-      <summary>What the last game asked: find-places, flag, capital</summary>
+      <summary>What the last game asked: find-places, flag, capital, or a group of natural places: seas, bays, straits, lakes, rivers, peaks, ranges, deserts, famous-places</summary>
     </key>
     <key name="game-list" type="s">
       <default>'iso-3166'</default>
@@ -97,6 +97,10 @@
     <key name="game-gray-out" type="b">
       <default>true</default>
       <summary>Whether guessed places turned gray in the last game</summary>
+    </key>
+    <key name="game-famous" type="b">
+      <default>true</default>
+      <summary>Whether the last game asked only about famous natural places</summary>
     </key>
     <key name="best-scores" type="a{su}">
       <default>{}</default>

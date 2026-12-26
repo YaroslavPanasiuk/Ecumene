@@ -19,6 +19,7 @@ mod window;
 
 use std::time::Instant;
 
+use atlas_core::geography::Group;
 use gtk::{gio, glib, prelude::*};
 
 pub const APP_ID: &str = "io.github.yaroslavpanasiuk.Ecumene";
@@ -26,7 +27,9 @@ pub const APP_ID: &str = "io.github.yaroslavpanasiuk.Ecumene";
 fn main() -> glib::ExitCode {
     let started = Instant::now();
     i18n::init();
-    let bench = std::env::args().any(|a| a == "--bench-pan");
+    // A group of natural places, to measure the map while a game asks about it.
+    let game = std::env::args().find_map(|a| Group::from_id(a.strip_prefix("--bench-game=")?));
+    let bench = game.is_some() || std::env::args().any(|a| a == "--bench-pan");
     let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
     let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
     app.connect_startup(|_| {
@@ -47,7 +50,7 @@ fn main() -> glib::ExitCode {
         let window = window::Window::new(app, bench);
         window.window.present();
         if bench {
-            bench::run(&window.map, started);
+            bench::run(&window.map, started, game);
         }
         // The window owns its contents for as long as it is open.
         let keep = std::cell::RefCell::new(Some(window.clone()));

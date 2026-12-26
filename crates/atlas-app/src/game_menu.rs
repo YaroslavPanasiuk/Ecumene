@@ -130,6 +130,10 @@ fn section(title: String, parts: &[&gtk::Widget]) -> gtk::Box {
 /// The widgets that hold the choices.
 struct Form {
     topics: [(Topic, gtk::ToggleButton); 3],
+    nature: [(Topic, gtk::ToggleButton); 9],
+    /// The first row is only the famous ones.
+    which: adw::ComboRow,
+    which_frame: gtk::ListBox,
     list: adw::ComboRow,
     list_frame: gtk::ListBox,
     world: gtk::ToggleButton,
@@ -152,6 +156,10 @@ impl Form {
             CountryList::ALL.map(list_name).to_vec(),
             CountryList::ALL.iter().position(|l| *l == last.list).unwrap_or(0) as u32,
         );
+        // Translators: whether a game asks about all lakes and so on, or only about the famous ones.
+        let which = tr("Which Ones");
+        // Translators: such as only the famous lakes.
+        let which = combo(which, vec![tr("Famous"), tr("All")], u32::from(!last.famous));
         let mut limits = vec![tr("All")];
         limits.extend(LIMITS.map(|n| n.to_string()));
         // Translators: a number of questions that the player types.
@@ -162,8 +170,12 @@ impl Form {
             .text(last.limit.unwrap_or(25).to_string())
             .activates_default(true)
             .build();
+        let topic = |t: Topic| (t, choice(topic_name(t), last.topics.contains(&t)));
         Self {
-            topics: Topic::COUNTRIES.map(|t| (t, choice(topic_name(t), last.topics.contains(&t)))),
+            topics: Topic::COUNTRIES.map(topic),
+            nature: Group::ALL.map(|group| topic(Topic::Nature(group))),
+            which_frame: rows(&[which.upcast_ref()]),
+            which,
             list_frame: rows(&[list.upcast_ref()]),
             list,
             // Translators: all continents.
@@ -189,6 +201,7 @@ impl Form {
             .margin_end(18)
             .build();
         let topics = choices(self.topics.iter().map(|(_, button)| button));
+        let nature = choices(self.nature.iter().map(|(_, button)| button));
         let continents = self.continents.iter().map(|(_, button)| button);
         let places = choices(std::iter::once(&self.world).chain(continents));
         let game =
@@ -197,6 +210,8 @@ impl Form {
             tr("Countries"),
             &[topics.upcast_ref(), self.list_frame.upcast_ref()],
         ));
+        // Translators: heading for the choice of seas, rivers, mountains and so on.
+        page.append(&section(tr("Nature"), &[nature.upcast_ref(), self.which_frame.upcast_ref()]));
         // Translators: heading for the choice of continents.
         page.append(&section(tr("Where"), &[places.upcast_ref()]));
         // Translators: heading for the rules of a game.
@@ -215,18 +230,22 @@ impl Form {
             row => LIMITS.get(row as usize - 1).copied(),
         };
         Some(Setup {
-            topics: on(&self.topics),
+            topics: [on(&self.topics), on(&self.nature)].concat(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
             continents: on(&self.continents),
             limit,
             gray_out: self.gray_out.is_active(),
-            famous: true,
+            famous: self.which.selected() == 0,
         })
     }
 
     /// Shows only the choices that matter.
     fn tidy(&self) {
-        self.list_frame.set_visible(self.topics.iter().any(|(_, button)| button.is_active()));
+        let is_any = |choices: &[(Topic, gtk::ToggleButton)]| {
+            choices.iter().any(|(_, button)| button.is_active())
+        };
+        self.list_frame.set_visible(is_any(&self.topics));
+        self.which_frame.set_visible(is_any(&self.nature));
         self.number.set_visible(self.limit.selected() == CUSTOM);
     }
 
@@ -234,7 +253,7 @@ impl Form {
     fn connect_changed(self: &Rc<Self>, changed: impl Fn() + 'static) {
         let changed = Rc::new(changed);
         let following = Rc::new(Cell::new(false));
-        for (_, button) in &self.topics {
+        for (_, button) in self.topics.iter().chain(&self.nature) {
             let changed = changed.clone();
             button.connect_toggled(move |_| changed());
         }
@@ -272,7 +291,7 @@ impl Form {
                 changed();
             }
         ));
-        for row in [&self.list, &self.limit] {
+        for row in [&self.list, &self.which, &self.limit] {
             let changed = changed.clone();
             row.connect_selected_notify(move |_| changed());
         }
@@ -384,11 +403,13 @@ pub fn present(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::playable_world;
 
-    /// Two places in Africa, two in Europe.
+    /// Two places in Africa, two in Europe. A famous lake in Africa, and one that is not.
     fn catalog() -> Catalog {
-        let mut w = tiny_world();
+        let mut w = playable_world();
+        w.features[1].name = "Pond".into();
+        w.features[1].rank = 5;
         for (place, key) in w.places.iter_mut().zip(["KEN", "TZA", "FRA", "DEU"]) {
             place.key = key.into();
         }
@@ -428,6 +449,19 @@ mod tests {
         let one =
             Setup { topics: vec![Topic::Capital], continents: vec![Continent::Europe], ..setup() };
         assert_eq!(summary(&catalog(), Some(&one), 0), ("1 question".into(), true));
+    }
+
+    #[test]
+    fn the_summary_counts_natural_places() {
+        let of = |topics: &[Topic], famous| {
+            let continents = vec![Continent::Africa];
+            let setup = Setup { topics: topics.to_vec(), continents, famous, ..setup() };
+            summary(&catalog(), Some(&setup), 0).0
+        };
+        let lakes = Topic::Nature(Group::Lakes);
+        assert_eq!(of(&[lakes], true), "1 question");
+        assert_eq!(of(&[lakes], false), "2 questions");
+        assert_eq!(of(&[lakes, Topic::Location], false), "4 questions");
     }
 
     #[test]

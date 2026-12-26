@@ -470,6 +470,10 @@ impl Renderer {
             if let Some(outlines) = outlines {
                 self.areas(outlines, f, false);
             }
+            if let Some(Part::River(i)) = f.bright {
+                // Around the river, whose own colour may say that it was right.
+                self.outline(&level.rivers, f, f.accent, 5.0, Some(i));
+            }
             self.waters(level, f);
             if f.conflicts {
                 if f.disputes {
@@ -496,13 +500,10 @@ impl Renderer {
             }
             match (f.bright, outlines) {
                 (Some(Part::Lake(i)), _) => self.outline(&level.lakes, f, f.accent, 2.6, Some(i)),
-                (Some(Part::River(i)), _) => {
-                    self.outline(&level.rivers, f, f.accent, 3.4, Some(i));
-                }
                 (Some(Part::Outline(i)), Some(outlines)) => {
                     self.outline(outlines, f, f.accent, 2.6, Some(i));
                 }
-                (Some(Part::Outline(_)), None) | (None, _) => {}
+                (Some(Part::River(_)), _) | (Some(Part::Outline(_)), None) | (None, _) => {}
             }
         }
         if f.conflicts {
@@ -630,9 +631,14 @@ impl Renderer {
                 let same = of.clone().filter(|(_, o)| o.color == ink);
                 let fills = join(same.clone().map(|(item, _)| item.triangles.clone()));
                 let lines = join(same.map(|(item, _)| item.outline.clone()));
-                let strength = if marked { 0.65 } else { 0.13 };
-                self.triangles(mesh, f, &[faint(ink, strength)], 0.0, fills);
-                self.lines(mesh, f, faint(ink, 0.7), 1.1, lines);
+                // Seas do not cover each other, and the coast already bounds them.
+                let (fill, line) = match (marked, water) {
+                    (true, _) => (0.65, 0.7),
+                    (false, true) => (0.22, 0.4),
+                    (false, false) => (0.13, 0.7),
+                };
+                self.triangles(mesh, f, &[faint(ink, fill)], 0.0, fills);
+                self.lines(mesh, f, faint(ink, line), 1.1, lines);
             }
         }
     }

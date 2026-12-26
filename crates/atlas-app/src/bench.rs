@@ -1,22 +1,39 @@
-//! `--bench-pan`: moves the map for ten seconds and reports how smoothly it went.
+//! `--bench-pan`: moves the map for ten seconds and reports how smoothly it went. `--bench-game=lakes` does so
+//! while a game about everything asks about lakes, or about another group.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
+use atlas_core::game::Mark;
+use atlas_core::geography::{FeatureId, Group};
 use gtk::{glib, prelude::*};
 
-use crate::map::MapView;
+use crate::map::{Look, MapView};
 
 const SECONDS: f32 = 10.0;
 
-pub fn run(map: &MapView, started: Instant) {
+/// How long a game has for preparing its outlines, in seconds.
+const PREPARING: f32 = 3.0;
+
+pub fn run(map: &MapView, started: Instant, game: Option<Group>) {
     let frames: Rc<RefCell<Vec<(f32, f32)>>> = Rc::default();
     let begin: RefCell<Option<Instant>> = RefCell::new(None);
     let last = RefCell::new(Instant::now());
+    let game_since: Cell<Option<Instant>> = Cell::new(None);
     map.add_tick_callback(move |map, _| {
         if !map.is_ready() {
             return glib::ControlFlow::Continue;
+        }
+        if let Some(group) = game {
+            let since = game_since.get().unwrap_or_else(|| {
+                map.set_look(Some(everything(group)));
+                Instant::now()
+            });
+            game_since.set(Some(since));
+            if since.elapsed().as_secs_f32() < PREPARING {
+                return glib::ControlFlow::Continue;
+            }
         }
         let begin = *begin.borrow_mut().get_or_insert_with(|| {
             println!("first map frame after {:?}", started.elapsed());
@@ -42,6 +59,18 @@ pub fn run(map: &MapView, started: Instant) {
         map.set_camera(camera);
         glib::ControlFlow::Continue
     });
+}
+
+/// More marks and targets than there are things of either kind.
+fn everything(group: Group) -> Look {
+    let all = vec![Mark::Open; 5000];
+    Look {
+        marks: all.clone(),
+        features: all,
+        group: Some(group),
+        targets: (0..5000).map(FeatureId).collect(),
+        playing: true,
+    }
 }
 
 fn report(frames: &[(f32, f32)]) {

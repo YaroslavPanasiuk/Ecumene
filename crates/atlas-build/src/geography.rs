@@ -485,12 +485,38 @@ fn fact(height: Option<i32>, length: Option<u32>, area: Option<u32>) -> Option<F
     height.or(length.map(Fact::LengthKm)).or(area.map(Fact::AreaKm2))
 }
 
+/// The longest step along an edge, in degrees.
+const STEP: f64 = 2.0;
+
+/// Adds points to long edges, as the straight lines of the source are curves on most maps.
+fn curved(ring: Vec<[f64; 2]>) -> Vec<[f64; 2]> {
+    let mut out = Vec::with_capacity(ring.len());
+    for edge in ring.windows(2) {
+        // From the same end for both neighbours, so that they get the same points.
+        let is_turned = edge[0] > edge[1];
+        let (a, b) = if is_turned { (edge[1], edge[0]) } else { (edge[0], edge[1]) };
+        let [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        let steps = (dx.abs().max(dy.abs()) / STEP).ceil().max(1.0) as usize;
+        let at = |i: usize| {
+            let t = i as f64 / steps as f64;
+            [a[0] + dx * t, a[1] + dy * t]
+        };
+        out.push(edge[0]);
+        out.extend((1..steps).map(|i| at(if is_turned { steps - i } else { i })));
+    }
+    out.extend(ring.last());
+    out
+}
+
 fn finish(drafts: Vec<Draft>, locator: &Locator) -> Vec<Feature> {
     // Rings that touch are simplified together, so that parts of a lake keep fitting.
     let areas: Vec<MultiPolygon<f64>> = drafts
         .iter()
         .filter_map(|d| match &d.geom {
-            Geom::Area(parts) => Some(parts.iter().cloned().map(polygon).collect()),
+            Geom::Area(parts) => {
+                let curved = |rings: Rings| rings.into_iter().map(curved).collect();
+                Some(parts.iter().cloned().map(|rings| polygon(curved(rings))).collect())
+            }
             _ => None,
         })
         .collect();
@@ -894,6 +920,24 @@ mod tests {
         let outline = |i: usize| all[i].play.as_ref().unwrap().outline[2].len();
         assert_eq!((outline(0), outline(1)), (1, 0));
         assert!(all.iter().all(|f| f.areas(2).len() == 1));
+    }
+
+    #[test]
+    fn long_edges_follow_the_curve_of_the_globe() {
+        let (west, east) = (quad(120.0, 0.0, 150.0, 60.0), quad(150.0, 0.0, 180.0, 60.0));
+        let (a, b) = (sea("West Sea"), sea("East Sea"));
+        let files = Files { seas: file(&[(&a, &west), (&b, &east)]), ..empty() };
+        let all = features(&files, list("")).unwrap();
+        let on_edge = |i: usize, lon: f64| {
+            let ring = &all[i].areas(2)[0].rings[0];
+            let near = |p: &&Pt| {
+                let lat = (0..=600).map(|l| project(lon, f64::from(l) / 10.0));
+                lat.map(|q| (p[0] - q[0]).hypot(p[1] - q[1])).fold(f32::MAX, f32::min) < 1e-3
+            };
+            ring.iter().filter(near).count()
+        };
+        assert!(on_edge(1, 180.0) > 8, "{} points", on_edge(1, 180.0));
+        assert_eq!(on_edge(0, 150.0), on_edge(1, 150.0), "neighbours keep the same border");
     }
 
     #[test]
