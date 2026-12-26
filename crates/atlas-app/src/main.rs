@@ -1,6 +1,7 @@
 mod about;
 mod advanced;
 mod bench;
+mod game_menu;
 mod game_ui;
 mod hover;
 mod hover_card;

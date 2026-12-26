@@ -9,7 +9,7 @@ name = "ecumene"
 path = "src/main.rs"
 
 [dependencies]
-adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_7"] }
 anyhow = "1"
 atlas-core.workspace = true
 earcut = "0.4"

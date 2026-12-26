@@ -66,9 +66,8 @@ pub fn present(parent: &impl IsA<gtk::Widget>, settings: &gio::Settings) {
     dialog.present(Some(parent));
 }
 
-/// The choice of which places count as countries.
-fn countries(settings: &gio::Settings) -> adw::ComboRow {
-    let names = CountryList::ALL.map(|list| match list {
+pub fn list_name(list: CountryList) -> String {
+    match list {
         // Translators: the countries and territories in the standard ISO 3166.
         CountryList::Iso => tr("ISO Country Codes"),
         CountryList::UnMembers => tr("UN Members"),
@@ -76,7 +75,12 @@ fn countries(settings: &gio::Settings) -> adw::ComboRow {
         // Translators: also those that few or no others recognise.
         CountryList::States => tr("All States"),
         CountryList::Everything => tr("Everything"),
-    });
+    }
+}
+
+/// The choice of which places count as countries.
+fn countries(settings: &gio::Settings) -> adw::ComboRow {
+    let names = CountryList::ALL.map(list_name);
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let row = adw::ComboRow::builder()
         // Translators: which countries the map shows.

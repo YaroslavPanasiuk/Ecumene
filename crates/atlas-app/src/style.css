@@ -13,6 +13,16 @@
   box-shadow: 0 1px 8px rgb(0 0 0 / 35%);
 }
 
+.choice {
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+.choice:checked {
+  background: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
 .legend {
   padding: 5px 0;
   border-radius: 8px;

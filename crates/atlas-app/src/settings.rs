@@ -6,6 +6,7 @@ use atlas_core::continents::Continent;
 use atlas_core::history::YEARS;
 use atlas_core::lists::CountryList;
 use atlas_core::project::Projection;
+use atlas_core::setup::{Setup, Topic};
 use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
@@ -48,22 +49,65 @@ pub fn forget_year(settings: &gio::Settings) {
     warn(settings.set_int(YEAR, 0));
 }
 
-/// The continents chosen for the last game.
-pub fn continents(settings: &gio::Settings) -> Vec<Continent> {
-    let ids = settings.strv("game-continents");
-    known(&ids.iter().map(|id| id.as_str()).collect::<Vec<_>>())
+/// A game as it is saved, which may have been changed by hand or by another version.
+#[derive(Clone, Debug)]
+struct SavedGame {
+    topics: Vec<String>,
+    list: String,
+    continents: Vec<String>,
+    /// 0 is no limit.
+    limit: u32,
+    gray_out: bool,
 }
 
-fn known(ids: &[&str]) -> Vec<Continent> {
-    ids.iter().filter_map(|id| Continent::from_id(id)).collect()
+impl SavedGame {
+    /// Leaves out what is not known.
+    fn setup(&self) -> Setup {
+        Setup {
+            topics: self.topics.iter().filter_map(|id| Topic::from_id(id)).collect(),
+            list: CountryList::from_id(&self.list),
+            continents: self.continents.iter().filter_map(|id| Continent::from_id(id)).collect(),
+            limit: (self.limit > 0).then_some(self.limit),
+            gray_out: self.gray_out,
+        }
+    }
 }
 
-pub fn set_continents(settings: &gio::Settings, chosen: &[Continent]) {
-    let ids: Vec<&str> = chosen.iter().map(|c| c.id()).collect();
-    warn(settings.set_strv("game-continents", ids));
+impl From<&Setup> for SavedGame {
+    fn from(setup: &Setup) -> Self {
+        Self {
+            topics: setup.topics.iter().map(|t| t.id().into()).collect(),
+            list: setup.list.id().into(),
+            continents: setup.continents.iter().map(|c| c.id().into()).collect(),
+            limit: setup.limit.unwrap_or(0),
+            gray_out: setup.gray_out,
+        }
+    }
 }
 
-/// The best score under a key from `score_key`, or 0.
+/// What was chosen for the last game.
+pub fn game(settings: &gio::Settings) -> Setup {
+    let ids = |key| settings.strv(key).iter().map(|id| id.to_string()).collect();
+    let saved = SavedGame {
+        topics: ids("game-topics"),
+        list: settings.string("game-list").into(),
+        continents: ids("game-continents"),
+        limit: settings.uint("game-limit"),
+        gray_out: settings.boolean("game-gray-out"),
+    };
+    saved.setup()
+}
+
+pub fn set_game(settings: &gio::Settings, setup: &Setup) {
+    let saved = SavedGame::from(setup);
+    warn(settings.set_strv("game-topics", saved.topics));
+    warn(settings.set_string("game-list", &saved.list));
+    warn(settings.set_strv("game-continents", saved.continents));
+    warn(settings.set_uint("game-limit", saved.limit));
+    warn(settings.set_boolean("game-gray-out", saved.gray_out));
+}
+
+/// The best score under a key from a `Catalog`, or 0.
 pub fn best(settings: &gio::Settings, key: &str) -> u32 {
     scores(settings).get(key).copied().unwrap_or(0)
 }
@@ -133,7 +177,48 @@ mod tests {
     }
 
     #[test]
-    fn unknown_continents_are_left_out() {
-        assert_eq!(known(&["asia", "atlantis", "europe"]), [Continent::Asia, Continent::Europe]);
+    fn a_game_survives_saving() {
+        let setup = Setup {
+            topics: vec![Topic::Flag, Topic::Capital],
+            list: CountryList::UnMembers,
+            continents: vec![Continent::Asia, Continent::Europe],
+            limit: None,
+            gray_out: false,
+        };
+        for limit in [None, Some(25)] {
+            let setup = Setup { limit, ..setup.clone() };
+            assert_eq!(SavedGame::from(&setup).setup(), setup);
+        }
+        assert_eq!(SavedGame::from(&setup).limit, 0);
+        let mut saved = SavedGame::from(&setup);
+        saved.topics.push("anthem".into());
+        saved.continents.push("atlantis".into());
+        assert_eq!(saved.setup(), setup, "what is not known is left out");
+    }
+
+    #[test]
+    fn the_first_game_can_start_at_once() {
+        let schema = include_str!("../data/io.github.yaroslavpanasiuk.Ecumene.gschema.xml");
+        let default = |key: &str| {
+            let after = schema.split_once(&format!("name=\"{key}\"")).unwrap().1;
+            let text = after.split_once("<default>").unwrap().1.split_once("</default>").unwrap().0;
+            text.trim_matches(['[', ']']).replace(['\'', ' '], "")
+        };
+        let ids = |text: String| text.split(',').map(String::from).collect();
+        let first = SavedGame {
+            topics: ids(default("game-topics")),
+            list: default("game-list"),
+            continents: ids(default("game-continents")),
+            limit: default("game-limit").parse().unwrap(),
+            gray_out: default("game-gray-out").parse().unwrap(),
+        };
+        let expected = Setup {
+            topics: vec![Topic::Location],
+            list: CountryList::Iso,
+            continents: Continent::ALL.to_vec(),
+            limit: None,
+            gray_out: true,
+        };
+        assert_eq!(first.setup(), expected);
     }
 }

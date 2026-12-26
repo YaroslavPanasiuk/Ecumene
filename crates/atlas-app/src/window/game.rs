@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
-use atlas_core::continents::{Continent, view_box};
+use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Verdict};
 use atlas_core::model::PlaceId;
 use atlas_core::setup::{Setup, Topic};
@@ -13,7 +13,8 @@ use atlas_core::spatial::Hit;
 use gtk::{gio, glib};
 
 use super::Window;
-use crate::game_ui::{self, Ending};
+use crate::game_menu;
+use crate::game_ui::Ending;
 use crate::i18n::tr;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
@@ -67,13 +68,12 @@ impl Window {
 
     fn choose_game(self: &Rc<Self>) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
-        let list = settings::list(&self.settings);
         let start = glib::clone!(
             #[weak(rename_to = this)]
             self,
-            move |chosen: Vec<Continent>| this.start_game(game_ui::find_places(list, &chosen))
+            move |setup| this.start_game(setup)
         );
-        game_ui::choose(&self.window, atlas.catalog.clone(), list, &self.settings, start);
+        game_menu::present(&self.window, atlas.catalog.clone(), &self.settings, start);
     }
 
     /// Starts a game, first loading today's world with its list of countries unless that is shown already.
