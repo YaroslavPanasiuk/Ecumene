@@ -120,7 +120,16 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 5] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 6] = [
+    (
+        800,
+        &[
+            ("Abbasid Caliphate", "Baghdad"),
+            ("Tang Dynasty", "Chang'an"),
+            ("Republic of Venice", "Malamocco"),
+            ("Heian Japan", "Heian-kyō"),
+        ],
+    ),
     (
         1279,
         &[
