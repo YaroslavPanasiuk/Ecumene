@@ -47,3 +47,13 @@ and rivers:
 |---|---|---|---|---|
 | Frame time, p50 / p95 | 17.2 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms |
 | Resident memory | 439 MB | 444 MB | 444 MB | 438 MB |
+
+Capitals and flags of earlier years make `history.ecu` 3.1 MB instead of 2.3 MB. How long the menu of a game takes
+after a click on Play, measured from screenshots in the same headless session on 27 December 2026, with an accuracy
+of about 0.02 s:
+
+| | Today | 1914 |
+|---|---|---|
+| Opened for the first time | 1.0 s | 1.3 s |
+| Opened again, until it starts to appear | 0.15 to 0.18 s | 0.15 to 0.18 s |
+| Opened again, until the animation ends | 0.5 to 0.7 s | 0.5 s |
