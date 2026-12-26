@@ -120,7 +120,16 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 2] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 3] = [
+    (
+        1815,
+        &[
+            ("Ottoman Empire", "Constantinople"),
+            ("Russian Empire", "Saint Petersburg"),
+            ("Portuguese Empire", "Rio de Janeiro"),
+            ("Kingdom of Portugal", "Lisbon"),
+        ],
+    ),
     (
         1914,
         &[
@@ -142,7 +151,7 @@ const CAPITALS: [(i32, &[(&str, &str)]); 2] = [
         ],
     ),
 ];
-const YEARS_WITH_FLAGS: [i32; 2] = [1914, 1938];
+const YEARS_WITH_FLAGS: [i32; 3] = [1815, 1914, 1938];
 
 #[test]
 fn years_have_their_topics() {

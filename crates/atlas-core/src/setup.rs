@@ -78,7 +78,7 @@ impl Setup {
 pub const ALIKE: &[&[&str]] = &[&["ROU", "TCD"], &["IDN", "MCO"]];
 
 /// The same for states of earlier years, by name.
-pub const ALIKE_OLD: &[&[&str]] = &[];
+pub const ALIKE_OLD: &[&[&str]] = &[&["House of Khalifa", "Sharifian Empire"]];
 
 /// Territories with the flag of their ruler, but in another file.
 const RULERS_FLAG: &[&str] = &["SHN", "UMI"];

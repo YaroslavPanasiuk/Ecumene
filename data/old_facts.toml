@@ -6,8 +6,8 @@
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = [1914, 1938]
-flag = [1914, 1938]
+capital = [1815, 1914, 1938]
+flag = [1815, 1914, 1938]
 
 [[capital]]
 of = "Albania"
@@ -31,11 +31,25 @@ at = [-58.38, -34.6]
 revision = 1392618040
 
 [[capital]]
+of = "Ashanti Empire"
+years = [1815]
+name = "Kumasi"
+at = [-1.63, 6.7]
+revision = 1392694242
+
+[[capital]]
 of = "Austria-Hungary"
 years = [1914]
 name = "Vienna"
 at = [16.37, 48.21]
 revision = 1390697399
+
+[[capital]]
+of = "Austrian Empire"
+years = [1815]
+name = "Vienna"
+at = [16.37, 48.21]
+revision = 1392142589
 
 [[capital]]
 of = "Bahrain"
@@ -50,6 +64,19 @@ years = [1938]
 name = "Manama"
 at = [50.58, 26.22]
 revision = 1375681328
+
+[[none]]
+of = "Balinese Kingdom"
+topic = "capital"
+years = [1815]
+why = "Nine kingdoms, each with its own seat"
+
+[[capital]]
+of = "Bamana Empire"
+years = [1815]
+name = "Ségou"
+at = [-6.27, 13.45]
+revision = 1377666711
 
 [[capital]]
 of = "Belgian Congo"
@@ -66,11 +93,31 @@ at = [15.31, -4.32]
 revision = 1392540647
 
 [[capital]]
+of = "Beylik of Tunis"
+years = [1815]
+name = "Tunis"
+at = [10.18, 36.8]
+revision = 1389995975
+
+[[capital]]
 of = "Bolivia"
 years = [1914, 1938]
 name = "La Paz"
 at = [-68.13, -16.5]
 revision = 1392353776
+
+[[none]]
+of = "Bornu Empire"
+topic = "capital"
+years = [1815]
+why = "Its article does not say where its capital Kafela lay"
+
+[[capital]]
+of = "Bourbon Kingdom of France"
+years = [1815]
+name = "Paris"
+at = [2.35, 48.86]
+revision = 1388925683
 
 [[capital]]
 of = "Brazilian Republic"
@@ -85,10 +132,24 @@ topic = "capital"
 years = [1914, 1938]
 why = "Colonies in several places, without a capital of their own"
 
+[[capital]]
+of = "British Cape Colony"
+years = [1815]
+name = "Cape Town"
+at = [18.42, -33.93]
+revision = 1385678791
+
+[[capital]]
+of = "British East India Company"
+years = [1815]
+name = "Calcutta"
+at = [88.35, 22.57]
+revision = 1392409176
+
 [[none]]
 of = "British Empire"
 topic = "capital"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 why = "Colonies in several places, without a capital of their own"
 
 [[capital]]
@@ -111,6 +172,13 @@ years = [1938]
 name = "New Delhi"
 at = [77.21, 28.61]
 revision = 1386075962
+
+[[capital]]
+of = "Cambodia"
+years = [1815]
+name = "Oudong"
+at = [104.74, 11.81]
+revision = 1392743734
 
 [[capital]]
 of = "Canada"
@@ -148,8 +216,22 @@ at = [14.42, 50.09]
 revision = 1392738636
 
 [[capital]]
+of = "Danish Gold Coast"
+years = [1815]
+name = "Fort Christiansborg"
+at = [-0.18, 5.55]
+revision = 1392670454
+
+[[capital]]
+of = "Danish India"
+years = [1815]
+name = "Tranquebar"
+at = [79.85, 11.03]
+revision = 1391815813
+
+[[capital]]
 of = "Denmark"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Copenhagen"
 at = [12.57, 55.68]
 revision = 1392769301
@@ -175,12 +257,81 @@ name = "Wellington"
 at = [174.78, -41.29]
 revision = 1387504812
 
+[[none]]
+of = "Duchy of Anhalt"
+topic = "capital"
+years = [1815]
+why = "Three duchies in 1815, each with its own seat"
+
+[[capital]]
+of = "Duchy of Brunswick"
+years = [1815]
+name = "Brunswick"
+at = [10.52, 52.27]
+revision = 1387825709
+
+[[capital]]
+of = "Duchy of Mecklenburg"
+years = [1815]
+name = "Neustrelitz"
+at = [13.06, 53.36]
+revision = 1384538479
+
+[[capital]]
+of = "Duchy of Modena and Reggio"
+years = [1815]
+name = "Modena"
+at = [10.93, 44.65]
+revision = 1392265666
+
+[[capital]]
+of = "Duchy of Nassau"
+years = [1815]
+name = "Weilburg"
+at = [8.25, 50.48]
+revision = 1389325494
+
+[[capital]]
+of = "Duchy of Oldenburg"
+years = [1815]
+name = "Oldenburg"
+at = [8.21, 53.14]
+revision = 1345895241
+
+[[capital]]
+of = "Duchy of Parma and Piacenza"
+years = [1815]
+name = "Parma"
+at = [10.33, 44.8]
+revision = 1392395291
+
+[[capital]]
+of = "Durrani Empire"
+years = [1815]
+name = "Kabul"
+at = [69.17, 34.53]
+revision = 1390548822
+
 [[capital]]
 of = "Dutch East Indies"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Batavia"
 at = [106.81, -6.13]
 revision = 1393159721
+
+[[capital]]
+of = "Dutch Gold Coast"
+years = [1815]
+name = "Elmina"
+at = [-1.35, 5.08]
+revision = 1390010237
+
+[[capital]]
+of = "Electorate of Hesse"
+years = [1815]
+name = "Kassel"
+at = [9.5, 51.32]
+revision = 1379249229
 
 [[capital]]
 of = "Emirate of Afghanistan"
@@ -188,6 +339,20 @@ years = [1914]
 name = "Kabul"
 at = [69.17, 34.53]
 revision = 1392994821
+
+[[capital]]
+of = "Emirate of Bukhara"
+years = [1815]
+name = "Bukhara"
+at = [64.43, 39.77]
+revision = 1392754189
+
+[[capital]]
+of = "Emirate of Diriyah"
+years = [1815]
+name = "Diriyah"
+at = [46.58, 24.73]
+revision = 1387209469
 
 [[capital]]
 of = "Emirate of Jabal Shammar"
@@ -198,7 +363,7 @@ revision = 1380971512
 
 [[capital]]
 of = "Emirate of Kuwait"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Kuwait City"
 at = [47.98, 29.38]
 revision = 1392197608
@@ -226,10 +391,29 @@ revision = 1392607748
 
 [[capital]]
 of = "Ethiopian Empire"
+years = [1815]
+name = "Gondar"
+at = [37.47, 12.6]
+revision = 1392752506
+
+[[capital]]
+of = "Ethiopian Empire"
 years = [1914]
 name = "Addis Ababa"
 at = [38.75, 9.04]
 revision = 1392752506
+
+[[none]]
+of = "Federal League"
+topic = "capital"
+years = [1815]
+why = "Its article names both the camp at Purificación and Montevideo"
+
+[[none]]
+of = "Free City of Bremen"
+topic = "capital"
+years = [1815]
+why = "A city-state, and its article names no capital"
 
 [[capital]]
 of = "Free City of Danzig"
@@ -239,10 +423,36 @@ at = [18.65, 54.35]
 revision = 1391195728
 
 [[none]]
+of = "Free City of Hamburg"
+topic = "capital"
+years = [1815]
+why = "A city-state, and its article names no capital"
+
+[[capital]]
+of = "Free City of Krakow"
+years = [1815]
+name = "Kraków"
+at = [19.94, 50.06]
+revision = 1375636251
+
+[[capital]]
+of = "Free City of Lübeck"
+years = [1815]
+name = "Lübeck"
+at = [10.69, 53.87]
+revision = 1364230730
+
+[[none]]
 of = "French Africa"
 topic = "capital"
 years = [1914, 1938]
 why = "Colonies in several places, without a capital of their own"
+
+[[none]]
+of = "French India"
+topic = "capital"
+years = [1815]
+why = "Pondichéry is far from this area"
 
 [[capital]]
 of = "French Indochina"
@@ -264,6 +474,13 @@ name = "Paris"
 at = [2.35, 48.86]
 revision = 1390558100
 
+[[capital]]
+of = "Funj Sultanate"
+years = [1815]
+name = "Sennar"
+at = [33.63, 13.55]
+revision = 1389472835
+
 [[none]]
 of = "German Africa"
 topic = "capital"
@@ -271,11 +488,51 @@ years = [1914]
 why = "Colonies in several places, without a capital of their own"
 
 [[capital]]
+of = "German Confederation"
+years = [1815]
+name = "Frankfurt"
+at = [8.68, 50.11]
+revision = 1393163111
+
+[[capital]]
 of = "German Empire"
 years = [1914]
 name = "Berlin"
 at = [13.38, 52.52]
 revision = 1392857193
+
+[[capital]]
+of = "Grand Duchy of Baden"
+years = [1815]
+name = "Karlsruhe"
+at = [8.4, 49.02]
+revision = 1389912392
+
+[[none]]
+of = "Grand Duchy of Berg"
+topic = "capital"
+years = [1815]
+why = "Düsseldorf is outside of the area that the map shows"
+
+[[capital]]
+of = "Grand Duchy of Hesse"
+years = [1815]
+name = "Darmstadt"
+at = [8.65, 49.87]
+revision = 1389912255
+
+[[capital]]
+of = "Grand Duchy of Saxe-Weimar-Eisenach"
+years = [1815]
+name = "Weimar"
+at = [11.33, 50.98]
+revision = 1386489979
+
+[[none]]
+of = "Grand Duchy of Tuscany"
+topic = "capital"
+years = [1815]
+why = "Florence is outside of the area that the map shows"
 
 [[capital]]
 of = "Great Mongol State"
@@ -287,7 +544,7 @@ revision = 1391850473
 [[none]]
 of = "Greenland"
 topic = "capital"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 why = "North and South Greenland were governed apart, from Godhavn and from Godthaab"
 
 [[capital]]
@@ -304,12 +561,25 @@ name = "Tegucigalpa"
 at = [-87.2, 14.11]
 revision = 1391498860
 
+[[none]]
+of = "House of Khalifa"
+topic = "capital"
+years = [1815]
+why = "Two rulers with seats on two islands"
+
 [[capital]]
 of = "Imamate of Oman"
 years = [1914]
 name = "Nizwa"
 at = [57.53, 22.93]
 revision = 1387848876
+
+[[capital]]
+of = "Imamate of Yemen"
+years = [1815]
+name = "Sanaa"
+at = [44.2, 15.35]
+revision = 1378720224
 
 [[none]]
 of = "Italian Africa"
@@ -318,11 +588,58 @@ years = [1914, 1938]
 why = "Colonies in several places, without a capital of their own"
 
 [[capital]]
+of = "Joseon"
+years = [1815]
+name = "Hanseong"
+at = [127.0, 37.58]
+revision = 1392441109
+
+[[capital]]
+of = "Karamanli Dynasty"
+years = [1815]
+name = "Tripoli"
+at = [13.18, 32.89]
+revision = 1387607018
+
+[[none]]
+of = "Kazakh Khanate"
+topic = "capital"
+years = [1815]
+why = "Its article names several, and none after 1781"
+
+[[none]]
+of = "Kelantan"
+topic = "capital"
+years = [1815]
+why = "Kota Bharu, which its article names, is from 1844"
+
+[[capital]]
+of = "Khanate of Khiva"
+years = [1815]
+name = "Khiva"
+at = [60.36, 41.38]
+revision = 1392360151
+
+[[capital]]
+of = "Khanate of Kokand"
+years = [1815]
+name = "Kokand"
+at = [70.94, 40.53]
+revision = 1392754140
+
+[[capital]]
 of = "Kingdom of Afghanistan"
 years = [1938]
 name = "Kabul"
 at = [69.17, 34.53]
 revision = 1390996799
+
+[[capital]]
+of = "Kingdom of Bavaria"
+years = [1815]
+name = "Munich"
+at = [11.58, 48.14]
+revision = 1392490947
 
 [[capital]]
 of = "Kingdom of Belgium"
@@ -333,7 +650,7 @@ revision = 1393271667
 
 [[capital]]
 of = "Kingdom of Bhutan"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Punakha"
 at = [89.86, 27.59]
 revision = 1393174598
@@ -344,6 +661,12 @@ years = [1914, 1938]
 name = "Sofia"
 at = [23.32, 42.7]
 revision = 1390668744
+
+[[none]]
+of = "Kingdom of Champasak"
+topic = "capital"
+years = [1815]
+why = "Pakse, which its article names, is later"
 
 [[capital]]
 of = "Kingdom of Egypt"
@@ -358,6 +681,12 @@ years = [1914, 1938]
 name = "Athens"
 at = [23.73, 37.98]
 revision = 1392404081
+
+[[none]]
+of = "Kingdom of Hawaï'i"
+topic = "capital"
+years = [1815]
+why = "The court moved with Kamehameha I until 1820"
 
 [[capital]]
 of = "Kingdom of Hungary"
@@ -388,6 +717,19 @@ at = [12.48, 41.89]
 revision = 1390668763
 
 [[capital]]
+of = "Kingdom of Luang Phrabang"
+years = [1815]
+name = "Luang Prabang"
+at = [102.13, 19.89]
+revision = 1365189762
+
+[[none]]
+of = "Kingdom of Lunda"
+topic = "capital"
+years = [1815]
+why = "The seat moved with each ruler"
+
+[[capital]]
 of = "Kingdom of Montenegro"
 years = [1914]
 name = "Cetinje"
@@ -396,7 +738,7 @@ revision = 1390922821
 
 [[capital]]
 of = "Kingdom of Nepal"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Kathmandu"
 at = [85.32, 27.71]
 revision = 1392613319
@@ -416,11 +758,25 @@ at = [10.74, 59.91]
 revision = 1393292488
 
 [[capital]]
+of = "Kingdom of Portugal"
+years = [1815]
+name = "Lisbon"
+at = [-9.14, 38.71]
+revision = 1393365325
+
+[[capital]]
 of = "Kingdom of Romania"
 years = [1914, 1938]
 name = "Bucharest"
 at = [26.1, 44.41]
 revision = 1390665403
+
+[[capital]]
+of = "Kingdom of Sardinia"
+years = [1815]
+name = "Turin"
+at = [7.68, 45.07]
+revision = 1393150228
 
 [[capital]]
 of = "Kingdom of Saudi Arabia"
@@ -435,6 +791,13 @@ years = [1914]
 name = "Belgrade"
 at = [20.46, 44.82]
 revision = 1393133318
+
+[[capital]]
+of = "Kingdom of Spain"
+years = [1815]
+name = "Madrid"
+at = [-3.7, 40.42]
+revision = 1393263555
 
 [[capital]]
 of = "Kingdom of Spain"
@@ -457,6 +820,26 @@ name = "Bangkok"
 at = [100.52, 13.75]
 revision = 1389651107
 
+[[none]]
+of = "Kingdom of the Two Sicilies"
+topic = "capital"
+years = [1815]
+why = "Two kingdoms until 1816, ruled from Naples and Palermo"
+
+[[capital]]
+of = "Kingdom of Vientiane"
+years = [1815]
+name = "Vientiane"
+at = [102.63, 17.98]
+revision = 1379501466
+
+[[capital]]
+of = "Kingdom of Württemberg"
+years = [1815]
+name = "Stuttgart"
+at = [9.18, 48.78]
+revision = 1389804201
+
 [[capital]]
 of = "Kingdom of Yemen"
 years = [1938]
@@ -470,6 +853,13 @@ years = [1938]
 name = "Belgrade"
 at = [20.46, 44.82]
 revision = 1392692370
+
+[[capital]]
+of = "Konbaung Dynasty"
+years = [1815]
+name = "Amarapura"
+at = [96.05, 21.9]
+revision = 1393302842
 
 [[capital]]
 of = "Liechtenstein"
@@ -486,6 +876,26 @@ at = [6.13, 49.61]
 revision = 1391975841
 
 [[capital]]
+of = "Maratha Empire"
+years = [1815]
+name = "Poona"
+at = [73.86, 18.52]
+revision = 1392820056
+
+[[capital]]
+of = "Merina Kingdom"
+years = [1815]
+name = "Antananarivo"
+at = [47.53, -18.91]
+revision = 1373801393
+
+[[none]]
+of = "Mexican Insurgents"
+topic = "capital"
+years = [1815]
+why = "Its article names none"
+
+[[capital]]
 of = "Mexico"
 years = [1914, 1938]
 name = "Mexico City"
@@ -500,25 +910,59 @@ at = [106.91, 47.92]
 revision = 1393260207
 
 [[capital]]
+of = "Mughal Empire"
+years = [1815]
+name = "Delhi"
+at = [77.23, 28.66]
+revision = 1393050697
+
+[[capital]]
+of = "Muhammad Ali Dynasty"
+years = [1815]
+name = "Cairo"
+at = [31.24, 30.04]
+revision = 1387663163
+
+[[capital]]
+of = "Nakhon Chiang Mai"
+years = [1815]
+name = "Chiang Mai"
+at = [98.98, 18.79]
+revision = 1387295661
+
+[[capital]]
 of = "Nazi Germany"
 years = [1938]
 name = "Berlin"
 at = [13.38, 52.52]
 revision = 1392643225
 
+[[none]]
+of = "Negeri Sembilan"
+topic = "capital"
+years = [1815]
+why = "Its article only names today's"
+
 [[capital]]
 of = "Netherlands"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Amsterdam"
 at = [4.88, 52.37]
 revision = 1393429867
 
 [[capital]]
 of = "Netherlands Antilles"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Willemstad"
 at = [-68.94, 12.11]
 revision = 1393260417
+
+[[capital]]
+of = "New Granada"
+years = [1815]
+name = "Santa Fe de Bogotá"
+at = [-74.08, 4.61]
+revision = 1393053876
 
 [[capital]]
 of = "New Hebrides"
@@ -526,6 +970,25 @@ years = [1914, 1938]
 name = "Port Vila"
 at = [168.32, -17.73]
 revision = 1388519595
+
+[[capital]]
+of = "Nguyễn Dynasty"
+years = [1815]
+name = "Phú Xuân"
+at = [107.58, 16.46]
+revision = 1393313000
+
+[[none]]
+of = "North West Company"
+topic = "capital"
+years = [1815]
+why = "Headquartered in Montreal, far from this area"
+
+[[none]]
+of = "Omani Slave Coast"
+topic = "capital"
+years = [1815]
+why = "Ruled from Muscat, far from this area"
 
 [[capital]]
 of = "Oriental Republic of Uruguay"
@@ -536,10 +999,17 @@ revision = 1392953352
 
 [[capital]]
 of = "Ottoman Empire"
-years = [1914]
+years = [1815, 1914]
 name = "Constantinople"
 at = [28.98, 41.01]
 revision = 1392794486
+
+[[capital]]
+of = "Oyo Empire"
+years = [1815]
+name = "Oyo-Ile"
+at = [4.31, 8.97]
+revision = 1392916506
 
 [[capital]]
 of = "Pahlavi Dynasty"
@@ -549,11 +1019,32 @@ at = [51.39, 35.69]
 revision = 1393429358
 
 [[capital]]
+of = "Papal States"
+years = [1815]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1391175142
+
+[[capital]]
 of = "Paraguay"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Asunción"
 at = [-57.63, -25.28]
 revision = 1392524770
+
+[[capital]]
+of = "Pontianak Kadriyah Sultanate"
+years = [1815]
+name = "Pontianak"
+at = [109.34, -0.02]
+revision = 1391277205
+
+[[capital]]
+of = "Portuguese Empire"
+years = [1815]
+name = "Rio de Janeiro"
+at = [-43.21, -22.91]
+revision = 1392998947
 
 [[capital]]
 of = "Portuguese Republic"
@@ -563,21 +1054,97 @@ at = [-9.14, 38.71]
 revision = 1390691495
 
 [[capital]]
+of = "Principality of Abkhazia"
+years = [1815]
+name = "Lykhny"
+at = [40.62, 43.14]
+revision = 1383405890
+
+[[capital]]
 of = "Principality of Andorra"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Andorra la Vella"
 at = [1.52, 42.51]
 revision = 1392754327
 
+[[capital]]
+of = "Principality of Guria"
+years = [1815]
+name = "Ozurgeti"
+at = [42.01, 41.92]
+revision = 1391793192
+
+[[capital]]
+of = "Principality of Hohenzollern-Sigmaringen"
+years = [1815]
+name = "Sigmaringen"
+at = [9.22, 48.09]
+revision = 1384512781
+
+[[capital]]
+of = "Principality of Lippe"
+years = [1815]
+name = "Detmold"
+at = [8.88, 51.94]
+revision = 1387825368
+
+[[capital]]
+of = "Principality of Moldavia"
+years = [1815]
+name = "Iași"
+at = [27.59, 47.16]
+revision = 1392915446
+
 [[none]]
 of = "Principality of Monaco"
 topic = "capital"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 why = "A city-state without a capital, says its article"
 
 [[capital]]
+of = "Principality of Neuchâtel"
+years = [1815]
+name = "Neuchâtel"
+at = [6.93, 46.99]
+revision = 1384829944
+
+[[capital]]
+of = "Principality of Reuss-Gera"
+years = [1815]
+name = "Gera"
+at = [12.08, 50.88]
+revision = 1383880469
+
+[[capital]]
+of = "Principality of Serbia"
+years = [1815]
+name = "Gornja Crnuća"
+at = [20.6, 44.05]
+revision = 1393132631
+
+[[none]]
+of = "Principality of Svaneti"
+topic = "capital"
+years = [1815]
+why = "Its article says that it is not known"
+
+[[capital]]
+of = "Principality of Waldeck and Pyrmont"
+years = [1815]
+name = "Arolsen"
+at = [9.02, 51.38]
+revision = 1381693257
+
+[[capital]]
+of = "Principality of Wallachia"
+years = [1815]
+name = "Bucharest"
+at = [26.1, 44.41]
+revision = 1392250145
+
+[[capital]]
 of = "Qajar Dynasty"
-years = [1914]
+years = [1815, 1914]
 name = "Tehran"
 at = [51.39, 35.69]
 revision = 1392553835
@@ -590,11 +1157,25 @@ at = [51.53, 25.29]
 revision = 1391461041
 
 [[capital]]
+of = "Qing Dynasty"
+years = [1815]
+name = "Beijing"
+at = [116.39, 39.91]
+revision = 1392010648
+
+[[capital]]
 of = "Rattanakosin Kingdom"
-years = [1914]
+years = [1815, 1914]
 name = "Bangkok"
 at = [100.52, 13.75]
 revision = 1386335114
+
+[[capital]]
+of = "Regency of Algiers"
+years = [1815]
+name = "Algiers"
+at = [3.06, 36.78]
+revision = 1393323513
 
 [[capital]]
 of = "Republic of Chile"
@@ -661,6 +1242,13 @@ revision = 1393333374
 
 [[capital]]
 of = "Republic of Haiti"
+years = [1815]
+name = "Port-au-Prince"
+at = [-72.34, 18.54]
+revision = 1393353808
+
+[[capital]]
+of = "Republic of Haiti"
 years = [1914, 1938]
 name = "Port-au-Prince"
 at = [-72.34, 18.54]
@@ -717,10 +1305,17 @@ revision = 1393208446
 
 [[capital]]
 of = "Russian Empire"
-years = [1914]
+years = [1815, 1914]
 name = "Saint Petersburg"
 at = [30.32, 59.95]
 revision = 1390754186
+
+[[capital]]
+of = "Río de la Plata"
+years = [1815]
+name = "Buenos Aires"
+at = [-58.38, -34.6]
+revision = 1392960801
 
 [[capital]]
 of = "San Marino"
@@ -728,6 +1323,12 @@ years = [1914, 1938]
 name = "City of San Marino"
 at = [12.45, 43.93]
 revision = 1393278370
+
+[[none]]
+of = "Saxe-Altenburg"
+topic = "capital"
+years = [1815]
+why = "Part of another duchy from 1672 to 1825"
 
 [[capital]]
 of = "Second Polish Republic"
@@ -744,6 +1345,39 @@ at = [2.18, 41.38]
 revision = 1392080863
 
 [[capital]]
+of = "Septinsular Republic"
+years = [1815]
+name = "Corfu"
+at = [19.92, 39.62]
+revision = 1393405194
+
+[[none]]
+of = "Sharifian Empire"
+topic = "capital"
+years = [1815]
+why = "Its article names three without saying when"
+
+[[capital]]
+of = "Sikh Empire"
+years = [1815]
+name = "Lahore"
+at = [74.34, 31.55]
+revision = 1392138557
+
+[[capital]]
+of = "Sokoto Caliphate"
+years = [1815]
+name = "Sokoto"
+at = [5.24, 13.06]
+revision = 1378665182
+
+[[none]]
+of = "Spanish Empire"
+topic = "capital"
+years = [1815]
+why = "Ruled from Madrid, far from these areas"
+
+[[capital]]
 of = "Spanish Nationalists"
 years = [1938]
 name = "Burgos"
@@ -751,11 +1385,163 @@ at = [-3.7, 42.34]
 revision = 1389124113
 
 [[capital]]
+of = "Sultan of Yogyakarta"
+years = [1815]
+name = "Yogyakarta"
+at = [110.39, -7.8]
+revision = 1390346698
+
+[[capital]]
+of = "Sultanate of Aceh"
+years = [1815]
+name = "Kutaraja"
+at = [95.32, 5.55]
+revision = 1391867787
+
+[[none]]
+of = "Sultanate of Banjar"
+topic = "capital"
+years = [1815]
+why = "Its article names none for the years from 1806 to 1857"
+
+[[none]]
+of = "Sultanate of Bima"
+topic = "capital"
+years = [1815]
+why = "Bima is outside of the area that the map shows"
+
+[[capital]]
+of = "Sultanate of Bone"
+years = [1815]
+name = "Watampone"
+at = [120.33, -4.54]
+revision = 1389381483
+
+[[capital]]
+of = "Sultanate of Brunei"
+years = [1815]
+name = "Brunei Town"
+at = [114.94, 4.89]
+revision = 1393179063
+
+[[capital]]
+of = "Sultanate of Darfur"
+years = [1815]
+name = "al-Fashir"
+at = [25.35, 13.63]
+revision = 1392547541
+
+[[capital]]
+of = "Sultanate of Jambi"
+years = [1815]
+name = "Tanah Pilih"
+at = [103.61, -1.59]
+revision = 1392284086
+
+[[none]]
+of = "Sultanate of Johor"
+topic = "capital"
+years = [1815]
+why = "Its article leaves open where it was in 1815"
+
+[[capital]]
+of = "Sultanate of Kedah"
+years = [1815]
+name = "Alor Setar"
+at = [100.37, 6.12]
+revision = 1388673987
+
+[[capital]]
+of = "Sultanate of Kutai Kartanegara"
+years = [1815]
+name = "Tenggarong"
+at = [116.99, -0.41]
+revision = 1375749739
+
+[[none]]
+of = "Sultanate of Maguindanao"
+topic = "capital"
+years = [1815]
+why = "Tamontaka is outside of the area that the map shows"
+
+[[capital]]
+of = "Sultanate of Mempawah"
+years = [1815]
+name = "Mempawah"
+at = [108.97, 0.36]
+revision = 1375038817
+
+[[capital]]
 of = "Sultanate of Muscat and Oman"
 years = [1914, 1938]
 name = "Muscat"
 at = [58.59, 23.61]
 revision = 1384840212
+
+[[capital]]
+of = "Sultanate of Oman"
+years = [1815]
+name = "Muscat"
+at = [58.59, 23.61]
+revision = 1393132382
+
+[[capital]]
+of = "Sultanate of Palembang"
+years = [1815]
+name = "Palembang"
+at = [104.76, -2.99]
+revision = 1390475129
+
+[[none]]
+of = "Sultanate of Perak"
+topic = "capital"
+years = [1815]
+why = "Its article names several, and none for 1815"
+
+[[capital]]
+of = "Sultanate of Sambas"
+years = [1815]
+name = "Sambas"
+at = [109.3, 1.35]
+revision = 1386427242
+
+[[none]]
+of = "Sultanate of Selangor"
+topic = "capital"
+years = [1815]
+why = "Its article names none for 1815"
+
+[[none]]
+of = "Sultanate of Sukadana"
+topic = "capital"
+years = [1815]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Sultanate of Sulu"
+years = [1815]
+name = "Buansa"
+at = [121.0, 6.05]
+revision = 1391659782
+
+[[none]]
+of = "Sultanate of Terengganu"
+topic = "capital"
+years = [1815]
+why = "Its article names none"
+
+[[capital]]
+of = "Surakarta Sunanate"
+years = [1815]
+name = "Surakarta"
+at = [110.82, -7.57]
+revision = 1390398659
+
+[[none]]
+of = "Swiss Confederation"
+topic = "capital"
+years = [1815]
+why = "Had none until 1848"
 
 [[capital]]
 of = "Swiss Confederation"
@@ -784,6 +1570,13 @@ years = [1914, 1938]
 name = "Lhasa"
 at = [91.14, 29.65]
 revision = 1384613052
+
+[[capital]]
+of = "Tokugawa Shogunate"
+years = [1815]
+name = "Edo"
+at = [139.77, 35.68]
+revision = 1392861176
 
 [[none]]
 of = "Trucial States"
@@ -814,7 +1607,7 @@ revision = 1392845837
 
 [[capital]]
 of = "United Kingdom"
-years = [1914]
+years = [1815, 1914]
 name = "London"
 at = [-0.13, 51.51]
 revision = 1390312349
@@ -826,9 +1619,15 @@ name = "London"
 at = [-0.13, 51.51]
 revision = 1393107572
 
+[[none]]
+of = "United Kingdoms of Sweden and Norway"
+topic = "capital"
+years = [1815]
+why = "Two kingdoms, with capitals in Stockholm and Christiania"
+
 [[capital]]
 of = "United States of America"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 name = "Washington, D.C."
 at = [-77.04, 38.9]
 revision = 1392697736
@@ -847,11 +1646,24 @@ at = [-66.91, 10.51]
 revision = 1393422123
 
 [[capital]]
+of = "Wadai Empire"
+years = [1815]
+name = "Ouara"
+at = [20.67, 14.23]
+revision = 1392245840
+
+[[capital]]
 of = "Éire"
 years = [1938]
 name = "Dublin"
 at = [-6.26, 53.35]
 revision = 1380622637
+
+[[none]]
+of = "Đại Việt"
+topic = "capital"
+years = [1815]
+why = "Its article names none after 1804"
 
 [[flag]]
 of = "Albania"
@@ -872,10 +1684,22 @@ file = "Flag of Argentina.svg"
 revision = 1392618040
 
 [[none]]
+of = "Ashanti Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
 of = "Austria-Hungary"
 topic = "flag"
 years = [1914]
 why = "Had no common flag, says the article about its flags"
+
+[[flag]]
+of = "Austrian Empire"
+years = [1815]
+file = "Flag of the Habsburg Monarchy.svg"
+revision = 1392142589
 
 [[flag]]
 of = "Bahrain"
@@ -889,6 +1713,18 @@ years = [1938]
 file = "Flag of Bahrain (1932–1972).svg"
 revision = 1375681328
 
+[[none]]
+of = "Balinese Kingdom"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Bamana Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Belgian Congo"
 years = [1914, 1938]
@@ -896,10 +1732,28 @@ file = "Flag of the Congo Free State.svg"
 revision = 1392540647
 
 [[flag]]
+of = "Beylik of Tunis"
+years = [1815]
+file = "Tunisian flag till 1831.svg"
+revision = 1389995975
+
+[[flag]]
 of = "Bolivia"
 years = [1914, 1938]
 file = "Bandera de Bolivia (Estado).svg"
 revision = 1392353776
+
+[[none]]
+of = "Bornu Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Bourbon Kingdom of France"
+years = [1815]
+file = "Royal flag of France during the Bourbon Restoration.svg"
+revision = 1388925683
 
 [[flag]]
 of = "Brazilian Republic"
@@ -914,8 +1768,20 @@ file = "Flag of the United Kingdom (3-5).svg"
 revision = 1393064883
 
 [[flag]]
+of = "British Cape Colony"
+years = [1815]
+file = "Flag of the United Kingdom (3-5).svg"
+revision = 1385678791
+
+[[flag]]
+of = "British East India Company"
+years = [1815]
+file = "Flag of the British East India Company (1801).svg"
+revision = 1392409176
+
+[[flag]]
 of = "British Empire"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of the United Kingdom (3-5).svg"
 revision = 1393064883
 
@@ -930,6 +1796,12 @@ of = "British Raj"
 topic = "flag"
 years = [1914, 1938]
 why = "Flew several flags, and its article shows none"
+
+[[none]]
+of = "Cambodia"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
 
 [[flag]]
 of = "Canada"
@@ -962,8 +1834,20 @@ file = "Flag of the Czech Republic.svg"
 revision = 1392738636
 
 [[flag]]
+of = "Danish Gold Coast"
+years = [1815]
+file = "Flag of Denmark.svg"
+revision = 1392670454
+
+[[flag]]
+of = "Danish India"
+years = [1815]
+file = "Flag of Denmark.svg"
+revision = 1391815813
+
+[[flag]]
 of = "Denmark"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of Denmark.svg"
 revision = 1392769301
 
@@ -979,11 +1863,71 @@ years = [1914, 1938]
 file = "Flag of New Zealand.svg"
 revision = 1387504812
 
+[[none]]
+of = "Duchy of Anhalt"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Duchy of Brunswick"
+years = [1815]
+file = "Flagge Herzogtum Braunschweig (1814-1830).svg"
+revision = 1387825709
+
+[[flag]]
+of = "Duchy of Mecklenburg"
+years = [1815]
+file = "Flagge Großherzogtümer Mecklenburg.svg"
+revision = 1384538479
+
+[[flag]]
+of = "Duchy of Modena and Reggio"
+years = [1815]
+file = "Ducado de Modena (antes de 1830).svg"
+revision = 1392265666
+
+[[flag]]
+of = "Duchy of Nassau"
+years = [1815]
+file = "Flagge Herzogtum Nassau (1806-1866).svg"
+revision = 1389325494
+
+[[flag]]
+of = "Duchy of Oldenburg"
+years = [1815]
+file = "Flag of Oldenburg (Scandinavian Cross).svg"
+revision = 1345895241
+
+[[flag]]
+of = "Duchy of Parma and Piacenza"
+years = [1815]
+file = "State Flag of the Duchy of Parma, Piacenza and Guastalla (1815-1847).svg"
+revision = 1392395291
+
+[[none]]
+of = "Durrani Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
 [[flag]]
 of = "Dutch East Indies"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
 revision = 1393159721
+
+[[flag]]
+of = "Dutch Gold Coast"
+years = [1815]
+file = "Flag of the Netherlands.svg"
+revision = 1390010237
+
+[[none]]
+of = "Electorate of Hesse"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
 
 [[none]]
 of = "Emirate of Afghanistan"
@@ -991,11 +1935,29 @@ topic = "flag"
 years = [1914]
 why = "Its article and the one about the flag disagree on when it changed"
 
+[[none]]
+of = "Emirate of Bukhara"
+topic = "flag"
+years = [1815]
+why = "Only known from a book of 1929"
+
+[[none]]
+of = "Emirate of Diriyah"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
 [[flag]]
 of = "Emirate of Jabal Shammar"
 years = [1914]
 file = "Flag of the Emirate of Ha'il.svg"
 revision = 1380971512
+
+[[none]]
+of = "Emirate of Kuwait"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
 
 [[none]]
 of = "Emirate of Kuwait"
@@ -1027,6 +1989,12 @@ years = [1938]
 file = "Flag of Estonia.svg"
 revision = 1392607748
 
+[[none]]
+of = "Ethiopian Empire"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
 [[flag]]
 of = "Ethiopian Empire"
 years = [1914]
@@ -1034,16 +2002,52 @@ file = "Flag of Ethiopia (1897–1974).svg"
 revision = 1392752506
 
 [[flag]]
+of = "Federal League"
+years = [1815]
+file = "Flag of Artigas.svg"
+revision = 1388853810
+
+[[none]]
+of = "Free City of Bremen"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
 of = "Free City of Danzig"
 years = [1938]
 file = "Flag of the Free City of Danzig.svg"
 revision = 1391195728
+
+[[none]]
+of = "Free City of Hamburg"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Free City of Krakow"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Free City of Lübeck"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
 
 [[flag]]
 of = "French Africa"
 years = [1914, 1938]
 file = "Flag of France.svg"
 revision = 1379619096
+
+[[flag]]
+of = "French India"
+years = [1815]
+file = "Royal flag of France during the Bourbon Restoration.svg"
+revision = 1387460049
 
 [[flag]]
 of = "French Indochina"
@@ -1063,17 +2067,59 @@ years = [1914, 1938]
 file = "Flag of France.svg"
 revision = 1390558100
 
+[[none]]
+of = "Funj Sultanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "German Africa"
 years = [1914]
 file = "Flag of Germany (1867–1918).svg"
 revision = 1390613193
 
+[[none]]
+of = "German Confederation"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "German Empire"
 years = [1914]
 file = "Flag of Germany (1867–1918).svg"
 revision = 1392857193
+
+[[none]]
+of = "Grand Duchy of Baden"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Grand Duchy of Berg"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from before 1808"
+
+[[none]]
+of = "Grand Duchy of Hesse"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Grand Duchy of Saxe-Weimar-Eisenach"
+years = [1815]
+file = "Flagge Großherzogtum Sachsen-Weimar-Eisenach (1813-1897).svg"
+revision = 1386489979
+
+[[flag]]
+of = "Grand Duchy of Tuscany"
+years = [1815]
+file = "Flag of the Grand Duchy of Tuscany with Great Coat of arms.svg"
+revision = 1393347890
 
 [[flag]]
 of = "Great Mongol State"
@@ -1083,7 +2129,7 @@ revision = 1391850473
 
 [[flag]]
 of = "Greenland"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of Denmark.svg"
 revision = 1393260354
 
@@ -1099,17 +2145,65 @@ years = [1914, 1938]
 file = "Flag of Honduras (1866–1949).svg"
 revision = 1391498860
 
+[[flag]]
+of = "House of Khalifa"
+years = [1815]
+file = "Flag of Bahrain (before 1820).svg"
+revision = 1384514053
+
 [[none]]
 of = "Imamate of Oman"
 topic = "flag"
 years = [1914]
 why = "The article only shows a flag of 1954"
 
+[[none]]
+of = "Imamate of Yemen"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Italian Africa"
 years = [1914, 1938]
 file = "Flag of Italy (1861-1946) crowned.svg"
 revision = 1387256907
+
+[[none]]
+of = "Joseon"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Karamanli Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Kazakh Khanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Kelantan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Khanate of Khiva"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Khanate of Kokand"
+topic = "flag"
+years = [1815]
+why = "The banner of its rulers"
 
 [[flag]]
 of = "Kingdom of Afghanistan"
@@ -1118,10 +2212,22 @@ file = "Flag of Afghanistan (1931–1973).svg"
 revision = 1390996799
 
 [[flag]]
+of = "Kingdom of Bavaria"
+years = [1815]
+file = "Flag of Bavaria (striped).svg"
+revision = 1392490947
+
+[[flag]]
 of = "Kingdom of Belgium"
 years = [1914, 1938]
 file = "Flag of Belgium.svg"
 revision = 1393271667
+
+[[none]]
+of = "Kingdom of Bhutan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
 
 [[none]]
 of = "Kingdom of Bhutan"
@@ -1135,6 +2241,12 @@ years = [1914, 1938]
 file = "Flag of Bulgaria.svg"
 revision = 1390668744
 
+[[none]]
+of = "Kingdom of Champasak"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
 [[flag]]
 of = "Kingdom of Egypt"
 years = [1938]
@@ -1146,6 +2258,12 @@ of = "Kingdom of Greece"
 years = [1914, 1938]
 file = "State Flag of Greece (1863-1924 and 1935-1973).svg"
 revision = 1392404081
+
+[[none]]
+of = "Kingdom of Hawaï'i"
+topic = "flag"
+years = [1815]
+why = "Had no flag of its own until 1816"
 
 [[flag]]
 of = "Kingdom of Hungary"
@@ -1171,11 +2289,29 @@ years = [1914, 1938]
 file = "Flag of Italy (1861-1946) crowned.svg"
 revision = 1390668763
 
+[[none]]
+of = "Kingdom of Luang Phrabang"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Kingdom of Lunda"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Kingdom of Montenegro"
 years = [1914]
 file = "Flag of Montenegro (1905–1918, 1941–1944).svg"
 revision = 1390922821
+
+[[none]]
+of = "Kingdom of Nepal"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
 
 [[flag]]
 of = "Kingdom of Nepal"
@@ -1196,10 +2332,22 @@ file = "Flag of Norway.svg"
 revision = 1393292488
 
 [[flag]]
+of = "Kingdom of Portugal"
+years = [1815]
+file = "Flag of Portugal (1707).svg"
+revision = 1393365325
+
+[[flag]]
 of = "Kingdom of Romania"
 years = [1914, 1938]
 file = "Flag of Romania.svg"
 revision = 1390665403
+
+[[none]]
+of = "Kingdom of Sardinia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from 1816"
 
 [[flag]]
 of = "Kingdom of Saudi Arabia"
@@ -1212,6 +2360,12 @@ of = "Kingdom of Serbia"
 years = [1914]
 file = "Flag of Serbia (1882–1918).svg"
 revision = 1393133318
+
+[[flag]]
+of = "Kingdom of Spain"
+years = [1815]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+revision = 1393263555
 
 [[flag]]
 of = "Kingdom of Spain"
@@ -1231,6 +2385,24 @@ years = [1938]
 file = "Flag of Thailand.svg"
 revision = 1389651107
 
+[[none]]
+of = "Kingdom of the Two Sicilies"
+topic = "flag"
+years = [1815]
+why = "Its flag is from 1816"
+
+[[none]]
+of = "Kingdom of Vientiane"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Kingdom of Württemberg"
+years = [1815]
+file = "Flagge Königreich Württemberg (1809–1816).svg"
+revision = 1389804201
+
 [[flag]]
 of = "Kingdom of Yemen"
 years = [1938]
@@ -1242,6 +2414,12 @@ of = "Kingdom of Yugoslavia"
 years = [1938]
 file = "Flag of Yugoslavia (1918–1941).svg"
 revision = 1392692370
+
+[[none]]
+of = "Konbaung Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
 
 [[flag]]
 of = "Liechtenstein"
@@ -1261,6 +2439,24 @@ years = [1914, 1938]
 file = "Flag of Luxembourg.svg"
 revision = 1391975841
 
+[[none]]
+of = "Maratha Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Merina Kingdom"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Mexican Insurgents"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Mexico"
 years = [1914]
@@ -1279,23 +2475,53 @@ topic = "flag"
 years = [1938]
 why = "It is unclear which flag was used from 1930 to 1940, says the article about it"
 
+[[none]]
+of = "Mughal Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Muhammad Ali Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Nakhon Chiang Mai"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Nazi Germany"
 years = [1938]
 file = "Flag of Germany (1935–1945).svg"
 revision = 1392643225
 
+[[none]]
+of = "Negeri Sembilan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
 [[flag]]
 of = "Netherlands"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
 revision = 1393429867
 
 [[flag]]
 of = "Netherlands Antilles"
-years = [1914, 1938]
+years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
 revision = 1393260417
+
+[[flag]]
+of = "New Granada"
+years = [1815]
+file = "Flag of New Granada (1814-1816).svg"
+revision = 1393053876
 
 [[none]]
 of = "New Hebrides"
@@ -1303,17 +2529,47 @@ topic = "flag"
 years = [1914, 1938]
 why = "Flew the flags of both its rulers, and the later one is from 1969"
 
+[[none]]
+of = "Nguyễn Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "North West Company"
+years = [1815]
+file = "Flag of the North West Company Post-1801.svg"
+revision = 1391615846
+
+[[none]]
+of = "Omani Slave Coast"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
 [[flag]]
 of = "Oriental Republic of Uruguay"
 years = [1914, 1938]
 file = "Flag of Uruguay.svg"
 revision = 1392953352
 
+[[none]]
+of = "Ottoman Empire"
+topic = "flag"
+years = [1815]
+why = "The first national flag is from 1844"
+
 [[flag]]
 of = "Ottoman Empire"
 years = [1914]
 file = "Flag of the Ottoman Empire (1844–1922).svg"
 revision = 1392794486
+
+[[none]]
+of = "Oyo Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
 
 [[flag]]
 of = "Pahlavi Dynasty"
@@ -1322,10 +2578,34 @@ file = "State flag of Iran (1933–1964).svg"
 revision = 1393429358
 
 [[flag]]
+of = "Papal States"
+years = [1815]
+file = "Flag of the Papal States (1803-1825).svg"
+revision = 1391175142
+
+[[none]]
+of = "Paraguay"
+topic = "flag"
+years = [1815]
+why = "The article about its flag shows two different ones for that year"
+
+[[flag]]
 of = "Paraguay"
 years = [1914, 1938]
 file = "Flag of Paraguay (1842–1954).svg"
 revision = 1392524770
+
+[[none]]
+of = "Pontianak Kadriyah Sultanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Portuguese Empire"
+years = [1815]
+file = "Flag of Portugal (1707).svg"
+revision = 1392998947
 
 [[flag]]
 of = "Portuguese Republic"
@@ -1334,16 +2614,100 @@ file = "Flag of Portugal (official).svg"
 revision = 1390691495
 
 [[none]]
+of = "Principality of Abkhazia"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Principality of Andorra"
+years = [1815]
+file = "Flag of Andorra (1806–1866).svg"
+revision = 1392754327
+
+[[none]]
 of = "Principality of Andorra"
 topic = "flag"
 years = [1914, 1938]
 why = "Horizontal and vertical variants were in use, and its article does not say which when"
+
+[[none]]
+of = "Principality of Guria"
+topic = "flag"
+years = [1815]
+why = "A coat of arms rather than a flag"
+
+[[flag]]
+of = "Principality of Hohenzollern-Sigmaringen"
+years = [1815]
+file = "Flag of Hohenzollern (1576–1850).svg"
+revision = 1384512781
+
+[[none]]
+of = "Principality of Lippe"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Moldavia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Monaco"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
 
 [[flag]]
 of = "Principality of Monaco"
 years = [1914, 1938]
 file = "Flag of Monaco.svg"
 revision = 1392753212
+
+[[none]]
+of = "Principality of Neuchâtel"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Principality of Reuss-Gera"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Principality of Serbia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Svaneti"
+topic = "flag"
+years = [1815]
+why = "A coat of arms rather than a flag"
+
+[[flag]]
+of = "Principality of Waldeck and Pyrmont"
+years = [1815]
+file = "Flag of Waldeck before 1830.svg"
+revision = 1381693257
+
+[[none]]
+of = "Principality of Wallachia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Qajar Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
 
 [[flag]]
 of = "Qajar Dynasty"
@@ -1363,11 +2727,29 @@ years = [1938]
 file = "Flag of Qatar (1936–1949).svg"
 revision = 1391461041
 
+[[none]]
+of = "Qing Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Rattanakosin Kingdom"
+topic = "flag"
+years = [1815]
+why = "A white wheel on red, but nobody knows how it was drawn"
+
 [[flag]]
 of = "Rattanakosin Kingdom"
 years = [1914]
 file = "Flag of Siam (1855).svg"
 revision = 1386335114
+
+[[none]]
+of = "Regency of Algiers"
+topic = "flag"
+years = [1815]
+why = "Several flags were in use, says the article about it"
 
 [[flag]]
 of = "Republic of Chile"
@@ -1425,6 +2807,12 @@ revision = 1393333374
 
 [[flag]]
 of = "Republic of Haiti"
+years = [1815]
+file = "Flag of Haiti (1807–1849).svg"
+revision = 1393353808
+
+[[flag]]
+of = "Republic of Haiti"
 years = [1914, 1938]
 file = "Flag of Haiti (1820–1849, 1859–1964).svg"
 revision = 1379247156
@@ -1473,15 +2861,27 @@ revision = 1393208446
 
 [[flag]]
 of = "Russian Empire"
-years = [1914]
+years = [1815, 1914]
 file = "Flag of Russia.svg"
 revision = 1390754186
+
+[[none]]
+of = "Río de la Plata"
+topic = "flag"
+years = [1815]
+why = "Changed from the Spanish to its own between 1815 and 1816"
 
 [[flag]]
 of = "San Marino"
 years = [1914, 1938]
 file = "Flag of San Marino (pre–2011).svg"
 revision = 1393278370
+
+[[none]]
+of = "Saxe-Altenburg"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
 
 [[flag]]
 of = "Second Polish Republic"
@@ -1495,17 +2895,185 @@ years = [1938]
 file = "Flag of Spain (1931–1939).svg"
 revision = 1392080863
 
+[[none]]
+of = "Septinsular Republic"
+topic = "flag"
+years = [1815]
+why = "Its flag was given up in 1807"
+
+[[flag]]
+of = "Sharifian Empire"
+years = [1815]
+file = "Flag of Morocco (1666–1915).svg"
+revision = 1390178384
+
+[[flag]]
+of = "Sikh Empire"
+years = [1815]
+file = "Flag of the Sikh Empire.svg"
+revision = 1392138557
+
+[[none]]
+of = "Sokoto Caliphate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Spanish Empire"
+years = [1815]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+revision = 1392130321
+
 [[flag]]
 of = "Spanish Nationalists"
 years = [1938]
 file = "Flag of Spain (1938–1945).svg"
 revision = 1389124113
 
+[[none]]
+of = "Sultan of Yogyakarta"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Aceh"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Banjar"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Bima"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Bone"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Brunei"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Darfur"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Jambi"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Johor"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Kedah"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Sultanate of Kutai Kartanegara"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Maguindanao"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Mempawah"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
 [[flag]]
 of = "Sultanate of Muscat and Oman"
 years = [1914, 1938]
 file = "Flag of Muscat.svg"
 revision = 1384840212
+
+[[none]]
+of = "Sultanate of Oman"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Palembang"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Perak"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Sambas"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Selangor"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Sukadana"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Sulu"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Sultanate of Terengganu"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Surakarta Sunanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Swiss Confederation"
+topic = "flag"
+years = [1815]
+why = "The first federal flag is from 1840"
 
 [[flag]]
 of = "Swiss Confederation"
@@ -1544,6 +3112,12 @@ file = "Flag of Tibet (1916-1951).svg"
 revision = 1384613052
 
 [[none]]
+of = "Tokugawa Shogunate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
 of = "Trucial States"
 topic = "flag"
 years = [1914, 1938]
@@ -1575,7 +3149,7 @@ revision = 1392845837
 
 [[flag]]
 of = "United Kingdom"
-years = [1914]
+years = [1815, 1914]
 file = "Flag of the United Kingdom (3-5).svg"
 revision = 1390312349
 
@@ -1584,6 +3158,18 @@ of = "United Kingdom"
 years = [1938]
 file = "Flag of the United Kingdom (3-5).svg"
 revision = 1393107572
+
+[[flag]]
+of = "United Kingdoms of Sweden and Norway"
+years = [1815]
+file = "Ensign of Sweden and Norway (1815–1844).svg"
+revision = 1375246437
+
+[[flag]]
+of = "United States of America"
+years = [1815]
+file = "Flag of the United States (1795-1818).svg"
+revision = 1392697736
 
 [[flag]]
 of = "United States of America"
@@ -1609,8 +3195,20 @@ years = [1938]
 file = "Flag of Venezuela (1930–2006).svg"
 revision = 1393422123
 
+[[none]]
+of = "Wadai Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
 [[flag]]
 of = "Éire"
 years = [1938]
 file = "Flag of Ireland.svg"
 revision = 1380622637
+
+[[none]]
+of = "Đại Việt"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
