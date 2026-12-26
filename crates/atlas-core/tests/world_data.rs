@@ -3,8 +3,9 @@
 use std::collections::HashSet;
 
 use atlas_core::format::decode;
+use atlas_core::geography::{Fact, Feature, Kind, Layer};
 use atlas_core::model::*;
-use atlas_core::project::project;
+use atlas_core::project::{Projection, project};
 use atlas_core::search::{Found, SearchIndex};
 use atlas_core::spatial::{Hit, SpatialIndex};
 
@@ -191,4 +192,75 @@ fn the_right_half_of_a_shared_island_is_clicked() {
     let click = index.click(&w, [x + 0.005, y], 1000.0, |_| true);
     assert_eq!(click.on, Some(vatican.id));
     assert!(click.reach.contains(&italy.id) && click.reach.contains(&vatican.id));
+}
+
+fn feature<'a>(w: &'a World, kind: Kind, name: &str) -> &'a Feature {
+    let found = w.features.iter().find(|f| f.kind == kind && f.name == name);
+    found.unwrap_or_else(|| panic!("no {name}"))
+}
+
+#[test]
+fn well_known_features_are_there() {
+    let w = world();
+    use Kind::*;
+    for (kind, name) in [
+        (Ocean, "North Pacific Ocean"),
+        (Ocean, "South Atlantic Ocean"),
+        (Ocean, "North Atlantic Ocean"),
+        (Sea, "Black Sea"),
+        (Lake, "Lake Victoria"),
+        (Lake, "Lake Baikal"),
+        (River, "Amazon"),
+        (River, "Nile"),
+        (River, "Danube"),
+        (River, "Dnieper"),
+        (Peak, "Mount Fuji"),
+        (Range, "Alps"),
+        (Desert, "Sahara"),
+        (Canyon, "Grand Canyon"),
+        (Waterfall, "Victoria Falls"),
+    ] {
+        assert!(feature(&w, kind, name).rank <= 2, "{name}");
+    }
+    assert_eq!(feature(&w, Peak, "Mount Everest").fact, Some(Fact::HeightM(8849)));
+}
+
+#[test]
+fn features_are_in_the_right_country() {
+    let w = world();
+    let index = SpatialIndex::new(&w);
+    let under = |at| match index.hit(&w, at, 0.0, false) {
+        Some(Hit::Place(id)) => Some(id),
+        Some(Hit::Dispute { under, .. }) => under,
+        _ => None,
+    };
+    for (kind, name, keys) in [
+        (Kind::Peak, "Mount Everest", ["NPL", "CHN"]),
+        (Kind::Peak, "Hoverla", ["UKR", "UKR"]),
+        (Kind::Peak, "Mount Fuji", ["JPN", "JPN"]),
+        (Kind::Canyon, "Grand Canyon", ["USA", "USA"]),
+        (Kind::Sight, "Uluru", ["AUS", "AUS"]),
+        (Kind::Desert, "Gobi Desert", ["MNG", "CHN"]),
+        (Kind::River, "Dnieper", ["UKR", "BLR"]),
+    ] {
+        let place = under(feature(&w, kind, name).label_at).expect(name);
+        let key = w.places[place.index()].key.as_str();
+        assert!(keys.contains(&key), "{name} is in {key}");
+    }
+    // A mistyped position would be out at sea.
+    for f in w.features.iter().filter(|f| f.kind.layer() == Layer::FamousPlaces) {
+        let [x, y] = f.label_at;
+        let steps = || (-25..=25).map(|i| i as f32 * 0.002);
+        let land = steps().any(|dx| steps().any(|dy| under([x + dx, y + dy]).is_some()));
+        assert!(land, "{} is far from land", f.name);
+    }
+}
+
+#[test]
+fn features_fit_every_projection() {
+    for projection in Projection::ALL {
+        let w = world().into_projection(projection);
+        assert!(!w.features.is_empty());
+        assert_eq!(w.validate(), Ok(()), "{projection:?}");
+    }
 }
