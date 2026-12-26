@@ -8,7 +8,7 @@ use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::model::PlaceId;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
-use gtk::{gdk, glib};
+use gtk::{gdk, glib, graphene};
 
 use super::MapView;
 use super::camera::Camera;
@@ -66,7 +66,10 @@ impl MapView {
             press,
             move |drag, _, _| {
                 map.grab_focus();
-                map.stop_flight();
+                // In a game, a double-click must not stop the way to the answer. A drag still does.
+                if map.imp().look.borrow().is_none() {
+                    map.stop_flight();
+                }
                 let fresh =
                     event_is(drag, &[gdk::EventType::ButtonPress, gdk::EventType::TouchBegin]);
                 press.set(Press::begin(fresh));
@@ -84,6 +87,7 @@ impl MapView {
                 // Until the pointer has clearly moved, this may still be a click.
                 let Some((dx, dy)) = step else { return };
                 map.imp().pointer.set(None);
+                map.stop_flight();
                 map.change_camera(|c, size| c.pan(dx as f32, dy as f32, size));
             }
         ));
@@ -95,12 +99,7 @@ impl MapView {
                 let end = ((sx + x) as f32, (sy + y) as f32);
                 let ends = [gdk::EventType::ButtonRelease, gdk::EventType::TouchEnd];
                 if press.get().is_click((x, y), event_is(drag, &ends)) {
-                    if map.imp().look.borrow().is_some() {
-                        map.imp().clicked.replace(map.click_at(end));
-                    } else {
-                        map.imp().activated.set(map.hit_at(end));
-                    }
-                    map.emit_by_name::<()>("activated", &[]);
+                    map.click(end);
                 }
                 map.imp().pointer.set(Some(end));
                 map.update_hover();
@@ -209,6 +208,26 @@ impl MapView {
         atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, conflicts)
     }
 
+    fn click(&self, at: (f32, f32)) {
+        let imp = self.imp();
+        if imp.look.borrow().is_some() {
+            let mut clicks = imp.clicks.get();
+            // Clicks are compared by where they are in the window.
+            let from = self.root().and_then(|root| self.compute_point(&root, &graphene_point(at)));
+            let from = from.map_or(at, |p| (p.x(), p.y()));
+            let now = glib::monotonic_time() / 1000;
+            let repeat = clicks.is_repeat(from, now, double_click_time(self));
+            imp.clicks.set(clicks);
+            if repeat {
+                return;
+            }
+            imp.clicked.replace(self.click_at(at));
+        } else {
+            imp.activated.set(self.hit_at(at));
+        }
+        self.emit_by_name::<()>("activated", &[]);
+    }
+
     /// What a click in a game is on.
     fn click_at(&self, at: (f32, f32)) -> Click {
         let (atlas, look) = (self.imp().atlas.borrow(), self.imp().look.borrow());
@@ -246,6 +265,15 @@ impl MapView {
             self.emit_by_name::<()>("hovered", &[]);
         }
     }
+}
+
+fn graphene_point((x, y): (f32, f32)) -> graphene::Point {
+    graphene::Point::new(x, y)
+}
+
+/// How long the user may take for a double-click, in milliseconds.
+pub fn double_click_time(widget: &impl IsA<gtk::Widget>) -> i64 {
+    widget.settings().gtk_double_click_time().into()
 }
 
 /// Whether one of these events caused the signal being handled.

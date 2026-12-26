@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::continents::{Continent, places_in};
@@ -10,6 +11,7 @@ use atlas_core::model::World;
 use gtk::{gio, glib, pango};
 
 use crate::i18n::{tr, trf};
+use crate::map::input::double_click_time;
 use crate::settings;
 
 fn name(continent: Continent) -> String {
@@ -280,6 +282,15 @@ impl Panel {
         });
         self.lines.replace(lines.collect());
         self.root.set_visible(true);
+        // The second half of a double-click on the map must not press a button that has just appeared.
+        self.root.set_can_target(false);
+        let wait = Duration::from_millis(double_click_time(&self.root) as u64);
+        let root = self.root.downgrade();
+        glib::timeout_add_local_once(wait, move || {
+            if let Some(root) = root.upgrade() {
+                root.set_can_target(true);
+            }
+        });
         self.again.grab_focus();
     }
 }

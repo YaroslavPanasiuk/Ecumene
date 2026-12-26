@@ -29,6 +29,24 @@ impl Press {
     }
 }
 
+/// Tells the later clicks of a double-click, which must not count as guesses in a game. This goes by the
+/// window, as the map may move under a pointer that stays still.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Clicks {
+    last: Option<((f32, f32), i64)>,
+}
+
+impl Clicks {
+    /// Whether a click belongs to the one before. Times are in milliseconds.
+    pub fn is_repeat(&mut self, at: (f32, f32), now: i64, within: i64) -> bool {
+        /// Fingers are less exact than mice.
+        const SPREAD: f32 = 16.0;
+        self.last.replace((at, now)).is_some_and(|(before, then)| {
+            now - then <= within && (at.0 - before.0).hypot(at.1 - before.1) <= SPREAD
+        })
+    }
+}
+
 fn is_near(offset: (f64, f64)) -> bool {
     offset.0.hypot(offset.1) < 6.0
 }
@@ -59,5 +77,15 @@ mod tests {
     fn a_pinch_is_not_a_click() {
         assert!(!Press::begin(true).is_click((0.0, 0.0), false), "a second finger lands");
         assert!(!Press::begin(false).is_click((0.0, 0.0), true), "one of two fingers is lifted");
+    }
+
+    #[test]
+    fn the_rest_of_a_double_click_is_a_repeat() {
+        let mut c = Clicks::default();
+        assert!(!c.is_repeat((655.0, 541.0), 1000, 400));
+        assert!(c.is_repeat((657.0, 540.0), 1120, 400));
+        assert!(c.is_repeat((655.0, 541.0), 1500, 400), "a third click soon after the second");
+        assert!(!c.is_repeat((655.0, 541.0), 1901, 400), "too late");
+        assert!(!c.is_repeat((700.0, 541.0), 1950, 400), "elsewhere");
     }
 }

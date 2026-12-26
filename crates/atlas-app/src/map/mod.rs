@@ -4,7 +4,7 @@ pub mod camera;
 pub mod colors;
 mod dots;
 pub mod gl;
-mod input;
+pub mod input;
 pub mod labels;
 pub mod mesh;
 mod press;
@@ -54,7 +54,10 @@ mod imp {
     pub struct MapView {
         pub atlas: RefCell<Option<Arc<Atlas>>>,
         pub camera: Cell<Option<Camera>>,
+        /// The view to return to, as far as the size of the map allows, until it is moved again.
+        pub wanted: Cell<Option<Camera>>,
         pub projection: Cell<Projection>,
+        pub drawn_size: Cell<(i32, i32)>,
         pub selected: Cell<Option<Hit>>,
         pub cache: render::Cache,
         pub area: gtk::GLArea,
@@ -67,6 +70,7 @@ mod imp {
         pub look: RefCell<Option<Look>>,
         /// What was last clicked in a game.
         pub clicked: RefCell<Click>,
+        pub clicks: Cell<press::Clicks>,
         /// The place that a click in a game would be on.
         pub aimed: Cell<Option<PlaceId>>,
         /// Where the pointer is, unless it is away or dragging the map.
@@ -130,9 +134,23 @@ mod imp {
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             self.parent_size_allocate(width, height, baseline);
             self.area.allocate(width, height, baseline, None);
+            // The first picture in a new size can come out damaged, so another one follows.
+            if self.drawn_size.replace((width, height)) != (width, height) {
+                self.area.queue_render();
+                let frames = Cell::new(0);
+                self.obj().add_tick_callback(move |map, _| {
+                    map.redraw();
+                    frames.set(frames.get() + 1);
+                    if frames.get() < 2 {
+                        glib::ControlFlow::Continue
+                    } else {
+                        glib::ControlFlow::Break
+                    }
+                });
+            }
             // Settles the camera within the new size, or fits the globe the first time.
             let size = (width as f32, height as f32);
-            let camera = match self.camera.get() {
+            let camera = match self.wanted.get().or(self.camera.get()) {
                 Some(mut c) => {
                     c.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
                     c
@@ -298,6 +316,7 @@ impl MapView {
         if imp.projection.get() == to {
             return;
         }
+        imp.wanted.set(None);
         self.stop_flight(); // It leads to a place in the old projection.
         imp.camera.set(imp.camera.get().map(|c| c.into_projection(to, self.size())));
         imp.projection.set(to);
@@ -368,6 +387,7 @@ impl MapView {
     }
 
     pub fn set_camera(&self, camera: Camera) {
+        self.imp().wanted.set(None);
         self.imp().camera.set(Some(camera));
         self.update_hover();
         self.redraw();
@@ -416,12 +436,12 @@ impl MapView {
     }
 
     /// Returns to an earlier view at once.
-    pub fn jump_to(&self, mut camera: Camera) {
+    pub fn return_to(&self, camera: Camera) {
         self.stop_flight();
-        // The window may have another size by now.
-        let size = self.size();
-        camera.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
         self.set_camera(camera);
+        // The map may still be changing its size, as when the pane opens.
+        self.imp().wanted.set(Some(camera));
+        self.queue_allocate();
     }
 
     /// Glides to show a box.

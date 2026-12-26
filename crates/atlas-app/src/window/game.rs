@@ -85,6 +85,9 @@ impl Window {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
         self.legend.root.set_visible(!on);
+        // The pane stays closed, even when the window becomes wide or is swiped.
+        self.split.set_pin_sidebar(on);
+        self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
         for name in ["search", "check-updates"] {
             let action = self.window.lookup_action(name);
@@ -143,13 +146,11 @@ impl Window {
         self.show_game(false);
         self.map.set_look(None);
         let (camera, selected) = round.before;
-        self.map.jump_to(camera);
-        match selected {
-            Some(hit) => self.select(hit),
-            None => {
-                self.map.grab_focus();
-            }
+        if let Some(hit) = selected {
+            self.select(hit);
         }
+        self.map.return_to(camera);
+        self.map.grab_focus();
         if self.reload_waits.replace(false) {
             glib::spawn_future_local(glib::clone!(
                 #[strong(rename_to = this)]
