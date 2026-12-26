@@ -68,8 +68,12 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
             dot(snapshot, at, DOT_RADIUS + 2.5, theme.accent.alpha(1.0));
         }
         dot(snapshot, at, DOT_RADIUS + 0.8, theme.border.alpha(1.0));
-        let mark = scene.look.and_then(|look| theme.mark(look.mark(p.id)));
-        dot(snapshot, at, DOT_RADIUS, mark.map_or(theme.text.alpha(0.55), |c| c.alpha(1.0)));
+        let color = match scene.look {
+            // Darker than usual, to tell them from the grey ones that are found.
+            Some(look) => theme.mark(look.mark(p.id)).unwrap_or(theme.text).alpha(1.0),
+            None => theme.text.alpha(0.55),
+        };
+        dot(snapshot, at, DOT_RADIUS, color);
     }
     if let Some(look) = scene.look {
         name_ending(scene, look, cache, &shown, &is_dot, snapshot);

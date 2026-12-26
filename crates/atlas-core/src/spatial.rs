@@ -153,12 +153,19 @@ impl SpatialIndex {
             .chain(dots)
             .filter(|(id, d)| *d == 0.0 || (is_small(*id) && *d <= reach))
             .collect();
-        let nearest_small = found
-            .iter()
-            .filter(|(id, _)| is_small(*id))
-            .min_by(|a, b| a.1.total_cmp(&b.1).then(self.size(a.0).total_cmp(&self.size(b.0))));
-        // Of several large places, the last one is drawn on top.
-        let on = nearest_small.map(|(id, _)| *id).or(found.iter().map(|(id, _)| *id).max());
+        let nearest = |of: &dyn Fn(PlaceId, f32) -> bool| {
+            let of = found.iter().filter(|(id, d)| of(*id, *d));
+            let by_size = |a: PlaceId, b: PlaceId| self.size(a).total_cmp(&self.size(b));
+            of.min_by(|a, b| a.1.total_cmp(&b.1).then(by_size(a.0, b.0))).map(|(id, _)| *id)
+        };
+        let dot = DOT_THRESHOLD_PX / scale;
+        let under = found.iter().filter(|(_, d)| *d == 0.0).map(|(id, _)| *id);
+        // A dot wins right where it is drawn, and otherwise the land under the pointer. Of several large
+        // places there, the last one is drawn on top.
+        let on = nearest(&|id, d| self.is_dot(id, dot) && d <= dot)
+            .or_else(|| nearest(&|id, d| is_small(id) && d == 0.0))
+            .or_else(|| under.max())
+            .or_else(|| nearest(&|_, _| true));
         let mut reach: Vec<PlaceId> = found.into_iter().map(|(id, _)| id).collect();
         reach.sort_unstable();
         reach.dedup();
@@ -313,9 +320,21 @@ mod tests {
     #[test]
     fn a_small_place_can_be_clicked_from_beside_it() {
         assert_eq!(click([0.5, 0.5], 100.0), (Some(1), vec![1]), "inside");
-        assert_eq!(click([0.7, 0.5], 100.0), (Some(1), vec![0, 1]), "10 px away");
+        assert_eq!(click_among([0.7, 0.5], 100.0, |id| id.0 == 1), (Some(1), vec![1]), "10 px off");
         assert_eq!(click([0.76, 0.5], 100.0), (Some(0), vec![0]), "16 px away");
         assert_eq!(click([0.65, 0.5], 200.0), (Some(0), vec![0]), "no longer small");
+    }
+
+    #[test]
+    fn the_land_under_the_pointer_wins_over_a_neighbour() {
+        assert_eq!(click([0.7, 0.5], 100.0), (Some(0), vec![0, 1]), "but both are within reach");
+    }
+
+    #[test]
+    fn a_dot_wins_over_the_land_around_it_from_close_by() {
+        // Enclavia is 4 px wide and drawn as a dot.
+        assert_eq!(click([0.75, 0.5], 20.0).0, Some(1), "5 px from its middle");
+        assert_eq!(click([0.95, 0.5], 20.0), (Some(0), vec![0, 1]), "9 px from its middle");
     }
 
     #[test]

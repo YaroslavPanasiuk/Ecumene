@@ -84,11 +84,10 @@ impl Theme {
             Rgb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
         };
         match mark {
-            Mark::Open => None,
+            Mark::Open | Mark::Answer => None,
             Mark::Found => Some(oklch(if self.dark { 0.6 } else { 0.62 }, 0.0, 0.0)),
             Mark::Outside => Some(mix(self.ocean, self.fills[0], 0.25)),
             Mark::Wrong => Some(conflict(0, false, self.dark)),
-            Mark::Answer => Some(self.accent),
         }
     }
 
@@ -329,7 +328,7 @@ mod tests {
                 let d = distance(found, fill);
                 assert!(d >= 0.04, "{name}: {d} from {fill:?}");
             }
-            assert_eq!(theme.mark(Mark::Open), None);
+            assert_eq!([Mark::Open, Mark::Answer].map(|m| theme.mark(m)), [None, None]);
         }
     }
 }

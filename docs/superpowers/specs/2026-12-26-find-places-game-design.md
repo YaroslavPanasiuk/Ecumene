@@ -71,8 +71,10 @@ Only places in the chosen continents count. In this order:
 
 Within reach means on the place, or, if its largest part is under 28 pixels on screen, at most 14 pixels from
 any of its parts or its dot. **(call: sizes)** For rules 2 and 3 and for the hover outline, the clicked place
-is the nearest small place within reach, otherwise the one drawn on top at that point. Rule 1 comes first so
-that overlapping reach, as with Vatican City and Italy, never costs a game.
+is the dot right under the pointer, otherwise the land there, otherwise the nearest small place within reach.
+So a gray place is safe to click even beside a small neighbour. Rule 1 comes first so that overlapping reach,
+as with Vatican City and Italy, never costs a game. Clicks within reach of the place found last are ignored
+unless they reach the next answer, which makes double-clicks safe.
 
 ## Scores
 

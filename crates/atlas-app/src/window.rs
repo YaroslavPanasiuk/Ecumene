@@ -1,5 +1,7 @@
 //! The main window.
 
+mod game;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -9,6 +11,7 @@ use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
 use gtk::{gdk, gio, glib};
 
+use crate::game_ui;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::legend::Legend;
@@ -35,6 +38,14 @@ pub struct Window {
     updating: Cell<bool>,
     /// Counts loads, so that only the latest one is shown.
     loads: Cell<u32>,
+    /// The top bar, except in a game.
+    explore_bar: adw::HeaderBar,
+    play: gtk::Button,
+    game_bar: game_ui::Bar,
+    result: game_ui::Panel,
+    round: RefCell<Option<game::Round>>,
+    /// Set when the world has to be loaded again once the game is over.
+    reload_waits: Cell<bool>,
 }
 
 fn projection_name(projection: Projection) -> String {
@@ -63,6 +74,7 @@ impl Window {
         });
         this.add_actions();
         this.connect_map();
+        this.connect_game();
         glib::spawn_future_local(glib::clone!(
             #[weak]
             this,
@@ -103,6 +115,14 @@ impl Window {
             .build();
         let header = adw::HeaderBar::new();
         header.pack_start(&search.button);
+        // Until there is a world to play with.
+        let play = gtk::Button::builder()
+            .label(tr("_Play"))
+            .use_underline(true)
+            .tooltip_text(tr("Find Places on the Map"))
+            .sensitive(false)
+            .build();
+        header.pack_start(&play);
         header.pack_end(&menu);
 
         let map = MapView::default();
@@ -111,6 +131,8 @@ impl Window {
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
         overlay.add_overlay(&card.root);
+        let result = game_ui::Panel::new();
+        overlay.add_overlay(&result.root);
         let pane = Pane::new();
         let split = adw::OverlaySplitView::builder()
             .content(&overlay)
@@ -122,6 +144,8 @@ impl Window {
             .build();
         let view = adw::ToolbarView::builder().content(&split).build();
         view.add_top_bar(&header);
+        let game_bar = game_ui::Bar::new();
+        view.add_top_bar(&game_bar.root);
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&view));
         let window = adw::ApplicationWindow::builder()
@@ -153,6 +177,12 @@ impl Window {
             atlas,
             updating: Default::default(),
             loads: Default::default(),
+            explore_bar: header,
+            play,
+            game_bar,
+            result,
+            round: Default::default(),
+            reload_waits: Default::default(),
         }
     }
 
@@ -292,6 +322,10 @@ impl Window {
                 #[upgrade_or]
                 None,
                 move |_| {
+                    if this.is_playing() {
+                        this.click_in_game();
+                        return None;
+                    }
                     match this.map.activated() {
                         Some(hit) => this.select(hit),
                         None => this.close(),
@@ -317,6 +351,7 @@ impl Window {
     }
 
     fn show(self: &Rc<Self>, atlas: Arc<Atlas>) {
+        self.play.set_sensitive(true);
         self.card.reset();
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));
@@ -344,8 +379,12 @@ impl Window {
     }
 
     /// Reads the world on a worker thread, so that the window appears at once. The file is read again for
-    /// each projection, so that only one has to be kept in memory.
+    /// each projection, so that only one has to be kept in memory. Waits for the end of a game.
     async fn load(self: &Rc<Self>) {
+        if self.is_playing() {
+            self.reload_waits.set(true);
+            return;
+        }
         let number = self.loads.get().wrapping_add(1);
         self.loads.set(number);
         let projection = settings::projection(&self.settings);
@@ -359,6 +398,10 @@ impl Window {
         };
         let result = gio::spawn_blocking(work).await;
         if self.loads.get() != number {
+            return;
+        }
+        if self.is_playing() {
+            self.reload_waits.set(true);
             return;
         }
         match result {
@@ -390,6 +433,9 @@ impl Window {
     }
 
     fn check_if_due(self: &Rc<Self>) {
+        if self.is_playing() {
+            return;
+        }
         let auto = self.settings.boolean("auto-update");
         let last = self.settings.int64("last-check");
         let metered = gio::NetworkMonitor::default().is_network_metered();
@@ -434,7 +480,9 @@ impl Window {
         }
         let (message, always) = match result {
             Ok(atlas) => {
-                if atlas.projection == settings::projection(&self.settings) {
+                if self.is_playing() {
+                    self.reload_waits.set(true); // The new data is on disk by now.
+                } else if atlas.projection == settings::projection(&self.settings) {
                     self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
                     self.show(Arc::new(atlas));
                 } else {

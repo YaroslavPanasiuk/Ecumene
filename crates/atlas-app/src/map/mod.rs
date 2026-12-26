@@ -39,6 +39,12 @@ impl Look {
     pub fn mark(&self, place: PlaceId) -> Mark {
         self.marks.get(place.index()).copied().unwrap_or(Mark::Outside)
     }
+
+    /// The place that should have been clicked, once the game is lost.
+    fn answer(&self) -> Option<PlaceId> {
+        let i = self.marks.iter().position(|m| *m == Mark::Answer)?;
+        Some(PlaceId(i as u16))
+    }
 }
 
 mod imp {
@@ -394,7 +400,9 @@ impl MapView {
 
     /// What has the accent colour around it.
     fn outlined(&self) -> Option<Hit> {
-        self.imp().aimed.get().map(Hit::Place).or(self.imp().selected.get())
+        let answer = self.imp().look.borrow().as_ref().and_then(Look::answer);
+        let place = self.imp().aimed.get().or(answer);
+        place.map(Hit::Place).or(self.imp().selected.get())
     }
 
     pub fn pointer(&self) -> Option<(f32, f32)> {
@@ -405,6 +413,15 @@ impl MapView {
         self.imp().show_conflicts.set(on);
         self.update_hover();
         self.redraw();
+    }
+
+    /// Returns to an earlier view at once.
+    pub fn jump_to(&self, mut camera: Camera) {
+        self.stop_flight();
+        // The window may have another size by now.
+        let size = self.size();
+        camera.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
+        self.set_camera(camera);
     }
 
     /// Glides to show a box.

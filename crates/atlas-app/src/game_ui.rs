@@ -151,11 +151,16 @@ pub struct Bar {
 
 impl Bar {
     pub fn new() -> Self {
-        let quit = gtk::Button::with_mnemonic(&tr("_Quit"));
+        let quit = gtk::Button::builder()
+            .label(tr("_Quit"))
+            .use_underline(true)
+            .valign(gtk::Align::Center)
+            .build();
         // Wraps, because a name that is cut off cannot be looked for.
         let question = gtk::Label::builder()
             .wrap(true)
             .wrap_mode(pango::WrapMode::WordChar)
+            .natural_wrap_mode(gtk::NaturalWrapMode::None)
             .justify(gtk::Justification::Center)
             .css_classes(["heading"])
             .build();
