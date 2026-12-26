@@ -12,4 +12,5 @@ pub mod model;
 pub mod project;
 mod reproject;
 pub mod search;
+pub mod setup;
 pub mod spatial;
