@@ -429,6 +429,7 @@ fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
                 bbox,
                 fact: d.fact,
                 form,
+                play: None,
             })
         })
         .collect()

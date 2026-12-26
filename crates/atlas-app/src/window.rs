@@ -542,10 +542,13 @@ impl Window {
                 let projection = settings::projection(&this.settings);
                 let list = settings::list(&this.settings);
                 let work = move || {
-                    let outcome =
-                        updater::update(&Https, &version, &updater::data_dir(), &store::bundled());
+                    let bundled = store::bundled();
+                    let outcome = updater::update(&Https, &version, &updater::data_dir(), &bundled);
                     match outcome {
-                        Outcome::Updated(world) => Ok(Atlas::new(*world, projection, list)),
+                        Outcome::Updated(world) => {
+                            let world = store::with_play(*world, &bundled);
+                            Ok(Atlas::new(world, projection, list))
+                        }
                         other => Err(other),
                     }
                 };

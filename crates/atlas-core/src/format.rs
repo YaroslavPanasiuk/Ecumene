@@ -1,6 +1,6 @@
 //! The world file: magic, format version, then compressed sections: the base, conflicts, where capitals
-//! are, and geographical features. Files from before the last two were added end without them, and apps
-//! from then ignore them.
+//! are, geographical features, and what games need to know about those. Files from before the last three
+//! were added end without them, and apps from then ignore them.
 //! Conflicts are separate because their source licence (CC BY-SA) differs.
 
 use std::borrow::Cow;
@@ -9,7 +9,7 @@ use std::io::Read;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::geography::Feature;
+use crate::geography::{Feature, Play, are_sound};
 use crate::model::{Dispute, Place, Pt, World};
 
 const MAGIC: &[u8] = b"ECUMENE\0";
@@ -58,6 +58,10 @@ pub fn encode(w: &World) -> Vec<u8> {
     let capitals: Vec<Option<Pt>> = w.places.iter().map(|p| p.capital_at).collect();
     write_section(&mut out, &capitals);
     write_section(&mut out, &w.features);
+    let plays: Option<Vec<&Play>> = w.features.iter().map(|f| f.play.as_ref()).collect();
+    if let Some(plays) = plays {
+        write_section(&mut out, &plays);
+    }
     out
 }
 
@@ -95,6 +99,14 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         let features: Vec<Feature> = parse_section(split_section(&mut rest)?).unwrap_or_default();
         if features.iter().all(Feature::is_sound) {
             world.features = features;
+        }
+    }
+    if !rest.is_empty() {
+        let plays: Vec<Play> = parse_section(split_section(&mut rest)?).unwrap_or_default();
+        if are_sound(&plays, &world.features) {
+            for (feature, play) in world.features.iter_mut().zip(plays) {
+                feature.play = Some(play);
+            }
         }
     }
     world.validate().map_err(corrupt)?;
@@ -156,13 +168,15 @@ pub(crate) fn corrupt(why: impl ToString) -> FormatError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::tiny_world;
-    use crate::geography::Form;
+    use crate::fixtures::{playable_world, tiny_world};
+    use crate::geography::{FeatureId, Form, Play};
     use crate::model::PlaceId;
 
     #[test]
     fn round_trip() {
         let w = tiny_world();
+        assert_eq!(decode(&encode(&w)).unwrap(), w);
+        let w = playable_world();
         assert_eq!(decode(&encode(&w)).unwrap(), w);
     }
 
@@ -180,15 +194,16 @@ mod tests {
 
     #[test]
     fn truncated_is_corrupt_not_panic() {
-        let b = encode(&tiny_world());
-        // Ending right before the capitals or the features is fine; see below.
-        let fine = [sections(&b, 2).len(), sections(&b, 3).len()];
+        let b = encode(&playable_world());
+        // Ending right before the capitals, the features or what games need is fine; see below.
+        let fine = [2, 3, 4].map(|count| sections(&b, count).len());
         for n in (12..b.len()).filter(|n| !fine.contains(n)) {
             assert!(matches!(decode(&b[..n]), Err(FormatError::Corrupt(_))), "length {n}");
         }
     }
 
-    /// The file as it was when it had fewer sections: two before capitals, three before features.
+    /// The file as it was when it had fewer sections: two before capitals, three before features,
+    /// four before what games need.
     fn sections(file: &[u8], count: usize) -> &[u8] {
         let mut end = 12;
         for _ in 0..count {
@@ -213,6 +228,51 @@ mod tests {
         let bytes = encode(&w);
         w.features.clear();
         assert_eq!(decode(sections(&bytes, 3)).unwrap(), w);
+    }
+
+    fn without_play(mut w: World) -> World {
+        w.features.iter_mut().for_each(|f| f.play = None);
+        w
+    }
+
+    #[test]
+    fn files_from_before_nature_games_can_be_read() {
+        let w = playable_world();
+        assert_eq!(decode(sections(&encode(&w), 4)).unwrap(), without_play(w));
+    }
+
+    #[test]
+    fn what_games_need_does_not_change_the_rest() {
+        let (w, plain) = (playable_world(), without_play(playable_world()));
+        assert_eq!(sections(&encode(&w), 4), sections(&encode(&plain), 4));
+        assert_eq!(decode(&encode(&plain)).unwrap(), plain, "a file without it is complete");
+    }
+
+    #[test]
+    fn broken_play_is_left_out_and_the_rest_stays() {
+        let before = sections(&encode(&playable_world()), 4).to_vec();
+        let plays = || -> Vec<Play> {
+            playable_world().features.into_iter().map(|f| f.play.unwrap()).collect()
+        };
+        type Damage = fn(&mut Vec<Play>);
+        let broken: [Damage; 5] = [
+            |p| p.truncate(3),
+            |p| p[5].part_of = Some(FeatureId(99)),
+            |p| p[4].part_of = Some(FeatureId(6)),
+            |p| p[4].part_of = Some(FeatureId(4)),
+            |p| p[4].outline[1][0].rings[0].truncate(2),
+        ];
+        for (i, damage) in broken.into_iter().enumerate() {
+            let (mut file, mut plays) = (before.clone(), plays());
+            damage(&mut plays);
+            write_section(&mut file, &plays);
+            assert_eq!(decode(&file).unwrap(), without_play(playable_world()), "{i}");
+        }
+        let mut file = before;
+        let packed = zstd::encode_all(&[0xff; 40][..], 3).unwrap();
+        file.extend((packed.len() as u64).to_le_bytes());
+        file.extend(packed);
+        assert_eq!(decode(&file).unwrap(), without_play(playable_world()), "from the future");
     }
 
     #[test]

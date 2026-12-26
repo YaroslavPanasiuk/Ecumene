@@ -1,8 +1,11 @@
 //! Finds and loads world files.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
+use atlas_core::format::decode;
+use atlas_core::geography::FeatureId;
 use atlas_core::history;
 use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
@@ -68,11 +71,36 @@ pub fn bundled() -> Vec<u8> {
     std::fs::read(bundled_path(WORLD)).unwrap_or_default()
 }
 
+/// Fills in what games need to know about features from the file that came with the app, if the data is from
+/// before games asked about them.
+pub fn with_play(mut world: World, bundled: &[u8]) -> World {
+    if world.features.iter().all(|f| f.play.is_some()) {
+        return world;
+    }
+    let Ok(app) = decode(bundled) else { return world };
+    let numbers: HashMap<String, FeatureId> =
+        world.features.iter().zip(0..).map(|(f, i)| (f.key.clone(), FeatureId(i))).collect();
+    let own: Vec<String> = app.features.iter().map(|f| f.key.clone()).collect();
+    for feature in app.features {
+        let Some(id) = numbers.get(&feature.key) else { continue };
+        let mut play = feature.play;
+        if let Some(play) = &mut play {
+            // Features may be numbered differently.
+            let whole = play.part_of.and_then(|whole| numbers.get(&own[whole.index()]));
+            play.part_of = whole.copied();
+        }
+        world.features[id.index()].play = play;
+    }
+    world
+}
+
 /// The newest data on this computer, or an earlier year on the land of that data.
 pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Result<Atlas> {
     // Downloaded data still works if the packaged file is missing.
-    let world = load_best(&data_dir(), &bundled())
+    let bundled = bundled();
+    let world = load_best(&data_dir(), &bundled)
         .with_context(|| bundled_path(WORLD).display().to_string())?;
+    let world = with_play(world, &bundled);
     if let Some(year) = year {
         let path = bundled_path(HISTORY);
         let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
@@ -161,7 +189,8 @@ pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
 mod tests {
     use super::*;
     use atlas_core::continents::Continent;
-    use atlas_core::fixtures::{tiny_era, tiny_world};
+    use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
+    use atlas_core::format::encode as encode_world;
     use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId, Status};
     use atlas_core::search::Found;
@@ -179,6 +208,25 @@ mod tests {
         assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
         let today = Atlas::new(tiny_world(), Projection::Mercator, CountryList::Iso);
         assert_eq!(today.year(), None);
+    }
+
+    #[test]
+    fn outlines_for_games_are_taken_from_the_app() {
+        let app = playable_world();
+        let mut data = playable_world();
+        data.features.iter_mut().for_each(|f| f.play = None);
+        data.features.reverse();
+        data.features[0].key = "new".into();
+        let filled = with_play(data.clone(), &encode_world(&app));
+        assert_eq!(filled.features[0].play, None, "the app does not know it");
+        assert_eq!(filled.validate(), Ok(()));
+        let by_key = |w: &World, key: &str| w.features.iter().position(|f| f.key == key).unwrap();
+        let near = filled.features[by_key(&filled, "near")].play.clone().unwrap();
+        let own = app.features[5].play.clone().unwrap();
+        assert_eq!((near.outline, near.continents), (own.outline, own.continents));
+        assert_eq!(near.part_of, Some(FeatureId(by_key(&filled, "wide") as u16)), "renumbered");
+        assert_eq!(with_play(data.clone(), b"broken"), data);
+        assert_eq!(with_play(app.clone(), b"broken"), app, "it has its own");
     }
 
     #[test]

@@ -48,6 +48,10 @@ fn convert(shape: &mut Shape, to: Projection) {
 }
 
 fn convert_feature(f: &mut Feature, to: Projection) {
+    let outline = f.play.iter_mut().flat_map(|play| &mut play.outline);
+    for r in outline.flatten().flat_map(|p| &mut p.rings) {
+        *r = ring(r, to);
+    }
     f.label_at = point(f.label_at, to);
     let mut drawn: Vec<Pt> = Vec::new();
     match &mut f.form {
@@ -194,6 +198,18 @@ mod tests {
         assert!(near(line[0], Projection::Mercator.project(0.0, 60.0)));
         assert!(near(line[90], Projection::Mercator.project(90.0, 60.0)));
         assert!(near([w.features[2].bbox[2], 0.0], [line[90][0], 0.0]));
+    }
+
+    #[test]
+    fn outlines_of_features_move() {
+        let mut w = crate::fixtures::playable_world();
+        let far = vec![project(0.0, 60.0), project(90.0, 60.0), project(45.0, 0.0)];
+        w.features[4].play.as_mut().unwrap().outline[0][0].rings[0] = far;
+        let w = w.into_projection(Projection::Mercator);
+        let [wide, near] = [4, 5].map(|i| w.features[i].play.as_ref().unwrap());
+        assert_eq!(wide.outline[0][0].rings[0].len(), 90 + 60 + 60);
+        let corner = point([-0.5, 0.0], Projection::Mercator);
+        assert_eq!(near.outline[2][0].rings[0][0], corner);
     }
 
     #[test]

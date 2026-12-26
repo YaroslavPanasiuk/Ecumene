@@ -1,9 +1,12 @@
 //! Which place is in which continent. Places are sorted by where they are, not by who owns them.
 //! This is not part of the world file, because files that people already have do not know about it.
 
+use serde::{Deserialize, Serialize};
+
 use crate::model::{Place, PlaceId, World};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// Stored by number, so the order must stay.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Continent {
     Africa,
     Antarctica,

@@ -1,5 +1,6 @@
 //! A small invented world for tests.
 
+use crate::continents::Continent;
 use crate::geography::*;
 use crate::history::{Era, State};
 use crate::model::*;
@@ -57,6 +58,7 @@ fn features() -> Vec<Feature> {
         bbox,
         fact: None,
         form,
+        play: None,
     };
     let lake = |x0, y0, x1, y1| {
         let polygons = vec![Polygon { rings: vec![square(x0, y0, x1, y1)] }];
@@ -136,6 +138,47 @@ pub fn tiny_world() -> World {
         old: None,
         plain: vec![],
     }
+}
+
+/// `tiny_world` as games see it. To the west of Bigland, Wide Sea has the part Near Sea, which has the part
+/// Far Sea. In Bigland, Little Range lies within Great Range. All is in Africa.
+pub fn playable_world() -> World {
+    let mut w = tiny_world();
+    let area = |key: &str, name: &str, kind, [x0, y0, x1, y1]: [f32; 4]| {
+        let polygons = vec![Polygon { rings: vec![square(x0, y0, x1, y1)] }];
+        let feature = Feature {
+            key: key.into(),
+            name: name.into(),
+            aliases: vec![],
+            kind,
+            rank: 0,
+            label_at: [(x0 + x1) / 2.0, (y0 + y1) / 2.0],
+            bbox: [x0, y0, x1, y1],
+            fact: None,
+            form: Form::Name,
+            play: None,
+        };
+        (feature, [polygons.clone(), polygons.clone(), polygons])
+    };
+    let added = [
+        area("wide", "Wide Sea", Kind::Sea, [-0.8, 0.0, -0.5, 1.0]),
+        area("near", "Near Sea", Kind::Sea, [-0.5, 0.0, -0.2, 1.0]),
+        area("far", "Far Sea", Kind::Sea, [-0.2, 0.0, -0.1, 1.0]),
+        area("great", "Great Range", Kind::Range, [0.1, 0.6, 0.4, 0.9]),
+        area("little", "Little Range", Kind::Range, [0.2, 0.7, 0.3, 0.8]),
+    ];
+    let play = |outline| Play { outline, continents: vec![Continent::Africa], part_of: None };
+    for feature in &mut w.features {
+        feature.play = Some(play(Default::default()));
+    }
+    for (mut feature, outline) in added {
+        feature.play = Some(play(outline));
+        w.features.push(feature);
+    }
+    for (part, whole) in [(5, 4), (6, 5)] {
+        w.features[part].play.as_mut().unwrap().part_of = Some(FeatureId(whole));
+    }
+    w
 }
 
 /// Over `tiny_world`: Oldland has the right half of Bigland and reaches past its coast. Its colony has the

@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::continents::Continent;
 use crate::model::{Polygon, Pt, World};
 use crate::spatial::{distance, segment_distance};
 
@@ -28,6 +29,53 @@ pub enum Layer {
 impl Layer {
     pub const ALL: [Self; 5] =
         [Self::Seas, Self::Lakes, Self::Rivers, Self::Mountains, Self::FamousPlaces];
+}
+
+/// What games ask about together. Finer than the layers of the map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Group {
+    Seas,
+    Bays,
+    Straits,
+    Lakes,
+    Rivers,
+    Peaks,
+    Ranges,
+    Deserts,
+    FamousPlaces,
+}
+
+impl Group {
+    pub const ALL: [Self; 9] = [
+        Self::Seas,
+        Self::Bays,
+        Self::Straits,
+        Self::Lakes,
+        Self::Rivers,
+        Self::Peaks,
+        Self::Ranges,
+        Self::Deserts,
+        Self::FamousPlaces,
+    ];
+
+    /// The name used in settings and for scores.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Seas => "seas",
+            Self::Bays => "bays",
+            Self::Straits => "straits",
+            Self::Lakes => "lakes",
+            Self::Rivers => "rivers",
+            Self::Peaks => "peaks",
+            Self::Ranges => "ranges",
+            Self::Deserts => "deserts",
+            Self::FamousPlaces => "famous-places",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|group| group.id() == id)
+    }
 }
 
 /// Stored by number, so new ones may only be added at the end.
@@ -67,6 +115,22 @@ impl Kind {
             | Self::Sight => Layer::FamousPlaces,
         }
     }
+
+    pub fn group(self) -> Group {
+        match self {
+            Self::Ocean | Self::Sea => Group::Seas,
+            Self::Gulf | Self::Bay => Group::Bays,
+            Self::Strait => Group::Straits,
+            Self::Lake | Self::Reservoir => Group::Lakes,
+            Self::River => Group::Rivers,
+            Self::Peak => Group::Peaks,
+            Self::Range => Group::Ranges,
+            Self::Desert => Group::Deserts,
+            Self::Canyon | Self::Waterfall | Self::Cape | Self::Island | Self::Sight => {
+                Group::FamousPlaces
+            }
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +153,16 @@ pub enum Form {
     Line([Vec<Vec<Pt>>; 3]),
 }
 
+/// What only games need to know about a feature.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+pub struct Play {
+    /// Where it is, by level of detail, if its form is only a name.
+    pub outline: [Vec<Polygon>; 3],
+    pub continents: Vec<Continent>,
+    /// The smallest feature that it belongs to, as the Adriatic does to the Mediterranean.
+    pub part_of: Option<FeatureId>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Feature {
     pub key: String,
@@ -103,9 +177,14 @@ pub struct Feature {
     pub bbox: [f32; 4],
     pub fact: Option<Fact>,
     pub form: Form,
+    /// The world file keeps this in a section of its own.
+    #[serde(skip)]
+    pub play: Option<Play>,
 }
 
 pub const MAX_RANK: u8 = 6;
+/// The last rank that counts as famous in games.
+pub const FAMOUS_RANK: u8 = 3;
 
 /// How far from its marker a point still reacts, in pixels.
 const POINT_REACH: f32 = 9.0;
@@ -158,7 +237,34 @@ pub fn min_zoom(rank: u8) -> f32 {
     ZOOMS[usize::from(rank.min(MAX_RANK))]
 }
 
+/// Whether everything that games need fits the features that it is about, in the same order.
+pub(crate) fn are_sound(plays: &[Play], features: &[Feature]) -> bool {
+    let ring = |r: &Vec<Pt>| r.len() >= 3 && r.iter().flatten().all(|x| x.is_finite());
+    let polygon = |p: &Polygon| !p.rings.is_empty() && p.rings.iter().all(ring);
+    let has_end = |play: &Play| {
+        let mut whole = play.part_of;
+        // Longer than this, it goes around in a circle.
+        for _ in 0..plays.len() {
+            let Some(id) = whole else { return true };
+            let Some(next) = plays.get(id.index()) else { return false };
+            whole = next.part_of;
+        }
+        whole.is_none()
+    };
+    plays.len() == features.len()
+        && plays.iter().all(|p| has_end(p) && p.outline.iter().flatten().all(polygon))
+}
+
 impl Feature {
+    /// The land or water that it covers at a level of detail. Empty for points and lines.
+    pub fn areas(&self, lod: usize) -> &[Polygon] {
+        match (&self.form, &self.play) {
+            (Form::Area(lods), _) => &lods[lod],
+            (Form::Name, Some(play)) => &play.outline[lod],
+            _ => &[],
+        }
+    }
+
     /// Whether the rank exists, every number is one, and every line and ring has enough points.
     pub fn is_sound(&self) -> bool {
         let finite = |points: &[Pt]| points.iter().flatten().all(|x| x.is_finite());
@@ -207,6 +313,31 @@ mod tests {
         w.features[3].label_at = [0.75, 0.756];
         assert_eq!(at(&w, [0.75, 0.752]), Some(3));
         assert_eq!(at(&w, [0.75, 0.78]), Some(0));
+    }
+
+    #[test]
+    fn groups_are_known_by_their_ids_and_have_every_kind() {
+        use Group::*;
+        for group in Group::ALL {
+            assert_eq!(Group::from_id(group.id()), Some(group));
+        }
+        assert_eq!(Group::from_id("volcanoes"), None);
+        let of = |kinds: &[Kind]| kinds.iter().map(|k| k.group()).collect::<Vec<_>>();
+        assert_eq!(of(&[Kind::Ocean, Kind::Sea, Kind::Gulf, Kind::Bay]), [Seas, Seas, Bays, Bays]);
+        assert_eq!(of(&[Kind::Strait, Kind::Lake, Kind::Reservoir]), [Straits, Lakes, Lakes]);
+        assert_eq!(of(&[Kind::River, Kind::Peak, Kind::Range]), [Rivers, Peaks, Ranges]);
+        assert_eq!(
+            of(&[Kind::Desert, Kind::Canyon, Kind::Waterfall]),
+            [Deserts, FamousPlaces, FamousPlaces]
+        );
+        assert_eq!(of(&[Kind::Cape, Kind::Island, Kind::Sight]), [FamousPlaces; 3]);
+    }
+
+    #[test]
+    fn a_lake_and_a_sea_have_areas_and_a_river_has_none() {
+        let w = crate::fixtures::playable_world();
+        let count = |i: usize| w.features[i].areas(2).len();
+        assert_eq!([0, 2, 3, 4].map(count), [1, 0, 0, 1]);
     }
 
     #[test]
