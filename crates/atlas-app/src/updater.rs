@@ -122,10 +122,15 @@ pub fn load_best(dir: &Path, bundled: &[u8]) -> Result<World> {
     files.extend(downloaded.iter().map(Vec::as_slice));
     files.sort_by_cached_key(|f| std::cmp::Reverse(peek_version(f)));
     let good = files.iter().find_map(|f| decode(f).ok());
-    match good {
-        Some(world) => Ok(world),
-        None => Ok(decode(bundled)?),
+    let mut world = match good {
+        Some(world) => world,
+        None => decode(bundled)?,
+    };
+    // Data from before it had geography, or with a kind that this version does not know.
+    if world.features.is_empty() {
+        world.features = decode(bundled).map(|w| w.features).unwrap_or_default();
     }
+    Ok(world)
 }
 
 #[cfg(test)]
@@ -293,5 +298,17 @@ mod tests {
         fs::write(dir.path().join("world.previous.ecu"), b"junk").unwrap();
         assert_eq!(version("2026-11-01"), "2026-11-01", "bundled, when both are damaged");
         assert!(load_best(dir.path(), b"junk").is_err());
+    }
+
+    #[test]
+    fn data_without_geography_gets_that_of_the_app() {
+        let dir = folder();
+        let mut newer = world("2027-01-01");
+        newer.features.clear();
+        fs::write(dir.path().join("world.ecu"), encode(&newer)).unwrap();
+        let best = load_best(dir.path(), &encode(&world("2026-12-01"))).unwrap();
+        assert_eq!(best.data_version, "2027-01-01");
+        assert_eq!(best.features, tiny_world().features);
+        assert_eq!(load_best(dir.path(), b"junk").unwrap().data_version, "2027-01-01");
     }
 }

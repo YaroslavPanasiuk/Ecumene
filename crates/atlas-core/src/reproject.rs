@@ -1,5 +1,6 @@
 //! Converts a world from the projection of its file to another.
 
+use crate::geography::{Feature, Form};
 use crate::model::{Polygon, Pt, Shape, World};
 use crate::project::{Projection, locate};
 
@@ -23,6 +24,7 @@ impl World {
             c.areas.iter_mut().flat_map(|a| &mut a.bands).for_each(|s| convert(s, to));
             c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
         }
+        self.features.iter_mut().for_each(|f| convert_feature(f, to));
         self
     }
 }
@@ -44,12 +46,53 @@ fn convert(shape: &mut Shape, to: Projection) {
     shape.bbox = whole.unwrap_or([x, y, x, y]);
 }
 
+fn convert_feature(f: &mut Feature, to: Projection) {
+    f.label_at = point(f.label_at, to);
+    let mut drawn: Vec<Pt> = Vec::new();
+    match &mut f.form {
+        // The corners stand for the whole box, which is only used to bring it into view.
+        Form::Name | Form::Point => {
+            let [left, bottom, right, top] = f.bbox;
+            let corners = [[left, bottom], [right, bottom], [right, top], [left, top]];
+            drawn.extend(corners.map(|p| point(p, to)));
+        }
+        Form::Area(lods) => {
+            for r in lods.iter_mut().flatten().flat_map(|p| &mut p.rings) {
+                *r = ring(r, to);
+                drawn.extend(&*r);
+            }
+        }
+        Form::Line(lods) => {
+            for l in lods.iter_mut().flatten() {
+                *l = line(l, to);
+                drawn.extend(&*l);
+            }
+        }
+    }
+    let [x, y] = f.label_at;
+    f.bbox = drawn.iter().fold([x, y, x, y], |b, p| {
+        [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]
+    });
+}
+
 fn ring(points: &[Pt], to: Projection) -> Vec<Pt> {
+    split(points, true, to)
+}
+
+fn line(points: &[Pt], to: Projection) -> Vec<Pt> {
+    split(points, false, to)
+}
+
+/// Projects points and splits the long edges between them.
+fn split(points: &[Pt], closed: bool, to: Projection) -> Vec<Pt> {
     let corners: Vec<(f64, f64)> = points.iter().map(|p| locate(*p)).collect();
     let mut out = Vec::with_capacity(points.len());
     for (i, a) in corners.iter().enumerate() {
         let b = &corners[(i + 1) % corners.len()];
         out.push(to.project(a.0, a.1));
+        if !closed && i + 1 == corners.len() {
+            break;
+        }
         let length = (b.0 - a.0).abs().max((b.1 - a.1).abs());
         // The little less keeps rounding from adding a part.
         let parts = (length / LONGEST - 1e-3).ceil() as usize;
@@ -69,6 +112,7 @@ fn ring(points: &[Pt], to: Projection) -> Vec<Pt> {
 mod tests {
     use super::*;
     use crate::fixtures::{shape, tiny_world};
+    use crate::geography::Form;
     use crate::project::project;
 
     fn near(a: Pt, b: Pt) -> bool {
@@ -129,6 +173,26 @@ mod tests {
             let again = shape(s.lods[2].clone());
             assert_eq!(s.bbox, again.bbox);
         }
+    }
+
+    #[test]
+    fn features_move_and_lines_stay_open() {
+        let mut w = tiny_world();
+        let far = vec![project(0.0, 60.0), project(90.0, 60.0)];
+        w.features[2].form = Form::Line([far.clone(), far.clone(), far].map(|l| vec![l]));
+        let w = w.into_projection(Projection::Mercator);
+        let to = |p| point(p, Projection::Mercator);
+        assert_eq!(w.features[3].label_at, to([0.9, 0.9]));
+        assert_eq!(w.features[3].bbox[..2], to([0.9, 0.9]));
+        let Form::Area(lake) = &w.features[0].form else { panic!() };
+        assert_eq!(lake[1][0].rings[0][0], to([0.7, 0.7]));
+        assert_eq!(w.features[0].bbox, lake[2][0].bbox());
+        let Form::Line(river) = &w.features[2].form else { panic!() };
+        let line = &river[0][0];
+        assert_eq!(line.len(), 91);
+        assert!(near(line[0], Projection::Mercator.project(0.0, 60.0)));
+        assert!(near(line[90], Projection::Mercator.project(90.0, 60.0)));
+        assert!(near([w.features[2].bbox[2], 0.0], [line[90][0], 0.0]));
     }
 
     #[test]

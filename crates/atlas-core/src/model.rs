@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::geography::Feature;
+
 /// A projected point: Earth radius = 1, y up.
 pub type Pt = [f32; 2];
 
@@ -197,6 +199,9 @@ pub struct World {
     pub places: Vec<Place>,
     pub disputes: Vec<Dispute>,
     pub conflicts: Vec<Conflict>,
+    /// The world file keeps these in a section of their own.
+    #[serde(skip)]
+    pub features: Vec<Feature>,
 }
 
 /// Number of colours for ordinary countries, and of reds for conflicts.
@@ -233,6 +238,9 @@ impl World {
             ensure(c.areas.iter().all(|a| a.bands.iter().all(Shape::is_sound)), "an area", &c.key)?;
             let town = |t: &Town| is_party(t.party) && t.at.iter().all(|x| x.is_finite());
             ensure(c.towns.iter().all(town), "a town", &c.key)?;
+        }
+        for f in &self.features {
+            ensure(f.is_sound(), "the form", &f.key)?;
         }
         Ok(())
     }

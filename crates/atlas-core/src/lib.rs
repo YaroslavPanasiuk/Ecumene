@@ -5,6 +5,7 @@ pub mod continents;
 pub mod fixtures;
 pub mod format;
 pub mod game;
+pub mod geography;
 pub mod model;
 pub mod project;
 mod reproject;

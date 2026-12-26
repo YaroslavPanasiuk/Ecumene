@@ -1,5 +1,6 @@
 //! A small invented world for tests.
 
+use crate::geography::*;
 use crate::model::*;
 
 pub fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pt> {
@@ -40,6 +41,42 @@ pub fn place(id: u16, name: &str, shape: Shape) -> Place {
         shape,
         color: (id % 6) as u8,
     }
+}
+
+/// A named and an unnamed lake in Bigland, a river in two parts, and a peak.
+fn features() -> Vec<Feature> {
+    let feature = |key: &str, name: &str, kind, bbox: [f32; 4], form| Feature {
+        key: key.into(),
+        name: name.into(),
+        aliases: vec![],
+        kind,
+        rank: 0,
+        label_at: [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0],
+        bbox,
+        fact: None,
+        form,
+    };
+    let lake = |x0, y0, x1, y1| {
+        let polygons = vec![Polygon { rings: vec![square(x0, y0, x1, y1)] }];
+        Form::Area([polygons.clone(), polygons.clone(), polygons])
+    };
+    let river = vec![vec![[0.1, 0.1], [0.2, 0.15], [0.3, 0.1]], vec![[0.4, 0.1], [0.5, 0.1]]];
+    let mut blue =
+        feature("blue", "Lake Blue", Kind::Lake, [0.7, 0.7, 0.8, 0.8], lake(0.7, 0.7, 0.8, 0.8));
+    blue.fact = Some(Fact::AreaKm2(59_947));
+    let pond = feature("pond", "", Kind::Lake, [0.7, 0.2, 0.75, 0.25], lake(0.7, 0.2, 0.75, 0.25));
+    let mut long = feature(
+        "long",
+        "Long River",
+        Kind::River,
+        [0.1, 0.1, 0.5, 0.15],
+        Form::Line([river.clone(), river.clone(), river]),
+    );
+    long.aliases = vec!["Dovha".into()];
+    long.fact = Some(Fact::LengthKm(6_400));
+    let mut high = feature("high", "Mount High", Kind::Peak, [0.9, 0.9, 0.9, 0.9], Form::Point);
+    high.fact = Some(Fact::HeightM(8_849));
+    vec![blue, pond, long, high]
 }
 
 /// Bigland has a hole filled by Enclavia. Dotland is minute. Splitland sits on both map edges.
@@ -93,5 +130,6 @@ pub fn tiny_world() -> World {
             source_url: "https://example.org/redwar".into(),
             source_edited: 1_796_083_200,
         }],
+        features: features(),
     }
 }

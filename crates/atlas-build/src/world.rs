@@ -183,6 +183,7 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
         places,
         disputes,
         conflicts: vec![],
+        features: vec![],
     })
 }
 

@@ -1,5 +1,6 @@
-//! The world file: magic, format version, then compressed sections: the base, conflicts, and where
-//! capitals are. Files from before the last one was added end without it, and apps from then ignore it.
+//! The world file: magic, format version, then compressed sections: the base, conflicts, where capitals
+//! are, and geographical features. Files from before the last two were added end without them, and apps
+//! from then ignore them.
 //! Conflicts are separate because their source licence (CC BY-SA) differs.
 
 use std::borrow::Cow;
@@ -8,6 +9,7 @@ use std::io::Read;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::geography::Feature;
 use crate::model::{Dispute, Place, Pt, World};
 
 const MAGIC: &[u8] = b"ECUMENE\0";
@@ -55,6 +57,7 @@ pub fn encode(w: &World) -> Vec<u8> {
     write_section(&mut out, &w.conflicts);
     let capitals: Vec<Option<Pt>> = w.places.iter().map(|p| p.capital_at).collect();
     write_section(&mut out, &capitals);
+    write_section(&mut out, &w.features);
     out
 }
 
@@ -74,6 +77,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         places: base.places.into_owned(),
         disputes: base.disputes.into_owned(),
         conflicts,
+        features: vec![],
     };
     if !rest.is_empty() {
         let capitals: Vec<Option<Pt>> = read_section(&mut rest)?;
@@ -82,6 +86,13 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         }
         for (place, at) in world.places.iter_mut().zip(capitals) {
             place.capital_at = at;
+        }
+    }
+    if !rest.is_empty() {
+        // Later files may have kinds that this version does not know. The countries still count.
+        let features: Vec<Feature> = parse_section(split_section(&mut rest)?).unwrap_or_default();
+        if features.iter().all(Feature::is_sound) {
+            world.features = features;
         }
     }
     world.validate().map_err(corrupt)?;
@@ -119,10 +130,19 @@ fn write_section(out: &mut Vec<u8>, value: &impl Serialize) {
 }
 
 fn read_section<T: DeserializeOwned>(rest: &mut &[u8]) -> Result<T, FormatError> {
+    parse_section(split_section(rest)?)
+}
+
+/// Takes the next section, still compressed.
+fn split_section<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], FormatError> {
     let (len, tail) = rest.split_first_chunk().ok_or_else(|| corrupt("no section length"))?;
     let len = usize::try_from(u64::from_le_bytes(*len)).map_err(corrupt)?;
     let (packed, tail) = tail.split_at_checked(len).ok_or_else(|| corrupt("short section"))?;
     *rest = tail;
+    Ok(packed)
+}
+
+fn parse_section<T: DeserializeOwned>(packed: &[u8]) -> Result<T, FormatError> {
     let plain = zstd::decode_all(packed).map_err(corrupt)?;
     postcard::from_bytes(&plain).map_err(corrupt)
 }
@@ -135,6 +155,7 @@ fn corrupt(why: impl ToString) -> FormatError {
 mod tests {
     use super::*;
     use crate::fixtures::tiny_world;
+    use crate::geography::Form;
     use crate::model::PlaceId;
 
     #[test]
@@ -158,16 +179,17 @@ mod tests {
     #[test]
     fn truncated_is_corrupt_not_panic() {
         let b = encode(&tiny_world());
-        // Ending right before the capitals is fine; see below.
-        for n in (12..b.len()).filter(|n| *n != without_capitals(&b).len()) {
+        // Ending right before the capitals or the features is fine; see below.
+        let fine = [sections(&b, 2).len(), sections(&b, 3).len()];
+        for n in (12..b.len()).filter(|n| !fine.contains(n)) {
             assert!(matches!(decode(&b[..n]), Err(FormatError::Corrupt(_))), "length {n}");
         }
     }
 
-    /// The file as it was before it had capitals.
-    fn without_capitals(file: &[u8]) -> &[u8] {
+    /// The file as it was when it had fewer sections: two before capitals, three before features.
+    fn sections(file: &[u8], count: usize) -> &[u8] {
         let mut end = 12;
-        for _ in 0..2 {
+        for _ in 0..count {
             let len = u64::from_le_bytes(file[end..end + 8].try_into().unwrap());
             end += 8 + len as usize;
         }
@@ -179,13 +201,57 @@ mod tests {
         let mut w = tiny_world();
         let bytes = encode(&w);
         w.places.iter_mut().for_each(|p| p.capital_at = None);
-        assert_eq!(decode(without_capitals(&bytes)).unwrap(), w);
+        w.features.clear();
+        assert_eq!(decode(sections(&bytes, 2)).unwrap(), w);
+    }
+
+    #[test]
+    fn files_from_before_geography_can_be_read() {
+        let mut w = tiny_world();
+        let bytes = encode(&w);
+        w.features.clear();
+        assert_eq!(decode(sections(&bytes, 3)).unwrap(), w);
+    }
+
+    #[test]
+    fn a_section_from_the_future_counts_as_missing() {
+        let mut w = tiny_world();
+        let mut file = sections(&encode(&w), 3).to_vec();
+        w.features.clear();
+        let packed = zstd::encode_all(&[0xff; 40][..], 3).unwrap();
+        file.extend((packed.len() as u64).to_le_bytes());
+        file.extend(packed);
+        assert_eq!(decode(&file).unwrap(), w);
+    }
+
+    #[test]
+    fn broken_features_are_left_out_together() {
+        type Damage = fn(&mut World);
+        let broken: [Damage; 5] = [
+            |w| w.features[0].rank = 7,
+            |w| w.features[3].label_at[0] = f32::NAN,
+            |w| w.features[3].bbox[2] = f32::INFINITY,
+            |w| {
+                let Form::Area(lods) = &mut w.features[1].form else { panic!() };
+                lods[0][0].rings[0].truncate(2);
+            },
+            |w| {
+                let Form::Line(lods) = &mut w.features[2].form else { panic!() };
+                lods[2][1].truncate(1);
+            },
+        ];
+        for (i, damage) in broken.into_iter().enumerate() {
+            let mut w = tiny_world();
+            damage(&mut w);
+            let read = decode(&encode(&w)).unwrap();
+            assert!(read.features.is_empty() && read.places == w.places, "{i}");
+        }
     }
 
     #[test]
     fn one_capital_too_few_is_refused() {
         let bytes = encode(&tiny_world());
-        let mut short = without_capitals(&bytes).to_vec();
+        let mut short = sections(&bytes, 2).to_vec();
         write_section(&mut short, &vec![None::<Pt>; 3]);
         assert!(matches!(decode(&short), Err(FormatError::Corrupt(_))));
     }
