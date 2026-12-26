@@ -6,7 +6,7 @@
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = [-323, 117, 800, 1279, 1492, 1815, 1914, 1938]
+capital = [-500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938]
 flag = [1815, 1914, 1938]
 
 [[capital]]
@@ -15,6 +15,12 @@ years = [800]
 name = "Baghdad"
 at = [44.37, 33.32]
 revision = 1392636591
+
+[[none]]
+of = "Achaemenid Empire"
+topic = "capital"
+years = [-500]
+why = "The court moved between several capitals"
 
 [[capital]]
 of = "Adal Sultanate"
@@ -350,6 +356,12 @@ name = "Constantinople"
 at = [28.98, 41.01]
 revision = 1393397511
 
+[[none]]
+of = "Cai"
+topic = "capital"
+years = [-500]
+why = "Xincai is outside of the area that the map shows"
+
 [[capital]]
 of = "Cambodia"
 years = [1492]
@@ -371,6 +383,13 @@ name = "Ottawa"
 at = [-75.69, 45.42]
 revision = 1393081128
 
+[[capital]]
+of = "Cao"
+years = [-500]
+name = "Taoqiu"
+at = [115.59, 35.14]
+revision = 1388718774
+
 [[none]]
 of = "Capetian House of Anjou"
 topic = "capital"
@@ -379,7 +398,7 @@ why = "Lands of a family"
 
 [[capital]]
 of = "Carthage"
-years = [-323]
+years = [-500, -323]
 name = "Carthage"
 at = [10.31, 36.85]
 revision = 1393337245
@@ -409,6 +428,12 @@ topic = "capital"
 years = [1279]
 why = "Its article names several without saying when"
 
+[[none]]
+of = "Chen"
+topic = "capital"
+years = [-500]
+why = "Wanqiu is outside of the area that the map shows"
+
 [[capital]]
 of = "Chimu Empire"
 years = [1279]
@@ -418,7 +443,7 @@ revision = 1393008911
 
 [[capital]]
 of = "Chu"
-years = [-323]
+years = [-500, -323]
 name = "Ying"
 at = [112.17, 30.42]
 revision = 1384863613
@@ -977,7 +1002,7 @@ revision = 1391910311
 
 [[capital]]
 of = "Eastern Zhou"
-years = [-323]
+years = [-500, -323]
 name = "Chengzhou"
 at = [112.62, 34.73]
 revision = 1382356241
@@ -1123,7 +1148,7 @@ revision = 1392752506
 [[none]]
 of = "Etruscans"
 topic = "capital"
-years = [-323]
+years = [-500, -323]
 why = "Many states"
 
 [[none]]
@@ -1332,7 +1357,7 @@ revision = 1391850473
 [[none]]
 of = "Greek City-States"
 topic = "capital"
-years = [-323]
+years = [-500, -323]
 why = "Many states"
 
 [[none]]
@@ -1362,7 +1387,7 @@ why = "Vienna is outside of the area that the map shows"
 
 [[capital]]
 of = "Hadhramaut"
-years = [-323, 117]
+years = [-500, -323, 117]
 name = "Šabwat"
 at = [47.02, 15.37]
 revision = 1354379399
@@ -1549,6 +1574,91 @@ years = [1492]
 name = "Nallur"
 at = [80.03, 9.67]
 revision = 1392594040
+
+[[capital]]
+of = "Janapada of Avanti"
+years = [-500]
+name = "Ujjayini"
+at = [75.78, 23.18]
+revision = 1389602811
+
+[[none]]
+of = "Janapada of Aśmaka"
+topic = "capital"
+years = [-500]
+why = "Potali is outside of the area that the map shows"
+
+[[none]]
+of = "Janapada of Cedī"
+topic = "capital"
+years = [-500]
+why = "Nobody knows where its capital lay"
+
+[[capital]]
+of = "Janapada of Kosala"
+years = [-500]
+name = "Shravasti"
+at = [82.05, 27.52]
+revision = 1391200416
+
+[[none]]
+of = "Janapada of Kuru"
+topic = "capital"
+years = [-500]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Janapada of Kāśī"
+years = [-500]
+name = "Vārāṇasī"
+at = [83.01, 25.32]
+revision = 1392447489
+
+[[none]]
+of = "Janapada of Malla"
+topic = "capital"
+years = [-500]
+why = "Two states, with capitals in Kusinārā and Pāvā"
+
+[[capital]]
+of = "Janapada of Matsya"
+years = [-500]
+name = "Virāṭanagara"
+at = [76.18, 27.45]
+revision = 1377188929
+
+[[none]]
+of = "Janapada of Pañcāla"
+topic = "capital"
+years = [-500]
+why = "Two states, with capitals in Ahicchatra and Kampila"
+
+[[capital]]
+of = "Janapada of Surasena"
+years = [-500]
+name = "Mathura"
+at = [77.67, 27.49]
+revision = 1368863444
+
+[[none]]
+of = "Janapada of Vajji"
+topic = "capital"
+years = [-500]
+why = "Vesālī is outside of the area that the map shows"
+
+[[capital]]
+of = "Janapada of Vatsa"
+years = [-500]
+name = "Kauśāmbī"
+at = [81.39, 25.34]
+revision = 1320893273
+
+[[capital]]
+of = "Jin"
+years = [-500]
+name = "Xintian"
+at = [111.37, 35.62]
+revision = 1355681775
 
 [[none]]
 of = "Jinhan"
@@ -1972,7 +2082,7 @@ revision = 1390327142
 
 [[capital]]
 of = "Kingdom of Kush"
-years = [-323, 117]
+years = [-500, -323, 117]
 name = "Meroë"
 at = [33.75, 16.94]
 revision = 1393229463
@@ -2298,7 +2408,7 @@ revision = 1392850082
 
 [[capital]]
 of = "Lu"
-years = [-323]
+years = [-500, -323]
 name = "Qufu"
 at = [116.98, 35.6]
 revision = 1382212094
@@ -2319,10 +2429,24 @@ revision = 1388983248
 
 [[capital]]
 of = "Macedonian Empire"
+years = [-500]
+name = "Aigai"
+at = [22.32, 40.48]
+revision = 1392511115
+
+[[capital]]
+of = "Macedonian Empire"
 years = [-323]
 name = "Pella"
 at = [22.53, 40.76]
 revision = 1392511115
+
+[[capital]]
+of = "Magadha - Haryanka Dynasty"
+years = [-500]
+name = "Rajagriha"
+at = [85.42, 25.03]
+revision = 1369540142
 
 [[none]]
 of = "Mahan confederacy"
@@ -2611,6 +2735,12 @@ at = [5.32, 60.39]
 revision = 1387108559
 
 [[none]]
+of = "Olmec Civilization"
+topic = "capital"
+years = [-500]
+why = "Many states"
+
+[[none]]
 of = "Omani Slave Coast"
 topic = "capital"
 years = [1815]
@@ -2697,6 +2827,13 @@ years = [1279]
 name = "Udine"
 at = [13.24, 46.06]
 revision = 1333618128
+
+[[capital]]
+of = "Peloponnesian League"
+years = [-500]
+name = "Sparta"
+at = [22.43, 37.07]
+revision = 1370314609
 
 [[none]]
 of = "Perdiccas"
@@ -2923,10 +3060,16 @@ revision = 1391461041
 
 [[capital]]
 of = "Qi"
-years = [-323]
+years = [-500, -323]
 name = "Linzi"
 at = [118.34, 36.89]
 revision = 1388684954
+
+[[none]]
+of = "Qin"
+topic = "capital"
+years = [-500]
+why = "Yong is outside of the area that the map shows"
 
 [[none]]
 of = "Qin"
@@ -3157,7 +3300,7 @@ revision = 1392068776
 
 [[capital]]
 of = "Roman Republic"
-years = [-323]
+years = [-500, -323]
 name = "Rome"
 at = [12.48, 41.89]
 revision = 1393346226
@@ -3199,7 +3342,7 @@ revision = 1392960801
 
 [[capital]]
 of = "Sabaeans"
-years = [-323]
+years = [-500, -323]
 name = "Marib"
 at = [45.33, 15.46]
 revision = 1390679506
@@ -3242,6 +3385,12 @@ of = "Scandinavian minor kingdoms"
 topic = "capital"
 years = [800]
 why = "Many states"
+
+[[none]]
+of = "Scythia"
+topic = "capital"
+years = [-500]
+why = "Kamianka is from the late 5th century BC"
 
 [[capital]]
 of = "Scythia"
@@ -3333,7 +3482,7 @@ revision = 1378665182
 
 [[capital]]
 of = "Song"
-years = [-323]
+years = [-500, -323]
 name = "Shangqiu"
 at = [115.61, 34.38]
 revision = 1392490999
@@ -3630,6 +3779,13 @@ name = "Tangier"
 at = [-5.8, 35.77]
 revision = 1392975419
 
+[[capital]]
+of = "Teng"
+years = [-500]
+name = "Tengzhou"
+at = [117.15, 35.08]
+revision = 1368443990
+
 [[none]]
 of = "Teotihuacan"
 topic = "capital"
@@ -3862,10 +4018,16 @@ why = "Its article names several without saying when"
 
 [[capital]]
 of = "Wey"
-years = [-323]
+years = [-500, -323]
 name = "Diqiu"
 at = [115.0, 35.76]
 revision = 1383392618
+
+[[none]]
+of = "Wu"
+topic = "capital"
+years = [-500]
+why = "Wu is outside of the area that the map shows"
 
 [[none]]
 of = "Wusun"
@@ -3888,7 +4050,7 @@ why = "A people rather than a state"
 [[none]]
 of = "Xu"
 topic = "capital"
-years = [-323]
+years = [-500, -323]
 why = "Conquered in 512 BC"
 
 [[capital]]
@@ -3900,7 +4062,7 @@ revision = 1392278806
 
 [[capital]]
 of = "Yan"
-years = [-323]
+years = [-500, -323]
 name = "Ji"
 at = [116.38, 39.89]
 revision = 1385483015
@@ -3911,6 +4073,13 @@ topic = "capital"
 years = [800]
 why = "Its article names none"
 
+[[capital]]
+of = "Yue"
+years = [-500]
+name = "Kuaiji"
+at = [120.58, 30.0]
+revision = 1383829624
+
 [[none]]
 of = "Yuezhi"
 topic = "capital"
@@ -3919,7 +4088,7 @@ why = "A people rather than a state"
 
 [[capital]]
 of = "Zapotec Civilization"
-years = [-323, 117]
+years = [-500, -323, 117]
 name = "Monte Albán"
 at = [-96.77, 17.04]
 revision = 1375611176
@@ -3944,11 +4113,24 @@ name = "Handan"
 at = [114.49, 36.61]
 revision = 1340073056
 
+[[capital]]
+of = "Zheng"
+years = [-500]
+name = "Xinzheng"
+at = [113.74, 34.4]
+revision = 1391798576
+
 [[none]]
 of = "Zhongshan"
 topic = "capital"
 years = [-323]
 why = "Lingshou is outside of the area that the map shows"
+
+[[none]]
+of = "Zhu"
+topic = "capital"
+years = [-500]
+why = "Its article names several without saying when"
 
 [[capital]]
 of = "Éire"
