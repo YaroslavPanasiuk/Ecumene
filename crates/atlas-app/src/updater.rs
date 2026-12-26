@@ -64,11 +64,13 @@ pub fn should_check(now: i64, last: i64, auto: bool, metered: bool) -> bool {
 }
 
 /// Fetches newer data if there is any. Files change only once the new one has proved good.
-pub fn update(fetch: &dyn Fetch, current: &str, dir: &Path) -> Outcome {
-    try_update(fetch, current, dir).unwrap_or_else(|error| Outcome::Failed(format!("{error:#}")))
+/// `bundled` is the file that came with the app.
+pub fn update(fetch: &dyn Fetch, current: &str, dir: &Path, bundled: &[u8]) -> Outcome {
+    try_update(fetch, current, dir, bundled)
+        .unwrap_or_else(|error| Outcome::Failed(format!("{error:#}")))
 }
 
-fn try_update(fetch: &dyn Fetch, current: &str, dir: &Path) -> Result<Outcome> {
+fn try_update(fetch: &dyn Fetch, current: &str, dir: &Path, bundled: &[u8]) -> Result<Outcome> {
     let json = fetch.get(MANIFEST_URL, MAX_MANIFEST)?;
     let json: serde_json::Value = serde_json::from_slice(&json).context("reading the manifest")?;
     // Looked at first, because everything else may change with the format.
@@ -93,7 +95,7 @@ fn try_update(fetch: &dyn Fetch, current: &str, dir: &Path) -> Result<Outcome> {
         bail!("the version is {} and not {}", world.data_version, m.data_version);
     }
     save(&bytes, dir).context("saving the data")?;
-    Ok(Outcome::Updated(Box::new(world)))
+    Ok(Outcome::Updated(Box::new(with_geography(world, bundled))))
 }
 
 fn save(bytes: &[u8], dir: &Path) -> Result<()> {
@@ -122,15 +124,20 @@ pub fn load_best(dir: &Path, bundled: &[u8]) -> Result<World> {
     files.extend(downloaded.iter().map(Vec::as_slice));
     files.sort_by_cached_key(|f| std::cmp::Reverse(peek_version(f)));
     let good = files.iter().find_map(|f| decode(f).ok());
-    let mut world = match good {
+    let world = match good {
         Some(world) => world,
         None => decode(bundled)?,
     };
-    // Data from before it had geography, or with a kind that this version does not know.
+    Ok(with_geography(world, bundled))
+}
+
+/// Fills in the app's own geography if the data is from before it had any, or has a kind that this
+/// version does not know.
+fn with_geography(mut world: World, bundled: &[u8]) -> World {
     if world.features.is_empty() {
         world.features = decode(bundled).map(|w| w.features).unwrap_or_default();
     }
-    Ok(world)
+    world
 }
 
 #[cfg(test)]
@@ -190,7 +197,7 @@ mod tests {
 
     fn fails(fetch: &Fake, because: &str) {
         let dir = folder();
-        match update(fetch, "2026-12-01", dir.path()) {
+        match update(fetch, "2026-12-01", dir.path(), b"") {
             Outcome::Failed(why) => assert!(why.contains(because), "{why}"),
             other => panic!("{other:?}"),
         }
@@ -214,7 +221,7 @@ mod tests {
         let new = world("2027-01-01");
         let file = encode(&new);
         let outcome =
-            update(&serve(&manifest(&file, "2027-01-01"), &file), "2026-12-01", dir.path());
+            update(&serve(&manifest(&file, "2027-01-01"), &file), "2026-12-01", dir.path(), b"");
         assert_eq!(outcome, Outcome::Updated(Box::new(new)));
         assert_eq!(fs::read(dir.path().join("world.ecu")).unwrap(), file);
         let previous = fs::read(dir.path().join("world.previous.ecu")).unwrap();
@@ -228,7 +235,7 @@ mod tests {
         let file = encode(&world("2027-01-01"));
         let fetch = serve(&manifest(&file, "2027-01-01"), &file);
         let inner = dir.path().join("a/ecumene");
-        assert!(matches!(update(&fetch, "2026-12-01", &inner), Outcome::Updated(_)));
+        assert!(matches!(update(&fetch, "2026-12-01", &inner, b""), Outcome::Updated(_)));
         assert!(inner.join("world.ecu").exists());
     }
 
@@ -266,7 +273,7 @@ mod tests {
         let dir = folder();
         let json = br#"{"format": 2, "something": "else"}"#.to_vec();
         let fetch = Fake([(MANIFEST_URL.to_string(), json)].into());
-        assert_eq!(update(&fetch, "2026-12-01", dir.path()), Outcome::NeedsNewApp);
+        assert_eq!(update(&fetch, "2026-12-01", dir.path(), b""), Outcome::NeedsNewApp);
         assert_untouched(&dir);
     }
 
@@ -276,7 +283,7 @@ mod tests {
         for version in ["2026-12-01", "2026-11-01"] {
             let mut fetch = serve(&manifest(b"", version), b"");
             fetch.0.remove(URL);
-            assert_eq!(update(&fetch, "2026-12-01", dir.path()), Outcome::UpToDate);
+            assert_eq!(update(&fetch, "2026-12-01", dir.path(), b""), Outcome::UpToDate);
         }
         assert_untouched(&dir);
     }
@@ -310,5 +317,21 @@ mod tests {
         assert_eq!(best.data_version, "2027-01-01");
         assert_eq!(best.features, tiny_world().features);
         assert_eq!(load_best(dir.path(), b"junk").unwrap().data_version, "2027-01-01");
+    }
+
+    #[test]
+    fn an_update_without_geography_gets_that_of_the_app_at_once() {
+        let mut newer = world("2027-01-01");
+        newer.features.clear();
+        let file = encode(&newer);
+        let fetch = serve(&manifest(&file, "2027-01-01"), &file);
+        let bundled = encode(&world("2026-12-01"));
+        match update(&fetch, "2026-12-01", folder().path(), &bundled) {
+            Outcome::Updated(new) => {
+                assert_eq!(new.data_version, "2027-01-01");
+                assert_eq!(new.features, tiny_world().features);
+            }
+            other => panic!("{other:?}"),
+        }
     }
 }

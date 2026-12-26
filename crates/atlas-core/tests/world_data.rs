@@ -171,6 +171,11 @@ fn common_searches_find_the_right_place_first() {
         ("everest", "Mount Everest"),
         ("dnipro", "Dnieper"),
         ("sahara", "Sahara"),
+        ("danube", "Danube"),
+        ("korea", "North Korea"),
+        ("hong", "Hong Kong"),
+        ("arabia", "Saudi Arabia"),
+        ("congo", "DR Congo"),
     ] {
         let name = match index.find(query, 1).first() {
             Some(Found::Place(id)) => w.places[id.index()].name.as_str(),
@@ -248,6 +253,17 @@ fn every_layer_shows_something_of_the_whole_world() {
     for layer in Layer::ALL {
         let first = w.features.iter().filter(|f| f.kind.layer() == layer && f.rank == 0);
         assert!(first.count() >= 5, "{layer:?}");
+    }
+}
+
+#[test]
+fn rivers_are_whole_although_their_names_change() {
+    let w = world();
+    let yellow = feature(&w, Kind::River, "Yellow River");
+    let sources = Projection::default().project(97.0, 35.0);
+    assert!(yellow.bbox[0] < sources[0] + 0.02, "from the west of China");
+    for part in ["Huang", "Dicle", "Dnepre"] {
+        assert!(!w.features.iter().any(|f| f.name == part), "{part}");
     }
 }
 

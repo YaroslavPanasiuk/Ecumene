@@ -454,6 +454,8 @@ impl MapView {
         self.imp().aimed.set(None);
         self.imp().look.replace(look);
         self.update_hover();
+        // In a game that says nothing, but the card has to go.
+        self.emit_by_name::<()>("hovered", &[]);
         self.redraw();
     }
 
@@ -548,4 +550,30 @@ fn return_memory() {
 /// The current time in Unix seconds.
 pub fn now() -> i64 {
     glib::real_time() / 1_000_000
+}
+
+#[cfg(test)]
+mod tests {
+    use atlas_core::fixtures::tiny_world;
+
+    use super::*;
+
+    #[test]
+    #[ignore = "needs a display"]
+    fn a_game_announces_that_nothing_is_hovered() {
+        gtk::init().unwrap();
+        let map = MapView::default();
+        map.set_atlas(Arc::new(Atlas::new(tiny_world(), Projection::default())), None);
+        map.imp().hovered.set(Some(Hit::Place(PlaceId(0))));
+        map.imp().hovered_feature.set(Some(FeatureId(0)));
+        let told = std::rc::Rc::new(Cell::new(false));
+        let seen = told.clone();
+        map.connect_local("hovered", false, move |values| {
+            let map: MapView = values[0].get().unwrap();
+            seen.set(map.hovered().is_none() && map.hovered_feature().is_none());
+            None
+        });
+        map.set_look(Some(Look { marks: vec![], playing: true }));
+        assert!(told.get());
+    }
 }

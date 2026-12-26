@@ -9,7 +9,10 @@ Amazonas = "Amazon"
 Dihang = "Brahmaputra"
 "Al Furat" = "Euphrates"
 Damqogkanbab = "Brahmaputra"
+Dicle = "Tigris"
+Dnepre = "Dnieper"
 Firat = "Euphrates"
+Huang = "Yellow"
 Rhein = "Rhine"
 Rhne = "Rhône"
 Shiquan = "Indus"
@@ -50,6 +53,7 @@ length_km = 3766
 [[change]]
 name = "Congo"
 kind = "river"
+rename = "Congo River"
 rank = 0
 length_km = 4700
 

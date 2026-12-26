@@ -80,12 +80,25 @@ impl SearchIndex {
         if query.joined.is_empty() {
             return vec![];
         }
-        let ranked =
-            self.entries.iter().filter_map(|e| Some(((rank(e, &query)?, e.order), e.found)));
+        let ranked = self.entries.iter().filter_map(|e| Some((key(e, rank(e, &query)?), e.found)));
         let mut ranked: Vec<_> = ranked.collect();
         ranked.sort_by_key(|(rank, _)| *rank);
         ranked.into_iter().take(limit).map(|(_, found)| found).collect()
     }
+}
+
+/// What to sort a match by. This is a political map, so a feature comes after every country and
+/// dispute that matches about as well.
+fn key(e: &Entry, rank: u8) -> (u8, bool, u8, u8) {
+    let is_feature = matches!(e.found, Found::Feature(_));
+    let about = match rank {
+        0 => 0,
+        1 if !is_feature => 0,
+        1..=4 => 1,
+        5 => 2,
+        _ => 3,
+    };
+    (about, is_feature, rank, e.order)
 }
 
 /// How well an entry matches. Lower is better.
@@ -216,6 +229,21 @@ mod tests {
         };
         assert_eq!(w.places[country.index()].name, "Niger");
         assert_eq!((river.0, lake.0), (4, 0));
+    }
+
+    #[test]
+    fn a_country_comes_before_a_feature_unless_that_has_the_very_name() {
+        let mut w = world();
+        w.features[0].name = "Splitland Strait".into();
+        w.features[2].name = "Land".into();
+        w.places[3].name = "North Splitland".into();
+        let first = |w: &World, query| SearchIndex::new(w).find(query, 1)[0];
+        assert_eq!(first(&w, "splitl"), Found::Place(PlaceId(3)));
+        w.places[3].name = "North Land".into();
+        assert_eq!(first(&w, "land"), Found::Feature(FeatureId(2)));
+        w.features[2].name = "Land River".into();
+        w.features[2].aliases = vec!["Land".into()];
+        assert_eq!(first(&w, "land"), Found::Place(PlaceId(3)));
     }
 
     #[test]

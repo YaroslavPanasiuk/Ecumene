@@ -32,6 +32,7 @@ nix develop
 cargo run --release -p atlas-app
 cargo test --workspace --all-features
 cargo test --release -p atlas-build -- --ignored        # needs the network
+cargo test -p atlas-app -- --ignored                    # needs a display
 cargo run --release -p atlas-build -- build --out assets/world.ecu
 ```
 

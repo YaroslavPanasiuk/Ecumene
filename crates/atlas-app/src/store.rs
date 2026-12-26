@@ -36,12 +36,16 @@ fn bundled_path() -> PathBuf {
     }
 }
 
+/// The data that came with the app, or nothing if the file is missing.
+pub fn bundled() -> Vec<u8> {
+    std::fs::read(bundled_path()).unwrap_or_default()
+}
+
 /// The newest data on this computer.
 pub fn load(projection: Projection) -> Result<Atlas> {
-    let path = bundled_path();
     // Downloaded data still works if the packaged file is missing.
-    let bundled = std::fs::read(&path).unwrap_or_default();
-    let world = load_best(&data_dir(), &bundled).with_context(|| path.display().to_string())?;
+    let world =
+        load_best(&data_dir(), &bundled()).with_context(|| bundled_path().display().to_string())?;
     Ok(Atlas::new(world, projection))
 }
 

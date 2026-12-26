@@ -500,7 +500,8 @@ impl Window {
             async move {
                 let projection = settings::projection(&this.settings);
                 let work = move || {
-                    let outcome = updater::update(&Https, &version, &updater::data_dir());
+                    let outcome =
+                        updater::update(&Https, &version, &updater::data_dir(), &store::bundled());
                     match outcome {
                         Outcome::Updated(world) => Ok(Atlas::new(*world, projection)),
                         other => Err(other),
