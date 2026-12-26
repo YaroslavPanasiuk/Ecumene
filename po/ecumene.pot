@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 10:20+0200\n"
+"POT-Creation-Date: 2026-12-26 10:29+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,102 +50,102 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:17
+#: crates/atlas-app/src/game_ui.rs:19
 msgid "Africa"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:18
+#: crates/atlas-app/src/game_ui.rs:20
 msgid "Antarctica"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:19
+#: crates/atlas-app/src/game_ui.rs:21
 msgid "Asia"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:20
+#: crates/atlas-app/src/game_ui.rs:22
 msgid "Europe"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:21
+#: crates/atlas-app/src/game_ui.rs:23
 msgid "North America"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:22
+#: crates/atlas-app/src/game_ui.rs:24
 msgid "Oceania"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:23
+#: crates/atlas-app/src/game_ui.rs:25
 msgid "South America"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:46
+#: crates/atlas-app/src/game_ui.rs:48
 #, rust-format
 msgid "{} places"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:67
+#: crates/atlas-app/src/game_ui.rs:69
 msgid "_Start"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:111
+#: crates/atlas-app/src/game_ui.rs:113
 msgid "Find each place on the map. The first mistake ends the game."
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:124
+#: crates/atlas-app/src/game_ui.rs:126
 msgid "Find Places"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:155
+#: crates/atlas-app/src/game_ui.rs:157
 msgid "_Quit"
 msgstr ""
 
 #. Translators: {} is a place that the player has to click on the map.
-#: crates/atlas-app/src/game_ui.rs:177
+#: crates/atlas-app/src/game_ui.rs:179
 #, rust-format
 msgid "Find: {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:183
+#: crates/atlas-app/src/game_ui.rs:185
 msgid "Game over"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:203
+#: crates/atlas-app/src/game_ui.rs:205
 #, rust-format
 msgid "That was {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:203
+#: crates/atlas-app/src/game_ui.rs:205
 #, rust-format
 msgid "{} is marked on the map"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:205
+#: crates/atlas-app/src/game_ui.rs:207
 msgid "You found every place!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:208
+#: crates/atlas-app/src/game_ui.rs:210
 #, rust-format
 msgid "Score: {} of {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:210
+#: crates/atlas-app/src/game_ui.rs:212
 msgid "New best score!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:212
+#: crates/atlas-app/src/game_ui.rs:214
 #, rust-format
 msgid "Best: {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:233
+#: crates/atlas-app/src/game_ui.rs:235
 msgid "_Play Again"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:234
+#: crates/atlas-app/src/game_ui.rs:236
 msgid "_Change Continents"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:235
+#: crates/atlas-app/src/game_ui.rs:237
 msgid "C_lose"
 msgstr ""
 
@@ -229,7 +229,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:455
+#: crates/atlas-app/src/map/mod.rs:477
 msgid "World map"
 msgstr ""
 

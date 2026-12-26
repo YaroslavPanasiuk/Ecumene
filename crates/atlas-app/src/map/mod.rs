@@ -446,14 +446,16 @@ impl MapView {
 
     /// Glides to show a box.
     pub fn fly_to(&self, bbox: [f32; 4]) {
-        let size = self.size();
         let from = self.camera();
-        let mut to = from;
-        to.frame(bbox, size);
         let target = adw::CallbackAnimationTarget::new(glib::clone!(
             #[weak(rename_to = map)]
             self,
-            move |t| map.set_camera(from.between(to, t as f32))
+            move |t| {
+                // The map may change its size on the way, as when the pane closes.
+                let mut to = from;
+                to.frame(bbox, map.size());
+                map.set_camera(from.between(to, t as f32));
+            }
         ));
         let flight = adw::TimedAnimation::new(self, 0.0, 1.0, 600, target);
         flight.set_easing(adw::Easing::EaseInOutCubic);

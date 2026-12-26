@@ -69,7 +69,7 @@ pub fn view_box(world: &World, chosen: &[Continent]) -> [f32; 4];
 The table is one `&[&str]` of codes per continent, copied from the spec's lists.
 `cargo run -p atlas-core --example list -- assets/world.ecu --ids` prints each code beside its name.
 
-- [ ] Write failing tests in `atlas-core/tests/continents.rs`, on the bundled world:
+- [x] Write failing tests in `atlas-core/tests/continents.rs`, on the bundled world:
   - every place is in at least one continent, and every code in the table is a place in the world
     (`Continent::keys(self) -> &'static [&'static str]` gives the table to the test);
   - `places_in` lengths: Africa 60, Antarctica 4, Asia 61, Europe 64, North America 45, Oceania 31,
@@ -78,8 +78,8 @@ The table is one `&[&str]` of codes per continent, copied from the spec's lists.
   - ids round trip, and `from_id("atlantis")` is `None`;
   - `view_box` for Europe is narrower than half of the globe's width (`2 * Projection::EqualEarth.extent()[0]`)
     and contains Iceland's and Ukraine's `label_at`.
-- [ ] Run `cargo test -p atlas-core --test continents`: fails to compile. Implement. Run again: passes.
-- [ ] Commit "Sort places by continent".
+- [x] Run `cargo test -p atlas-core --test continents`: fails to compile. Implement. Run again: passes.
+- [x] Commit "Sort places by continent".
 
 ## Task 2: What a click reaches
 
@@ -103,7 +103,7 @@ Distance is to the real outline (0 inside), not to its box; for places drawn as 
 the highest id, which is the one drawn on top. `reach` is sorted by id. A point that is not finite gives
 `Click::default()`.
 
-- [ ] Write failing tests with `tiny_world`, all places allowed unless noted:
+- [x] Write failing tests with `tiny_world`, all places allowed unless noted:
 
 | Test | Point | Scale | `on` | `reach` |
 |---|---|---|---|---|
@@ -117,11 +117,11 @@ the highest id, which is the one drawn on top. `reach` is sorted by id. A point 
 | place 1 not allowed | `[0.5, 0.5]` | 100 | none | empty |
 | not finite | `[NaN, 0.0]` | 100 | none | empty |
 
-- [ ] Write a failing test on the bundled world (`tests/world_data.rs`): at scales 100, 1000 and 10000, a
+- [x] Write a failing test on the bundled world (`tests/world_data.rs`): at scales 100, 1000 and 10000, a
   click at the `label_at` of MAF gives `on` MAF and one at SXM's gives SXM; and a click at VAT's
   `label_at` at scale 1000 has both VAT and ITA in `reach`, or VAT alone if Italy's shape has a hole there.
-- [ ] Run `cargo test -p atlas-core`: fails to compile. Implement. Run again: passes.
-- [ ] Commit "Find what a game click reaches".
+- [x] Run `cargo test -p atlas-core`: fails to compile. Implement. Run again: passes.
+- [x] Commit "Find what a game click reaches".
 
 ## Task 3: Rules
 
@@ -149,7 +149,7 @@ Order: Fisher–Yates with SplitMix64. `judge`, in this order: over → `Ignored
 or `Won`; the place found last in `reach`, or `on` already found → `Ignored`; `on` still open → `Lost`; nothing
 → `Ignored`. The rule about the place found last goes beyond the spec: it makes double-clicks safe.
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - a game over places 0..=3 of `tiny_world` won by clicking each answer: verdicts Found ×3 then Won, every
     place asked once, `found() == total() == 4`, `question()` is `None`;
   - a wrong open place: `Lost` with both ids, marks `Wrong` and `Answer`, `found()` unchanged, and further
@@ -161,8 +161,8 @@ or `Won`; the place found last in `reach`, or `on` already found → `Ignored`; 
   - `mark` is `Outside` for a place left out and `Open`, then `Found`, for one in the game;
   - the same seed gives the same order, and seeds 0..20 give more than one order; no places gives `None`;
   - `score_key` for [Europe, Asia, Europe] equals that for [Asia, Europe]: `"find-places:asia+europe"`.
-- [ ] Run `cargo test -p atlas-core game`: fails to compile. Implement. Run again: passes.
-- [ ] Commit "Add the rules of the find-the-place game".
+- [x] Run `cargo test -p atlas-core game`: fails to compile. Implement. Run again: passes.
+- [x] Commit "Add the rules of the find-the-place game".
 
 ## Task 4: Game look of the map
 
@@ -189,15 +189,15 @@ and `Theme::mark(&self, mark: Mark) -> Option<Rgb>`, where `None` keeps the plac
 - With a look, clicks set `clicked()` and emit "activated"; `among` leaves out places marked `Outside`.
 - `set_look` clears the selection and hover. `set_atlas` clears the look. The accessible label stays "World map".
 
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - `colors.rs`, over `themes()`: `Found` has saturation under 0.02; `Found` and `Outside` differ in lightness by
     at least 15, and `Found` from every fill by `distance` at least as much as the existing sea test demands;
     `mark(Open)` is `None`;
   - `gl.rs`: a pure `fn runs(items: &[Item], marks: &[Option<RGBA>], shown) -> Vec<(Option<RGBA>, Range<u32>)>`
     keeps the order, joins adjoining equal marks, and never joins different ones.
-- [ ] Run `cargo test -p atlas-app`: fails to compile. Implement. Run again: passes.
-- [ ] Run `cargo run --release -p atlas-app -- --bench-pan` before and after: p95 within 1 ms.
-- [ ] Commit "Let the map show a game".
+- [x] Run `cargo test -p atlas-app`: fails to compile. Implement. Run again: passes.
+- [x] Run `cargo run --release -p atlas-app -- --bench-pan` before and after: p95 within 1 ms.
+- [x] Commit "Let the map show a game".
 
 ## Task 5: Settings and widgets
 
@@ -233,12 +233,12 @@ impl Panel { pub fn show(&self, ending: &Ending); }
   A win: "You found every place!". Then "Score: 12 of 57" and "Best: 31", or "New best score!" if
   `score > best_before`. Buttons "Play Again", "Change Continents", "Close".
 
-- [ ] Write failing tests: a pure `fn raise(scores: &mut BTreeMap<String, u32>, key: &str, score: u32) -> bool`
+- [x] Write failing tests: a pure `fn raise(scores: &mut BTreeMap<String, u32>, key: &str, score: u32) -> bool`
   adds, raises and never lowers, and leaves other keys alone; a pure
   `fn known(ids: &[&str]) -> Vec<Continent>` drops `"atlantis"`; a pure `fn result_lines(&Ending) -> Vec<String>`
   gives the texts above for a loss, a win, a new best and an equalled best (which is not new).
-- [ ] Run `cargo test -p atlas-app`: fails to compile. Implement. Run again: passes.
-- [ ] Commit "Add the game's settings and widgets".
+- [x] Run `cargo test -p atlas-app`: fails to compile. Implement. Run again: passes.
+- [x] Commit "Add the game's settings and widgets".
 
 ## Task 6: Playing in the window
 
@@ -261,8 +261,8 @@ chosen: Vec<Continent>, before: (Camera, Option<Hit>) }`) and `reload_waits: Cel
   for work begun before the round; `check_if_due` returns. `leave_game` calls `load` if `reload_waits`.
   A finished download is already on disk by then.
 
-- [ ] Implement. Everything that decides something is tested in Tasks 1 to 5; the rest is checked by hand.
-- [ ] Run the app and check, with a screenshot of each state in light and dark style:
+- [x] Implement. Everything that decides something is tested in Tasks 1 to 5; the rest is checked by hand.
+- [x] Run the app and check, with a screenshot of each state in light and dark style:
   - a round of Europe with Asia lost on purpose: what was found is gray, the rest faded, both names shown;
   - a won round of Antarctica (4 places), then "Best: 4" in the dialog;
   - quit after one right answer: the best score is kept; view, pane and conflict setting are as before;
@@ -271,12 +271,12 @@ chosen: Vec<Continent>, before: (Camera, Option<Hit>) }`) and `reload_waits: Cel
   - Ctrl+F and Escape during a round do nothing, and no name appears on hover;
   - a 360 px wide window with the longest name (temporarily fix the seed or places to reach it);
   - a projection change through `gsettings` during a round takes effect after it.
-- [ ] Commit "Add a game of finding places".
+- [x] Commit "Add a game of finding places".
 
 ## Task 7: Texts
 
-- [ ] README: a line about the game in the feature list. Metainfo: "Test yourself: find places by name, one
+- [x] README: a line about the game in the feature list. Metainfo: "Test yourself: find places by name, one
   continent or the whole world". `po/update.sh` to refresh `po/ecumene.pot`.
-- [ ] In `map/colors.rs`, extend the note on gray: during a game, gray means already found.
-- [ ] Run all checks from the constraints, and `nix build`: the settings schema is accepted.
-- [ ] Commit "Describe the game".
+- [x] In `map/colors.rs`, extend the note on gray: during a game, gray means already found.
+- [x] Run all checks from the constraints, and `nix build`: the settings schema is accepted.
+- [x] Commit "Describe the game".
