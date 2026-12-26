@@ -203,6 +203,8 @@ pub struct Frame<'a> {
     pub border: RGBA,
     pub accent: RGBA,
     pub disputed: RGBA,
+    /// Whether places have lines around them. If not, all `fills` are the same.
+    pub borders: bool,
     pub fills: &'a [RGBA],
     /// Four shades, then the same four for outdated conflicts.
     pub reds: &'a [RGBA],
@@ -364,6 +366,10 @@ impl Renderer {
             } else {
                 self.fill_marked(&level.places, f);
             }
+            if !f.borders {
+                // Smooths the coasts and closes hairline gaps, below the lakes on a border.
+                self.outline(&level.places, f, f.fills[0], 1.1, None);
+            }
             self.waters(level, f);
             if f.conflicts {
                 if f.disputes {
@@ -374,7 +380,9 @@ impl Renderer {
             } else if f.disputes {
                 self.fill(&level.disputes, f, &[f.disputed], 7.0);
             }
-            self.outline(&level.places, f, f.border, 1.1, None);
+            if f.borders {
+                self.outline(&level.places, f, f.border, 1.1, None);
+            }
             match f.selected {
                 Some(Hit::Place(id)) => {
                     self.outline(&level.places, f, f.accent, 2.6, Some(id.index()));

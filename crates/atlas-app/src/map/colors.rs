@@ -80,6 +80,11 @@ impl Theme {
         )
     }
 
+    /// The colours of places. Without borders all land has the same one.
+    pub fn land(&self, borders: bool) -> [Rgb; 6] {
+        if borders { self.fills } else { [self.fills[2]; 6] }
+    }
+
     /// The colour of a place in a game, unless it keeps its own.
     pub fn mark(&self, mark: Mark) -> Option<Rgb> {
         let mix = |a: Rgb, b: Rgb, t: f32| {
@@ -263,6 +268,15 @@ mod tests {
                     assert!(d >= 0.04, "{name}: {a:?} and {b:?}, {d}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn land_without_borders_has_one_colour() {
+        for (name, theme) in themes() {
+            assert_eq!(theme.land(true), theme.fills, "{name}");
+            let land = theme.land(false);
+            assert!(land.iter().all(|c| *c == land[0]), "{name}");
         }
     }
 

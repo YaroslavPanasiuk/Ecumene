@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:24+0200\n"
+"POT-Creation-Date: 2026-12-26 11:59+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -55,15 +55,23 @@ msgstr ""
 msgid "Political"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:18
-msgid "Country Names"
+#: crates/atlas-app/src/advanced.rs:20
+msgid "Country Borders"
 msgstr ""
 
 #: crates/atlas-app/src/advanced.rs:21
+msgid "Without them, all land has one colour"
+msgstr ""
+
+#: crates/atlas-app/src/advanced.rs:23
+msgid "Country Names"
+msgstr ""
+
+#: crates/atlas-app/src/advanced.rs:24
 msgid "Disputed Areas"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:22
+#: crates/atlas-app/src/advanced.rs:24
 msgid "Claimed by more than one side"
 msgstr ""
 
@@ -71,47 +79,47 @@ msgstr ""
 msgid "Conflict Areas"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:27
+#: crates/atlas-app/src/advanced.rs:26
 msgid "Who holds what in current conflicts"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:29
+#: crates/atlas-app/src/advanced.rs:32
 msgid "Geography"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:32
+#: crates/atlas-app/src/advanced.rs:35
 msgid "Seas and Oceans"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:32
+#: crates/atlas-app/src/advanced.rs:35
 msgid "Also gulfs, bays and straits"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:33
+#: crates/atlas-app/src/advanced.rs:36
 msgid "Lakes"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:34
+#: crates/atlas-app/src/advanced.rs:37
 msgid "Rivers"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:35
+#: crates/atlas-app/src/advanced.rs:38
 msgid "Mountains"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:35
+#: crates/atlas-app/src/advanced.rs:38
 msgid "Peaks and ranges"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:37
+#: crates/atlas-app/src/advanced.rs:40
 msgid "Famous Places"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:37
+#: crates/atlas-app/src/advanced.rs:40
 msgid "Deserts, canyons, waterfalls, capes, islands and more"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:45
+#: crates/atlas-app/src/advanced.rs:48
 msgid "Show on Map"
 msgstr ""
 
@@ -379,7 +387,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:531
+#: crates/atlas-app/src/map/mod.rs:536
 msgid "World map"
 msgstr ""
 
@@ -601,18 +609,18 @@ msgstr ""
 msgid "Find Places on the Map"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:537
+#: crates/atlas-app/src/window.rs:539
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:540
+#: crates/atlas-app/src/window.rs:542
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:544
+#: crates/atlas-app/src/window.rs:546
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:546
+#: crates/atlas-app/src/window.rs:548
 msgid "The map data is up to date"
 msgstr ""

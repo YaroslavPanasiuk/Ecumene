@@ -10,22 +10,25 @@ use crate::layers::{self, key};
 pub fn present(parent: &impl IsA<gtk::Widget>, settings: &gio::Settings) {
     let row = |key: &str, title: String, subtitle: String| {
         let row = adw::SwitchRow::builder().title(title).subtitle(subtitle).build();
-        settings.bind(key, &row, "active").build();
+        settings.bind(key, &row, "active").no_sensitivity().get().set().build();
         row
     };
     // Translators: heading for countries, disputes and conflicts.
     let political = adw::PreferencesGroup::builder().title(tr("Political")).build();
+    political.add(&row(
+        layers::BORDERS,
+        tr("Country Borders"),
+        tr("Without them, all land has one colour"),
+    ));
     political.add(&row(layers::NAMES, tr("Country Names"), String::new()));
-    political.add(&row(
-        layers::DISPUTES,
-        tr("Disputed Areas"),
-        tr("Claimed by more than one side"),
-    ));
-    political.add(&row(
-        layers::CONFLICTS,
-        tr("Conflict Areas"),
-        tr("Who holds what in current conflicts"),
-    ));
+    let disputes = row(layers::DISPUTES, tr("Disputed Areas"), tr("Claimed by more than one side"));
+    let conflicts =
+        row(layers::CONFLICTS, tr("Conflict Areas"), tr("Who holds what in current conflicts"));
+    for row in [&disputes, &conflicts] {
+        // They are only shown together with borders.
+        settings.bind(layers::BORDERS, row, "sensitive").get().no_sensitivity().build();
+        political.add(row);
+    }
     let geography = adw::PreferencesGroup::builder().title(tr("Geography")).build();
     for layer in Layer::ALL {
         let (title, subtitle) = match layer {

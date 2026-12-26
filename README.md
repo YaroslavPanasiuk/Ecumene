@@ -5,6 +5,7 @@ offline, and refreshes its data once a month.
 
 - Hover over a place for the essentials, click it for details and to see where its capital is.
 - Add seas, lakes, rivers, mountains and famous natural places under Advanced in the menu.
+- Turn off country borders there to see all land in one colour.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
 - Play a game: find places by name, on one continent or all of them, until the first mistake.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are

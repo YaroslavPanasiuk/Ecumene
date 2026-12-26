@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="io.github.yaroslavpanasiuk.Ecumene" path="/io/github/yaroslavpanasiuk/Ecumene/">
+    <key name="show-borders" type="b">
+      <default>true</default>
+      <summary>Show countries in their own colours with borders between them</summary>
+    </key>
     <key name="show-country-names" type="b">
       <default>true</default>
       <summary>Show the names of countries on the map</summary>

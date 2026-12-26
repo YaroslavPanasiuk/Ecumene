@@ -317,6 +317,7 @@ impl Window {
     /// Selects something and brings it into view.
     fn open(self: &Rc<Self>, hit: Hit) {
         if matches!(hit, Hit::Dispute { .. }) {
+            self.turn_on(layers::BORDERS);
             self.turn_on(layers::DISPUTES);
         }
         self.select(hit);

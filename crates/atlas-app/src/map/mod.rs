@@ -274,6 +274,8 @@ impl MapView {
         let layers = imp.layers.get();
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         let look = imp.look.borrow();
+        // A game is about countries, so it always shows them.
+        let borders = layers.borders || look.is_some();
         let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
         let marks: Vec<_> =
             marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
@@ -300,7 +302,8 @@ impl MapView {
             border: theme.border.alpha(1.0),
             accent: theme.accent.alpha(1.0),
             disputed: colors::disputed(dark).alpha(0.55),
-            fills: &theme.fills.map(|fill| fill.alpha(1.0)),
+            borders,
+            fills: &theme.land(borders).map(|fill| fill.alpha(1.0)),
             reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
             dots: &std::array::from_fn::<_, 10, _>(|slot| match slot as u32 {
                 dots::GOVERNMENT => theme.text.alpha(1.0),

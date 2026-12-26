@@ -4,6 +4,7 @@ use atlas_core::geography::{Feature, Layer, min_zoom};
 use atlas_core::spatial::Areas;
 use gtk::{gio, prelude::*};
 
+pub const BORDERS: &str = "show-borders";
 pub const NAMES: &str = "show-country-names";
 pub const DISPUTES: &str = "show-disputes";
 pub const CONFLICTS: &str = "show-conflicts";
@@ -21,6 +22,8 @@ pub fn key(layer: Layer) -> &'static str {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layers {
+    /// Without them all land has one colour, and neither disputes nor conflicts are shown.
+    pub borders: bool,
     pub names: bool,
     pub areas: Areas,
     /// In the order of `Layer::ALL`.
@@ -29,16 +32,19 @@ pub struct Layers {
 
 impl Default for Layers {
     fn default() -> Self {
-        Self { names: true, areas: Areas::ALL, geography: [false; 5] }
+        Self { borders: true, names: true, areas: Areas::ALL, geography: [false; 5] }
     }
 }
 
 impl Layers {
     pub fn read(settings: &gio::Settings) -> Self {
-        let areas =
-            Areas { conflicts: settings.boolean(CONFLICTS), disputes: settings.boolean(DISPUTES) };
+        let borders = settings.boolean(BORDERS);
+        let areas = Areas {
+            conflicts: borders && settings.boolean(CONFLICTS),
+            disputes: borders && settings.boolean(DISPUTES),
+        };
         let geography = Layer::ALL.map(|layer| settings.boolean(key(layer)));
-        Self { names: settings.boolean(NAMES), areas, geography }
+        Self { borders, names: settings.boolean(NAMES), areas, geography }
     }
 
     /// Whether a feature is on the map at a zoom relative to the whole world.
@@ -73,7 +79,7 @@ mod tests {
             let (_, rest) = schema.split_once(&format!("<key name=\"{key}\" type=\"b\">"))?;
             Some(rest.trim_start().starts_with("<default>true"))
         };
-        for key in [NAMES, DISPUTES, CONFLICTS] {
+        for key in [BORDERS, NAMES, DISPUTES, CONFLICTS] {
             assert_eq!(default(key), Some(true), "{key}");
         }
         for layer in Layer::ALL {
