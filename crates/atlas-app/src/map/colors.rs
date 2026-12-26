@@ -100,6 +100,12 @@ impl Theme {
             Mark::Found => Some(oklch(if self.dark { 0.6 } else { 0.62 }, 0.0, 0.0)),
             Mark::Outside => Some(mix(self.ocean, self.fills[0], 0.25)),
             Mark::Wrong => Some(conflict(0, false, self.dark)),
+            Mark::Right => {
+                // The accent may be as pale as the map, grey, or the red of a mistake.
+                let (_, chroma, hue) = to_oklch(self.accent);
+                let hue = if chroma < 0.02 { 255.0 } else { clear_of_red(hue) };
+                Some(oklch(if self.dark { 0.75 } else { 0.55 }, 0.14, hue))
+            }
         }
     }
 
@@ -367,9 +373,15 @@ mod tests {
             assert!(hue_sat(found).1 < 0.02, "{name}: {found:?}");
             let apart = (lightness(found) - lightness(outside)).abs();
             assert!(apart >= 15.0, "{name}: {apart} from places outside");
+            let right = theme.mark(Mark::Right).unwrap();
+            assert!(distance(right, found) >= 0.04, "{name}: {right:?} is grey");
+            let wrong = theme.mark(Mark::Wrong).unwrap();
+            assert!(distance(right, wrong) >= 0.1, "{name}: {right:?} is like a mistake");
             for fill in theme.fills {
-                let d = distance(found, fill);
-                assert!(d >= 0.04, "{name}: {d} from {fill:?}");
+                for mark in [found, right] {
+                    let d = distance(mark, fill);
+                    assert!(d >= 0.04, "{name}: {d} between {mark:?} and {fill:?}");
+                }
             }
             assert_eq!([Mark::Open, Mark::Answer].map(|m| theme.mark(m)), [None, None]);
         }

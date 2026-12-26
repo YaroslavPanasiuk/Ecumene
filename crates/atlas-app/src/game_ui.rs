@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::continents::{Continent, places_in};
-use atlas_core::game::{Mode, Prompt, score_key};
+use atlas_core::game::Prompt;
+use atlas_core::lists::CountryList;
+use atlas_core::setup::{Catalog, Setup, Topic};
 use gtk::{gio, glib, pango};
 
 use crate::i18n::{tr, trf};
@@ -23,6 +25,17 @@ fn name(continent: Continent) -> String {
         Continent::NorthAmerica => tr("North America"),
         Continent::Oceania => tr("Oceania"),
         Continent::SouthAmerica => tr("South America"),
+    }
+}
+
+/// The game that the menu offers.
+pub fn find_places(list: CountryList, continents: &[Continent]) -> Setup {
+    Setup {
+        topics: vec![Topic::Location],
+        list,
+        continents: continents.to_vec(),
+        limit: None,
+        gray_out: true,
     }
 }
 
@@ -68,6 +81,7 @@ pub fn choose(
         .iter()
         .map(|p| Continent::ALL.into_iter().filter(|c| c.has(&p.key)).collect())
         .collect();
+    let catalog = Catalog::new(world);
     let summary = gtk::Label::builder().css_classes(["dimmed", "numeric"]).build();
     let button = gtk::Button::builder()
         .label(tr("_Start"))
@@ -87,7 +101,7 @@ pub fn choose(
         move || {
             let chosen = chosen();
             let count = homes.iter().filter(|h| h.iter().any(|c| chosen.contains(c))).count();
-            let best = settings::best(&settings, &score_key(Mode::FindPlaces, &chosen, countries));
+            let best = settings::best(&settings, &catalog.key(&find_places(countries, &chosen)));
             let mut text = trf("{} places", &[&count.to_string()]);
             if best > 0 {
                 text = format!("{text} · {}", trf("Best: {}", &[&best.to_string()]));
@@ -181,6 +195,9 @@ impl Bar {
         let text = match prompt {
             // Translators: {} is a place that the player has to click on the map.
             Prompt::Name(name) => trf("Find: {}", &[name]),
+            // Translators: {} is a city. The player has to click its country on the map.
+            Prompt::Capital(city) => trf("Capital: {}", &[city]),
+            Prompt::Flag(_) => tr("Flag"),
         };
         self.question.set_label(&text);
     }

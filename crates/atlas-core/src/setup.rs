@@ -138,6 +138,19 @@ fn joined<'a>(ids: impl Iterator<Item = &'a str>) -> String {
     ids.join("+")
 }
 
+/// Whether a flag could be that of either place.
+pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
+    let has_rulers = |of: &Place, ruler: &Place| {
+        RULERS_FLAG.contains(&of.key.as_str()) && of.sovereign == Some(ruler.id)
+    };
+    let alike = |keys: &&[&str]| [a, b].iter().all(|p| keys.contains(&p.key.as_str()));
+    a.id == b.id
+        || (a.flag_png.is_some() && a.flag_png == b.flag_png)
+        || has_rulers(a, b)
+        || has_rulers(b, a)
+        || ALIKE.iter().any(alike)
+}
+
 fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
     match topic {
         Topic::Location => true,

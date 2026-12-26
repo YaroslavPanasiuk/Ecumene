@@ -5,9 +5,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use adw::prelude::*;
-use atlas_core::continents::{Continent, places_in, view_box};
-use atlas_core::game::{Game, Mode, Verdict, score_key};
+use atlas_core::continents::{Continent, view_box};
+use atlas_core::game::{Game, Verdict};
 use atlas_core::model::PlaceId;
+use atlas_core::setup::Catalog;
 use atlas_core::spatial::Hit;
 use gtk::{gio, glib};
 
@@ -110,9 +111,9 @@ impl Window {
         let shown = self.atlas.borrow().clone();
         let today = today.filter(|_| shown.as_ref().is_some_and(|a| a.year().is_some()));
         let Some(atlas) = today.as_ref().map(|(atlas, _)| atlas.clone()).or(shown) else { return };
-        let places = places_in(&atlas.world, &chosen);
+        let setup = game_ui::find_places(atlas.list, &chosen);
         let seed = glib::real_time() as u64;
-        let Some(game) = Game::new(&atlas.world, &places, seed) else { return };
+        let Some(game) = Game::new(&atlas.world, &setup, seed) else { return };
         let earlier = self.round.take().map(|round| round.before);
         // States are other places than those of today.
         let selected = self.map.selected().filter(|_| today.is_none());
@@ -121,7 +122,7 @@ impl Window {
             self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
             self.show(today, first);
         }
-        let key = score_key(Mode::FindPlaces, &chosen, atlas.list);
+        let key = Catalog::new(&atlas.world).key(&setup);
         let best_before = settings::best(&self.settings, &key);
         let view = view_box(&atlas.world, &chosen);
         self.round.replace(Some(Round { game, chosen, key, best_before, before }));
@@ -182,7 +183,7 @@ impl Window {
         settings::record(&self.settings, &round.key, score as u32);
         let place = |id: PlaceId| &atlas.world.places[id.index()];
         let mistake = match verdict {
-            Verdict::Ignored | Verdict::Found => return,
+            Verdict::Ignored | Verdict::Found(_) => return,
             Verdict::Won => None,
             Verdict::Lost { clicked, answer } => {
                 self.map.fly_to(with_surroundings(place(answer).shape.main_part()));
