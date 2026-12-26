@@ -26,7 +26,7 @@ Assumed audience: the owner first, built so that it could be published later. **
 
 - The guessing game (later project; see "Room for the game").
 - Exact front lines, daily updates, military units, or event feeds.
-- Historical maps, satellite imagery, street-level detail.
+- Satellite imagery, street-level detail. (Historical maps came later, with a design of their own.)
 - Commercial use of DeepState data, or any use without their permission.
 
 ## Failure even if it works

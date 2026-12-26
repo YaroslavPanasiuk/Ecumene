@@ -348,6 +348,8 @@ qid = "Q136352288"
 name = "Communist Party of China"
 article = "Communist-controlled China (1927–1949)"
 qid = "Q1060072"
+from = 1927
+to = 1949
 
 [[change]]
 name = "Anurādhapura"
@@ -374,6 +376,8 @@ name = "Grand Duchy of Kraków"
 rename = "Duchy of Kraków"
 article = "Duchy of Kraków"
 qid = "Q11750541"
+from = 1227
+to = 1300
 
 [[change]]
 name = "South Africa"
@@ -429,3 +433,521 @@ to = 1882
 name = "Kingdom of Serbia"
 years = [1914]
 from = 1882
+
+# Years that the descriptions give more exactly than the source
+
+[[change]]
+name = "Mycenaean Greece"
+years = [-1250]
+from = -1750
+to = -1050
+
+[[change]]
+name = "Chen"
+years = [-500]
+from = -1045
+to = -479
+
+[[change]]
+name = "Eastern Zhou"
+years = [-500, -323]
+from = -770
+to = -256
+
+[[change]]
+name = "Lu"
+years = [-500, -323]
+from = -1042
+to = -249
+
+[[change]]
+name = "Magadha - Haryanka Dynasty"
+years = [-500]
+from = -544
+to = -413
+
+[[change]]
+name = "Olmec Civilization"
+years = [-500]
+from = -1200
+to = -400
+
+[[change]]
+name = "Peloponnesian League"
+years = [-500]
+from = -550
+to = -366
+
+[[change]]
+name = "Teng"
+years = [-500]
+from = -1046
+to = -414
+
+[[change]]
+name = "Zapotec Civilization"
+years = [-500, -323, 117, 800]
+from = -700
+to = 1521
+
+[[change]]
+name = "Early Cholas"
+years = [117]
+from = -600
+to = 300
+
+[[change]]
+name = "Parthian Empire"
+years = [117]
+from = -247
+to = 224
+
+[[change]]
+name = "Classic Veracruz Culture"
+years = [800]
+from = 100
+to = 1000
+
+[[change]]
+name = "Emirate of Córdoba"
+years = [800]
+from = 756
+to = 1031
+
+[[change]]
+name = "Idrisids"
+years = [800]
+from = 788
+to = 974
+
+[[change]]
+name = "Karkota Dynasty"
+years = [800]
+from = 625
+to = 855
+
+[[change]]
+name = "Kingdom of Northumbria"
+years = [800]
+from = 604
+to = 1066
+
+[[change]]
+name = "Late Pallava Empire"
+years = [800]
+from = 275
+to = 897
+
+[[change]]
+name = "Tang Dynasty"
+years = [800]
+from = 618
+to = 907
+
+[[change]]
+name = "County of Tripoli"
+years = [1279]
+from = 1102
+to = 1289
+
+[[change]]
+name = "Duchy of Brittany"
+years = [1279]
+from = 939
+to = 1547
+
+[[change]]
+name = "Duchy of Legnica"
+years = [1279]
+from = 1248
+to = 1675
+
+[[change]]
+name = "Hafsid Dynasty"
+years = [1279, 1492]
+from = 1229
+to = 1574
+
+[[change]]
+name = "Kamakura Shogunate"
+years = [1279]
+from = 1185
+to = 1333
+
+[[change]]
+name = "Kathmandu"
+years = [1279, 1492]
+from = 1201
+to = 1769
+
+[[change]]
+name = "Khmer Empire"
+years = [1279]
+from = 802
+to = 1431
+
+[[change]]
+name = "Kingdom of Dambadeniya"
+years = [1279]
+from = 1220
+to = 1345
+
+[[change]]
+name = "Kingdom of Hungary"
+years = [1279, 1938]
+from = 1000
+to = 1946
+
+[[change]]
+name = "Kingdom of Serbia"
+years = [1279]
+from = 1217
+to = 1346
+
+[[change]]
+name = "Mamluk Dynasty"
+years = [1279]
+from = 1206
+to = 1290
+
+[[change]]
+name = "Margraviate of Brandenburg"
+years = [1279]
+from = 1157
+to = 1806
+
+[[change]]
+name = "Nabhani Dynasty"
+years = [1279, 1492]
+from = 1154
+to = 1624
+
+[[change]]
+name = "Principality of Orange"
+years = [1279, 1492]
+from = 1163
+to = 1713
+
+[[change]]
+name = "Rasulid Dynasty"
+years = [1279]
+from = 1229
+to = 1454
+
+[[change]]
+name = "Second Bulgarian Empire"
+years = [1279]
+from = 1185
+to = 1396
+
+[[change]]
+name = "Singhasari"
+years = [1279]
+from = 1222
+to = 1292
+
+[[change]]
+name = "Sunda Kingdom"
+years = [1279, 1492]
+from = 932
+to = 1579
+
+[[change]]
+name = "Yadava Dynasty"
+years = [1279]
+from = 1187
+to = 1317
+
+[[change]]
+name = "Aq Qoyunlu"
+years = [1492]
+from = 1378
+to = 1508
+
+[[change]]
+name = "Ashikaga Shogunate"
+years = [1492]
+from = 1336
+to = 1573
+
+[[change]]
+name = "Ava Kingdom"
+years = [1492]
+from = 1365
+to = 1555
+
+[[change]]
+name = "Crimean Khanate"
+years = [1492]
+from = 1441
+to = 1783
+
+[[change]]
+name = "Duchy of Savoy"
+years = [1492]
+from = 1416
+to = 1847
+
+[[change]]
+name = "Electorate of Brandenburg"
+years = [1492]
+from = 1157
+to = 1806
+
+[[change]]
+name = "Hanthawaddy Kingdom"
+years = [1492]
+from = 1287
+to = 1539
+
+[[change]]
+name = "Jaffna kingdom"
+years = [1492]
+from = 1215
+to = 1619
+
+[[change]]
+name = "Kingdom of Naples"
+years = [1492]
+from = 1282
+to = 1816
+
+[[change]]
+name = "Lan Xang"
+years = [1492]
+from = 1353
+to = 1707
+
+[[change]]
+name = "Lê Dynasty"
+years = [1492]
+from = 1428
+to = 1789
+
+[[change]]
+name = "Ming Dynasty"
+years = [1492]
+from = 1368
+to = 1644
+
+[[change]]
+name = "Prome Kingdom"
+years = [1492]
+from = 1482
+to = 1542
+
+[[change]]
+name = "Qasim Khanate"
+years = [1492]
+from = 1452
+to = 1681
+
+[[change]]
+name = "Ramadanid Emirate"
+years = [1492]
+from = 1352
+to = 1608
+
+[[change]]
+name = "Republic of Ragusa"
+years = [1492]
+from = 1358
+to = 1808
+
+[[change]]
+name = "Ryazan"
+years = [1492]
+from = 1129
+to = 1521
+
+[[change]]
+name = "Ryukyu Kingdom"
+years = [1492]
+from = 1429
+to = 1872
+
+[[change]]
+name = "Samtskhe-Saatabago"
+years = [1492]
+from = 1268
+to = 1628
+
+[[change]]
+name = "Shirvan"
+years = [1492]
+from = 861
+to = 1538
+
+[[change]]
+name = "Tahirid Sultanate"
+years = [1492]
+from = 1454
+to = 1517
+
+[[change]]
+name = "Ashanti Empire"
+years = [1815]
+from = 1701
+to = 1902
+
+[[change]]
+name = "Beylik of Tunis"
+years = [1815]
+from = 1705
+to = 1881
+
+[[change]]
+name = "Emirate of Bukhara"
+years = [1815]
+from = 1785
+to = 1920
+
+[[change]]
+name = "Free City of Lübeck"
+years = [1815]
+from = 1226
+to = 1937
+
+[[change]]
+name = "Grand Duchy of Hesse"
+years = [1815]
+from = 1806
+to = 1918
+
+[[change]]
+name = "Grand Duchy of Tuscany"
+years = [1815]
+from = 1569
+to = 1860
+
+[[change]]
+name = "Karamanli Dynasty"
+years = [1815]
+from = 1711
+to = 1835
+
+[[change]]
+name = "Kingdom of Champasak"
+years = [1815]
+from = 1713
+to = 1904
+
+[[change]]
+name = "Kingdom of Hawaï'i"
+years = [1815]
+from = 1795
+to = 1893
+
+[[change]]
+name = "Kingdom of Nepal"
+years = [1815, 1914, 1938]
+from = 1768
+to = 2008
+
+[[change]]
+name = "Kingdom of Württemberg"
+years = [1815]
+from = 1806
+to = 1918
+
+[[change]]
+name = "Merina Kingdom"
+years = [1815]
+from = 1540
+to = 1897
+
+[[change]]
+name = "Muhammad Ali Dynasty"
+years = [1815]
+from = 1805
+to = 1953
+
+[[change]]
+name = "New Granada"
+years = [1815]
+from = 1810
+to = 1816
+
+[[change]]
+name = "North West Company"
+years = [1815]
+from = 1779
+to = 1821
+
+[[change]]
+name = "Regency of Algiers"
+years = [1815]
+from = 1516
+to = 1830
+
+[[change]]
+name = "Republic of Haiti"
+years = [1815]
+from = 1806
+to = 1820
+
+[[change]]
+name = "Spanish Empire"
+years = [1815]
+from = 1492
+to = 1976
+
+[[change]]
+name = "Tokugawa Shogunate"
+years = [1815]
+from = 1603
+to = 1868
+
+[[change]]
+name = "Emirate of Kuwait"
+years = [1914, 1938]
+from = 1899
+to = 1961
+
+[[change]]
+name = "French Indochina"
+years = [1914, 1938]
+from = 1887
+to = 1954
+
+[[change]]
+name = "Great Mongol State"
+years = [1914]
+from = 1911
+to = 1924
+
+[[change]]
+name = "Italian Africa"
+years = [1914, 1938]
+from = 1882
+to = 1943
+
+[[change]]
+name = "New Hebrides"
+years = [1914, 1938]
+from = 1906
+to = 1980
+
+[[change]]
+name = "Republic of Cuba"
+years = [1914, 1938]
+from = 1902
+to = 1959
+
+[[change]]
+name = "French Mandate for Syria and Lebanon"
+years = [1938]
+from = 1923
+to = 1946
+
+[[change]]
+name = "Kingdom of Yugoslavia"
+years = [1938]
+from = 1918
+to = 1941
+
+[[change]]
+name = "Nazi Germany"
+years = [1938]
+from = 1933
+to = 1945

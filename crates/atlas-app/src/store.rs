@@ -103,6 +103,7 @@ mod tests {
     use atlas_core::fixtures::{tiny_era, tiny_world};
     use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId};
+    use atlas_core::search::Found;
 
     #[test]
     fn an_old_atlas_keeps_the_version_of_its_land() {
@@ -110,6 +111,9 @@ mod tests {
         let atlas = Atlas::new(world, Projection::Mercator);
         assert_eq!(atlas.world.data_version, tiny_world().data_version);
         assert_eq!((atlas.year(), atlas.world.places.len()), (Some(1914), 2));
+        let found = atlas.search.find("oldland col", 5);
+        assert_eq!(found, [Found::Place(PlaceId(1))], "search finds its states");
+        assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
         assert_eq!(Atlas::new(tiny_world(), Projection::Mercator).year(), None);
     }
 

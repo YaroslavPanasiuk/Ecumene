@@ -21,7 +21,10 @@ pub struct PaneModel {
 
 pub fn rows(world: &World, hit: &Hit, now: i64) -> PaneModel {
     match *hit {
-        Hit::Place(id) => place(world, &world.places[id.index()]),
+        Hit::Place(id) => {
+            let p = &world.places[id.index()];
+            p.past.as_ref().map_or_else(|| place(world, p), |past| state(world, p, past))
+        }
         Hit::Dispute { id, .. } => dispute(world, &world.disputes[id.index()]),
         Hit::Control { conflict, area, .. } => {
             control(world, &world.conflicts[conflict.index()], area, now)
@@ -73,6 +76,29 @@ fn place(world: &World, p: &Place) -> PaneModel {
     }
 }
 
+/// The first year whose borders are known well.
+const GOOD_BORDERS: i32 = 1815;
+
+/// A state of an earlier year.
+fn state(world: &World, p: &Place, past: &Past) -> PaneModel {
+    let ruled: Vec<PlaceId> =
+        world.places.iter().filter(|o| o.sovereign == Some(p.id)).map(|o| o.id).collect();
+    let early = world.old.as_ref().is_some_and(|old| old.year < GOOD_BORDERS);
+    PaneModel {
+        title: p.name.clone(),
+        subtitle: status(world, p),
+        note: Some(past.description.clone()),
+        // Translators: how well the borders of an old state are known.
+        rows: early.then(|| (tr("Borders"), tr("Estimated"))).into_iter().collect(),
+        links: some_links([
+            (tr("Ruled by"), place_links(world, p.sovereign.as_slice())),
+            (tr("Rules over"), place_links(world, &ruled)),
+            (tr("Neighbours"), place_links(world, &p.neighbours)),
+        ]),
+        source: Some((tr("Wikipedia"), wikipedia(&past.article))),
+    }
+}
+
 fn dispute(world: &World, d: &Dispute) -> PaneModel {
     PaneModel {
         title: d.name.clone(),
@@ -110,6 +136,12 @@ fn control(world: &World, c: &Conflict, area: usize, now: i64) -> PaneModel {
         links: some_links([(tr("Places"), place_links(world, &c.places))]),
         source: Some((tr("Wikipedia"), c.source_url.clone())),
     }
+}
+
+/// The address of an article in the English Wikipedia.
+fn wikipedia(article: &str) -> String {
+    let title = article.replace(' ', "_");
+    format!("https://en.wikipedia.org/wiki/{}", glib::Uri::escape_string(&title, None, false))
 }
 
 type Links = (String, Vec<(String, Hit)>);
@@ -168,7 +200,7 @@ pub fn date(time: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{tiny_era, tiny_world};
 
     const BIG: PlaceId = PlaceId(0);
 
@@ -319,6 +351,48 @@ mod tests {
         assert!(!m.note.unwrap().contains("Outdated"));
         let old = rows(&w, &hit, edited + 184 * 86_400);
         assert!(old.note.unwrap().starts_with("Outdated"));
+    }
+
+    fn old_world(year: i32) -> World {
+        let mut era = tiny_era();
+        era.year = year;
+        era.into_world(tiny_world())
+    }
+
+    #[test]
+    fn a_state_has_a_description_ruler_and_source() {
+        let mut w = old_world(1914);
+        w.places[1].past.as_mut().unwrap().article = "Kingdom of Hawaiʻi".into();
+        let m = rows(&w, &Hit::Place(PlaceId(1)), 0);
+        assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Oldland Colony", "1801 – 1922"));
+        assert_eq!(m.note.as_deref(), Some("Oldland Colony was a state."));
+        let oldland = ("Oldland".to_string(), Hit::Place(PlaceId(0)));
+        assert_eq!(m.links[0], ("Ruled by".to_string(), vec![oldland]));
+        let address = "https://en.wikipedia.org/wiki/Kingdom_of_Hawai%CA%BBi".to_string();
+        assert_eq!(m.source, Some(("Wikipedia".to_string(), address)));
+        let ruler = rows(&w, &Hit::Place(PlaceId(0)), 0);
+        let colony = ("Oldland Colony".to_string(), Hit::Place(PlaceId(1)));
+        assert_eq!(ruler.links[0], ("Rules over".to_string(), vec![colony]));
+    }
+
+    #[test]
+    fn early_borders_are_called_estimates() {
+        let early = |year| labels(&rows(&old_world(year), &Hit::Place(BIG), 0)) == ["Borders"];
+        assert!(early(800));
+        assert!(!early(1815));
+        assert_eq!(value(&rows(&old_world(800), &Hit::Place(BIG), 0), "Borders"), "Estimated");
+    }
+
+    #[test]
+    fn an_article_address_is_encoded() {
+        let page = |article| wikipedia(article).replace("https://en.wikipedia.org/wiki/", "");
+        assert_eq!(page("Kingdom of Hawaiʻi"), "Kingdom_of_Hawai%CA%BBi");
+        assert_eq!(page("Who? & 100%"), "Who%3F_%26_100%25");
+    }
+
+    #[test]
+    fn no_facts_of_today_on_old_maps() {
+        assert_eq!(rows(&old_world(1914), &Hit::Place(BIG), 0).rows, []);
     }
 
     #[test]

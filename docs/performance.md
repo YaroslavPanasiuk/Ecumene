@@ -26,3 +26,15 @@ The first map frame took 0.52 s in that session, and 0.51 s before the layers we
 
 Memory is slightly over the target. About 134 MB of it is files that are shared with other programs, mostly
 GTK, Mesa and fonts; counting shared pages by share, the app uses 110 to 135 MB.
+
+Maps of earlier years, measured on 26 December 2026 in one session, with a release build from the repository
+in a headless Sway session that had no desktop services. Compare the columns with each other, not with the
+tables above:
+
+| | Today | 1914 | 1938 |
+|---|---|---|---|
+| Frame time, p50 / p95 | 17.1 / 17.4 ms | 17.0 / 17.4 ms | 17.1 / 17.4 ms |
+| First map frame | 1.8 s | 1.9 s | 2.1 s |
+| Resident memory | 433 MB | 441 MB | 433 MB |
+
+After another year is chosen, its map is complete within 0.09 to 0.23 s.

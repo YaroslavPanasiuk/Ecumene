@@ -15,6 +15,8 @@ fn sources(atlas: Option<&Atlas>) -> String {
         tr("Flags: Wikimedia Commons. Those that ask for attribution are listed under Credits."),
         tr("Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The adapted areas \
             are available under the same licence. They are estimates, based on who holds each town."),
+        tr("Borders of earlier years: adapted from Cliopatria, CC BY 4.0."),
+        tr("Descriptions of states: adapted from Wikipedia, CC BY-SA 4.0."),
         String::new(),
     ];
     for c in atlas.iter().flat_map(|a| &a.world.conflicts) {

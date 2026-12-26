@@ -57,7 +57,11 @@ impl Pane {
             flag.set_margin_bottom(6);
             heading.append(&flag);
         }
-        heading.append(&text(&model.title, &["title-2"]));
+        let title = text(&model.title, &["title-2"]);
+        // Clear of the button to close the pane.
+        title.set_margin_start(24);
+        title.set_margin_end(24);
+        heading.append(&title);
         heading.append(&text(&model.subtitle, &["dim-label"]));
         self.content.append(&heading);
         if let Some(note) = &model.note {

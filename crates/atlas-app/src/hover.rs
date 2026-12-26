@@ -59,7 +59,13 @@ pub fn holder(c: &Conflict, area: usize) -> String {
     }
 }
 
+/// What a place is, or when it was.
 pub fn status(world: &World, p: &Place) -> String {
+    if let Some(past) = &p.past {
+        let end = past.to.map_or_else(|| tr("today"), year);
+        // Translators: the first and last year of a state.
+        return trf("{} – {}", &[&year(past.from), &end]);
+    }
     match (p.status, p.sovereign) {
         (Status::UnMember, _) => tr("UN member state"),
         (Status::UnObserver, _) => tr("UN observer state"),
@@ -151,7 +157,7 @@ pub fn grouped(n: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{tiny_era, tiny_world};
     use atlas_core::model::*;
 
     const DAY: i64 = 86_400;
@@ -162,6 +168,19 @@ mod tests {
         let c = card_text(&w, &Hit::Place(PlaceId(0)), w.built);
         assert_eq!(c.title, "Bigland");
         assert_eq!(c.lines, ["UN member state", "Bigland City · 0.9 million"]);
+    }
+
+    #[test]
+    fn a_state_says_when_it_was() {
+        let mut w = tiny_era().into_world(tiny_world());
+        let card = |w: &World| card_text(w, &Hit::Place(PlaceId(1)), w.built);
+        assert_eq!(card(&w).title, "Oldland Colony");
+        assert_eq!(card(&w).lines, ["1801 – 1922"]);
+        let past = w.places[1].past.as_mut().unwrap();
+        (past.from, past.to) = (-27, Some(395));
+        assert_eq!(card(&w).lines, ["27 BC – AD 395"]);
+        w.places[1].past.as_mut().unwrap().to = None;
+        assert_eq!(card(&w).lines, ["27 BC – today"]);
     }
 
     #[test]

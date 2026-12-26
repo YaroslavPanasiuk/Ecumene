@@ -7,6 +7,8 @@ offline, and refreshes its data once a month.
 - Add seas, lakes, rivers, mountains and famous natural places under Advanced in the menu.
 - Turn off country borders there to see all land in one colour.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
+- Go back in time: see the states of ten years from 1250 BC to 1938 under Advanced in the menu, each with a
+  short description. Borders before 1815 are estimates.
 - Play a game: find places by name, on one continent or all of them, until the first mistake.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
@@ -35,6 +37,8 @@ cargo test --workspace --all-features
 cargo test --release -p atlas-build -- --ignored        # needs the network
 cargo test -p atlas-app -- --ignored                    # needs a display
 cargo run --release -p atlas-build -- build --out assets/world.ecu
+cargo run --release -p atlas-build -- history --out assets/history.ecu
+cargo run --release -p atlas-build -- descriptions      # fetches the texts about old states that are missing
 ```
 
 | | |
@@ -42,7 +46,7 @@ cargo run --release -p atlas-build -- build --out assets/world.ecu
 | `crates/atlas-core` | the data model, world file, projection, hit testing and search |
 | `crates/atlas-build` | turns the sources into a world file |
 | `crates/atlas-app` | the app |
-| `data` | corrections, disputes, conflicts and geography, kept by hand |
+| `data` | corrections, disputes, conflicts, geography and states of earlier years, kept by hand |
 | `po` | translations; `po/update.sh` collects new texts |
 
 See [the performance notes](docs/performance.md) for measurements.
@@ -60,6 +64,8 @@ ids to approve: start the job by hand and paste them if the change is real.
 - **Correct a dispute:** edit `data/disputes.toml`.
 - **Correct or add a mountain, river, lake, sea or famous place:** edit `data/geography.toml`, then run
   `cargo run --release -p atlas-build -- geography --into assets/world.ecu`.
+- **Correct a state of an earlier year:** edit `data/history.toml`, or its text in `data/descriptions.toml` with
+  `edited = true`. Then run the `descriptions` command if it has another article, and the `history` command.
 
 ## Licences
 
@@ -71,6 +77,10 @@ The code is under GPL-3.0-or-later. The data comes from:
 - heads of state and government: Wikipedia's
   [list of current heads of state and government](https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government),
   CC BY-SA 4.0
+- borders of earlier years: adapted from [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria),
+  CC BY 4.0. They were corrected, simplified and extended to today's coasts.
+- descriptions of states: adapted from Wikipedia, CC BY-SA 4.0. They are the first two sentences of each article,
+  some of them changed; the app links to the article.
 - areas of control: adapted from these Wikipedia modules, CC BY-SA 4.0. The adapted areas in the world file
   are under the same licence.
   - [2023 Sudanese Clashes detailed map](https://en.wikipedia.org/wiki/Module:2023_Sudanese_Clashes_detailed_map)

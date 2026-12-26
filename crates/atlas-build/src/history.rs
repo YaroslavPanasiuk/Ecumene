@@ -8,8 +8,8 @@ use atlas_core::history::{Era, State, YEARS};
 use atlas_core::model::{FILL_COLORS, PlaceId, Pt};
 use geo::orient::Direction;
 use geo::{
-    Area, BooleanOps, BoundingRect, Buffer, ChamberlainDuquetteArea, Intersects, MultiPolygon,
-    Orient, Polygon, Rect, Simplify, unary_union,
+    Area, BooleanOps, BoundingRect, Buffer, ChamberlainDuquetteArea, Distance, Euclidean,
+    Intersects, MultiPolygon, Orient, Polygon, Rect, Simplify, unary_union,
 };
 use rstar::RTree;
 use rstar::primitives::{GeomWithData, Line};
@@ -402,6 +402,9 @@ const SPECK_REACH: f64 = 0.1;
 /// How far an island may be from its state, in degrees.
 const ISLAND_REACH: f64 = 1.0;
 
+/// How far apart the outlines of neighbours may be in the source, in degrees.
+const GAP: f64 = 0.15;
+
 struct Coast {
     /// Today's land without a strip along the coast.
     inland: Areas,
@@ -429,6 +432,7 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
     if MODERN.contains(&year) {
         fill_islands(&mut geoms, &coast.islands);
     }
+    let before = geoms.clone();
     reach_out(&mut geoms, &coast.inland);
     let built = build_shapes(&geoms);
     let position = |name: &String| drafts.iter().position(|d| d.name == *name);
@@ -436,6 +440,11 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
         drafts.iter().map(|d| d.ruler.as_ref().and_then(position)).collect();
     let colors = colours(&built.neighbours, &rulers);
     let id = |i: usize| PlaceId(i as u16);
+    // Those that only meet at sea, once they reach past their coasts, are no neighbours.
+    let on_land = |i: usize| {
+        let near = |n: &usize| Euclidean.distance(&before[i], &before[*n]) < GAP;
+        built.neighbours[i].iter().copied().filter(near).collect::<Vec<_>>()
+    };
     let states = drafts.iter().zip(built.shapes).enumerate().map(|(i, (d, shape))| State {
         name: d.name.clone(),
         qid: d.qid.clone(),
@@ -444,7 +453,7 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
         to: d.to,
         ruler: rulers[i].map(id),
         description: texts.get(&d.article).map(|t| t.text.clone()).unwrap_or_default(),
-        neighbours: built.neighbours[i].iter().map(|n| id(*n)).collect(),
+        neighbours: on_land(i).into_iter().map(id).collect(),
         shape,
         color: colors[i],
     });
@@ -993,6 +1002,20 @@ mod tests {
         }
         assert_eq!(at(&era, 1.5, 1.5), ["Inside"], "the smaller one keeps its land");
         assert_eq!(state(&era, "Big").neighbours.len(), 2);
+    }
+
+    #[test]
+    fn states_across_a_strait_are_no_neighbours() {
+        let (west, east) = ([0.0, 0.0, 4.8, 9.0], [5.2, 0.0, 10.0, 9.0]);
+        let land = [("W".into(), area(west)), ("E".into(), area(east))];
+        let records = [
+            record("Westland", [1800, 1850], "", west),
+            record("Eastland", [1800, 1850], "", east),
+        ];
+        let eras = try_build(&records, "", &land).unwrap();
+        let era = eras.iter().find(|e| e.year == 1815).unwrap();
+        assert!(era.states.iter().all(|s| s.neighbours.is_empty()));
+        assert_ne!(era.states[0].color, era.states[1].color, "they look like neighbours");
     }
 
     #[test]

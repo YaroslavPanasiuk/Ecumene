@@ -1,6 +1,7 @@
 //! Playing in the main window.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adw::prelude::*;
 use atlas_core::continents::{Continent, places_in, view_box};
@@ -15,6 +16,7 @@ use crate::map::Look;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
 use crate::settings;
+use crate::store::{self, Atlas};
 
 /// A game from its start until its result is closed.
 pub(super) struct Round {
@@ -39,7 +41,7 @@ impl Window {
         on_click(&self.game_bar.quit, |this| this.leave_game());
         on_click(&self.result.again, |this| {
             let chosen = this.round.borrow().as_ref().map(|r| r.chosen.clone());
-            this.start_game(chosen.unwrap_or_default());
+            this.start_game(chosen.unwrap_or_default(), None);
         });
         on_click(&self.result.change, Self::choose_continents);
         on_click(&self.result.close, |this| this.leave_game());
@@ -53,21 +55,58 @@ impl Window {
 
     fn choose_continents(self: &Rc<Self>) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
+        if atlas.year().is_none() {
+            self.choose_in(atlas);
+            return;
+        }
+        // Games are about today's places. The old map stays until a game starts.
+        let projection = settings::projection(&self.settings);
+        self.play.set_sensitive(false);
+        glib::spawn_future_local(glib::clone!(
+            #[strong(rename_to = this)]
+            self,
+            async move {
+                let today = gio::spawn_blocking(move || store::load(projection, None)).await;
+                this.play.set_sensitive(true);
+                match today {
+                    Ok(Ok(today)) => {
+                        this.choose_in(Arc::new(today));
+                    }
+                    Ok(Err(error)) => {
+                        glib::g_critical!("ecumene", "cannot load the world: {error:#}");
+                    }
+                    Err(_) => glib::g_critical!("ecumene", "loading the world failed unexpectedly"),
+                }
+            }
+        ));
+    }
+
+    /// Asks for the continents. `today` is shown once the game starts, if an old map is there by then.
+    fn choose_in(self: &Rc<Self>, today: Arc<Atlas>) {
+        let atlas = today.clone();
         let start = glib::clone!(
             #[weak(rename_to = this)]
             self,
-            move |chosen| this.start_game(chosen)
+            move |chosen| this.start_game(chosen, Some(today.clone()))
         );
         game_ui::choose(&self.window, &atlas.world, &self.settings, start);
     }
 
-    fn start_game(self: &Rc<Self>, chosen: Vec<Continent>) {
-        let Some(atlas) = self.atlas.borrow().clone() else { return };
+    fn start_game(self: &Rc<Self>, chosen: Vec<Continent>, today: Option<Arc<Atlas>>) {
+        let shown = self.atlas.borrow().clone();
+        let today = today.filter(|_| shown.as_ref().is_some_and(|a| a.year().is_some()));
+        let Some(atlas) = today.clone().or(shown) else { return };
         let places = places_in(&atlas.world, &chosen);
         let seed = glib::real_time() as u64;
         let Some(game) = Game::new(&atlas.world, &places, seed) else { return };
         let earlier = self.round.take().map(|round| round.before);
-        let before = earlier.unwrap_or_else(|| (self.map.camera(), self.map.selected()));
+        // States are other places than those of today.
+        let selected = self.map.selected().filter(|_| today.is_none());
+        let before = earlier.unwrap_or_else(|| (self.map.camera(), selected));
+        if let Some(today) = today {
+            self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
+            self.show(today);
+        }
         let key = score_key(Mode::FindPlaces, &chosen);
         let best_before = settings::best(&self.settings, &key);
         let view = view_box(&atlas.world, &chosen);
@@ -152,7 +191,8 @@ impl Window {
         }
         self.map.return_to(camera);
         self.map.grab_focus();
-        if self.reload_waits.replace(false) {
+        let shown = self.atlas.borrow().as_ref().and_then(|a| a.year());
+        if self.reload_waits.replace(false) || shown != settings::year(&self.settings) {
             glib::spawn_future_local(glib::clone!(
                 #[strong(rename_to = this)]
                 self,
