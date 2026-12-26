@@ -10,7 +10,7 @@ use crate::store::Atlas;
 /// Where the data comes from, as markup.
 fn sources(atlas: Option<&Atlas>) -> String {
     let mut lines = vec![
-        tr("Shapes and borders: Natural Earth, public domain."),
+        tr("Shapes, borders and geography: Natural Earth, public domain."),
         tr("Facts: Wikidata, CC0."),
         tr("Flags: Wikimedia Commons. Those that ask for attribution are listed under Credits."),
         tr("Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The adapted areas \

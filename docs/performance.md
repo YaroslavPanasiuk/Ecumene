@@ -14,5 +14,15 @@ session at 60 Hz. Reproduce with `ecumene --bench-pan`, which pans and zooms up 
 GTK rasterises paths on the CPU for every frame, so shapes are drawn from triangle meshes in a
 `GtkGLArea` instead. Labels and dots still use the scene graph.
 
+With every geography layer on, measured on 26 December 2026 in one session:
+
+| | Layers off | Layers on |
+|---|---|---|
+| Frame time, p50 / p95 | 16.2 / 16.4 ms | 16.2 / 16.4 ms |
+| Resident memory | 199 MB | 209 MB |
+| of which the app's own (anonymous) | 63 MB | 72 MB |
+
+The first map frame took 0.52 s in that session, and 0.51 s before the layers were added.
+
 Memory is slightly over the target. About 134 MB of it is files that are shared with other programs, mostly
 GTK, Mesa and fonts; counting shared pages by share, the app uses 110 to 135 MB.

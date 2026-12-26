@@ -4,6 +4,7 @@ A political world map for GNOME. It shows every country, dependency, territory a
 offline, and refreshes its data once a month.
 
 - Hover over a place for the essentials, click it for details and to see where its capital is.
+- Add seas, lakes, rivers, mountains and famous natural places under Advanced in the menu.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
 - Play a game: find places by name, on one continent or all of them, until the first mistake.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
@@ -39,7 +40,7 @@ cargo run --release -p atlas-build -- build --out assets/world.ecu
 | `crates/atlas-core` | the data model, world file, projection, hit testing and search |
 | `crates/atlas-build` | turns the sources into a world file |
 | `crates/atlas-app` | the app |
-| `data` | corrections, disputes and conflicts, kept by hand |
+| `data` | corrections, disputes, conflicts and geography, kept by hand |
 | `po` | translations; `po/update.sh` collects new texts |
 
 See [the performance notes](docs/performance.md) for measurements.
@@ -55,13 +56,15 @@ ids to approve: start the job by hand and paste them if the change is real.
 - **End a conflict:** set `active = false` in its file.
 - **Correct a place, name, border or fact:** edit `data/corrections.toml`.
 - **Correct a dispute:** edit `data/disputes.toml`.
+- **Correct or add a mountain, river, lake, sea or famous place:** edit `data/geography.toml`, then run
+  `cargo run --release -p atlas-build -- geography --into assets/world.ecu`.
 
 ## Licences
 
 The code is under GPL-3.0-or-later. The data comes from:
 
-- borders: [Natural Earth](https://www.naturalearthdata.com), public domain
-- facts: [Wikidata](https://www.wikidata.org), CC0
+- borders, seas, lakes, rivers and mountains: [Natural Earth](https://www.naturalearthdata.com), public domain
+- facts, and some heights, lengths and positions of natural places: [Wikidata](https://www.wikidata.org), CC0
 - flags: [Wikimedia Commons](https://commons.wikimedia.org); the app lists those that ask for attribution
 - heads of state and government: Wikipedia's
   [list of current heads of state and government](https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government),
