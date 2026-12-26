@@ -706,6 +706,21 @@ fn inputs() -> Result<(Vec<u8>, List, Land)> {
     Ok((source, list, places.into_iter().map(|p| (p.key, p.geom)).collect()))
 }
 
+/// What to ask about a state of a year.
+pub struct Subject {
+    pub name: String,
+    pub article: String,
+    pub qid: String,
+}
+
+/// The states of a year, in order.
+pub fn subjects(year: i32) -> Result<Vec<Subject>> {
+    let (source, list, land) = inputs()?;
+    let all = all_drafts(&source, &list, &land)?.into_iter().filter(|(y, _)| *y == year);
+    let subject = |d: Draft| Subject { name: d.name, article: d.article, qid: d.qid };
+    Ok(all.flat_map(|(_, drafts)| drafts).map(subject).collect())
+}
+
 /// The titles of the articles about all states.
 pub fn articles() -> Result<Vec<String>> {
     let (source, list, land) = inputs()?;
@@ -715,8 +730,8 @@ pub fn articles() -> Result<Vec<String>> {
     Ok(titles.into_iter().collect())
 }
 
-/// All years from the downloaded files and the list, with a report of each.
-pub fn build() -> Result<Vec<Era>> {
+/// All years from the downloaded files and the lists, with a report of each. Then the credits of flags.
+pub fn build() -> Result<(Vec<Era>, Vec<String>)> {
     let (source, list, land) = inputs()?;
     let texts: Texts = crate::read_toml(&crate::repo().join("data/descriptions.toml"))?;
     let mut eras = eras(&source, &list, &land, &texts)?;
@@ -724,6 +739,9 @@ pub fn build() -> Result<Vec<Era>> {
     let shapes = build_shapes(&geoms).shapes;
     let places = land.iter().zip(&shapes).map(|((key, _), shape)| (&key[..], shape));
     set_continents(&mut eras, &Locator::new(crate::geography::continent_outlines()?, places))?;
+    let facts = crate::old_facts::read()?;
+    let flags = crate::flags::fetch(&facts.files(), crate::cache_dir())?;
+    let credits = crate::old_facts::apply(&mut eras, &facts, &flags)?;
     let labels = shapes.iter().map(|s| s.label_at);
     let middles: Vec<(String, Pt)> = land.into_iter().map(|(key, _)| key).zip(labels).collect();
     let mut wrong = Vec::new();
@@ -738,7 +756,7 @@ pub fn build() -> Result<Vec<Era>> {
         }
     }
     ensure!(wrong.is_empty(), "today's places without a state:\n{}", wrong.join("\n"));
-    Ok(eras)
+    Ok((eras, credits))
 }
 
 fn holder(era: &Era, p: Pt) -> Option<&State> {
@@ -1228,7 +1246,7 @@ mod tests {
     #[test]
     #[ignore = "needs the downloaded files"]
     fn the_real_list_fits_the_real_file() {
-        let eras = super::build().unwrap();
+        let (eras, _) = super::build().unwrap();
         assert_eq!(eras.iter().map(|e| e.year).collect::<Vec<_>>(), YEARS);
         for era in &eras {
             assert_eq!(era.validate(), Ok(()));

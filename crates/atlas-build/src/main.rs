@@ -12,6 +12,7 @@ mod leaders;
 mod locator;
 mod modules;
 mod natural_earth;
+mod old_facts;
 mod publish;
 mod shading;
 mod topology;
@@ -75,10 +76,12 @@ const USAGE: &str = "usage:
   atlas-build geography --into <file>
   atlas-build history --out <file>
   atlas-build descriptions
+  atlas-build proposals --year <year> --topic capital|flag
 
 `geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
 `history` writes the maps of earlier years.
 `descriptions` asks Wikipedia about the states of earlier years that have no description yet.
+`proposals` prints entries for data/old_facts.toml about the states of a year that have none, to be checked.
 `monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
 although some conflicts kept their earlier state, and 1 not to publish.";
 
@@ -155,11 +158,18 @@ fn main() -> Result<ExitCode> {
             replace_geography(option("--into").context(USAGE)?)?
         }
         (Some("history"), Some(out), None, None) => {
-            std::fs::write(out, atlas_core::history::encode(&history::build()?, &[]))?;
+            let (eras, credits) = history::build()?;
+            std::fs::write(out, atlas_core::history::encode(&eras, &credits))?;
             0
         }
         (Some("descriptions"), None, None, None) => {
             descriptions::fetch()?;
+            0
+        }
+        (Some("proposals"), None, None, None) => {
+            let year = option("--year").context(USAGE)?;
+            let year = year.parse().context("the year is no number")?;
+            old_facts::propose(year, option("--topic").context(USAGE)?)?;
             0
         }
         _ => {

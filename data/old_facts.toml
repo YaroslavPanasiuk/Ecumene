@@ -1,0 +1,9 @@
+# Capitals and flags of states of earlier years, which only games show. Each was checked against the state's
+# article in the English Wikipedia: `revision` is the one that was read. If something changed during a year, what
+# was in use for most of it counts. `atlas-build proposals` prints entries for states that have none.
+# A year is only used once it is in `complete`. All of its states then need an entry or a reason under `none`.
+# `at` is longitude and latitude, and only used to check that the capital is in its state.
+
+[complete]
+capital = []
+flag = []

@@ -27,18 +27,20 @@ pub fn fetch(qids: &[String], cache: &Path) -> Result<HashMap<String, Entity>> {
     let batches: Vec<&[String]> = qids.chunks(BATCH).collect();
     let answers = http::parallel(&batches, 3, |batch| {
         let query = query(batch);
-        let json = http::daily(&query, cache, || {
-            http::send(|| {
-                http::agent()
-                    .post("https://query.wikidata.org/sparql")
-                    .header("Accept", "application/sparql-results+json")
-                    .send_form([("query", query.as_str())])
-            })
-            .context("asking Wikidata")
-        })?;
+        let json = http::daily(&query, cache, || ask(&query))?;
         parse(&json)
     })?;
     Ok(answers.into_iter().flatten().collect())
+}
+
+pub fn ask(query: &str) -> Result<Vec<u8>> {
+    http::send(|| {
+        http::agent()
+            .post("https://query.wikidata.org/sparql")
+            .header("Accept", "application/sparql-results+json")
+            .send_form([("query", query)])
+    })
+    .context("asking Wikidata")
 }
 
 fn query(qids: &[String]) -> String {
@@ -106,18 +108,18 @@ struct Statement {
     at: Option<(f64, f64)>,
 }
 
-fn id(uri: &str) -> &str {
+pub fn id(uri: &str) -> &str {
     uri.rsplit('/').next().unwrap_or(uri)
 }
 
 /// Whether a label is just an identifier, which means there is no name to show.
-fn is_id(label: &str) -> bool {
+pub fn is_id(label: &str) -> bool {
     let digits = label.strip_prefix('Q');
     digits.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Reads "Point(30.5 50.4)".
-fn lon_lat(point: &str) -> Option<(f64, f64)> {
+pub fn lon_lat(point: &str) -> Option<(f64, f64)> {
     let (lon, lat) = point.strip_prefix("Point(")?.strip_suffix(')')?.split_once(' ')?;
     let (lon, lat): (f64, f64) = (lon.parse().ok()?, lat.parse().ok()?);
     (lon.abs() <= 180.0 && lat.abs() <= 90.0).then_some((lon, lat))

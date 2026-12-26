@@ -134,7 +134,7 @@ fn plain_text(html: &str) -> String {
 }
 
 /// Undoes percent-encoding and underscores, giving the title Commons uses.
-fn file_name(encoded: &str) -> String {
+pub fn file_name(encoded: &str) -> String {
     let bytes = encoded.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
