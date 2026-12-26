@@ -4,8 +4,11 @@ use adw::prelude::*;
 use gtk::glib;
 
 use crate::APP_ID;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::store::Atlas;
+
+const CLIOPATRIA: &str =
+    "<a href=\"https://github.com/Seshat-Global-History-Databank/cliopatria\">Cliopatria</a>";
 
 /// Where the data comes from, as markup.
 fn sources(atlas: Option<&Atlas>) -> String {
@@ -15,8 +18,15 @@ fn sources(atlas: Option<&Atlas>) -> String {
         tr("Flags: Wikimedia Commons. Those that ask for attribution are listed under Credits."),
         tr("Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The adapted areas \
             are available under the same licence. They are estimates, based on who holds each town."),
-        tr("Borders of earlier years: adapted from Cliopatria, CC BY 4.0."),
-        tr("Descriptions of states: adapted from Wikipedia, CC BY-SA 4.0."),
+        trf(
+            "Borders of earlier years: adapted from {} by the Seshat Global History Databank, CC BY 4.0. They \
+             were corrected, simplified and extended to today's coasts.",
+            &[CLIOPATRIA],
+        ),
+        tr(
+            "Descriptions of states: adapted from the Wikipedia article that each state links to, CC BY-SA 4.0. The \
+            adapted descriptions are available under the same licence.",
+        ),
         String::new(),
     ];
     for c in atlas.iter().flat_map(|a| &a.world.conflicts) {

@@ -417,6 +417,7 @@ from = 1920
 
 [[change]]
 name = "Kingdom of Monaco"
+rename = "Principality of Monaco"
 to = 2024
 
 [[change]]
@@ -951,3 +952,876 @@ name = "Nazi Germany"
 years = [1938]
 from = 1933
 to = 1945
+
+# The same for descriptions that put the years in other words
+
+[[change]]
+name = "Papal States"
+years = [800, 1279, 1492, 1815]
+from = 756
+to = 1870
+
+[[change]]
+name = "Ethiopian Empire"
+years = [1279, 1492, 1815, 1914]
+from = 1270
+to = 1974
+
+[[change]]
+name = "Sultanate of Kedah"
+years = [1279, 1492, 1815]
+to = 1909
+
+[[change]]
+name = "Đại Việt"
+years = [1279, 1815]
+from = 968
+
+[[change]]
+name = "Cambodia"
+years = [1492, 1815]
+to = 1863
+
+[[change]]
+name = "Joseon"
+years = [1492, 1815]
+from = 1392
+to = 1897
+
+[[change]]
+name = "Kazakh Khanate"
+years = [1492, 1815]
+from = 1465
+
+[[change]]
+name = "Principality of Moldavia"
+years = [1492, 1815]
+to = 1859
+
+[[change]]
+name = "Principality of Abkhazia"
+years = [1492, 1815]
+to = 1864
+
+[[change]]
+name = "Sultanate of Sulu"
+years = [1492, 1815]
+from = 1457
+
+[[change]]
+name = "Austrian Empire"
+years = [1815]
+from = 1804
+to = 1867
+
+[[change]]
+name = "British Cape Colony"
+years = [1815]
+from = 1795
+to = 1910
+
+[[change]]
+name = "Duchy of Brunswick"
+years = [1815]
+to = 1918
+
+[[change]]
+name = "Duchy of Modena and Reggio"
+years = [1815]
+from = 1452
+to = 1859
+
+[[change]]
+name = "Duchy of Parma and Piacenza"
+years = [1815]
+from = 1545
+to = 1859
+
+[[change]]
+name = "Duchy of Nassau"
+years = [1815]
+from = 1806
+to = 1866
+
+[[change]]
+name = "Durrani Empire"
+years = [1815]
+from = 1747
+
+[[change]]
+name = "Emirate of Diriyah"
+years = [1815]
+from = 1744
+to = 1818
+
+[[change]]
+name = "Emirate of Kuwait"
+years = [1815, 1914, 1938]
+from = 1757
+to = 1961
+
+[[change]]
+name = "Federal League"
+years = [1815]
+from = 1815
+to = 1820
+
+[[change]]
+name = "Free City of Krakow"
+years = [1815]
+from = 1815
+to = 1846
+
+[[change]]
+name = "Funj Sultanate"
+years = [1815]
+from = 1504
+
+[[change]]
+name = "German Confederation"
+years = [1815]
+from = 1815
+to = 1866
+
+[[change]]
+name = "Grand Duchy of Baden"
+years = [1815]
+from = 1806
+to = 1871
+
+[[change]]
+name = "Imamate of Yemen"
+years = [1815]
+from = 1597
+
+[[change]]
+name = "Khanate of Khiva"
+years = [1815]
+from = 1511
+to = 1920
+
+[[change]]
+name = "Kingdom of Bavaria"
+years = [1815]
+from = 1806
+to = 1918
+
+[[change]]
+name = "Kingdom of Luang Phrabang"
+years = [1815]
+from = 1707
+
+[[change]]
+name = "Kingdom of Vientiane"
+years = [1815]
+from = 1707
+
+[[change]]
+name = "Kingdom of Sardinia"
+years = [1815]
+from = 1720
+to = 1861
+
+[[change]]
+name = "Kingdom of the Two Sicilies"
+years = [1815]
+to = 1861
+
+[[change]]
+name = "Mexicans"
+years = [1815]
+from = 1810
+to = 1821
+
+[[change]]
+name = "Nakhon Chiang Mai"
+years = [1815]
+from = 1775
+to = 1899
+
+[[change]]
+name = "Nguyễn Dynasty"
+years = [1815]
+from = 1802
+to = 1883
+
+[[change]]
+name = "Pontianak Kadriyah Sultanate"
+years = [1815]
+from = 1771
+to = 1950
+
+[[change]]
+name = "Principality of Svaneti"
+years = [1815]
+to = 1858
+
+[[change]]
+name = "Principality of Waldeck and Pyrmont"
+years = [1815]
+from = 1712
+to = 1929
+
+[[change]]
+name = "Qajar Dynasty"
+years = [1815, 1914]
+from = 1789
+to = 1925
+
+[[change]]
+name = "Qing Dynasty"
+years = [1815]
+from = 1644
+to = 1912
+
+[[change]]
+name = "Rattanakosin Kingdom"
+years = [1815, 1914]
+from = 1782
+to = 1932
+
+[[change]]
+name = "Río de la Plata"
+years = [1815]
+from = 1810
+to = 1831
+
+[[change]]
+name = "Russian Empire"
+years = [1815, 1914]
+from = 1721
+to = 1917
+
+[[change]]
+name = "Sharifian Empire"
+years = [1815]
+from = 1666
+to = 1912
+
+[[change]]
+name = "Sikh Empire"
+years = [1815]
+from = 1799
+to = 1849
+
+[[change]]
+name = "Sokoto Caliphate"
+years = [1815]
+from = 1804
+
+[[change]]
+name = "Sultanate of Banjar"
+years = [1815]
+from = 1526
+to = 1860
+
+[[change]]
+name = "Sultanate of Darfur"
+years = [1815]
+to = 1874
+
+[[change]]
+name = "Sultanate of Jambi"
+years = [1815]
+from = 1615
+
+[[change]]
+name = "Sultanate of Johor"
+years = [1815]
+from = 1528
+
+[[change]]
+name = "Surakarta Sunanate"
+years = [1815]
+from = 1745
+
+[[change]]
+name = "United Kingdoms of Sweden and Norway"
+years = [1815]
+from = 1814
+to = 1905
+
+[[change]]
+name = "Wadai Empire"
+years = [1815]
+from = 1635
+to = 1912
+
+[[change]]
+name = "Austria-Hungary"
+years = [1914]
+from = 1867
+to = 1918
+
+[[change]]
+name = "Bahrain"
+years = [1914, 1938]
+from = 1783
+to = 1971
+
+[[change]]
+name = "Belgian Congo"
+years = [1914, 1938]
+from = 1908
+to = 1960
+
+[[change]]
+name = "British Gold Coast"
+years = [1914, 1938]
+from = 1821
+to = 1957
+
+[[change]]
+name = "British Raj"
+years = [1914, 1938]
+from = 1858
+to = 1947
+
+[[change]]
+name = "Commonwealth of Australia"
+years = [1914, 1938]
+from = 1901
+
+[[change]]
+name = "Emirate of Afghanistan"
+years = [1914]
+to = 1926
+
+[[change]]
+name = "Empire of Japan"
+years = [1914, 1938]
+from = 1868
+to = 1947
+
+[[change]]
+name = "French Third Republic"
+years = [1914, 1938]
+from = 1870
+to = 1940
+
+[[change]]
+name = "German Africa"
+years = [1914]
+from = 1884
+to = 1918
+
+[[change]]
+name = "German Empire"
+years = [1914]
+from = 1871
+to = 1918
+
+[[change]]
+name = "Kingdom of Greece"
+years = [1914, 1938]
+from = 1832
+
+[[change]]
+name = "Kingdom of Romania"
+years = [1914, 1938]
+from = 1881
+to = 1947
+
+[[change]]
+name = "Portuguese Republic"
+years = [1914]
+from = 1910
+to = 1926
+
+[[change]]
+name = "Tangier International Zone"
+years = [1914, 1938]
+to = 1956
+
+[[change]]
+name = "Tangier International Zone"
+years = [1938]
+from = 1925
+to = 1956
+
+[[change]]
+name = "Third Saudi State"
+years = [1914]
+from = 1902
+
+[[change]]
+name = "Trucial States"
+years = [1914, 1938]
+from = 1820
+to = 1971
+
+[[change]]
+name = "Netherlands Antilles"
+years = [1815, 1914, 1938]
+to = 2010
+
+[[change]]
+name = "Estado Novo"
+years = [1938]
+from = 1933
+
+[[change]]
+name = "Kingdom of Egypt"
+years = [1938]
+from = 1922
+to = 1953
+
+[[change]]
+name = "Kingdom of Iceland"
+years = [1938]
+from = 1918
+to = 1944
+
+[[change]]
+name = "Kingdom of Iraq"
+years = [1938]
+from = 1932
+to = 1958
+
+[[change]]
+name = "Kingdom of Saudi Arabia"
+years = [1938]
+from = 1932
+
+[[change]]
+name = "Kingdom of Yemen"
+years = [1938]
+from = 1918
+to = 1970
+
+[[change]]
+name = "Mexico"
+years = [1938]
+from = 1821
+
+[[change]]
+name = "Mongolian People's Republic"
+years = [1938]
+from = 1924
+to = 1992
+
+[[change]]
+name = "Pahlavi Dynasty"
+years = [1938]
+from = 1925
+to = 1979
+
+[[change]]
+name = "Second Polish Republic"
+years = [1938]
+from = 1918
+to = 1939
+
+[[change]]
+name = "Second Spanish Republic"
+years = [1938]
+from = 1931
+to = 1939
+
+[[change]]
+name = "Spanish Nationalists"
+years = [1938]
+from = 1936
+to = 1939
+
+[[change]]
+name = "Kingdom of Hungary"
+years = [1279, 1492, 1938]
+from = 1000
+to = 1946
+
+[[change]]
+name = "United Kingdom"
+years = [1815, 1914]
+from = 1801
+to = 1922
+
+[[change]]
+name = "United Kingdom"
+years = [1938]
+from = 1922
+
+[[change]]
+name = "Tibet"
+years = [1914, 1938]
+from = 1912
+to = 1951
+
+[[change]]
+name = "Tibet"
+years = [1492]
+from = 1354
+to = 1618
+
+[[change]]
+name = "Babylonia"
+years = [-1250]
+from = -1894
+
+[[change]]
+name = "Mitanni"
+years = [-1250]
+from = -1550
+
+[[change]]
+name = "Achaemenid Empire"
+years = [-500]
+from = -550
+to = -330
+
+[[change]]
+name = "Qin"
+years = [-500, -323]
+from = -897
+
+[[change]]
+name = "Roman Republic"
+years = [-500, -323]
+from = -509
+
+[[change]]
+name = "Sabaeans"
+years = [-500, -323]
+to = 275
+
+[[change]]
+name = "Song"
+years = [-500, -323]
+from = -1046
+
+[[change]]
+name = "Anurādhapura"
+years = [117, 800]
+from = -437
+
+[[change]]
+name = "Goguryeo"
+years = [117]
+from = -37
+to = 668
+
+[[change]]
+name = "Han Dynasty"
+years = [117]
+from = -202
+to = 220
+
+[[change]]
+name = "Kaya confederacy"
+years = [117]
+from = 42
+to = 532
+
+[[change]]
+name = "Kushan Empire"
+years = [117]
+from = 30
+to = 375
+
+[[change]]
+name = "Western Satraps"
+years = [117]
+from = 35
+to = 415
+
+[[change]]
+name = "Xiongnu"
+years = [117]
+from = -209
+
+[[change]]
+name = "Aghlabid Dynasty"
+years = [800]
+from = 800
+to = 909
+
+[[change]]
+name = "Balhae"
+years = [800]
+from = 698
+
+[[change]]
+name = "Byzantine Empire"
+years = [800, 1279]
+to = 1453
+
+[[change]]
+name = "Chámpa"
+years = [800, 1279, 1492]
+to = 1832
+
+[[change]]
+name = "Cyprus Condominium"
+years = [800]
+from = 688
+to = 965
+
+[[change]]
+name = "Duchy of Benevento"
+years = [800]
+from = 571
+
+[[change]]
+name = "First Bulgarian Empire"
+years = [800]
+from = 681
+
+[[change]]
+name = "Galuh Kingdom"
+years = [800]
+from = 669
+
+[[change]]
+name = "Heian Japan"
+years = [800]
+from = 794
+to = 1185
+
+[[change]]
+name = "Khmer Empire"
+years = [800, 1279]
+to = 1431
+
+[[change]]
+name = "Kingdom of Morgannwg"
+years = [800]
+to = 1091
+
+[[change]]
+name = "Lavo Kingdom"
+years = [800, 1279]
+to = 1388
+
+[[change]]
+name = "Republic of Venice"
+years = [800, 1279, 1492]
+from = 697
+to = 1797
+
+[[change]]
+name = "Comtat Venaissin"
+years = [1279, 1492]
+from = 1274
+to = 1791
+
+[[change]]
+name = "County of Brabant"
+years = [1279]
+from = 1183
+
+[[change]]
+name = "Crown of Castile"
+years = [1279, 1492]
+from = 1230
+
+[[change]]
+name = "Despotate of Epirus"
+years = [1279]
+from = 1204
+
+[[change]]
+name = "Duchy of Athens"
+years = [1279]
+from = 1205
+to = 1458
+
+[[change]]
+name = "Duchy of Greater Poland"
+years = [1279]
+from = 1138
+
+[[change]]
+name = "Duchy of Jawor"
+years = [1279]
+from = 1274
+
+[[change]]
+name = "Duchy of Sandomierz"
+years = [1279]
+from = 1138
+
+[[change]]
+name = "Grand Duchy of Lithuania"
+years = [1279]
+to = 1795
+
+[[change]]
+name = "Kingdom of Alba"
+years = [1279]
+from = 900
+to = 1286
+
+[[change]]
+name = "Kingdom of Arles"
+years = [1279]
+from = 933
+
+[[change]]
+name = "Kingdom of Cyprus"
+years = [1279]
+from = 1192
+to = 1489
+
+[[change]]
+name = "Kingdom of Jerusalem"
+years = [1279]
+from = 1099
+to = 1291
+
+[[change]]
+name = "Kingdom of Sicily"
+years = [1279]
+from = 1130
+to = 1816
+
+[[change]]
+name = "Mali Empire"
+years = [1279, 1492]
+from = 1235
+to = 1610
+
+[[change]]
+name = "Principality of Minsk"
+years = [1279]
+from = 1101
+to = 1326
+
+[[change]]
+name = "Republic of Genoa"
+years = [1279, 1492]
+from = 1099
+to = 1797
+
+[[change]]
+name = "Shunten Dynasty"
+years = [1279]
+from = 1187
+
+[[change]]
+name = "Sukhothai Kingdom"
+years = [1279]
+from = 1238
+
+[[change]]
+name = "Teutonic Order"
+years = [1279, 1492]
+from = 1198
+
+[[change]]
+name = "Usfurids"
+years = [1279]
+from = 1253
+
+[[change]]
+name = "Zayyanid Dynasty"
+years = [1279, 1492]
+from = 1235
+to = 1557
+
+[[change]]
+name = "Ahmadnagar Sultanate"
+years = [1492]
+from = 1490
+
+[[change]]
+name = "Ayutthaya Kingdom"
+years = [1492]
+from = 1351
+to = 1767
+
+[[change]]
+name = "Aztec Triple Alliance"
+years = [1492]
+from = 1428
+to = 1521
+
+[[change]]
+name = "Berar Sultanate"
+years = [1492]
+from = 1490
+
+[[change]]
+name = "Bijapur Sultanate"
+years = [1492]
+from = 1490
+
+[[change]]
+name = "Duchy of Milan"
+years = [1492]
+from = 1395
+
+[[change]]
+name = "Kalmar Union"
+years = [1492]
+from = 1397
+to = 1523
+
+[[change]]
+name = "Kashmiri Sultanate"
+years = [1492]
+from = 1339
+
+[[change]]
+name = "Khanate of Kazan"
+years = [1492]
+to = 1552
+
+[[change]]
+name = "Kingdom of Imereti"
+years = [1492]
+from = 1463
+
+[[change]]
+name = "Kingdom of Kakheti"
+years = [1492]
+from = 1466
+to = 1762
+
+[[change]]
+name = "Kingdom of Kartli"
+years = [1492]
+from = 1478
+to = 1762
+
+[[change]]
+name = "Kingdom of Mrauk U"
+years = [1492]
+from = 1429
+to = 1785
+
+[[change]]
+name = "Lodi Dynasty"
+years = [1492]
+from = 1451
+to = 1526
+
+[[change]]
+name = "Northern Yuan"
+years = [1492]
+from = 1368
+to = 1634
+
+[[change]]
+name = "Sind-Samma Dynasty"
+years = [1492]
+from = 1351
+
+[[change]]
+name = "Sultanate of Cirebon"
+years = [1492]
+from = 1445
+
+[[change]]
+name = "Sultanate of Malacca"
+years = [1492]
+from = 1400
+
+[[change]]
+name = "Vijayanagara Empire"
+years = [1492]
+from = 1336
+
+[[change]]
+name = "Kingdom of Scotland"
+years = [1492]
+from = 843

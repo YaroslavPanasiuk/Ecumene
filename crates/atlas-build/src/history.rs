@@ -406,6 +406,8 @@ const ISLAND_REACH: f64 = 1.0;
 const GAP: f64 = 0.15;
 
 struct Coast {
+    /// Today's land.
+    land: Areas,
     /// Today's land without a strip along the coast.
     inland: Areas,
     islands: Vec<Polygon<f64>>,
@@ -419,6 +421,7 @@ impl Coast {
             // Little islands vanish anyway, and the strip need not be exact.
             inland: land.simplify(REACH / 20.0).buffer(-REACH),
             islands: land.0.iter().filter(small).cloned().collect(),
+            land,
         }
     }
 }
@@ -434,7 +437,14 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
     }
     let before = geoms.clone();
     reach_out(&mut geoms, &coast.inland);
-    let built = build_shapes(&geoms);
+    let mut built = build_shapes(&geoms);
+    // Names belong on land, where they can be clicked, and not on what reaches past the coast.
+    let cut: Vec<Areas> = geoms.iter().map(|g| g.intersection(&near(&coast.land, g))).collect();
+    for (shape, on_land) in built.shapes.iter_mut().zip(build_shapes(&cut).shapes) {
+        if !on_land.lods[2].is_empty() {
+            shape.label_at = on_land.label_at;
+        }
+    }
     let position = |name: &String| drafts.iter().position(|d| d.name == *name);
     let rulers: Vec<Option<usize>> =
         drafts.iter().map(|d| d.ruler.as_ref().and_then(position)).collect();
@@ -525,16 +535,20 @@ fn fill_islands(geoms: &mut [Areas], islands: &[Polygon<f64>]) {
     }
 }
 
+/// The parts of `land` whose boxes meet that of `area`.
+fn near(land: &Areas, area: &Areas) -> Areas {
+    let meets = |p: &&Polygon<f64>| {
+        p.bounding_rect().zip(area.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b))
+    };
+    land.0.iter().filter(meets).cloned().collect()
+}
+
 /// Lets states reach past the coast, so that they can be cut exactly there. The larger ones go first.
 fn reach_out(geoms: &mut [Areas], inland: &Areas) {
     let world = Rect::new((-180.0, -90.0), (180.0, 90.0)).to_polygon();
     for i in by_size(geoms).into_iter().rev() {
         let mut more = geoms[i].buffer(REACH).intersection(&world);
-        let near = |p: &&Polygon<f64>| {
-            p.bounding_rect().zip(more.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b))
-        };
-        let near: Areas = inland.0.iter().filter(near).cloned().collect();
-        more = more.difference(&near);
+        more = more.difference(&near(inland, &more));
         for (_, other) in geoms.iter().enumerate().filter(|(j, _)| *j != i) {
             if meet(&more, other) {
                 more = more.difference(other);

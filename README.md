@@ -80,7 +80,7 @@ The code is under GPL-3.0-or-later. The data comes from:
 - borders of earlier years: adapted from [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria),
   CC BY 4.0. They were corrected, simplified and extended to today's coasts.
 - descriptions of states: adapted from Wikipedia, CC BY-SA 4.0. They are the first two sentences of each article,
-  some of them changed; the app links to the article.
+  some of them changed; the app links to the article. The changed texts are under the same licence.
 - areas of control: adapted from these Wikipedia modules, CC BY-SA 4.0. The adapted areas in the world file
   are under the same licence.
   - [2023 Sudanese Clashes detailed map](https://en.wikipedia.org/wiki/Module:2023_Sudanese_Clashes_detailed_map)

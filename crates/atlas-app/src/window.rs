@@ -411,7 +411,7 @@ impl Window {
         );
     }
 
-    fn show(self: &Rc<Self>, atlas: Arc<Atlas>) {
+    fn show(self: &Rc<Self>, atlas: Arc<Atlas>, first: Option<(usize, Level)>) {
         self.play.set_sensitive(true);
         self.card.reset();
         // Stored first, because the map announces what is under the pointer straight away.
@@ -423,7 +423,7 @@ impl Window {
         self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
         // world until now.
-        self.map.set_atlas(atlas.clone(), None);
+        self.map.set_atlas(atlas.clone(), first);
         self.search.set_atlas(atlas);
         self.show_layers();
         if let Some(hit) = selected {
@@ -477,7 +477,7 @@ impl Window {
                 if shown == Some(what(&atlas)) {
                     self.show_projected(Arc::new(atlas), first);
                 } else {
-                    self.show(Arc::new(atlas));
+                    self.show(Arc::new(atlas), first);
                 }
                 if let Some(error) = problem {
                     glib::g_warning!("ecumene", "cannot open an old map: {error:#}");
@@ -563,7 +563,7 @@ impl Window {
                     && settings::year(&self.settings).is_none()
                 {
                     self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
-                    self.show(Arc::new(atlas));
+                    self.show(Arc::new(atlas), None);
                 } else {
                     // Another projection or an old map is chosen. The new data is on disk by now.
                     glib::spawn_future_local(glib::clone!(

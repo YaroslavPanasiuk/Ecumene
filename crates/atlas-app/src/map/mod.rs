@@ -346,7 +346,11 @@ impl MapView {
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
-        self.imp().atlas.replace(Some(atlas));
+        let year = atlas.year();
+        let old = self.imp().atlas.replace(Some(atlas));
+        if old.is_some_and(|old| old.year() != year) {
+            self.clear_levels(); // The land and states of another year look nothing like these.
+        }
         let ready = first.as_ref().map(|(lod, _)| *lod);
         if let Some((lod, level)) = first {
             self.set_level(lod, level);
@@ -370,6 +374,13 @@ impl MapView {
             && let Err(error) = renderer.restart(to)
         {
             glib::g_critical!("ecumene", "cannot change the projection: {error:#}");
+        }
+    }
+
+    fn clear_levels(&self) {
+        self.imp().area.make_current();
+        if let Some(renderer) = self.imp().renderer.borrow_mut().as_mut() {
+            (0..3).for_each(|lod| renderer.clear_level(lod));
         }
     }
 

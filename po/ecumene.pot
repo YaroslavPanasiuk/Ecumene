@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 15:10+0200\n"
+"POT-Creation-Date: 2026-12-26 15:37+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,44 +17,51 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: crates/atlas-app/src/about.rs:13
+#: crates/atlas-app/src/about.rs:16
 msgid "Shapes, borders and geography: Natural Earth, public domain."
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:14
+#: crates/atlas-app/src/about.rs:17
 msgid "Facts: Wikidata, CC0."
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:15
+#: crates/atlas-app/src/about.rs:18
 msgid ""
 "Flags: Wikimedia Commons. Those that ask for attribution are listed under "
 "Credits."
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:16
+#: crates/atlas-app/src/about.rs:19
 msgid ""
 "Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The "
 "adapted areas are available under the same licence. They are estimates, "
 "based on who holds each town."
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:18
-msgid "Borders of earlier years: adapted from Cliopatria, CC BY 4.0."
+#: crates/atlas-app/src/about.rs:22
+#, rust-format
+msgid ""
+"Borders of earlier years: adapted from {} by the Seshat Global History "
+"Databank, CC BY 4.0. They were corrected, simplified and extended to today's "
+"coasts."
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:19
-msgid "Descriptions of states: adapted from Wikipedia, CC BY-SA 4.0."
-msgstr ""
-
-#: crates/atlas-app/src/about.rs:35
-msgid "Political world map"
-msgstr ""
-
-#: crates/atlas-app/src/about.rs:40
-msgid "Map data"
+#: crates/atlas-app/src/about.rs:27
+msgid ""
+"Descriptions of states: adapted from the Wikipedia article that each state "
+"links to, CC BY-SA 4.0. The adapted descriptions are available under the "
+"same licence."
 msgstr ""
 
 #: crates/atlas-app/src/about.rs:45
+msgid "Political world map"
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:50
+msgid "Map data"
+msgstr ""
+
+#: crates/atlas-app/src/about.rs:55
 msgid "Flags"
 msgstr ""
 
@@ -437,7 +444,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:541
+#: crates/atlas-app/src/map/mod.rs:552
 msgid "World map"
 msgstr ""
 

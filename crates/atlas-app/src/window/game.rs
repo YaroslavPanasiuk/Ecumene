@@ -1,5 +1,6 @@
 //! Playing in the main window.
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -12,9 +13,10 @@ use gtk::{gio, glib};
 
 use super::Window;
 use crate::game_ui::{self, Ending};
-use crate::map::Look;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
+use crate::map::gl::Level;
+use crate::map::{self, Look};
 use crate::settings;
 use crate::store::{self, Atlas};
 
@@ -27,6 +29,9 @@ pub(super) struct Round {
     /// What was shown before, to return to.
     before: (Camera, Option<Hit>),
 }
+
+/// Today's world to play in, and its level of detail to draw at once.
+type Today = (Arc<Atlas>, Option<(usize, Level)>);
 
 impl Window {
     pub(super) fn connect_game(self: &Rc<Self>) {
@@ -56,21 +61,27 @@ impl Window {
     fn choose_continents(self: &Rc<Self>) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         if atlas.year().is_none() {
-            self.choose_in(atlas);
+            self.choose_in(atlas, None);
             return;
         }
         // Games are about today's places. The old map stays until a game starts.
         let projection = settings::projection(&self.settings);
+        let lod = self.map.camera_in(projection).lod();
         self.play.set_sensitive(false);
         glib::spawn_future_local(glib::clone!(
             #[strong(rename_to = this)]
             self,
             async move {
-                let today = gio::spawn_blocking(move || store::load(projection, None)).await;
+                let today = gio::spawn_blocking(move || {
+                    let atlas = store::load(projection, None)?;
+                    let first = Level::build(&atlas.world, lod, map::now());
+                    anyhow::Ok((atlas, (lod, first)))
+                });
+                let today = today.await;
                 this.play.set_sensitive(true);
                 match today {
-                    Ok(Ok(today)) => {
-                        this.choose_in(Arc::new(today));
+                    Ok(Ok((today, first))) => {
+                        this.choose_in(Arc::new(today), Some(first));
                     }
                     Ok(Err(error)) => {
                         glib::g_critical!("ecumene", "cannot load the world: {error:#}");
@@ -81,21 +92,23 @@ impl Window {
         ));
     }
 
-    /// Asks for the continents. `today` is shown once the game starts, if an old map is there by then.
-    fn choose_in(self: &Rc<Self>, today: Arc<Atlas>) {
+    /// Asks for the continents. `today` is shown once the game starts, if an old map is there by then,
+    /// and `first` is its level of detail to draw at once.
+    fn choose_in(self: &Rc<Self>, today: Arc<Atlas>, first: Option<(usize, Level)>) {
         let atlas = today.clone();
+        let first = Cell::new(first);
         let start = glib::clone!(
             #[weak(rename_to = this)]
             self,
-            move |chosen| this.start_game(chosen, Some(today.clone()))
+            move |chosen| this.start_game(chosen, Some((today.clone(), first.take())))
         );
         game_ui::choose(&self.window, &atlas.world, &self.settings, start);
     }
 
-    fn start_game(self: &Rc<Self>, chosen: Vec<Continent>, today: Option<Arc<Atlas>>) {
+    fn start_game(self: &Rc<Self>, chosen: Vec<Continent>, today: Option<Today>) {
         let shown = self.atlas.borrow().clone();
         let today = today.filter(|_| shown.as_ref().is_some_and(|a| a.year().is_some()));
-        let Some(atlas) = today.clone().or(shown) else { return };
+        let Some(atlas) = today.as_ref().map(|(atlas, _)| atlas.clone()).or(shown) else { return };
         let places = places_in(&atlas.world, &chosen);
         let seed = glib::real_time() as u64;
         let Some(game) = Game::new(&atlas.world, &places, seed) else { return };
@@ -103,9 +116,9 @@ impl Window {
         // States are other places than those of today.
         let selected = self.map.selected().filter(|_| today.is_none());
         let before = earlier.unwrap_or_else(|| (self.map.camera(), selected));
-        if let Some(today) = today {
+        if let Some((today, first)) = today {
             self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
-            self.show(today);
+            self.show(today, first);
         }
         let key = score_key(Mode::FindPlaces, &chosen);
         let best_before = settings::best(&self.settings, &key);

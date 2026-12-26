@@ -37,4 +37,4 @@ tables above:
 | First map frame | 1.8 s | 1.9 s | 2.1 s |
 | Resident memory | 433 MB | 441 MB | 433 MB |
 
-After another year is chosen, its map is complete within 0.09 to 0.23 s.
+After another year is chosen, its map appears in one step within 0.17 to 0.19 s.
