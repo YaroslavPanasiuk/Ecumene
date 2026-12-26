@@ -120,7 +120,8 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 6] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 7] = [
+    (117, &[("Roman Empire", "Rome"), ("Han Dynasty", "Luoyang"), ("Kingdom of Kush", "Meroë")]),
     (
         800,
         &[
