@@ -1,5 +1,6 @@
 //! Data model and geometry shared by the Ecumene app and its data builder.
 
+pub mod continents;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 pub mod format;
