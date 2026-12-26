@@ -173,3 +173,22 @@ fn common_searches_find_the_right_place_first() {
         assert_eq!(name.replace('’', "'"), expected, "{query}");
     }
 }
+
+#[test]
+fn the_right_half_of_a_shared_island_is_clicked() {
+    let w = world();
+    let index = SpatialIndex::new(&w);
+    let place = |key: &str| w.places.iter().find(|p| p.key == key).unwrap();
+    for scale in [100.0, 1000.0, 10_000.0] {
+        for p in ["MAF", "SXM"].map(place) {
+            let click = index.click(&w, p.shape.label_at, scale, |_| true);
+            assert_eq!(click.on, Some(p.id), "{} at {scale}", p.name);
+        }
+    }
+    let (vatican, italy) = (place("VAT"), place("ITA"));
+    // Just outside the Vatican, in Rome.
+    let [x, y] = vatican.shape.label_at;
+    let click = index.click(&w, [x + 0.005, y], 1000.0, |_| true);
+    assert_eq!(click.on, Some(vatican.id));
+    assert!(click.reach.contains(&italy.id) && click.reach.contains(&vatican.id));
+}

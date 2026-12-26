@@ -17,6 +17,20 @@ pub enum Hit {
 /// Places smaller than this on screen are drawn as dots.
 pub const DOT_THRESHOLD_PX: f32 = 6.0;
 
+/// How far from a small place a click in a game still counts as on it.
+pub const REACH_PX: f32 = 14.0;
+/// Places smaller than this on screen are small in that sense.
+pub const SMALL_PX: f32 = 28.0;
+
+/// What a click in a game may mean.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Click {
+    /// The place that it is on most of all.
+    pub on: Option<PlaceId>,
+    /// Every place that it could be meant for, in order.
+    pub reach: Vec<PlaceId>,
+}
+
 // Ordered by which wins when several cover a point.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Owner {
@@ -116,6 +130,41 @@ impl SpatialIndex {
         })
     }
 
+    /// What a click in a game reaches, among the places that take part. Disputes and conflicts do not.
+    /// `scale` is in pixels per projected unit.
+    pub fn click(&self, w: &World, p: Pt, scale: f32, among: impl Fn(PlaceId) -> bool) -> Click {
+        if !p[0].is_finite() || !p[1].is_finite() {
+            return Click::default();
+        }
+        let reach = REACH_PX / scale;
+        let is_small = |id: PlaceId| self.size(id) * scale < SMALL_PX;
+        let near = AABB::from_corners([p[0] - reach, p[1] - reach], [p[0] + reach, p[1] + reach]);
+        let parts = self.parts.locate_in_envelope_intersecting(near).filter_map(|part| {
+            let (Owner::Place(id), i) = part.data else { return None };
+            let polygon = &w.places[id.index()].shape.lods[FINEST][i];
+            among(id).then(|| (id, outline_distance(polygon, p)))
+        });
+        let dots = w
+            .places
+            .iter()
+            .filter(|x| self.is_dot(x.id, DOT_THRESHOLD_PX / scale) && among(x.id))
+            .map(|x| (x.id, distance(p, x.shape.label_at)));
+        let found: Vec<(PlaceId, f32)> = parts
+            .chain(dots)
+            .filter(|(id, d)| *d == 0.0 || (is_small(*id) && *d <= reach))
+            .collect();
+        let nearest_small = found
+            .iter()
+            .filter(|(id, _)| is_small(*id))
+            .min_by(|a, b| a.1.total_cmp(&b.1).then(self.size(a.0).total_cmp(&self.size(b.0))));
+        // Of several large places, the last one is drawn on top.
+        let on = nearest_small.map(|(id, _)| *id).or(found.iter().map(|(id, _)| *id).max());
+        let mut reach: Vec<PlaceId> = found.into_iter().map(|(id, _)| id).collect();
+        reach.sort_unstable();
+        reach.dedup();
+        Click { on, reach }
+    }
+
     fn nearest_dot(&self, w: &World, p: Pt, slop: f32) -> Option<Owner> {
         let near = AABB::from_corners([p[0] - slop, p[1] - slop], [p[0] + slop, p[1] + slop]);
         let is_dot = |owner: &Owner| match owner {
@@ -152,6 +201,22 @@ impl SpatialIndex {
 
 fn distance(a: Pt, b: Pt) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// How far a point is from a polygon, which is 0 inside it.
+fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
+    if polygon.contains(p) {
+        return 0.0;
+    }
+    let to_edge = |a: Pt, b: Pt| {
+        let (along, to) = ([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
+        let length = along[0] * along[0] + along[1] * along[1];
+        let t = if length > 0.0 { (to[0] * along[0] + to[1] * along[1]) / length } else { 0.0 };
+        let t = t.clamp(0.0, 1.0);
+        distance(p, [a[0] + along[0] * t, a[1] + along[1] * t])
+    };
+    let edges = polygon.rings.iter().flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)));
+    edges.map(|(a, b)| to_edge(*a, *b)).fold(f32::MAX, f32::min)
 }
 
 fn polygon_of(w: &World, owner: Owner, i: usize) -> &Polygon {
@@ -233,5 +298,44 @@ mod tests {
         assert_eq!(find(&w, 0.001), None);
         w.disputes[0].covers = Some(PlaceId(2));
         assert_eq!(find(&w, 0.01), None, "its place has a dot instead");
+    }
+
+    fn click(p: Pt, scale: f32) -> (Option<u16>, Vec<u16>) {
+        click_among(p, scale, |_| true)
+    }
+
+    fn click_among(p: Pt, scale: f32, among: fn(PlaceId) -> bool) -> (Option<u16>, Vec<u16>) {
+        let w = tiny_world();
+        let c = SpatialIndex::new(&w).click(&w, p, scale, among);
+        (c.on.map(|id| id.0), c.reach.iter().map(|id| id.0).collect())
+    }
+
+    #[test]
+    fn a_small_place_can_be_clicked_from_beside_it() {
+        assert_eq!(click([0.5, 0.5], 100.0), (Some(1), vec![1]), "inside");
+        assert_eq!(click([0.7, 0.5], 100.0), (Some(1), vec![0, 1]), "10 px away");
+        assert_eq!(click([0.76, 0.5], 100.0), (Some(0), vec![0]), "16 px away");
+        assert_eq!(click([0.65, 0.5], 200.0), (Some(0), vec![0]), "no longer small");
+    }
+
+    #[test]
+    fn a_dot_can_be_clicked_from_the_sea() {
+        assert_eq!(click([-1.13, 0.0], 100.0), (Some(2), vec![2]));
+        assert_eq!(click([-1.15, 0.0], 100.0), (None, vec![]));
+    }
+
+    #[test]
+    fn a_game_click_sees_only_the_places_it_may() {
+        assert_eq!(click([0.25, 0.5], 1000.0), (Some(0), vec![0]), "disputed and held land");
+        assert_eq!(click_among([0.5, 0.5], 100.0, |id| id.0 != 1), (None, vec![]));
+        assert_eq!(click([f32::NAN, 0.0], 100.0), (None, vec![]));
+    }
+
+    #[test]
+    fn distance_is_to_the_outline_and_not_to_its_box() {
+        let triangle = Polygon { rings: vec![vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]] };
+        assert_eq!(outline_distance(&triangle, [0.2, 0.2]), 0.0);
+        assert!((outline_distance(&triangle, [1.0, 1.0]) - 0.5f32.sqrt()).abs() < 1e-6);
+        assert!((outline_distance(&triangle, [-3.0, -4.0]) - 5.0).abs() < 1e-6, "a corner");
     }
 }
