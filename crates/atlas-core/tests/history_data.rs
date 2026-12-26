@@ -120,7 +120,11 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 9] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 10] = [
+    (
+        -1250,
+        &[("Hittites", "Hattusa"), ("Assyria", "Assur"), ("New Kingdom of Egypt", "Pi-Ramesses")],
+    ),
     (-500, &[("Roman Republic", "Rome"), ("Macedonian Empire", "Aigai"), ("Qi", "Linzi")]),
     (
         -323,

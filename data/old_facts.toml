@@ -6,7 +6,7 @@
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = [-500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938]
+capital = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938]
 flag = [1815, 1914, 1938]
 
 [[capital]]
@@ -107,6 +107,13 @@ at = [135.77, 35.0]
 revision = 1379286344
 
 [[capital]]
+of = "Assyria"
+years = [-1250]
+name = "Assur"
+at = [43.26, 35.46]
+revision = 1393063293
+
+[[capital]]
 of = "Astrakhan Khanate"
 years = [1492]
 name = "Xacitarxan"
@@ -160,6 +167,13 @@ years = [1492]
 name = "Tenochtitlan"
 at = [-99.13, 19.43]
 revision = 1393069417
+
+[[capital]]
+of = "Babylonia"
+years = [-1250]
+name = "Babylon"
+at = [44.42, 32.54]
+revision = 1389777654
 
 [[capital]]
 of = "Bahrain"
@@ -1008,6 +1022,13 @@ at = [112.62, 34.73]
 revision = 1382356241
 
 [[capital]]
+of = "Elam"
+years = [-1250]
+name = "Susa"
+at = [48.26, 32.19]
+revision = 1389895810
+
+[[capital]]
 of = "Electorate of Brandenburg"
 years = [1492]
 name = "Berlin"
@@ -1447,6 +1468,13 @@ years = [117]
 name = "Zafar"
 at = [44.4, 14.21]
 revision = 1392732161
+
+[[capital]]
+of = "Hittites"
+years = [-1250]
+name = "Hattusa"
+at = [34.62, 40.02]
+revision = 1392709387
 
 [[none]]
 of = "Holy Roman Empire Minor States"
@@ -2575,6 +2603,12 @@ years = [-323]
 why = "Its article names several without saying when"
 
 [[none]]
+of = "Mitanni"
+topic = "capital"
+years = [-1250]
+why = "Conquered by Assyria in about 1260 BC"
+
+[[none]]
 of = "Moghulistan"
 topic = "capital"
 years = [1492]
@@ -2607,6 +2641,12 @@ years = [1815]
 name = "Cairo"
 at = [31.24, 30.04]
 revision = 1387663163
+
+[[none]]
+of = "Mycenaean Greece"
+topic = "capital"
+years = [-1250]
+why = "Many states"
 
 [[none]]
 of = "Nabhani Dynasty"
@@ -2687,6 +2727,13 @@ years = [1914, 1938]
 name = "Port Vila"
 at = [168.32, -17.73]
 revision = 1388519595
+
+[[capital]]
+of = "New Kingdom of Egypt"
+years = [-1250]
+name = "Pi-Ramesses"
+at = [31.83, 30.8]
+revision = 1393341647
 
 [[capital]]
 of = "Nguyễn Dynasty"
@@ -3432,6 +3479,13 @@ of = "Shan States"
 topic = "capital"
 years = [1492]
 why = "Many states"
+
+[[capital]]
+of = "Shang Dynasty"
+years = [-1250]
+name = "Yin"
+at = [114.32, 36.12]
+revision = 1392620981
 
 [[none]]
 of = "Sharifian Empire"
