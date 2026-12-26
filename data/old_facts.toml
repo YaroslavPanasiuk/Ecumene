@@ -6,7 +6,7 @@
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = [117, 800, 1279, 1492, 1815, 1914, 1938]
+capital = [-323, 117, 800, 1279, 1492, 1815, 1914, 1938]
 flag = [1815, 1914, 1938]
 
 [[capital]]
@@ -106,6 +106,13 @@ years = [1492]
 name = "Xacitarxan"
 at = [47.97, 46.44]
 revision = 1391297995
+
+[[capital]]
+of = "Athenian Coalition"
+years = [-323]
+name = "Athens"
+at = [23.73, 37.98]
+revision = 1390442259
 
 [[capital]]
 of = "Austria-Hungary"
@@ -371,6 +378,13 @@ years = [1279]
 why = "Lands of a family"
 
 [[capital]]
+of = "Carthage"
+years = [-323]
+name = "Carthage"
+at = [10.31, 36.85]
+revision = 1393337245
+
+[[capital]]
 of = "Caucasian Albania"
 years = [117]
 name = "Kabalak"
@@ -403,6 +417,13 @@ at = [-79.08, -8.11]
 revision = 1393008911
 
 [[capital]]
+of = "Chu"
+years = [-323]
+name = "Ying"
+at = [112.17, 30.42]
+revision = 1384863613
+
+[[capital]]
 of = "Chámpa"
 years = [800]
 name = "Virapura"
@@ -424,7 +445,7 @@ why = "Several small states were left, and its article names no city"
 
 [[capital]]
 of = "Cimmerian Bosporus"
-years = [117]
+years = [-323, 117]
 name = "Panticapaeum"
 at = [36.47, 45.34]
 revision = 1393299042
@@ -607,6 +628,12 @@ of = "Cyprus Condominium"
 topic = "capital"
 years = [800]
 why = "Ruled by two empires at once"
+
+[[none]]
+of = "Cyrenaica"
+topic = "capital"
+years = [-323]
+why = "Many states"
 
 [[capital]]
 of = "Czechoslovakia"
@@ -949,6 +976,13 @@ at = [85.88, 20.46]
 revision = 1391910311
 
 [[capital]]
+of = "Eastern Zhou"
+years = [-323]
+name = "Chengzhou"
+at = [112.62, 34.73]
+revision = 1382356241
+
+[[capital]]
 of = "Electorate of Brandenburg"
 years = [1492]
 name = "Berlin"
@@ -1085,6 +1119,12 @@ years = [1914]
 name = "Addis Ababa"
 at = [38.75, 9.04]
 revision = 1392752506
+
+[[none]]
+of = "Etruscans"
+topic = "capital"
+years = [-323]
+why = "Many states"
 
 [[none]]
 of = "Federal League"
@@ -1290,6 +1330,12 @@ at = [106.91, 47.92]
 revision = 1391850473
 
 [[none]]
+of = "Greek City-States"
+topic = "capital"
+years = [-323]
+why = "Many states"
+
+[[none]]
 of = "Greenland"
 topic = "capital"
 years = [1815, 1914, 1938]
@@ -1316,7 +1362,7 @@ why = "Vienna is outside of the area that the map shows"
 
 [[capital]]
 of = "Hadhramaut"
-years = [117]
+years = [-323, 117]
 name = "Šabwat"
 at = [47.02, 15.37]
 revision = 1354379399
@@ -1327,6 +1373,13 @@ years = [1279, 1492]
 name = "Tunis"
 at = [10.18, 36.8]
 revision = 1392713029
+
+[[capital]]
+of = "Han"
+years = [-323]
+name = "Xinzheng"
+at = [113.72, 34.41]
+revision = 1387521752
 
 [[capital]]
 of = "Han Dynasty"
@@ -1680,6 +1733,12 @@ topic = "capital"
 years = [1279]
 why = "Arles is outside of the area that the map shows"
 
+[[none]]
+of = "Kingdom of Armenia"
+topic = "capital"
+years = [-323]
+why = "The capitals that its article names are from later"
+
 [[capital]]
 of = "Kingdom of Asturias"
 years = [800]
@@ -1720,6 +1779,12 @@ years = [1815, 1914, 1938]
 name = "Punakha"
 at = [89.86, 27.59]
 revision = 1393174598
+
+[[none]]
+of = "Kingdom of Bithynia"
+topic = "capital"
+years = [-323]
+why = "Nicomedia is from 264 BC"
 
 [[capital]]
 of = "Kingdom of Bohemia"
@@ -1907,7 +1972,7 @@ revision = 1390327142
 
 [[capital]]
 of = "Kingdom of Kush"
-years = [117]
+years = [-323, 117]
 name = "Meroë"
 at = [33.75, 16.94]
 revision = 1393229463
@@ -1924,6 +1989,12 @@ of = "Kingdom of Lunda"
 topic = "capital"
 years = [1815]
 why = "The seat moved with each ruler"
+
+[[none]]
+of = "Kingdom of Lysimachus"
+topic = "capital"
+years = [-323]
+why = "Lysimachia is from 309 BC"
 
 [[none]]
 of = "Kingdom of Majorca"
@@ -2166,6 +2237,12 @@ topic = "capital"
 years = [800]
 why = "Its article names several without saying when"
 
+[[none]]
+of = "Laomedon"
+topic = "capital"
+years = [-323]
+why = "Lands of a governor"
+
 [[capital]]
 of = "Late Pallava Empire"
 years = [800]
@@ -2220,6 +2297,13 @@ at = [77.22, 28.67]
 revision = 1392850082
 
 [[capital]]
+of = "Lu"
+years = [-323]
+name = "Qufu"
+at = [116.98, 35.6]
+revision = 1382212094
+
+[[capital]]
 of = "Luxembourg"
 years = [1914, 1938]
 name = "Luxembourg City"
@@ -2232,6 +2316,13 @@ years = [1492]
 name = "Đông Kinh"
 at = [105.84, 21.04]
 revision = 1388983248
+
+[[capital]]
+of = "Macedonian Empire"
+years = [-323]
+name = "Pella"
+at = [22.53, 40.76]
+revision = 1392511115
 
 [[none]]
 of = "Mahan confederacy"
@@ -2340,11 +2431,24 @@ at = [-101.58, 19.63]
 revision = 1392861998
 
 [[capital]]
+of = "Minaeans"
+years = [-323]
+name = "Qarnawu"
+at = [44.82, 16.13]
+revision = 1390696199
+
+[[capital]]
 of = "Ming Dynasty"
 years = [1492]
 name = "Beijing"
 at = [116.39, 39.91]
 revision = 1393182466
+
+[[none]]
+of = "Minyue"
+topic = "capital"
+years = [-323]
+why = "Its article names several without saying when"
 
 [[none]]
 of = "Moghulistan"
@@ -2404,6 +2508,13 @@ of = "Namayan"
 topic = "capital"
 years = [1279, 1492]
 why = "A legend rather than a known place"
+
+[[capital]]
+of = "Nanda Empire"
+years = [-323]
+name = "Pataliputra"
+at = [85.14, 25.61]
+revision = 1382070942
 
 [[capital]]
 of = "Nanzhao"
@@ -2586,6 +2697,12 @@ years = [1279]
 name = "Udine"
 at = [13.24, 46.06]
 revision = 1333618128
+
+[[none]]
+of = "Perdiccas"
+topic = "capital"
+years = [-323]
+why = "Lands of a regent"
 
 [[capital]]
 of = "Pontianak Kadriyah Sultanate"
@@ -2791,11 +2908,31 @@ at = [41.4, 54.96]
 revision = 1375690846
 
 [[capital]]
+of = "Qataban"
+years = [-323]
+name = "Timna"
+at = [45.82, 15.0]
+revision = 1369721588
+
+[[capital]]
 of = "Qatar"
 years = [1914, 1938]
 name = "Doha"
 at = [51.53, 25.29]
 revision = 1391461041
+
+[[capital]]
+of = "Qi"
+years = [-323]
+name = "Linzi"
+at = [118.34, 36.89]
+revision = 1388684954
+
+[[none]]
+of = "Qin"
+topic = "capital"
+years = [-323]
+why = "Xianyang is outside of the area that the map shows"
 
 [[capital]]
 of = "Qing Dynasty"
@@ -3019,6 +3156,13 @@ at = [12.48, 41.89]
 revision = 1392068776
 
 [[capital]]
+of = "Roman Republic"
+years = [-323]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1393346226
+
+[[capital]]
 of = "Russian Empire"
 years = [1815, 1914]
 name = "Saint Petersburg"
@@ -3052,6 +3196,13 @@ years = [1815]
 name = "Buenos Aires"
 at = [-58.38, -34.6]
 revision = 1392960801
+
+[[capital]]
+of = "Sabaeans"
+years = [-323]
+name = "Marib"
+at = [45.33, 15.46]
+revision = 1390679506
 
 [[capital]]
 of = "Samtskhe-Saatabago"
@@ -3091,6 +3242,13 @@ of = "Scandinavian minor kingdoms"
 topic = "capital"
 years = [800]
 why = "Many states"
+
+[[capital]]
+of = "Scythia"
+years = [-323]
+name = "Kamianka"
+at = [34.4, 47.5]
+revision = 1388360354
 
 [[capital]]
 of = "Second Bulgarian Empire"
@@ -3172,6 +3330,13 @@ years = [1815]
 name = "Sokoto"
 at = [5.24, 13.06]
 revision = 1378665182
+
+[[capital]]
+of = "Song"
+years = [-323]
+name = "Shangqiu"
+at = [115.61, 34.38]
+revision = 1392490999
 
 [[capital]]
 of = "Songhai Empire"
@@ -3684,10 +3849,23 @@ at = [-5.0, 34.04]
 revision = 1387342297
 
 [[none]]
+of = "Wei"
+topic = "capital"
+years = [-323]
+why = "Daliang is outside of the area that the map shows"
+
+[[none]]
 of = "Western Satraps"
 topic = "capital"
 years = [117]
 why = "Its article names several without saying when"
+
+[[capital]]
+of = "Wey"
+years = [-323]
+name = "Diqiu"
+at = [115.0, 35.76]
+revision = 1383392618
 
 [[none]]
 of = "Wusun"
@@ -3707,6 +3885,12 @@ topic = "capital"
 years = [117]
 why = "A people rather than a state"
 
+[[none]]
+of = "Xu"
+topic = "capital"
+years = [-323]
+why = "Conquered in 512 BC"
+
 [[capital]]
 of = "Yadava Dynasty"
 years = [1279]
@@ -3714,15 +3898,28 @@ name = "Devagiri"
 at = [75.21, 19.94]
 revision = 1392278806
 
+[[capital]]
+of = "Yan"
+years = [-323]
+name = "Ji"
+at = [116.38, 39.89]
+revision = 1385483015
+
 [[none]]
 of = "Yenisei Kyrgyz"
 topic = "capital"
 years = [800]
 why = "Its article names none"
 
+[[none]]
+of = "Yuezhi"
+topic = "capital"
+years = [-323]
+why = "A people rather than a state"
+
 [[capital]]
 of = "Zapotec Civilization"
-years = [117]
+years = [-323, 117]
 name = "Monte Albán"
 at = [-96.77, 17.04]
 revision = 1375611176
@@ -3739,6 +3936,19 @@ years = [1279, 1492]
 name = "Tlemcen"
 at = [-1.32, 34.88]
 revision = 1384513990
+
+[[capital]]
+of = "Zhao"
+years = [-323]
+name = "Handan"
+at = [114.49, 36.61]
+revision = 1340073056
+
+[[none]]
+of = "Zhongshan"
+topic = "capital"
+years = [-323]
+why = "Lingshou is outside of the area that the map shows"
 
 [[capital]]
 of = "Éire"
