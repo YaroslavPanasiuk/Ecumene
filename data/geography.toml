@@ -24,6 +24,280 @@ Tajo = "Tagus"
 "Verkhniy Yenisey" = "Yenisei"
 Yenisey = "Yenisei"
 
+# Seas, bays and straits by the smallest one that they belong to. In a game, a click on a part is also right for
+# the whole. Where sources disagree, as about the Norwegian Sea, one ocean was chosen.
+[parts]
+"North Atlantic Ocean" = [
+    "Baltic Sea",
+    "Bay of Biscay",
+    "Black Sea",
+    "Boca Grande",
+    "Bosporus",
+    "Bristol Channel",
+    "Caribbean Sea",
+    "Chesapeake Bay",
+    "Denmark Strait",
+    "English Channel",
+    "Florida Strait",
+    "Gulf of Guinea",
+    "Gulf of Maine",
+    "Gulf of Mexico",
+    "Gulf of Saint Lawrence",
+    "Irish Sea",
+    "Kattegat",
+    "Labrador Sea",
+    "Mediterranean Sea",
+    "North Sea",
+    "Sargasso Sea",
+    "Sea of Marmara",
+    "Sea of the Hebrides",
+    "Strait of Gibraltar",
+    "Yucatán Channel",
+]
+"South Atlantic Ocean" = [
+    "Bahía Blanca",
+    "Bahía Grande",
+    "Río de la Plata",
+    "San Jorge Gulf",
+    "San Matías Gulf",
+    "St. Helena Bay",
+    "Strait of Magellan",
+]
+"North Pacific Ocean" = [
+    "Bering Sea",
+    "Celebes Sea",
+    "Dixon Entrance",
+    "East China Sea",
+    "Gulf of Alaska",
+    "Gulf of California",
+    "Gulf of Panama",
+    "Gulf of Tehuantepec",
+    "Kamchatka Gulf",
+    "Korea Strait",
+    "Kronotsky Gulf",
+    "La Pérouse Strait",
+    "Luzon Strait",
+    "Philippine Sea",
+    "Salish Sea",
+    "Sea of Japan",
+    "Sea of Okhotsk",
+    "Seto Inland Sea",
+    "South China Sea",
+    "Sulu Sea",
+    "Taiwan Strait",
+    "Uchiura Bay",
+    "Yellow Sea",
+]
+"South Pacific Ocean" = [
+    "Arafura Sea",
+    "Banda Sea",
+    "Bass Strait",
+    "Bay of Plenty",
+    "Bismarck Sea",
+    "Ceram Sea",
+    "Coral Sea",
+    "Gulf of Corcovado",
+    "Gulf of Guayaquil",
+    "Gulf of Penas",
+    "Java Sea",
+    "Makassar Strait",
+    "Molucca Sea",
+    "Solomon Sea",
+    "Tasman Sea",
+    "Torres Strait",
+]
+"Indian Ocean" = [
+    "Andaman Sea",
+    "Arabian Sea",
+    "Bay of Bengal",
+    "Geographe Bay",
+    "Great Australian Bight",
+    "Gulf St Vincent",
+    "Laccadive Sea",
+    "Maputo Bay",
+    "Mozambique Channel",
+    "Persian Gulf",
+    "Red Sea",
+    "Shark Bay",
+    "Strait of Malacca",
+    "Timor Sea",
+]
+"Arctic Ocean" = [
+    "Baffin Bay",
+    "Barents Sea",
+    "Beaufort Sea",
+    "Chukchi Sea",
+    "Davis Strait",
+    "East Siberian Sea",
+    "Foxe Basin",
+    "Greenland Sea",
+    "Gulf of Boothia",
+    "Hudson Bay",
+    "Hudson Strait",
+    "Kane Basin",
+    "Kara Sea",
+    "Laptev Sea",
+    "Lincoln Sea",
+    "M'Clure Strait",
+    "Northwest Passage",
+    "Norwegian Sea",
+    "Vilkitsky Strait",
+]
+"Southern Ocean" = [
+    "Amundsen Sea",
+    "Bellingshausen Sea",
+    "Bransfield Strait",
+    "Davis Sea",
+    "Drake Passage",
+    "Lützow-Holm Bay",
+    "Marguerite Bay",
+    "Porpoise Bay",
+    "Prydz Bay",
+    "Ross Sea",
+    "Scotia Sea",
+    "Sulzberger Bay",
+    "Vincennes Bay",
+    "Weddell Sea",
+    "Wrigley Gulf",
+]
+"Mediterranean Sea" = [
+    "Adriatic Sea",
+    "Aegean Sea",
+    "Balearic Sea",
+    "Gulf of Gabès",
+    "Gulf of Lion",
+    "Gulf of Sidra",
+    "Ionian Sea",
+    "Ligurian Sea",
+    "Tyrrhenian Sea",
+]
+"Aegean Sea" = [
+    "Sea of Crete",
+]
+"Black Sea" = [
+    "Sea of Azov",
+]
+"Baltic Sea" = [
+    "Gulf of Bothnia",
+    "Gulf of Finland",
+    "Gulf of Riga",
+]
+"Caribbean Sea" = [
+    "Gulf of Honduras",
+]
+"Gulf of Mexico" = [
+    "Bay of Campeche",
+]
+"Gulf of Maine" = [
+    "Bay of Fundy",
+]
+"Gulf of Guinea" = [
+    "Bight of Benin",
+    "Bight of Biafra",
+]
+"Arabian Sea" = [
+    "Gulf of Aden",
+    "Gulf of Khambhat",
+    "Gulf of Kutch",
+    "Gulf of Masirah",
+    "Gulf of Oman",
+]
+"Laccadive Sea" = [
+    "Gulf of Mannar",
+]
+"Andaman Sea" = [
+    "Gulf of Martaban",
+]
+"Red Sea" = [
+    "Gulf of Suez",
+]
+"Timor Sea" = [
+    "Joseph Bonaparte Gulf",
+]
+"Arafura Sea" = [
+    "Gulf of Carpentaria",
+]
+"Coral Sea" = [
+    "Gulf of Papua",
+]
+"Bering Sea" = [
+    "Bristol Bay",
+    "Gulf of Anadyr",
+    "Karaginsky Gulf",
+    "Norton Sound",
+]
+"Sea of Okhotsk" = [
+    "Sakhalin Gulf",
+    "Shelikhov Gulf",
+    "Uda Gulf",
+]
+"Sea of Japan" = [
+    "East Korea Bay",
+]
+"Yellow Sea" = [
+    "Bohai Sea",
+]
+"East China Sea" = [
+    "Hangzhouwan",
+]
+"South China Sea" = [
+    "Gulf of Thailand",
+    "Gulf of Tonkin",
+    "Singapore Strait",
+]
+"Gulf of Alaska" = [
+    "Cook Inlet",
+]
+"Barents Sea" = [
+    "White Sea",
+]
+"Kara Sea" = [
+    "Gulf of Ob",
+    "Yenisei Gulf",
+]
+"Laptev Sea" = [
+    "Khatanga Gulf",
+    "Olenyok Gulf",
+    "Yana Bay",
+]
+"East Siberian Sea" = [
+    "Chaunskaya Bay",
+]
+"Chukchi Sea" = [
+    "Kotzebue Sound",
+]
+"Beaufort Sea" = [
+    "Amundsen Gulf",
+    "Mackenzie Bay",
+]
+"Hudson Bay" = [
+    "James Bay",
+]
+"Hudson Strait" = [
+    "Ungava Bay",
+]
+"Baffin Bay" = [
+    "Disko Bay",
+    "Jones Sound",
+    "Melville Bay",
+]
+"Davis Strait" = [
+    "Cumberland Sound",
+    "Frobisher Bay",
+]
+"Northwest Passage" = [
+    "Viscount Melville Sound",
+]
+"Ross Sea" = [
+    "McMurdo Sound",
+]
+"Bellingshausen Sea" = [
+    "Ronne Entrance",
+]
+"Caspian Sea" = [
+    "Garabogazköl",
+]
+
 # Each change must match exactly one feature. `near` is a longitude and latitude to tell namesakes apart.
 
 [[change]]
@@ -755,6 +1029,124 @@ rank = 0
 
 # Places that Natural Earth lacks, or has only as names.
 
+# Where the coasts do not say it: the open sea, islands of countries in two
+# continents or far from their country, and mountains on the border of Europe and Asia.
+
+[[change]]
+name = "Sargasso Sea"
+kind = "sea"
+continents = ["north-america"]
+
+[[change]]
+name = "Gulf of Suez"
+kind = "gulf"
+continents = ["africa", "asia"]
+
+[[change]]
+name = "Scotia Sea"
+kind = "sea"
+continents = ["antarctica", "south-america"]
+
+[[change]]
+name = "Barents Sea"
+kind = "sea"
+continents = ["europe"]
+
+[[change]]
+name = "Java Sea"
+kind = "sea"
+continents = ["asia"]
+
+[[change]]
+name = "Celebes Sea"
+kind = "sea"
+continents = ["asia"]
+
+[[change]]
+name = "Molucca Sea"
+kind = "sea"
+continents = ["asia"]
+
+[[change]]
+name = "Banda Sea"
+kind = "sea"
+continents = ["asia"]
+
+[[change]]
+name = "Makassar Strait"
+kind = "strait"
+continents = ["asia"]
+
+[[change]]
+name = "Ceram Sea"
+kind = "sea"
+continents = ["asia", "oceania"]
+
+[[change]]
+name = "Arafura Sea"
+kind = "sea"
+continents = ["asia", "oceania"]
+
+[[change]]
+name = "Negev"
+kind = "desert"
+continents = ["asia"]
+
+[[change]]
+name = "Teide"
+kind = "peak"
+continents = ["africa", "europe"]
+
+[[change]]
+name = "Mauna Kea"
+kind = "peak"
+continents = ["north-america", "oceania"]
+
+[[change]]
+name = "Haleakalā"
+kind = "peak"
+continents = ["north-america", "oceania"]
+
+[[change]]
+name = "Mount Tambora"
+kind = "peak"
+continents = ["asia"]
+
+[[change]]
+name = "Gunung Semeru"
+kind = "peak"
+continents = ["asia"]
+
+[[change]]
+name = "Buntu Rantekambola"
+kind = "peak"
+continents = ["asia"]
+
+[[change]]
+name = "Gunung Binaiya"
+kind = "peak"
+continents = ["asia"]
+
+[[change]]
+name = "Buku Saolat"
+kind = "peak"
+continents = ["asia"]
+
+[[change]]
+name = "Mount Narodnaya"
+kind = "peak"
+continents = ["asia", "europe"]
+
+[[change]]
+name = "Konzhakovskiy Kamen"
+kind = "peak"
+continents = ["asia", "europe"]
+
+[[change]]
+name = "Suez Canal"
+kind = "river"
+continents = ["africa", "asia"]
+
 [[place]]
 name = "Cotopaxi"
 kind = "peak"
@@ -915,6 +1307,7 @@ area_km2 = 7880
 [[place]]
 name = "Easter Island"
 kind = "island"
+continents = ["oceania", "south-america"]
 at = [-109.35, -27.12]
 rank = 1
 area_km2 = 164
@@ -929,6 +1322,7 @@ area_km2 = 3796
 [[place]]
 name = "Bali"
 kind = "island"
+continents = ["asia"]
 at = [115, -8.5]
 rank = 3
 area_km2 = 5780
@@ -957,6 +1351,7 @@ area_km2 = 61022
 [[place]]
 name = "Bora Bora"
 kind = "island"
+continents = ["oceania"]
 at = [-151.736, -16.498]
 rank = 3
 area_km2 = 31

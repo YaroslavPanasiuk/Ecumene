@@ -2,8 +2,9 @@
 
 use std::collections::HashSet;
 
+use atlas_core::continents::Continent;
 use atlas_core::format::decode;
-use atlas_core::geography::{Fact, Feature, Form, Kind, Layer};
+use atlas_core::geography::{FAMOUS_RANK, Fact, Feature, Form, Group, Kind, Layer};
 use atlas_core::lists::CountryList;
 use atlas_core::model::*;
 use atlas_core::project::{Projection, project};
@@ -236,6 +237,73 @@ fn well_known_features_are_there() {
         assert!(feature(&w, kind, name).rank <= 2, "{name}");
     }
     assert_eq!(feature(&w, Peak, "Mount Everest").fact, Some(Fact::HeightM(8849)));
+}
+
+#[test]
+fn games_know_every_named_feature() {
+    use Group::*;
+    let w = world();
+    for (group, famous, all) in [
+        (Seas, 50, 69),
+        (Bays, 18, 90),
+        (Straits, 6, 33),
+        (Lakes, 85, 328),
+        (Rivers, 77, 341),
+        (Peaks, 50, 276),
+        (Ranges, 75, 219),
+        (Deserts, 17, 57),
+        (FamousPlaces, 32, 51),
+    ] {
+        let named = w.features.iter().filter(|f| !f.name.is_empty() && f.kind.group() == group);
+        let named: Vec<&Feature> = named.collect();
+        let count = named.iter().filter(|f| f.rank <= FAMOUS_RANK).count();
+        assert_eq!((count, named.len()), (famous, all), "{group:?}");
+        for f in named {
+            let play = f.play.as_ref().unwrap_or_else(|| panic!("{} has no play", f.name));
+            assert!(!play.continents.is_empty(), "{} is nowhere", f.name);
+            let has_outline = !f.areas(2).is_empty();
+            assert!(has_outline || !matches!(f.form, Form::Name), "{} has no outline", f.name);
+        }
+    }
+}
+
+#[test]
+fn features_are_where_people_expect_them() {
+    use Continent::*;
+    use Kind::*;
+    let w = world();
+    let of = |kind, name| feature(&w, kind, name).play.as_ref().unwrap().continents.clone();
+    assert_eq!(of(Lake, "Lake Baikal"), [Asia]);
+    assert_eq!(of(River, "Danube"), [Europe]);
+    assert_eq!(of(River, "Nile"), [Africa]);
+    assert_eq!(of(River, "Amazon"), [SouthAmerica]);
+    assert_eq!(of(Peak, "Mount Kilimanjaro"), [Africa]);
+    assert!(of(Peak, "Mount Elbrus").contains(&Europe));
+    assert_eq!(of(Sea, "Mediterranean Sea"), [Africa, Asia, Europe]);
+}
+
+#[test]
+fn a_part_of_a_sea_leads_to_the_whole() {
+    let w = world();
+    let wholes = |name: &str| {
+        let above = |f: &&Feature| f.play.as_ref()?.part_of.map(|id| &w.features[id.index()]);
+        let start = w.features.iter().find(|f| f.name == name && f.kind.layer() == Layer::Seas);
+        let start = start.unwrap_or_else(|| panic!("no {name}"));
+        let chain = std::iter::successors(above(&start), above);
+        chain.map(|f| f.name.as_str()).collect::<Vec<_>>()
+    };
+    assert_eq!(wholes("Adriatic Sea"), ["Mediterranean Sea", "North Atlantic Ocean"]);
+    assert_eq!(wholes("Arabian Sea"), ["Indian Ocean"]);
+}
+
+#[test]
+fn outlines_are_sound_in_every_projection() {
+    for to in Projection::ALL {
+        let w = world().into_projection(to);
+        let areas = w.features.iter().flat_map(|f| (0..3).flat_map(|lod| f.areas(lod)));
+        let mut points = areas.flat_map(|p| &p.rings).flatten().flatten();
+        assert!(points.all(|x| x.is_finite()), "{to:?}");
+    }
 }
 
 #[test]

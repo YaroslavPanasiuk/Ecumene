@@ -36,7 +36,7 @@ pub fn build() -> Result<(World, BuildStats)> {
     let mut stats = BuildStats::default();
     world.conflicts = conflicts::assemble(conflicts, &world.places, &mut stats)?;
     world.credits = credits;
-    world.features = geography::build()?;
+    world.features = geography::build(&world.places)?;
     Ok((world, stats))
 }
 

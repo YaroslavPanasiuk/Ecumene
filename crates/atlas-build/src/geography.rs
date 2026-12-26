@@ -1,15 +1,17 @@
 //! Seas, lakes, rivers, mountains and famous places, from Natural Earth and a list kept by hand.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result, ensure};
-use atlas_core::geography::{Fact, Feature, Form, Kind, Layer, MAX_RANK};
-use atlas_core::model::Pt;
+use anyhow::{Context, Result, bail, ensure};
+use atlas_core::continents::Continent;
+use atlas_core::geography::{Fact, Feature, FeatureId, Form, Kind, Layer, MAX_RANK, Play};
+use atlas_core::model::{Place, Polygon, Pt};
 use atlas_core::project::project;
 use geo::MultiPolygon;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use crate::locator::Locator;
 use crate::natural_earth::polygon;
 use crate::topology::{build_shapes, simplify_line};
 
@@ -24,6 +26,9 @@ pub struct List {
     change: Vec<Change>,
     #[serde(default)]
     place: Vec<Listed>,
+    /// Seas, bays and straits by the smallest one that they belong to.
+    #[serde(default)]
+    parts: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +49,8 @@ struct Change {
     area_km2: Option<u32>,
     #[serde(default)]
     aliases: Vec<String>,
+    /// Instead of those that its position says.
+    continents: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -58,6 +65,8 @@ struct Listed {
     area_km2: Option<u32>,
     #[serde(default)]
     aliases: Vec<String>,
+    /// Instead of those that its position says.
+    continents: Option<Vec<String>>,
 }
 
 /// The contents of the Natural Earth files.
@@ -70,7 +79,8 @@ pub struct Files {
     pub peaks: Vec<u8>,
 }
 
-pub fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
+/// `places` are in Equal Earth.
+pub fn features(files: &Files, list: List, places: &[Place]) -> Result<Vec<Feature>> {
     let mut drafts = seas(&files.seas)?;
     drafts.extend(lakes(&files.lakes)?);
     drafts.extend(rivers(&files.rivers, &list.rivers)?);
@@ -100,6 +110,7 @@ pub fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
             rank: place.rank,
             label: None,
             geom: Geom::Point(place.at),
+            continents: place.continents.map(|ids| continents(&ids)).transpose()?,
         });
     }
     // Only lakes are worth drawing without a name.
@@ -113,10 +124,66 @@ pub fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
             d.key = format!("{}:{count}", d.key);
         }
     }
-    Ok(finish(drafts))
+    let locator = Locator::new(mainlands(&files.regions)?, places);
+    let mut all = finish(drafts, &locator);
+    set_parts(&mut all, &list.parts)?;
+    Ok(all)
 }
 
-pub fn build() -> Result<Vec<Feature>> {
+fn continents(ids: &[String]) -> Result<Vec<Continent>> {
+    let known = |id: &String| Continent::from_id(id).with_context(|| format!("no continent {id}"));
+    ids.iter().map(known).collect()
+}
+
+/// The outlines of the continents, without most islands.
+fn mainlands(json: &[u8]) -> Result<Vec<(Continent, Polygon)>> {
+    let mut found = Vec::new();
+    for r in read(json)?.into_iter().filter(|r| r.text("featurecla") == "Continent") {
+        let name = r.text("name");
+        let continent = match name.to_lowercase().replace(' ', "-").as_str() {
+            "australia" => Some(Continent::Oceania),
+            id => Continent::from_id(id),
+        };
+        let continent = continent.with_context(|| format!("{name} is not a known continent"))?;
+        let parts = match r.geometry {
+            Some(Geometry::Polygon(part)) => vec![part],
+            Some(Geometry::MultiPolygon(parts)) => parts,
+            _ => vec![],
+        };
+        let ring = |r: Vec<[f64; 2]>| r.iter().map(|p| project(p[0], p[1])).collect();
+        let polygon = |rings: Rings| Polygon { rings: rings.into_iter().map(ring).collect() };
+        found.extend(parts.into_iter().map(|part| (continent, polygon(part))));
+    }
+    Ok(found)
+}
+
+fn set_parts(all: &mut [Feature], parts: &BTreeMap<String, Vec<String>>) -> Result<()> {
+    let numbers = |all: &[Feature], name: &str| -> Result<usize> {
+        let fits = |f: &Feature| f.name == name && f.kind.layer() == Layer::Seas;
+        let found: Vec<usize> = (0..all.len()).filter(|i| fits(&all[*i])).collect();
+        let [i] = found[..] else {
+            bail!("{name} in the parts of geography.toml matches {} seas", found.len())
+        };
+        Ok(i)
+    };
+    for (whole, names) in parts {
+        let whole = FeatureId(numbers(all, whole)? as u16);
+        for name in names {
+            let part = numbers(all, name)?;
+            let play = all[part].play.get_or_insert_default();
+            ensure!(play.part_of.is_none(), "{name} is part of two seas in geography.toml");
+            play.part_of = Some(whole);
+        }
+    }
+    for f in all.iter() {
+        let above = |f: &Feature| f.play.as_ref()?.part_of.map(|id| &all[id.index()]);
+        let steps = std::iter::successors(above(f), |f| above(f)).take(all.len()).count();
+        ensure!(steps < all.len(), "the parts of {} in geography.toml go in a circle", f.name);
+    }
+    Ok(())
+}
+
+pub fn build(places: &[Place]) -> Result<Vec<Feature>> {
     let sources = crate::sources()?;
     let get = |source: &crate::Source| source.get(crate::cache_dir());
     let files = Files {
@@ -126,7 +193,7 @@ pub fn build() -> Result<Vec<Feature>> {
         regions: get(&sources.regions)?,
         peaks: get(&sources.peaks)?,
     };
-    features(&files, crate::read_toml(&crate::repo().join("data/geography.toml"))?)
+    features(&files, crate::read_toml(&crate::repo().join("data/geography.toml"))?, places)
 }
 
 enum Geom {
@@ -145,17 +212,32 @@ struct Draft {
     /// Where its name goes, if not where it usually would.
     label: Option<[f64; 2]>,
     geom: Geom,
+    /// Set by hand.
+    continents: Option<Vec<Continent>>,
 }
 
+/// How many points of a feature are enough to tell where it is.
+const SAMPLES: usize = 100;
+
 impl Geom {
-    /// West, south, east, north.
-    fn bounds(&self) -> [f64; 4] {
-        let points: Vec<[f64; 2]> = match self {
+    /// Some of its points, spread evenly.
+    fn samples(&self) -> Vec<Pt> {
+        let points = self.points();
+        let step = points.len().div_ceil(SAMPLES).max(1);
+        points.iter().step_by(step).map(|p| project(p[0], p[1])).collect()
+    }
+
+    fn points(&self) -> Vec<[f64; 2]> {
+        match self {
             Self::Point(p) => vec![*p],
             Self::Area(a) => a.iter().flatten().flatten().copied().collect(),
             Self::Lines(l) => l.iter().flatten().copied().collect(),
-        };
-        points.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| {
+        }
+    }
+
+    /// West, south, east, north.
+    fn bounds(&self) -> [f64; 4] {
+        self.points().iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| {
             [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]
         })
     }
@@ -237,7 +319,17 @@ impl Record {
         };
         let key = format!("{kind:?}:{id}").to_lowercase();
         let (name, aliases) = names;
-        (!empty).then_some(Draft { key, name, aliases, kind, rank, fact: None, label: None, geom })
+        (!empty).then_some(Draft {
+            key,
+            name,
+            aliases,
+            kind,
+            rank,
+            fact: None,
+            label: None,
+            geom,
+            continents: None,
+        })
     }
 }
 
@@ -376,6 +468,9 @@ fn change(drafts: &mut Vec<Draft>, changes: Vec<Change>) -> Result<()> {
         d.rank = c.rank.unwrap_or(d.rank);
         d.label = c.label.or(d.label);
         d.fact = fact(c.height_m, c.length_km, c.area_km2).or(d.fact);
+        if let Some(ids) = c.continents {
+            d.continents = Some(continents(&ids)?);
+        }
     }
     ensure!(
         wrong.is_empty(),
@@ -390,7 +485,7 @@ fn fact(height: Option<i32>, length: Option<u32>, area: Option<u32>) -> Option<F
     height.or(length.map(Fact::LengthKm)).or(area.map(Fact::AreaKm2))
 }
 
-fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
+fn finish(drafts: Vec<Draft>, locator: &Locator) -> Vec<Feature> {
     // Rings that touch are simplified together, so that parts of a lake keep fitting.
     let areas: Vec<MultiPolygon<f64>> = drafts
         .iter()
@@ -403,6 +498,19 @@ fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
     drafts
         .into_iter()
         .filter_map(|d| {
+            let is_sea = d.kind.layer() == Layer::Seas;
+            let mut play = Play {
+                continents: d.continents.unwrap_or_else(|| {
+                    let points = if is_sea { d.geom.points() } else { vec![] };
+                    let points: Vec<Pt> = points.iter().map(|p| project(p[0], p[1])).collect();
+                    if is_sea {
+                        locator.of_sea(&points)
+                    } else {
+                        locator.of_land(&d.geom.samples())
+                    }
+                }),
+                ..Play::default()
+            };
             let (label_at, bbox, form) = match d.geom {
                 Geom::Point([lon, lat]) => {
                     let at @ [x, y] = project(lon, lat);
@@ -413,7 +521,11 @@ fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
                     match d.kind.layer() {
                         Layer::Lakes => (shape.label_at, shape.bbox, Form::Area(shape.lods)),
                         // Oceans go around the globe, so only their largest part is brought into view.
-                        _ => (shape.label_at, shape.main_part(), Form::Name),
+                        _ => {
+                            let bbox = shape.main_part();
+                            play.outline = shape.lods;
+                            (shape.label_at, bbox, Form::Name)
+                        }
                     }
                 }
                 Geom::Lines(lines) => river(&lines)?,
@@ -429,7 +541,7 @@ fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
                 bbox,
                 fact: d.fact,
                 form,
-                play: None,
+                play: Some(play),
             })
         })
         .collect()
@@ -473,6 +585,13 @@ fn middle(line: &[Pt]) -> Pt {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use Continent::*;
+    use atlas_core::fixtures::{place, shape};
+    use atlas_core::model::Polygon;
+
+    fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
+        super::features(files, list, &[])
+    }
 
     fn file(features: &[(&str, &str)]) -> Vec<u8> {
         let one = |(properties, geometry): &(&str, &str)| {
@@ -515,7 +634,7 @@ mod tests {
             ["ocean", "sea", "gulf", "bay", "strait", "channel", "sound", "river", "reef"].map(sea);
         let seas: Vec<_> = classes.iter().map(|c| (c.as_str(), SQUARE)).collect();
         let region = |class: &str| {
-            format!(r#""FEATURECLA":"{class}","NAME":"{class}","SCALERANK":1,"NE_ID":2"#)
+            format!(r#""FEATURECLA":"{class}","NAME":"Africa","SCALERANK":1,"NE_ID":2"#)
         };
         let classes = ["Range/mtn", "Desert", "Continent", "Geoarea"].map(region);
         let regions: Vec<_> = classes.iter().map(|c| (c.as_str(), SQUARE)).collect();
@@ -686,11 +805,135 @@ mod tests {
         assert!(features(&empty(), place(200.0)).unwrap_err().to_string().contains("Angel Falls"));
     }
 
+    fn quad(x0: f64, y0: f64, x1: f64, y1: f64) -> String {
+        format!(
+            r#"{{"type":"Polygon","coordinates":[[[{x0},{y0}],[{x1},{y0}],[{x1},{y1}],[{x0},{y1}],[{x0},{y0}]]]}}"#
+        )
+    }
+
+    /// Africa from 0 to 30 degrees east and Asia from 30 to 60, both from 0 to 30 degrees north. Kenya is an
+    /// island at 20 degrees west. Russia, which is also in Europe, is an island at 70 degrees east.
+    fn located(files: Files, text: &str) -> Vec<(String, Vec<Continent>)> {
+        let continent = |name: &str| {
+            format!(r#""FEATURECLA":"Continent","NAME":"{name}","SCALERANK":0,"NE_ID":1"#)
+        };
+        let (africa, asia) = (continent("AFRICA"), continent("ASIA"));
+        let (west, east) = (quad(0.0, 0.0, 30.0, 30.0), quad(30.0, 0.0, 60.0, 30.0));
+        let regions = file(&[(&africa, &west), (&asia, &east)]);
+        let island = |id, key: &str, x: f64| {
+            let corners = [(x, 0.0), (x + 5.0, 0.0), (x + 5.0, 5.0), (x, 5.0)];
+            let ring = corners.map(|(lon, lat)| project(lon, lat)).to_vec();
+            let mut p = place(id, "Island", shape(vec![Polygon { rings: vec![ring] }]));
+            p.key = key.into();
+            p
+        };
+        let places = [island(0, "KEN", -20.0), island(1, "RUS", 70.0)];
+        let all = super::features(&Files { regions, ..files }, list(text), &places).unwrap();
+        all.into_iter().map(|f| (f.name, f.play.unwrap().continents)).collect()
+    }
+
+    fn lake_at(x: f64) -> Files {
+        let lake = r#""featurecla":"Lake","name":"Lake","scalerank":1,"ne_id":1"#;
+        Files { lakes: file(&[(lake, &quad(x, 1.0, x + 1.0, 2.0))]), ..empty() }
+    }
+
+    #[test]
+    fn a_lake_is_in_the_continent_around_it() {
+        let of = |x| located(lake_at(x), "").remove(0).1;
+        assert_eq!(of(10.0), [Africa]);
+        assert_eq!(of(40.0), [Asia]);
+        assert_eq!(of(29.5), [Africa, Asia]);
+        assert_eq!(of(-18.0), [Africa], "on an island of one continent");
+        assert_eq!(of(72.0), [Asia], "on an island of a country in two");
+        assert_eq!(of(-40.0), [Africa], "nowhere, but nearest to it");
+    }
+
+    #[test]
+    fn a_river_needs_a_twentieth_in_a_continent() {
+        let river = |beyond: usize| {
+            let points: Vec<String> = (0..30)
+                .map(|i| {
+                    format!("[{},10]", if i < 30 - beyond { 5.0 } else { 35.0 } + i as f64 / 10.0)
+                })
+                .collect();
+            let line = format!(r#"{{"type":"LineString","coordinates":[{}]}}"#, points.join(","));
+            let river = r#""featurecla":"River","name":"Long","scalerank":1,"rivernum":1"#;
+            located(Files { rivers: file(&[(river, &line)]), ..empty() }, "").remove(0).1
+        };
+        assert_eq!(river(1), [Africa]);
+        assert_eq!(river(3), [Africa, Asia]);
+    }
+
+    fn sea(name: &str) -> String {
+        format!(r#""featurecla":"sea","name":"{name}","scalerank":1,"ne_id":1"#)
+    }
+
+    #[test]
+    fn a_sea_is_in_every_continent_that_it_touches() {
+        let touching = |quad: String| {
+            located(Files { seas: file(&[(&sea("Sea"), &quad)]), ..empty() }, "").remove(0).1
+        };
+        assert_eq!(touching(quad(0.0, 30.0, 60.0, 40.0)), [Africa, Asia]);
+        assert_eq!(touching(quad(-30.0, 0.0, -20.0, 5.0)), [Africa], "an island");
+        assert_eq!(touching(quad(60.0, 0.0, 65.0, 30.0)), [Asia]);
+    }
+
+    #[test]
+    fn continents_can_be_set_by_hand() {
+        let change = "[[change]]\nname = \"Lake\"\nkind = \"lake\"\ncontinents = [\"oceania\"]\n";
+        assert_eq!(located(lake_at(10.0), change)[0].1, [Oceania]);
+        let wrong = list(&change.replace("oceania", "atlantis"));
+        let error = features(&lake_at(10.0), wrong).unwrap_err().to_string();
+        assert!(error.contains("atlantis"), "{error}");
+    }
+
+    #[test]
+    fn seas_have_outlines_and_lakes_keep_theirs() {
+        let files = Files { seas: file(&[(&sea("Sea"), SQUARE)]), ..lake_at(1.0) };
+        let all = features(&files, list("")).unwrap();
+        let outline = |i: usize| all[i].play.as_ref().unwrap().outline[2].len();
+        assert_eq!((outline(0), outline(1)), (1, 0));
+        assert!(all.iter().all(|f| f.areas(2).len() == 1));
+    }
+
+    #[test]
+    fn parts_name_their_whole() {
+        let names = ["Middle Sea", "East Sea", "Gulf Sea"].map(sea);
+        let twins = [&names[0], &names[1], &names[2], &names[2]].map(|n| (n.as_str(), SQUARE));
+        let parts = |seas: &[(&str, &str)], text: &str| {
+            let files = Files { seas: file(seas), ..empty() };
+            features(&files, list(&format!("[parts]\n{text}")))
+        };
+        let chain = "\"Middle Sea\" = [\"East Sea\"]\n\"East Sea\" = [\"Gulf Sea\"]";
+        let all = parts(&twins[..3], chain).unwrap();
+        let wholes: Vec<_> = all.iter().map(|f| f.play.as_ref().unwrap().part_of).collect();
+        assert_eq!(wholes, [None, Some(FeatureId(0)), Some(FeatureId(1))]);
+        let wrong = [
+            (&twins[..3], "\"Middle Sea\" = [\"Lost Sea\"]", "Lost Sea"),
+            (&twins[..], "\"Middle Sea\" = [\"Gulf Sea\"]", "Gulf Sea"),
+            (
+                &twins[..3],
+                "\"Middle Sea\" = [\"East Sea\"]\n\"East Sea\" = [\"Middle Sea\"]",
+                "circle",
+            ),
+            (
+                &twins[..3],
+                "\"Middle Sea\" = [\"Gulf Sea\"]\n\"East Sea\" = [\"Gulf Sea\"]",
+                "Gulf Sea",
+            ),
+        ];
+        for (seas, text, named) in wrong {
+            let error = parts(seas, text).unwrap_err().to_string();
+            assert!(error.contains(named), "{text}: {error}");
+        }
+    }
+
     /// Run in release mode.
     #[test]
     #[ignore = "needs the downloaded Natural Earth files"]
     fn the_real_list_fits_the_real_files() {
-        let all = build().unwrap();
+        let file = std::fs::read(crate::repo().join("assets/world.ecu")).unwrap();
+        let all = build(&atlas_core::format::decode(&file).unwrap().places).unwrap();
         assert!(all.iter().all(Feature::is_sound));
         for layer in Layer::ALL {
             let count = all.iter().filter(|f| f.kind.layer() == layer).count();

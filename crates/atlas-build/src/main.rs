@@ -9,6 +9,7 @@ mod geography;
 mod history;
 mod http;
 mod leaders;
+mod locator;
 mod modules;
 mod natural_earth;
 mod publish;
@@ -129,7 +130,7 @@ fn monthly(dir: &Path, previous: &World, approved: &[String]) -> Result<u8> {
 
 fn replace_geography(file: &str) -> Result<u8> {
     let mut world = decode(&std::fs::read(file).with_context(|| file.to_string())?)?;
-    world.features = geography::build()?;
+    world.features = geography::build(&world.places)?;
     world.validate().map_err(anyhow::Error::msg)?;
     std::fs::write(file, encode(&world))?;
     Ok(0)
