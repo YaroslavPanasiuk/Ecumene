@@ -153,9 +153,19 @@ impl Catalog {
     /// where they matter, so that scores from before there were such choices stay valid.
     pub fn key(&self, setup: &Setup) -> String {
         let is_asked = |e: &&Entry| e.topics.iter().any(|t| setup.topics.contains(t));
-        let homes: Vec<Continent> =
-            self.entries(setup).filter(is_asked).flat_map(|e| e.continents.clone()).collect();
-        let used = setup.continents.iter().filter(|c| homes.contains(c));
+        let asked: Vec<&Entry> = self.entries(setup).filter(is_asked).collect();
+        let homes: Vec<Continent> = asked.iter().flat_map(|e| e.continents.clone()).collect();
+        let has_nature = setup.topics.iter().any(|t| t.group().is_some());
+        // Seas are in several continents, so that others may ask for the same ones. All that add nothing
+        // are named, and not only those that were chosen.
+        let adds_nothing = |c: Continent| {
+            let alone = Setup { continents: vec![c], ..setup.clone() };
+            let things: Vec<Thing> = asked.iter().map(|e| e.thing).collect();
+            self.entries(&alone).filter(is_asked).all(|e| things.contains(&e.thing))
+        };
+        let used = Continent::ALL.into_iter().filter(|c| homes.contains(c));
+        let used =
+            used.filter(|c| setup.continents.contains(c) || (has_nature && adds_nothing(*c)));
         let mut key = format!(
             "{}:{}",
             joined(setup.topics.iter().map(|t| t.id())),
@@ -380,5 +390,25 @@ mod tests {
         assert_eq!(key(everything), expected);
         let countries = Setup { famous: false, ..setup(&[Location], &[Africa]) };
         assert_eq!(key(countries), "find-places:africa", "it says nothing about countries");
+    }
+
+    #[test]
+    fn equal_games_about_nature_have_one_key() {
+        let mut w = wild_world();
+        // A sea that touches three continents, of which one has a sea of its own.
+        for (sea, continents) in
+            [(4, vec![Africa, Asia, Europe]), (5, vec![Europe]), (6, vec![Oceania])]
+        {
+            w.features[sea].play.as_mut().unwrap().continents = continents;
+        }
+        let catalog = Catalog::new(&w);
+        let seas = |on: &[Continent]| setup(&[Nature(Group::Seas)], on);
+        let key = |on: &[Continent]| catalog.key(&seas(on));
+        assert_eq!(key(&[Africa]), key(&[Asia]));
+        assert_eq!(key(&[Africa]), key(&[Asia, Africa]));
+        assert_eq!(key(&[Europe]), key(&[Asia, Europe]));
+        assert_eq!(key(&[Europe]), key(&[Europe, SouthAmerica]));
+        assert_ne!(key(&[Africa]), key(&[Europe]), "one more sea");
+        assert_ne!(key(&[Oceania]), key(&[Oceania, Asia]));
     }
 }

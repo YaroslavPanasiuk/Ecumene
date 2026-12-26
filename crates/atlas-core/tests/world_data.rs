@@ -248,8 +248,8 @@ fn games_know_every_named_feature() {
         (Seas, 50, 69),
         (Bays, 18, 90),
         (Straits, 6, 33),
-        (Lakes, 85, 328),
-        (Rivers, 77, 341),
+        (Lakes, 85, 327),
+        (Rivers, 77, 338),
         (Peaks, 50, 276),
         (Ranges, 75, 219),
         (Deserts, 17, 57),
@@ -472,5 +472,43 @@ fn joined_land_has_another_colour_than_its_neighbours() {
             .map(|(p, n)| (&p.key, &n.key))
             .collect();
         assert!(alike.is_empty(), "{list:?}: {alike:?}");
+    }
+}
+
+#[test]
+fn a_part_of_a_lake_or_range_leads_to_the_whole() {
+    let w = world();
+    let parts = [
+        ("McLeod Bay", "Great Slave Lake"),
+        ("Pensacola Mountains", "Transantarctic Mountains"),
+        ("Queen Maud Mountains", "Transantarctic Mountains"),
+        ("Southern Ghats", "Western Ghats"),
+        ("M'Clure Strait", "Northwest Passage"),
+    ];
+    for (part, whole) in parts {
+        let mut found = w.features.iter().filter(|f| f.name == part).peekable();
+        assert!(found.peek().is_some(), "{part}");
+        for f in found {
+            let above = f.play.as_ref().unwrap().part_of.map(|id| &*w.features[id.index()].name);
+            assert_eq!(above, Some(whole), "{part}");
+        }
+    }
+}
+
+#[test]
+fn names_that_are_asked_are_whole_and_belong_to_one() {
+    let w = world();
+    let count = |name: &str| w.features.iter().filter(|f| f.name == name).count();
+    for once in ["Salween", "Ottawa", "Lake Te Anau", "Western Ghats", "Glåma", "Göta älv"] {
+        assert_eq!(count(once), 1, "{once}");
+    }
+    for broken in ["Nu", "R. des Outaouais", "Glma", "Gta lv", "Pnuco", "Inarijrvi"] {
+        assert_eq!(count(broken), 0, "{broken}");
+    }
+    let spaced = w.features.iter().find(|f| f.name.contains("  ") || f.name.trim() != f.name);
+    assert_eq!(spaced.map(|f| &f.name), None);
+    for peak in ["Mauna Kea", "Haleakalā"] {
+        let f = w.features.iter().find(|f| f.name == peak).unwrap();
+        assert_eq!(f.play.as_ref().unwrap().continents, [Continent::Oceania], "{peak}");
     }
 }

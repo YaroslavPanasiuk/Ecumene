@@ -26,7 +26,7 @@ pub struct List {
     change: Vec<Change>,
     #[serde(default)]
     place: Vec<Listed>,
-    /// Seas, bays and straits by the smallest one that they belong to.
+    /// Areas by the smallest one that they belong to, of the same layer.
     #[serde(default)]
     parts: BTreeMap<String, Vec<String>>,
 }
@@ -158,21 +158,24 @@ fn mainlands(json: &[u8]) -> Result<Vec<(Continent, Polygon)>> {
 }
 
 fn set_parts(all: &mut [Feature], parts: &BTreeMap<String, Vec<String>>) -> Result<()> {
-    let numbers = |all: &[Feature], name: &str| -> Result<usize> {
-        let fits = |f: &Feature| f.name == name && f.kind.layer() == Layer::Seas;
-        let found: Vec<usize> = (0..all.len()).filter(|i| fits(&all[*i])).collect();
-        let [i] = found[..] else {
-            bail!("{name} in the parts of geography.toml matches {} seas", found.len())
-        };
-        Ok(i)
+    let named = |all: &[Feature], name: &str| -> Vec<usize> {
+        let fits = |f: &Feature| f.name == name && !f.areas(0).is_empty();
+        (0..all.len()).filter(|i| fits(&all[*i])).collect()
     };
     for (whole, names) in parts {
-        let whole = FeatureId(numbers(all, whole)? as u16);
+        let [i] = named(all, whole)[..] else {
+            bail!("{whole} in the parts of geography.toml does not match one area")
+        };
         for name in names {
-            let part = numbers(all, name)?;
-            let play = all[part].play.get_or_insert_default();
-            ensure!(play.part_of.is_none(), "{name} is part of two seas in geography.toml");
-            play.part_of = Some(whole);
+            // Namesakes are all parts of it.
+            let mut found = named(all, name);
+            found.retain(|part| all[*part].kind.layer() == all[i].kind.layer());
+            ensure!(!found.is_empty(), "{name} in the parts of geography.toml matches nothing");
+            for part in found {
+                let play = all[part].play.get_or_insert_default();
+                ensure!(play.part_of.is_none(), "{name} is part of two areas in geography.toml");
+                play.part_of = Some(FeatureId(i as u16));
+            }
         }
     }
     for f in all.iter() {
@@ -954,7 +957,7 @@ mod tests {
         assert_eq!(wholes, [None, Some(FeatureId(0)), Some(FeatureId(1))]);
         let wrong = [
             (&twins[..3], "\"Middle Sea\" = [\"Lost Sea\"]", "Lost Sea"),
-            (&twins[..], "\"Middle Sea\" = [\"Gulf Sea\"]", "Gulf Sea"),
+            (&twins[..], "\"Gulf Sea\" = [\"East Sea\"]", "Gulf Sea"),
             (
                 &twins[..3],
                 "\"Middle Sea\" = [\"East Sea\"]\n\"East Sea\" = [\"Middle Sea\"]",
@@ -966,10 +969,30 @@ mod tests {
                 "Gulf Sea",
             ),
         ];
+        let both = parts(&twins[..], "\"Middle Sea\" = [\"Gulf Sea\"]").unwrap();
+        let wholes: Vec<_> = both.iter().map(|f| f.play.as_ref().unwrap().part_of).collect();
+        assert_eq!(wholes, [None, None, Some(FeatureId(0)), Some(FeatureId(0))], "namesakes");
         for (seas, text, named) in wrong {
             let error = parts(seas, text).unwrap_err().to_string();
             assert!(error.contains(named), "{text}: {error}");
         }
+    }
+
+    #[test]
+    fn lakes_have_parts_too_but_not_seas() {
+        let lake = |name| format!(r#""featurecla":"Lake","name":"{name}","scalerank":1,"ne_id":1"#);
+        let (big, arm, sea) = (lake("Big"), lake("Arm"), sea("Sea"));
+        let files = Files {
+            lakes: file(&[(&big, SQUARE), (&arm, SQUARE)]),
+            seas: file(&[(&sea, SQUARE)]),
+            ..empty()
+        };
+        let all = features(&files, list("[parts]\nBig = ['Arm']")).unwrap();
+        let of = |name: &str| all.iter().position(|f| f.name == name).unwrap();
+        let whole = all[of("Arm")].play.as_ref().unwrap().part_of;
+        assert_eq!(whole, Some(FeatureId(of("Big") as u16)));
+        let error = features(&files, list("[parts]\nBig = ['Sea']")).unwrap_err().to_string();
+        assert!(error.contains("Sea"), "{error}");
     }
 
     /// Run in release mode.

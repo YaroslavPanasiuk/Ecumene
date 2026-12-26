@@ -608,9 +608,8 @@ impl Renderer {
         }
         let lakes = level.lakes.items.iter().zip(f.lakes);
         let lakes: Vec<_> = lakes.filter(|(item, _)| shown(item)).collect();
-        for ink in distinct(lakes.iter().filter_map(|(_, ink)| **ink)) {
-            let same = lakes.iter().filter(|(_, own)| **own == Some(ink));
-            let ranges = join(same.map(|(item, _)| item.triangles.clone()));
+        let lakes = lakes.into_iter().filter_map(|(item, ink)| Some((item, (*ink)?)));
+        for (ink, ranges) in by_size(lakes.collect()) {
             self.triangles(&level.lakes, f, &[ink], 0.0, ranges);
         }
     }
@@ -849,6 +848,19 @@ fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Ve
     join(items.iter().filter(|item| shown(item)).map(range))
 }
 
+/// What to fill in which colour, the largest first, as bays are lakes that lie on larger ones.
+fn by_size(mut items: Vec<(&Item, RGBA)>) -> Vec<(RGBA, Vec<Range<u32>>)> {
+    let first = items.first().map(|(_, ink)| *ink);
+    if items.iter().any(|(_, ink)| Some(*ink) != first) {
+        let size = |i: &Item| (i.bbox[2] - i.bbox[0]) * (i.bbox[3] - i.bbox[1]);
+        items.sort_by(|a, b| size(b.0).total_cmp(&size(a.0)));
+    }
+    items
+        .chunk_by(|a, b| a.1 == b.1)
+        .map(|same| (same[0].1, join(same.iter().map(|(item, _)| item.triangles.clone()))))
+        .collect()
+}
+
 /// Joins ranges that follow each other.
 fn join(ranges: impl Iterator<Item = Range<u32>>) -> Vec<Range<u32>> {
     let mut out: Vec<Range<u32>> = Vec::new();
@@ -1012,5 +1024,17 @@ mod tests {
             runs(&items, &marks, without_one),
             [(None, 0..3), (grey, 6..12), (None, 12..15)]
         );
+    }
+
+    #[test]
+    #[allow(clippy::single_range_in_vec_init)]
+    fn a_lake_within_another_is_drawn_after_it() {
+        let item =
+            |size: f32, triangles| Item { bbox: [0.0, 0.0, size, size], triangles, outline: 0..0 };
+        let (open, done) = (RGBA::BLUE, RGBA::RED);
+        let items = [item(1.0, 0..3), item(5.0, 3..6), item(4.0, 6..9), item(2.0, 9..12)];
+        let inks = [open, done, done, open];
+        let runs = by_size(items.iter().zip(inks).collect());
+        assert_eq!(runs, [(done, vec![3..9]), (open, vec![9..12, 0..3])]);
     }
 }

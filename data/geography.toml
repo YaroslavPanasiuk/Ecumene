@@ -9,13 +9,26 @@ Amazonas = "Amazon"
 Dihang = "Brahmaputra"
 "Al Furat" = "Euphrates"
 Damqogkanbab = "Brahmaputra"
+"Amu  Darya" = "Amu Darya"
+"Bahr el  Zeraf" = "Bahr el Zeraf"
 Dicle = "Tigris"
 Dnepre = "Dnieper"
 Firat = "Euphrates"
+Glma = "Glåma"
+"Godävari" = "Godavari"
+"Gta lv" = "Göta älv"
 Huang = "Yellow"
+"Mahäna Nadï" = "Mahanadi"
+Nu = "Salween"
+"Pend Orielle" = "Pend Oreille"
+Pnuco = "Pánuco"
+"R. des Outaouais" = "Ottawa"
 Rhein = "Rhine"
 Rhne = "Rhône"
+"Ro Grande de Santiago" = "Río Grande de Santiago"
+"São  Francisco" = "São Francisco"
 Shiquan = "Indus"
+"Syr  Darya" = "Syr Darya"
 Tongtian = "Yangtze"
 Tuotuo = "Yangtze"
 Za = "Mekong"
@@ -24,8 +37,8 @@ Tajo = "Tagus"
 "Verkhniy Yenisey" = "Yenisei"
 Yenisey = "Yenisei"
 
-# Seas, bays and straits by the smallest one that they belong to. In a game, a click on a part is also right for
-# the whole. Where sources disagree, as about the Norwegian Sea, one ocean was chosen.
+# Seas, bays and straits, and parts of lakes and ranges, by the smallest one that they belong to. In a game, a
+# click on a part is also right for the whole. Where sources disagree, as about the Norwegian Sea, one ocean was chosen.
 [parts]
 "North Atlantic Ocean" = [
     "Baltic Sea",
@@ -138,7 +151,6 @@ Yenisey = "Yenisei"
     "Kara Sea",
     "Laptev Sea",
     "Lincoln Sea",
-    "M'Clure Strait",
     "Northwest Passage",
     "Norwegian Sea",
     "Vilkitsky Strait",
@@ -285,7 +297,18 @@ Yenisey = "Yenisei"
     "Cumberland Sound",
     "Frobisher Bay",
 ]
+"Great Slave Lake" = [
+    "McLeod Bay",
+]
+"Transantarctic Mountains" = [
+    "Pensacola Mountains",
+    "Queen Maud Mountains",
+]
+"Western Ghats" = [
+    "Southern Ghats",
+]
 "Northwest Passage" = [
+    "M'Clure Strait",
     "Viscount Melville Sound",
 ]
 "Ross Sea" = [
@@ -1100,12 +1123,12 @@ continents = ["africa", "europe"]
 [[change]]
 name = "Mauna Kea"
 kind = "peak"
-continents = ["north-america", "oceania"]
+continents = ["oceania"]
 
 [[change]]
 name = "Haleakalā"
 kind = "peak"
-continents = ["north-america", "oceania"]
+continents = ["oceania"]
 
 [[change]]
 name = "Mount Tambora"
@@ -1511,3 +1534,36 @@ kind = "sight"
 at = [23.95, 52.75]
 rank = 4
 area_km2 = 1419
+
+# Names that lost letters in the source, and second names of one thing
+
+[[change]]
+name = "Inarijrvi"
+kind = "lake"
+rename = "Inarijärvi"
+
+[[change]]
+name = "Shardara Bgeni"
+kind = "reservoir"
+rename = "Shardara Bögeni"
+
+[[change]]
+name = "Siletitengiz Kli"
+kind = "lake"
+rename = "Siletitengiz Köli"
+
+[[change]]
+name = "Repressa de Jupia"
+kind = "reservoir"
+rename = "Represa de Jupiá"
+
+[[change]] # Its northern arm, which the source has as a lake of its own.
+name = "Lake Te Anau"
+kind = "lake"
+rename = ""
+
+[[change]]
+name = "Western Ghats"
+kind = "range"
+near = [77.3, 9.5]
+rename = "Southern Ghats"

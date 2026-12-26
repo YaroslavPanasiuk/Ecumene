@@ -65,7 +65,7 @@ fn nature_has_the_questions_of_the_design() {
         })
     };
     assert_eq!(count(true), [50, 18, 6, 85, 77, 50, 75, 17, 32]);
-    assert_eq!(count(false), [69, 90, 33, 328, 341, 276, 219, 57, 51]);
+    assert_eq!(count(false), [69, 90, 33, 327, 338, 276, 219, 57, 51]);
 }
 
 /// Every named feature can be answered with a click on it, whatever is around.
