@@ -5,16 +5,16 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
-use atlas_core::continents::{Continent, places_in};
-use atlas_core::game::Prompt;
+use atlas_core::continents::Continent;
+use atlas_core::game::{Prompt, Question};
 use atlas_core::lists::CountryList;
 use atlas_core::setup::{Catalog, Setup, Topic};
 use gtk::{gio, glib, pango};
 
+use crate::hover_card::flag;
 use crate::i18n::{tr, trf};
 use crate::map::input::double_click_time;
 use crate::settings;
-use crate::store::Atlas;
 
 fn name(continent: Continent) -> String {
     match continent {
@@ -42,11 +42,11 @@ pub fn find_places(list: CountryList, continents: &[Continent]) -> Setup {
 /// Asks which continents to play with, starting from those of the last game.
 pub fn choose(
     parent: &impl IsA<gtk::Widget>,
-    atlas: &Atlas,
+    catalog: Catalog,
+    countries: CountryList,
     settings: &gio::Settings,
     start: impl Fn(Vec<Continent>) + 'static,
 ) {
-    let (world, countries) = (&atlas.world, atlas.list);
     let last = settings::continents(settings);
     let list = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
@@ -54,7 +54,7 @@ pub fn choose(
         .build();
     let checks = Continent::ALL.map(|continent| {
         // The chosen list of countries may leave none.
-        let count = places_in(world, &[continent]).len();
+        let count = catalog.available(&find_places(countries, &[continent]));
         let check = gtk::CheckButton::builder()
             .active(count > 0 && last.contains(&continent))
             .valign(gtk::Align::Center)
@@ -75,13 +75,6 @@ pub fn choose(
             checks.iter().filter(|(_, check)| check.is_active()).map(|(c, _)| *c).collect()
         }
     };
-    // Every count and score that may be needed, so that the world need not be kept.
-    let homes: Vec<Vec<Continent>> = world
-        .places
-        .iter()
-        .map(|p| Continent::ALL.into_iter().filter(|c| c.has(&p.key)).collect())
-        .collect();
-    let catalog = Catalog::new(world);
     let summary = gtk::Label::builder().css_classes(["dimmed", "numeric"]).build();
     let button = gtk::Button::builder()
         .label(tr("_Start"))
@@ -100,8 +93,9 @@ pub fn choose(
         chosen,
         move || {
             let chosen = chosen();
-            let count = homes.iter().filter(|h| h.iter().any(|c| chosen.contains(c))).count();
-            let best = settings::best(&settings, &catalog.key(&find_places(countries, &chosen)));
+            let setup = find_places(countries, &chosen);
+            let count = catalog.available(&setup);
+            let best = settings::best(&settings, &catalog.key(&setup));
             let mut text = trf("{} places", &[&count.to_string()]);
             if best > 0 {
                 text = format!("{text} · {}", trf("Best: {}", &[&best.to_string()]));
@@ -161,11 +155,17 @@ pub fn choose(
     dialog.present(Some(parent));
 }
 
+/// In pixels. Emblems have to be recognised.
+const FLAG_HEIGHT: f32 = 64.0;
+
 /// The top bar during a game.
 pub struct Bar {
     pub root: adw::HeaderBar,
     pub quit: gtk::Button,
     question: gtk::Label,
+    /// Instead of the question, if that is a flag.
+    flag: gtk::Picture,
+    title: gtk::Box,
     count: gtk::Label,
 }
 
@@ -185,24 +185,55 @@ impl Bar {
             .css_classes(["heading"])
             .build();
         let count = gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
-        let root = adw::HeaderBar::builder().title_widget(&question).visible(false).build();
+        let flag = gtk::Picture::builder()
+            .can_shrink(false)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Center)
+            // Translators: said instead of a flag, whose country the player has to find.
+            .alternative_text(tr("Flag"))
+            .visible(false)
+            .build();
+        let title = gtk::Box::builder().halign(gtk::Align::Center).build();
+        for child in [question.upcast_ref::<gtk::Widget>(), flag.upcast_ref()] {
+            title.append(child);
+        }
+        let root = adw::HeaderBar::builder().title_widget(&title).visible(false).build();
         root.pack_start(&quit);
         root.pack_end(&count);
-        Self { root, quit, question, count }
+        Self { root, quit, question, flag, title, count }
     }
 
-    pub fn ask(&self, prompt: &Prompt) {
-        let text = match prompt {
+    /// Makes room for flags from the start, so that the map does not move when one comes up.
+    pub fn begin(&self, has_flags: bool) {
+        self.title.set_height_request(if has_flags { FLAG_HEIGHT as i32 } else { -1 });
+    }
+
+    /// `name` is that of the place, in case its flag cannot be shown.
+    pub fn ask(&self, question: &Question, name: &str) {
+        let picture = match &question.prompt {
+            Prompt::Flag(png) => flag(png, FLAG_HEIGHT, 2.0 * FLAG_HEIGHT),
+            _ => None,
+        };
+        self.flag.set_paintable(picture.as_ref());
+        self.flag.set_visible(picture.is_some());
+        self.question.set_visible(picture.is_none());
+        let text = match &question.prompt {
             // Translators: {} is a place that the player has to click on the map.
             Prompt::Name(name) => trf("Find: {}", &[name]),
             // Translators: {} is a city. The player has to click its country on the map.
             Prompt::Capital(city) => trf("Capital: {}", &[city]),
-            Prompt::Flag(_) => tr("Flag"),
+            Prompt::Flag(_) if picture.is_some() => String::new(),
+            Prompt::Flag(_) => {
+                glib::g_warning!("ecumene", "the flag of {name} cannot be shown");
+                trf("Find: {}", &[name])
+            }
         };
         self.question.set_label(&text);
     }
 
     pub fn over(&self) {
+        self.flag.set_visible(false);
+        self.question.set_visible(true);
         self.question.set_label(&tr("Game over"));
     }
 
@@ -225,7 +256,7 @@ fn result_lines(ending: &Ending) -> Vec<String> {
         Some((clicked, answer)) => {
             vec![trf("That was {}", &[clicked]), trf("{} is marked on the map", &[answer])]
         }
-        None => vec![tr("You found every place!")],
+        None => vec![tr("You answered everything!")],
     };
     let (score, total) = (ending.score.to_string(), ending.total.to_string());
     lines.push(trf("Score: {} of {}", &[&score, &total]));
@@ -254,7 +285,7 @@ impl Panel {
             gtk::Button::builder().label(label).use_underline(true).css_classes(classes).build()
         };
         let again = button(tr("_Play Again"), &["suggested-action"]);
-        let change = button(tr("_Change Continents"), &[]);
+        let change = button(tr("_Change Game"), &[]);
         let close = button(tr("C_lose"), &[]);
         // Two rows, to fit into narrow windows.
         let buttons =
@@ -334,7 +365,7 @@ mod tests {
 
     #[test]
     fn finding_everything_is_celebrated() {
-        let expected = ["You found every place!", "Score: 57 of 57", "New best score!"];
+        let expected = ["You answered everything!", "Score: 57 of 57", "New best score!"];
         assert_eq!(lines(false, 57, 31), expected);
     }
 

@@ -53,7 +53,8 @@ impl Pane {
         }
         let model = pane::rows(world, hit, now());
         let heading = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        if let Some(flag) = place_of(world, hit).and_then(|p| flag_view(p, 72.0, 160.0)) {
+        let png = place_of(world, hit).and_then(|p| p.flag_png.as_deref());
+        if let Some(flag) = png.and_then(|png| flag_view(png, 72.0, 160.0)) {
             flag.set_margin_bottom(6);
             heading.append(&flag);
         }

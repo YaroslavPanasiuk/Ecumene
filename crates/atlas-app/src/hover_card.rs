@@ -25,9 +25,9 @@ pub struct HoverCard {
     shown: std::cell::Cell<Option<Shown>>,
 }
 
-/// The flag, scaled to fit a height and width.
-pub fn flag(place: &Place, height: f32, max_width: f32) -> Option<gdk::Paintable> {
-    let texture = gdk::Texture::from_bytes(&glib::Bytes::from(place.flag_png.as_ref()?)).ok()?;
+/// A flag from a PNG image, scaled to fit a height and width.
+pub fn flag(png: &[u8], height: f32, max_width: f32) -> Option<gdk::Paintable> {
+    let texture = gdk::Texture::from_bytes(&glib::Bytes::from(png)).ok()?;
     let (width, height) = fit(texture.width() as f32, texture.height() as f32, height, max_width);
     // The full image is kept, so it stays sharp on dense screens.
     let snapshot = gtk::Snapshot::new();
@@ -37,8 +37,8 @@ pub fn flag(place: &Place, height: f32, max_width: f32) -> Option<gdk::Paintable
 }
 
 /// The flag as a widget of exactly its own size, however much room there is.
-pub fn flag_view(place: &Place, height: f32, max_width: f32) -> Option<adw::Clamp> {
-    let flag = flag(place, height, max_width)?;
+pub fn flag_view(png: &[u8], height: f32, max_width: f32) -> Option<adw::Clamp> {
+    let flag = flag(png, height, max_width)?;
     let width = flag.intrinsic_width();
     let picture = gtk::Picture::builder().paintable(&flag).can_shrink(false).build();
     Some(
@@ -106,7 +106,7 @@ impl HoverCard {
             };
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
-            let flag = place.and_then(|p| flag(p, 24.0, 40.0));
+            let flag = place.and_then(|p| flag(p.flag_png.as_deref()?, 24.0, 40.0));
             // Without a flag, the text needs the left margin itself.
             self.lines
                 .parent()

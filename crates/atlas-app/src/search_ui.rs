@@ -174,7 +174,7 @@ fn result_row(world: &World, found: Found) -> adw::ActionRow {
     // Always there, so that names line up. It must not take on the flag's wish to expand.
     let room =
         gtk::Box::builder().width_request(30).hexpand(false).valign(gtk::Align::Center).build();
-    if let Some(flag) = place.and_then(|p| flag_view(p, 20.0, 30.0)) {
+    if let Some(flag) = place.and_then(|p| flag_view(p.flag_png.as_deref()?, 20.0, 30.0)) {
         flag.set_hexpand(true);
         room.append(&flag);
     }

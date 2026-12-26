@@ -8,6 +8,7 @@ use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
+use atlas_core::setup::Catalog;
 use atlas_core::spatial::{Hit, SpatialIndex};
 
 use crate::updater::{data_dir, load_best};
@@ -20,21 +21,31 @@ pub struct Atlas {
     pub list: CountryList,
     pub index: SpatialIndex,
     pub search: SearchIndex,
+    /// What games can ask about today's places, whatever the list. Also there for an old map.
+    pub catalog: Catalog,
 }
 
 impl Atlas {
     /// Takes a world as it comes from its file.
     pub fn new(world: World, projection: Projection, list: CountryList) -> Self {
         let world = world.into_projection(projection);
-        let world = if world.old.is_none() { world.showing(list) } else { world };
+        let (catalog, world) = match world.old {
+            None => (Catalog::new(&world), world.showing(list)),
+            Some(_) => (Catalog::default(), world),
+        };
         let index = SpatialIndex::new(&world);
         let search = SearchIndex::new(&world);
-        Self { world, projection, list, index, search }
+        Self { world, projection, list, index, search, catalog }
     }
 
     /// The year that it shows, or nothing for today.
     pub fn year(&self) -> Option<i32> {
         self.world.old.as_ref().map(|old| old.year)
+    }
+
+    /// Whether games with a list can be played on it as it is.
+    pub fn suits(&self, list: CountryList) -> bool {
+        self.year().is_none() && self.list == list
     }
 }
 
@@ -60,14 +71,26 @@ pub fn bundled() -> Vec<u8> {
 /// The newest data on this computer, or an earlier year on the land of that data.
 pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Result<Atlas> {
     // Downloaded data still works if the packaged file is missing.
-    let mut world = load_best(&data_dir(), &bundled())
+    let world = load_best(&data_dir(), &bundled())
         .with_context(|| bundled_path(WORLD).display().to_string())?;
     if let Some(year) = year {
         let path = bundled_path(HISTORY);
         let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
-        world = old_world(&bytes, year, world).with_context(|| path.display().to_string())?;
+        return old_atlas(&bytes, year, world, projection, list)
+            .with_context(|| path.display().to_string());
     }
     Ok(Atlas::new(world, projection, list))
+}
+
+fn old_atlas(
+    bytes: &[u8],
+    year: i32,
+    today: World,
+    projection: Projection,
+    list: CountryList,
+) -> Result<Atlas> {
+    let catalog = Catalog::new(&today);
+    Ok(Atlas { catalog, ..Atlas::new(old_world(bytes, year, today)?, projection, list) })
 }
 
 /// Turns today's world into that of an earlier year.
@@ -104,10 +127,12 @@ pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use atlas_core::continents::Continent;
     use atlas_core::fixtures::{tiny_era, tiny_world};
     use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId, Status};
     use atlas_core::search::Found;
+    use atlas_core::setup::{Setup, Topic};
     use atlas_core::spatial::Areas;
 
     #[test]
@@ -121,6 +146,43 @@ mod tests {
         assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
         let today = Atlas::new(tiny_world(), Projection::Mercator, CountryList::Iso);
         assert_eq!(today.year(), None);
+    }
+
+    #[test]
+    fn a_game_needs_todays_map_with_its_list() {
+        let atlas = Atlas::new(tiny_world(), Projection::Mercator, CountryList::UnMembers);
+        assert!(atlas.suits(CountryList::UnMembers));
+        assert!(!atlas.suits(CountryList::Iso));
+        let bytes = encode(&[tiny_era()]);
+        let list = CountryList::UnMembers;
+        let old = old_atlas(&bytes, 1914, tiny_world(), Projection::Mercator, list).unwrap();
+        assert!(!old.suits(list), "an old map");
+    }
+
+    #[test]
+    fn the_catalog_is_of_today_and_has_every_list() {
+        let mut world = tiny_world();
+        world.places[3].key = "KOS".into();
+        world.places[3].status = Status::PartlyRecognised;
+        let count = |atlas: &Atlas, list| {
+            atlas.catalog.available(&Setup {
+                topics: vec![Topic::Location],
+                list,
+                continents: vec![Continent::Europe],
+                limit: None,
+                gray_out: true,
+            })
+        };
+        let list = CountryList::UnMembers;
+        let bytes = encode(&[tiny_era()]);
+        let old = old_atlas(&bytes, 1914, world.clone(), Projection::Mercator, list).unwrap();
+        let today = Atlas::new(world, Projection::Mercator, list);
+        for atlas in [today, old] {
+            assert_eq!(
+                [CountryList::UnMembers, CountryList::States].map(|l| count(&atlas, l)),
+                [0, 1]
+            );
+        }
     }
 
     #[test]

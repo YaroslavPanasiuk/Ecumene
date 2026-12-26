@@ -50,6 +50,8 @@ pub struct Window {
     game_bar: game_ui::Bar,
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
+    /// Counts what a game has shown, so that a flash that was replaced does not end later ones.
+    game_steps: Cell<u32>,
     /// Set when the world has to be loaded again once the game is over.
     reload_waits: Cell<bool>,
 }
@@ -198,6 +200,7 @@ impl Window {
             game_bar,
             result,
             round: Default::default(),
+            game_steps: Default::default(),
             reload_waits: Default::default(),
         }
     }
