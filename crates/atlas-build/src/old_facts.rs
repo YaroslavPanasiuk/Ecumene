@@ -64,6 +64,9 @@ struct Banner {
     years: Vec<i32>,
     /// On Wikimedia Commons.
     file: String,
+    /// Of the file that was looked at, to notice when it is replaced.
+    #[serde(default)]
+    sha1: String,
     revision: u64,
 }
 
@@ -212,9 +215,14 @@ fn mistakes(eras: &[Era], list: &List, flags: &HashMap<String, Flag>) -> Vec<Str
         if INVENTED.iter().any(|word| name.contains(word)) || f.revision == 0 {
             wrong.push(format!("{} of {} in {:?} was not checked", f.file, f.of, f.years));
         }
-        if !flags.contains_key(&f.file) {
-            let file = &f.file;
-            wrong.push(format!("{file} of {} in {:?} is not free or not there", f.of, f.years));
+        let (file, of, years) = (&f.file, &f.of, &f.years);
+        match flags.get(file) {
+            None => wrong.push(format!("{file} of {of} in {years:?} is not free or not there")),
+            Some(now) if now.sha1 != f.sha1 => wrong.push(format!(
+                "{file} of {of} in {years:?} is not the picture that was checked, its sha1 is now {}",
+                now.sha1
+            )),
+            Some(_) => {}
         }
     }
     wrong
@@ -450,7 +458,11 @@ fn proposal(
             let topic = topic.id().into();
             list.none.push(Nothing { of, topic, years, why: String::new() });
         }
-        (Some(file), Topic::Flag) => list.flag.push(Banner { of, years, file, revision }),
+        (Some(file), Topic::Flag) => {
+            // The build says which it is, once somebody has looked at the picture.
+            let sha1 = String::new();
+            list.flag.push(Banner { of, years, file, sha1, revision });
+        }
         (Some(name), _) => {
             // Without a position it is refused, unless the state is there.
             let (lon, lat) = first.and_then(|c| c.at).unwrap_or_default();
@@ -607,8 +619,11 @@ mod tests {
     }
 
     fn flags() -> HashMap<String, Flag> {
-        let flag =
-            |byte, credit: Option<&str>| Flag { png: vec![byte], credit: credit.map(Into::into) };
+        let flag = |byte: u8, credit: Option<&str>| Flag {
+            png: vec![byte],
+            credit: credit.map(Into::into),
+            sha1: format!("sum{byte}"),
+        };
         let west = flag(1, Some("Ann, CC BY-SA 3.0"));
         [("West.svg", west), ("East.svg", flag(2, None)), ("Proposed flag.svg", flag(3, None))]
             .map(|(name, flag)| (name.to_string(), flag))
@@ -618,8 +633,8 @@ mod tests {
     const WEST: &str = "[[capital]]\nof = 'Westland'\nyears = [1914]\nname = 'Weston'\nat = [5, 5]\nrevision = 1\n";
     const EAST: &str = "[[capital]]\nof = 'Eastland'\nyears = [1914]\nname = 'Easton'\nat = [15, 5]\nrevision = 1\n";
     const FLAGS: &str =
-        "[[flag]]\nof = 'Westland'\nyears = [1914]\nfile = 'West.svg'\nrevision = 1\n
-        [[flag]]\nof = 'Eastland'\nyears = [1914]\nfile = 'East.svg'\nrevision = 1\n";
+        "[[flag]]\nof = 'Westland'\nyears = [1914]\nfile = 'West.svg'\nsha1 = 'sum1'\nrevision = 1\n
+        [[flag]]\nof = 'Eastland'\nyears = [1914]\nfile = 'East.svg'\nsha1 = 'sum2'\nrevision = 1\n";
 
     fn run(list: &str) -> Result<(Vec<Era>, Vec<String>)> {
         let mut eras = eras();
@@ -707,6 +722,12 @@ mod tests {
     #[test]
     fn a_file_that_is_gone_or_not_free_is_an_error() {
         refused(&FLAGS.replace("East.svg", "Gone.svg"), ["Eastland", "Gone.svg"]);
+    }
+
+    #[test]
+    fn a_file_that_was_replaced_is_an_error() {
+        refused(&FLAGS.replace("sum2", "sum9"), ["Eastland", "sum2"]);
+        refused(&FLAGS.replace("sha1 = 'sum2'\n", ""), ["Eastland", "sum2"]);
     }
 
     #[test]

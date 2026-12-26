@@ -222,6 +222,27 @@ fn capitals_are_those_of_the_year() {
 }
 
 #[test]
+fn unclear_capitals_are_left_out() {
+    let era = decode(&std::fs::read(HISTORY).unwrap(), -500).unwrap();
+    // It moved between four cities, and two halves had one each.
+    for name in ["Achaemenid Empire", "Janapada of Avanti"] {
+        let state = era.states.iter().find(|s| s.name == name).expect(name);
+        assert_eq!(state.capital, None, "{name}");
+    }
+}
+
+#[test]
+fn british_lands_accept_the_british_flag() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    for year in [1914, 1938] {
+        let era = decode(&bytes, year).unwrap();
+        let flag = |name: &str| &era.states.iter().find(|s| s.name == name).expect(name).flag_png;
+        assert!(flag("British Empire").is_some());
+        assert_eq!(flag("British Raj"), flag("British Empire"), "{year}");
+    }
+}
+
+#[test]
 fn flags_are_pictures_of_a_useful_size() {
     let bytes = std::fs::read(HISTORY).unwrap();
     for year in YEARS {

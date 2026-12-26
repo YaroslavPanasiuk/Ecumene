@@ -3,6 +3,7 @@
 # city or the flag decided. If something changed during a year, what was in use for most of it counts.
 # `atlas-build proposals` prints entries for states that have none.
 # A year is only used once it is in `complete`. All of its states then need an entry or a reason under `none`.
+# `sha1` is of the flag's file that was looked at. If the file is replaced, the build stops and says the new one.
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
@@ -1603,12 +1604,11 @@ name = "Nallur"
 at = [80.03, 9.67]
 revision = 1392594040
 
-[[capital]]
+[[none]]
 of = "Janapada of Avanti"
+topic = "capital"
 years = [-500]
-name = "Ujjayini"
-at = [75.78, 23.18]
-revision = 1389602811
+why = "Two parts, with capitals in Ujjayini and Mahishmati"
 
 [[none]]
 of = "Janapada of Aśmaka"
@@ -4210,18 +4210,21 @@ why = "Its article names none after 1804"
 of = "Albania"
 years = [1914]
 file = "Flag of Albania (1914–1920).svg"
+sha1 = "7113e0c8039053c51c09f06d1feb2a4b51c56050"
 revision = 1393373099
 
 [[flag]]
 of = "Albania"
 years = [1938]
 file = "Flag of Albania (1934–1939).svg"
+sha1 = "b3afc3197ed3461f6be5a71a77144f2b5be73657"
 revision = 1393373099
 
 [[flag]]
 of = "Argentine Republic"
 years = [1914, 1938]
 file = "Flag of Argentina.svg"
+sha1 = "b54fa14d4d27a1dc3f763d650f9e5afe155e376b"
 revision = 1392618040
 
 [[none]]
@@ -4240,18 +4243,21 @@ why = "Had no common flag, says the article about its flags"
 of = "Austrian Empire"
 years = [1815]
 file = "Flag of the Habsburg Monarchy.svg"
+sha1 = "fd234d9f9091a4e1ee357a8deebf3b406f24e8c9"
 revision = 1392142589
 
 [[flag]]
 of = "Bahrain"
 years = [1914]
 file = "Flag of Bahrain (1820–1932).svg"
+sha1 = "89c67c9e7d4950edd77cb5232b05d24b2230c8f1"
 revision = 1375681328
 
 [[flag]]
 of = "Bahrain"
 years = [1938]
 file = "Flag of Bahrain (1932–1972).svg"
+sha1 = "e919c8af64a61b995e78247c6cdafc2b50b8d39b"
 revision = 1375681328
 
 [[none]]
@@ -4270,18 +4276,21 @@ why = "Its article shows no flag"
 of = "Belgian Congo"
 years = [1914, 1938]
 file = "Flag of the Congo Free State.svg"
+sha1 = "98aafcfcd10c41846999684d7c88dc3e3cc46405"
 revision = 1392540647
 
 [[flag]]
 of = "Beylik of Tunis"
 years = [1815]
 file = "Tunisian flag till 1831.svg"
+sha1 = "c3b6d2eb062cf9d29e2a752576139f67f4433dcb"
 revision = 1389995975
 
 [[flag]]
 of = "Bolivia"
 years = [1914, 1938]
 file = "Bandera de Bolivia (Estado).svg"
+sha1 = "d74c7ea8f1319eb29f25ea88556cc3a8b6f8212b"
 revision = 1392353776
 
 [[none]]
@@ -4294,49 +4303,57 @@ why = "Its article shows no flag"
 of = "Bourbon Kingdom of France"
 years = [1815]
 file = "Royal flag of France during the Bourbon Restoration.svg"
+sha1 = "38ba26a9d1bad39ea4146a3e5ffe882c2207f1cb"
 revision = 1388925683
 
 [[flag]]
 of = "Brazilian Republic"
 years = [1914]
 file = "Flag of Brazil (1889–1960).svg"
+sha1 = "312c5b9cbc40d7c4957d020f514f3b5803ddfe9b"
 revision = 1392845837
 
 [[flag]]
 of = "British Africa"
 years = [1914, 1938]
 file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
 revision = 1393064883
 
 [[flag]]
 of = "British Cape Colony"
 years = [1815]
 file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
 revision = 1385678791
 
 [[flag]]
 of = "British East India Company"
 years = [1815]
 file = "Flag of the British East India Company (1801).svg"
+sha1 = "2ad0dcb817a04c06526c05f575f19fe0f19ead05"
 revision = 1392409176
 
 [[flag]]
 of = "British Empire"
 years = [1815, 1914, 1938]
 file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
 revision = 1393064883
 
 [[flag]]
 of = "British Gold Coast"
 years = [1914, 1938]
 file = "Flag of the Gold Coast (1877–1957).svg"
+sha1 = "4925088fa08f298e2fddbfc53fa6ecef4fe537f3"
 revision = 1390968393
 
-[[none]]
+[[flag]]
 of = "British Raj"
-topic = "flag"
 years = [1914, 1938]
-why = "Flew several flags, and its article shows none"
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1386075962
 
 [[none]]
 of = "Cambodia"
@@ -4348,18 +4365,21 @@ why = "Its article shows no flag"
 of = "Canada"
 years = [1914]
 file = "Flag of Canada (1868–1921).svg"
+sha1 = "f23587fdde56429d2d5eb73057127c51225a6672"
 revision = 1393081128
 
 [[flag]]
 of = "Canada"
 years = [1938]
 file = "Flag of Canada (1921–1957).svg"
+sha1 = "25a882b7ebdea30bb4a8f8960c521f6121202724"
 revision = 1393081128
 
 [[flag]]
 of = "Commonwealth of Australia"
 years = [1914, 1938]
 file = "Flag of Australia (converted).svg"
+sha1 = "27ab3c995aa15c868289bd2a07bdeb7d1642d49d"
 revision = 1393417973
 
 [[none]]
@@ -4372,36 +4392,42 @@ why = "The flags of the article were given up in 1937"
 of = "Czechoslovakia"
 years = [1938]
 file = "Flag of the Czech Republic.svg"
+sha1 = "1f52e6f58d295f3b764784cca775b96e86f45b2d"
 revision = 1392738636
 
 [[flag]]
 of = "Danish Gold Coast"
 years = [1815]
 file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
 revision = 1392670454
 
 [[flag]]
 of = "Danish India"
 years = [1815]
 file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
 revision = 1391815813
 
 [[flag]]
 of = "Denmark"
 years = [1815, 1914, 1938]
 file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
 revision = 1392769301
 
 [[flag]]
 of = "Dominican Republic"
 years = [1914, 1938]
 file = "Flag of the Dominican Republic.svg"
+sha1 = "1593746a787f6d9d7e95068c14949a4cae211616"
 revision = 1393375305
 
 [[flag]]
 of = "Dominion of New Zealand"
 years = [1914, 1938]
 file = "Flag of New Zealand.svg"
+sha1 = "ff6fceb20bbdf90878d8eb866a44d0edd281dfd2"
 revision = 1387504812
 
 [[none]]
@@ -4414,36 +4440,42 @@ why = "Its article shows a flag without saying when it was used"
 of = "Duchy of Brunswick"
 years = [1815]
 file = "Flagge Herzogtum Braunschweig (1814-1830).svg"
+sha1 = "3202a9569957183486f5816fec66046db041e1ac"
 revision = 1387825709
 
 [[flag]]
 of = "Duchy of Mecklenburg"
 years = [1815]
 file = "Flagge Großherzogtümer Mecklenburg.svg"
+sha1 = "3f17dd3bbdbaf8582ab821e53bed60896fe5b216"
 revision = 1384538479
 
 [[flag]]
 of = "Duchy of Modena and Reggio"
 years = [1815]
 file = "Ducado de Modena (antes de 1830).svg"
+sha1 = "331946480592c8a140f176b4c391ea5e457f7ec4"
 revision = 1392265666
 
 [[flag]]
 of = "Duchy of Nassau"
 years = [1815]
 file = "Flagge Herzogtum Nassau (1806-1866).svg"
+sha1 = "95b1eaec463b213beda7651a9869bfc9b15057ea"
 revision = 1389325494
 
 [[flag]]
 of = "Duchy of Oldenburg"
 years = [1815]
 file = "Flag of Oldenburg (Scandinavian Cross).svg"
+sha1 = "a9c2355b66b8042198deca73953c36c3024fc576"
 revision = 1345895241
 
 [[flag]]
 of = "Duchy of Parma and Piacenza"
 years = [1815]
 file = "State Flag of the Duchy of Parma, Piacenza and Guastalla (1815-1847).svg"
+sha1 = "8243ca0a8a484871813445566c7bf657d9b5fe01"
 revision = 1392395291
 
 [[none]]
@@ -4456,12 +4488,14 @@ why = "Its article shows a flag without saying when it was used"
 of = "Dutch East Indies"
 years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
 revision = 1393159721
 
 [[flag]]
 of = "Dutch Gold Coast"
 years = [1815]
 file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
 revision = 1390010237
 
 [[none]]
@@ -4492,6 +4526,7 @@ why = "Its article shows a flag without saying when it was used"
 of = "Emirate of Jabal Shammar"
 years = [1914]
 file = "Flag of the Emirate of Ha'il.svg"
+sha1 = "f7ab08c3064b30fdb47be411d6aa948e14ca54a0"
 revision = 1380971512
 
 [[none]]
@@ -4510,24 +4545,28 @@ why = "Changed late in 1914 from the Ottoman flag, on an unclear date"
 of = "Emirate of Kuwait"
 years = [1938]
 file = "Flag of Kuwait (1921-1940).svg"
+sha1 = "e71b945182329545c1c38bff5d6e6a745789801f"
 revision = 1392197608
 
 [[flag]]
 of = "Empire of Japan"
 years = [1914, 1938]
 file = "Flag of Japan (1870–1999).svg"
+sha1 = "032e27bda4cb886bb6080f293d77f51a0eb9fa19"
 revision = 1390666012
 
 [[flag]]
 of = "Estado Novo"
 years = [1938]
 file = "Flag of Portugal (official).svg"
+sha1 = "4b389a5d76170ffb8c106cc89b3adc0e877af41b"
 revision = 1387444581
 
 [[flag]]
 of = "Estonia"
 years = [1938]
 file = "Flag of Estonia.svg"
+sha1 = "32a8f18b8dff63f48888bae1513ec1f235461380"
 revision = 1392607748
 
 [[none]]
@@ -4540,12 +4579,14 @@ why = "The flag of its article is from later"
 of = "Ethiopian Empire"
 years = [1914]
 file = "Flag of Ethiopia (1897–1974).svg"
+sha1 = "ee414b9e8090013c8fb790db90f2a790809ea37a"
 revision = 1392752506
 
 [[flag]]
 of = "Federal League"
 years = [1815]
 file = "Flag of Artigas.svg"
+sha1 = "11bbc0430ea5bfd1f321df985dc83506453cb509"
 revision = 1388853810
 
 [[none]]
@@ -4558,6 +4599,7 @@ why = "Its article shows no flag"
 of = "Free City of Danzig"
 years = [1938]
 file = "Flag of the Free City of Danzig.svg"
+sha1 = "2c31c75a1fa24cb00f7de674486650092e7d2af3"
 revision = 1391195728
 
 [[none]]
@@ -4582,18 +4624,21 @@ why = "Its article shows a flag without saying when it was used"
 of = "French Africa"
 years = [1914, 1938]
 file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
 revision = 1379619096
 
 [[flag]]
 of = "French India"
 years = [1815]
 file = "Royal flag of France during the Bourbon Restoration.svg"
+sha1 = "38ba26a9d1bad39ea4146a3e5ffe882c2207f1cb"
 revision = 1387460049
 
 [[flag]]
 of = "French Indochina"
 years = [1914, 1938]
 file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
 revision = 1393311947
 
 [[none]]
@@ -4606,6 +4651,7 @@ why = "Several states, each with its own flag"
 of = "French Third Republic"
 years = [1914, 1938]
 file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
 revision = 1390558100
 
 [[none]]
@@ -4618,6 +4664,7 @@ why = "Its article shows no flag"
 of = "German Africa"
 years = [1914]
 file = "Flag of Germany (1867–1918).svg"
+sha1 = "59fe0e22197ef0fa883aeb99f3122f686633d350"
 revision = 1390613193
 
 [[none]]
@@ -4630,6 +4677,7 @@ why = "Its article shows no flag"
 of = "German Empire"
 years = [1914]
 file = "Flag of Germany (1867–1918).svg"
+sha1 = "59fe0e22197ef0fa883aeb99f3122f686633d350"
 revision = 1392857193
 
 [[none]]
@@ -4654,42 +4702,49 @@ why = "Its article shows a flag without saying when it was used"
 of = "Grand Duchy of Saxe-Weimar-Eisenach"
 years = [1815]
 file = "Flagge Großherzogtum Sachsen-Weimar-Eisenach (1813-1897).svg"
+sha1 = "dbff4af099d5a439a985552daccb50900f2818c8"
 revision = 1386489979
 
 [[flag]]
 of = "Grand Duchy of Tuscany"
 years = [1815]
 file = "Flag of the Grand Duchy of Tuscany with Great Coat of arms.svg"
+sha1 = "f4d72850b3dde15ef45e62802b8e48a87b91577a"
 revision = 1393347890
 
 [[flag]]
 of = "Great Mongol State"
 years = [1914]
 file = "Flag of Bogd Khaanate Mongolia.svg"
+sha1 = "da51cb685f786085c055ca065aa4fd2ca92e0a7e"
 revision = 1391850473
 
 [[flag]]
 of = "Greenland"
 years = [1815, 1914, 1938]
 file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
 revision = 1393260354
 
 [[flag]]
 of = "Guatemala"
 years = [1914, 1938]
 file = "Flag of Guatemala.svg"
+sha1 = "c6eef241fbe63821ebf65572f4c709ea46a90dd1"
 revision = 1392832850
 
 [[flag]]
 of = "Honduras"
 years = [1914, 1938]
 file = "Flag of Honduras (1866–1949).svg"
+sha1 = "06f31d9d256bb4f84de2bc8866e7f0fcb9e44c14"
 revision = 1391498860
 
 [[flag]]
 of = "House of Khalifa"
 years = [1815]
 file = "Flag of Bahrain (before 1820).svg"
+sha1 = "6bd62cfd409b2777e69cc469cab9e55d88b94a27"
 revision = 1384514053
 
 [[none]]
@@ -4708,6 +4763,7 @@ why = "Its article shows no flag"
 of = "Italian Africa"
 years = [1914, 1938]
 file = "Flag of Italy (1861-1946) crowned.svg"
+sha1 = "deb8ed05831ecb594dba8750b81756aed0bc5a8d"
 revision = 1387256907
 
 [[none]]
@@ -4750,18 +4806,21 @@ why = "The banner of its rulers"
 of = "Kingdom of Afghanistan"
 years = [1938]
 file = "Flag of Afghanistan (1931–1973).svg"
+sha1 = "1b83ef7c3d54f5d81e0401b9ec8635ce6a7b8efb"
 revision = 1390996799
 
 [[flag]]
 of = "Kingdom of Bavaria"
 years = [1815]
 file = "Flag of Bavaria (striped).svg"
+sha1 = "95e6ed59a64955757b9c0a3f46a53a338ada86b4"
 revision = 1392490947
 
 [[flag]]
 of = "Kingdom of Belgium"
 years = [1914, 1938]
 file = "Flag of Belgium.svg"
+sha1 = "e72c4a39075c4816de6d1b87dce2fdd7a3be398a"
 revision = 1393271667
 
 [[none]]
@@ -4780,6 +4839,7 @@ why = "The first flag is from 1949"
 of = "Kingdom of Bulgaria"
 years = [1914, 1938]
 file = "Flag of Bulgaria.svg"
+sha1 = "b976f224d05a6732c4b31f4593418ce4dc09d652"
 revision = 1390668744
 
 [[none]]
@@ -4792,12 +4852,14 @@ why = "Its article shows a flag without saying when it was used"
 of = "Kingdom of Egypt"
 years = [1938]
 file = "Flag of Egypt (1922-1958).svg"
+sha1 = "62a0956c41d8a7cf5a64ebb38d19291d822dac06"
 revision = 1389049644
 
 [[flag]]
 of = "Kingdom of Greece"
 years = [1914, 1938]
 file = "State Flag of Greece (1863-1924 and 1935-1973).svg"
+sha1 = "74e4fb68ac0bf9bdb3ab5574ee987e9fdb7314d4"
 revision = 1392404081
 
 [[none]]
@@ -4810,24 +4872,28 @@ why = "Had no flag of its own until 1816"
 of = "Kingdom of Hungary"
 years = [1938]
 file = "Flag of Hungary (1915-1918, 1919-1946).svg"
+sha1 = "0f2b45457516c20fb92498bd1439821b963849c3"
 revision = 1390668751
 
 [[flag]]
 of = "Kingdom of Iceland"
 years = [1938]
 file = "Flag of Iceland (1918–1944).svg"
+sha1 = "4ef223c6e0adf1bb362912f5afb3fa19ce66d6f3"
 revision = 1387190186
 
 [[flag]]
 of = "Kingdom of Iraq"
 years = [1938]
 file = "Flag of Iraq (1924–1959).svg"
+sha1 = "68d213c9d21a7675bfc9e06f24c1fb7c899ed87e"
 revision = 1391526292
 
 [[flag]]
 of = "Kingdom of Italy"
 years = [1914, 1938]
 file = "Flag of Italy (1861-1946) crowned.svg"
+sha1 = "deb8ed05831ecb594dba8750b81756aed0bc5a8d"
 revision = 1390668763
 
 [[none]]
@@ -4846,6 +4912,7 @@ why = "Its article shows no flag"
 of = "Kingdom of Montenegro"
 years = [1914]
 file = "Flag of Montenegro (1905–1918, 1941–1944).svg"
+sha1 = "5a66662d8c37fbcc262932cac9b03ac9eebbb829"
 revision = 1390922821
 
 [[none]]
@@ -4858,30 +4925,35 @@ why = "The flag of its article is from later"
 of = "Kingdom of Nepal"
 years = [1914]
 file = "Flag of Nepal (1856-c.1930).svg"
+sha1 = "a30083ce29dc05d27a46d00178c69f1923511e4e"
 revision = 1392613319
 
 [[flag]]
 of = "Kingdom of Nepal"
 years = [1938]
 file = "Flag of Nepal (1743–1962).svg"
+sha1 = "1e492160e8804d6c4259d0503f506d64549a3373"
 revision = 1392613319
 
 [[flag]]
 of = "Kingdom of Norway"
 years = [1914, 1938]
 file = "Flag of Norway.svg"
+sha1 = "905b385ab20e146fbec17b14187c999d03970b30"
 revision = 1393292488
 
 [[flag]]
 of = "Kingdom of Portugal"
 years = [1815]
 file = "Flag of Portugal (1707).svg"
+sha1 = "a0ab8a2c6bde5d87dc2514a78c0e5adcc8d0fcbc"
 revision = 1393365325
 
 [[flag]]
 of = "Kingdom of Romania"
 years = [1914, 1938]
 file = "Flag of Romania.svg"
+sha1 = "36b353013c3044eb705d37975db75f489f08e8fc"
 revision = 1390665403
 
 [[none]]
@@ -4894,36 +4966,42 @@ why = "The flag of its article is from 1816"
 of = "Kingdom of Saudi Arabia"
 years = [1938]
 file = "Flag of Saudi Arabia (1938–1973).svg"
+sha1 = "471a0c99b3778f25aa36e9252d246cb862e93480"
 revision = 1392035474
 
 [[flag]]
 of = "Kingdom of Serbia"
 years = [1914]
 file = "Flag of Serbia (1882–1918).svg"
+sha1 = "813752fb10a3577e29efd892ab86941c411fb06a"
 revision = 1393133318
 
 [[flag]]
 of = "Kingdom of Spain"
 years = [1815]
 file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
 revision = 1393263555
 
 [[flag]]
 of = "Kingdom of Spain"
 years = [1914]
 file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
 revision = 1393427704
 
 [[flag]]
 of = "Kingdom of Sweden"
 years = [1914, 1938]
 file = "Flag of Sweden.svg"
+sha1 = "e2717718a2b2089843c6fc487d65cbe6fdceb9c3"
 revision = 1392022203
 
 [[flag]]
 of = "Kingdom of Thailand"
 years = [1938]
 file = "Flag of Thailand.svg"
+sha1 = "271c0de39c27dee3efd2d49344e235ab5bf1eace"
 revision = 1389651107
 
 [[none]]
@@ -4942,18 +5020,21 @@ why = "Its article shows a flag without saying when it was used"
 of = "Kingdom of Württemberg"
 years = [1815]
 file = "Flagge Königreich Württemberg (1809–1816).svg"
+sha1 = "c355d07f3057e9853f4fa0ca1102da6ed032db80"
 revision = 1389804201
 
 [[flag]]
 of = "Kingdom of Yemen"
 years = [1938]
 file = "Flag of the Mutawakkilite Kingdom of Yemen.svg"
+sha1 = "efa371677bd93ea068fc9405905f2f98454937ef"
 revision = 1388340239
 
 [[flag]]
 of = "Kingdom of Yugoslavia"
 years = [1938]
 file = "Flag of Yugoslavia (1918–1941).svg"
+sha1 = "4b14d0375d36cdc0efa5ad3117446b38647c84c5"
 revision = 1392692370
 
 [[none]]
@@ -4966,18 +5047,21 @@ why = "Its article shows a flag without saying when it was used"
 of = "Liechtenstein"
 years = [1914]
 file = "Flag of Liechtenstein (1852–1921).svg"
+sha1 = "42783525f255e564c0453ad299e3cf8cb4407581"
 revision = 1393149695
 
 [[flag]]
 of = "Liechtenstein"
 years = [1938]
 file = "Flag of Liechtenstein (1937–1982).svg"
+sha1 = "3f24e517d805f4b61ba00b26a22cf68cdcbe8eae"
 revision = 1393149695
 
 [[flag]]
 of = "Luxembourg"
 years = [1914, 1938]
 file = "Flag of Luxembourg.svg"
+sha1 = "82b0809e9809ce0ed139451900d498814ff9ccd1"
 revision = 1391975841
 
 [[none]]
@@ -5002,12 +5086,14 @@ why = "Its article shows no flag"
 of = "Mexico"
 years = [1914]
 file = "Flag of Mexico (1893–1916).svg"
+sha1 = "5a6f66cf4bdf4bfec0d301ed6c60f2234650bc48"
 revision = 1392620974
 
 [[flag]]
 of = "Mexico"
 years = [1938]
 file = "Flag of Mexico (1934-1968).svg"
+sha1 = "4c7a2ade311b5bedb2e9b15aaebc3f5246607e39"
 revision = 1392620974
 
 [[none]]
@@ -5038,6 +5124,7 @@ why = "Its article shows no flag"
 of = "Nazi Germany"
 years = [1938]
 file = "Flag of Germany (1935–1945).svg"
+sha1 = "5874c48f937a9eb432942823af91a4d864793ed1"
 revision = 1392643225
 
 [[none]]
@@ -5050,18 +5137,21 @@ why = "The flag of its article is from later"
 of = "Netherlands"
 years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
 revision = 1393429867
 
 [[flag]]
 of = "Netherlands Antilles"
 years = [1815, 1914, 1938]
 file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
 revision = 1393260417
 
 [[flag]]
 of = "New Granada"
 years = [1815]
 file = "Flag of New Granada (1814-1816).svg"
+sha1 = "d37ff96669963f5a86a6391cbac894f9bc8f7a8b"
 revision = 1393053876
 
 [[none]]
@@ -5080,6 +5170,7 @@ why = "The flag of its article is from later"
 of = "North West Company"
 years = [1815]
 file = "Flag of the North West Company Post-1801.svg"
+sha1 = "69cf1eda74d251ed2d8b806346219d462cbb2f62"
 revision = 1391615846
 
 [[none]]
@@ -5092,6 +5183,7 @@ why = "Its article shows a flag without saying when it was used"
 of = "Oriental Republic of Uruguay"
 years = [1914, 1938]
 file = "Flag of Uruguay.svg"
+sha1 = "61484b40376000c504e8ba273d4d521727c78749"
 revision = 1392953352
 
 [[none]]
@@ -5104,6 +5196,7 @@ why = "The first national flag is from 1844"
 of = "Ottoman Empire"
 years = [1914]
 file = "Flag of the Ottoman Empire (1844–1922).svg"
+sha1 = "f94cd07a56e664ec196965335687620a62f6ca3c"
 revision = 1392794486
 
 [[none]]
@@ -5116,12 +5209,14 @@ why = "Its article shows no flag"
 of = "Pahlavi Dynasty"
 years = [1938]
 file = "State flag of Iran (1933–1964).svg"
+sha1 = "adc84169a3a0980b6a70237a5ff4766cf5870cfd"
 revision = 1393429358
 
 [[flag]]
 of = "Papal States"
 years = [1815]
 file = "Flag of the Papal States (1803-1825).svg"
+sha1 = "37aa532e662c28abda2db6133127c4f9a0295967"
 revision = 1391175142
 
 [[none]]
@@ -5134,6 +5229,7 @@ why = "The article about its flag shows two different ones for that year"
 of = "Paraguay"
 years = [1914, 1938]
 file = "Flag of Paraguay (1842–1954).svg"
+sha1 = "14c9e1f420dac960682811152ae0e92325085b2b"
 revision = 1392524770
 
 [[none]]
@@ -5146,12 +5242,14 @@ why = "Its article shows a flag without saying when it was used"
 of = "Portuguese Empire"
 years = [1815]
 file = "Flag of Portugal (1707).svg"
+sha1 = "a0ab8a2c6bde5d87dc2514a78c0e5adcc8d0fcbc"
 revision = 1392998947
 
 [[flag]]
 of = "Portuguese Republic"
 years = [1914]
 file = "Flag of Portugal (official).svg"
+sha1 = "4b389a5d76170ffb8c106cc89b3adc0e877af41b"
 revision = 1390691495
 
 [[none]]
@@ -5164,6 +5262,7 @@ why = "Its article shows no flag"
 of = "Principality of Andorra"
 years = [1815]
 file = "Flag of Andorra (1806–1866).svg"
+sha1 = "9fb36b93e8b1c7a4efcb6d6bb3a2eeda46225d02"
 revision = 1392754327
 
 [[none]]
@@ -5182,6 +5281,7 @@ why = "A coat of arms rather than a flag"
 of = "Principality of Hohenzollern-Sigmaringen"
 years = [1815]
 file = "Flag of Hohenzollern (1576–1850).svg"
+sha1 = "affd783955d0322c9fe8ab211c078867434a140c"
 revision = 1384512781
 
 [[none]]
@@ -5206,6 +5306,7 @@ why = "Its article shows a flag without saying when it was used"
 of = "Principality of Monaco"
 years = [1914, 1938]
 file = "Flag of Monaco.svg"
+sha1 = "9ef05499283f6841cbd8d04d6c1b80d53f4198f4"
 revision = 1392753212
 
 [[none]]
@@ -5236,6 +5337,7 @@ why = "A coat of arms rather than a flag"
 of = "Principality of Waldeck and Pyrmont"
 years = [1815]
 file = "Flag of Waldeck before 1830.svg"
+sha1 = "04aa57cc5783b87f0b699ac04ff339db3378ef73"
 revision = 1381693257
 
 [[none]]
@@ -5254,6 +5356,7 @@ why = "The flag of its article is from later"
 of = "Qajar Dynasty"
 years = [1914]
 file = "State flag of Persia (1907–1933).svg"
+sha1 = "a18bb53539fc089a63a3208456e2de6deda17dda"
 revision = 1392553835
 
 [[none]]
@@ -5266,6 +5369,7 @@ why = "The flag of the article is from after 1932"
 of = "Qatar"
 years = [1938]
 file = "Flag of Qatar (1936–1949).svg"
+sha1 = "5dd7406fbc8628cca2c035028a32bcd4beda9be2"
 revision = 1391461041
 
 [[none]]
@@ -5284,6 +5388,7 @@ why = "A white wheel on red, but nobody knows how it was drawn"
 of = "Rattanakosin Kingdom"
 years = [1914]
 file = "Flag of Siam (1855).svg"
+sha1 = "0e1868fa287cb94bd082caa5a5a9974a3131b551"
 revision = 1386335114
 
 [[none]]
@@ -5296,114 +5401,133 @@ why = "Several flags were in use, says the article about it"
 of = "Republic of Chile"
 years = [1914, 1938]
 file = "Flag of Chile.svg"
+sha1 = "22a43c801d3d9f56988f6d9947e5a03e1fc59c4b"
 revision = 1392269598
 
 [[flag]]
 of = "Republic of China"
 years = [1914]
 file = "Flag of China (1912–1928).svg"
+sha1 = "0836dabdb2133595b1a67985b7e5081934707daa"
 revision = 1393215216
 
 [[flag]]
 of = "Republic of China"
 years = [1938]
 file = "Flag of the Republic of China.svg"
+sha1 = "784cf273d4caa8130068c0bdc730a43af7047657"
 revision = 1393215216
 
 [[flag]]
 of = "Republic of Colombia"
 years = [1914, 1938]
 file = "Flag of Colombia.svg"
+sha1 = "a3c233df324c01babf5085147da5987767d72aac"
 revision = 1393422394
 
 [[flag]]
 of = "Republic of Costa Rica"
 years = [1914, 1938]
 file = "Flag of Costa Rica.svg"
+sha1 = "c34ebf92545fbf770469c05c5d79fa1102cf2c1e"
 revision = 1389425696
 
 [[flag]]
 of = "Republic of Cuba"
 years = [1914, 1938]
 file = "Flag of Cuba.svg"
+sha1 = "7602a27f1a47b84f621ed7fab13ed2451f31f7f8"
 revision = 1390368476
 
 [[flag]]
 of = "Republic of Ecuador"
 years = [1914, 1938]
 file = "Flag of Ecuador (1900–2009).svg"
+sha1 = "0b08924d5b0d6b528d9ef321c3d91bd07a02c53e"
 revision = 1393241928
 
 [[flag]]
 of = "Republic of El Salvador"
 years = [1914, 1938]
 file = "Flag of El Salvador.svg"
+sha1 = "a4d2dd4c90057dfc75b9bc865fe10d60a70d9faf"
 revision = 1392024974
 
 [[flag]]
 of = "Republic of Finland"
 years = [1938]
 file = "Flag of Finland.svg"
+sha1 = "4ba6e5300c3ddd64f581df014e3aea3ad7254882"
 revision = 1393333374
 
 [[flag]]
 of = "Republic of Haiti"
 years = [1815]
 file = "Flag of Haiti (1807–1849).svg"
+sha1 = "c861727b77602ffbc50270d59dd7760b5d4e406f"
 revision = 1393353808
 
 [[flag]]
 of = "Republic of Haiti"
 years = [1914, 1938]
 file = "Flag of Haiti (1820–1849, 1859–1964).svg"
+sha1 = "a09f01e75d5c0ec612afcf0b18ddb8ad791127d0"
 revision = 1379247156
 
 [[flag]]
 of = "Republic of Latvia"
 years = [1938]
 file = "Flag of Latvia.svg"
+sha1 = "3ecc84528084eca74366107c211584d36ae9f451"
 revision = 1392248182
 
 [[flag]]
 of = "Republic of Liberia"
 years = [1914, 1938]
 file = "Flag of Liberia.svg"
+sha1 = "3eb8d20b0e144a48bd9e7bd80a054a8d7cc84483"
 revision = 1392514559
 
 [[flag]]
 of = "Republic of Lithuania"
 years = [1938]
 file = "Flag of Lithuania (1918–1940).svg"
+sha1 = "6b99e0d70b9eb7db7ff0f4608ac365ff4ce911c3"
 revision = 1392724230
 
 [[flag]]
 of = "Republic of Nicaragua"
 years = [1914, 1938]
 file = "Flag of Nicaragua (1908–1971).svg"
+sha1 = "32f616d4104949dede0d5474fdcde08cf279b2fd"
 revision = 1392701677
 
 [[flag]]
 of = "Republic of Panama"
 years = [1914, 1938]
 file = "Flag of Panama.svg"
+sha1 = "a8422372fc1fe3b566cb75c3e5bf43719c1374af"
 revision = 1392799745
 
 [[flag]]
 of = "Republic of Peru"
 years = [1914, 1938]
 file = "Flag of Peru (1884–1950).svg"
+sha1 = "50688f9e1cb018198fc6bf88c8bc3e3db4e39747"
 revision = 1389269315
 
 [[flag]]
 of = "Republic of Turkey"
 years = [1938]
 file = "Flag of Turkey.svg"
+sha1 = "09edc7fca05aa88c1b316f1d3f97c587cdec5adb"
 revision = 1393208446
 
 [[flag]]
 of = "Russian Empire"
 years = [1815, 1914]
 file = "Flag of Russia.svg"
+sha1 = "82d5af67d5fa23efd124d8a24941f7cc615907d4"
 revision = 1390754186
 
 [[none]]
@@ -5416,6 +5540,7 @@ why = "Changed from the Spanish to its own between 1815 and 1816"
 of = "San Marino"
 years = [1914, 1938]
 file = "Flag of San Marino (pre–2011).svg"
+sha1 = "2c668e88f8e0dc14859de6a82d891818e2100dcd"
 revision = 1393278370
 
 [[none]]
@@ -5428,12 +5553,14 @@ why = "The flag of its article is from later"
 of = "Second Polish Republic"
 years = [1938]
 file = "Flag of Poland (1928–1980).svg"
+sha1 = "8eab4102fbe73a681b3a06bf70b2edc90043d3ad"
 revision = 1393047390
 
 [[flag]]
 of = "Second Spanish Republic"
 years = [1938]
 file = "Flag of Spain (1931–1939).svg"
+sha1 = "40ff4b1b06fbe90ea54098588b571e00659f358f"
 revision = 1392080863
 
 [[none]]
@@ -5446,12 +5573,14 @@ why = "Its flag was given up in 1807"
 of = "Sharifian Empire"
 years = [1815]
 file = "Flag of Morocco (1666–1915).svg"
+sha1 = "d2d19146823f7aad34582263ff66de50cd8c3e96"
 revision = 1390178384
 
 [[flag]]
 of = "Sikh Empire"
 years = [1815]
 file = "Flag of the Sikh Empire.svg"
+sha1 = "9f436532f2eeadc3f98053c310e6983d4afa0d73"
 revision = 1392138557
 
 [[none]]
@@ -5464,12 +5593,14 @@ why = "Its article shows a flag without saying when it was used"
 of = "Spanish Empire"
 years = [1815]
 file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
 revision = 1392130321
 
 [[flag]]
 of = "Spanish Nationalists"
 years = [1938]
 file = "Flag of Spain (1938–1945).svg"
+sha1 = "62904589014933743a70e0771d3a1ce8e975e2f1"
 revision = 1389124113
 
 [[none]]
@@ -5554,6 +5685,7 @@ why = "Its article shows a flag without saying when it was used"
 of = "Sultanate of Muscat and Oman"
 years = [1914, 1938]
 file = "Flag of Muscat.svg"
+sha1 = "b267cf01af631bc57110aebca0052a0237b191e9"
 revision = 1384840212
 
 [[none]]
@@ -5620,6 +5752,7 @@ why = "The first federal flag is from 1840"
 of = "Swiss Confederation"
 years = [1914, 1938]
 file = "Flag of Switzerland (Pantone).svg"
+sha1 = "149c5ac14a46688e01d594aa9c972fb70b376812"
 revision = 1392837146
 
 [[none]]
@@ -5632,6 +5765,7 @@ why = "The zone and its flag are from 1923"
 of = "Tangier International Zone"
 years = [1938]
 file = "Flag of the Tangier International Zone.svg"
+sha1 = "d476f187b4de246b65daf289fa329a0c8569af51"
 revision = 1392975419
 
 [[none]]
@@ -5650,6 +5784,7 @@ why = "The first national flag is from 1916"
 of = "Tibet"
 years = [1938]
 file = "Flag of Tibet (1916-1951).svg"
+sha1 = "d6da029a774ddfef8dbe86222d23ebac616b2288"
 revision = 1384613052
 
 [[none]]
@@ -5668,72 +5803,84 @@ why = "The only common flag, that of the council, is from 1968"
 of = "Union of South Africa"
 years = [1914]
 file = "Red Ensign of South Africa (1912–1951).svg"
+sha1 = "30e01a41fc3cf3f9fcfa74e5cb896293a5fa85f4"
 revision = 1393402701
 
 [[flag]]
 of = "Union of South Africa"
 years = [1938]
 file = "Flag of South Africa (1928–1994, dark colors).svg"
+sha1 = "6b7ca46c7aa599a9fd0ec0b9ac5dbbcc28dde4f7"
 revision = 1393402701
 
 [[flag]]
 of = "Union of Soviet Socialist Republics"
 years = [1938]
 file = "Flag of the Soviet Union (1936 – 1955).svg"
+sha1 = "b4d45224eabe3f55f8f456da2b54e5bbb7291467"
 revision = 1392936739
 
 [[flag]]
 of = "Unitary State of Brazil"
 years = [1938]
 file = "Flag of Brazil (1889–1960).svg"
+sha1 = "312c5b9cbc40d7c4957d020f514f3b5803ddfe9b"
 revision = 1392845837
 
 [[flag]]
 of = "United Kingdom"
 years = [1815, 1914]
 file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
 revision = 1390312349
 
 [[flag]]
 of = "United Kingdom"
 years = [1938]
 file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
 revision = 1393107572
 
 [[flag]]
 of = "United Kingdoms of Sweden and Norway"
 years = [1815]
 file = "Ensign of Sweden and Norway (1815–1844).svg"
+sha1 = "e565d1b428374c27883af6a9450f371552533623"
 revision = 1375246437
 
 [[flag]]
 of = "United States of America"
 years = [1815]
 file = "Flag of the United States (1795-1818).svg"
+sha1 = "32f9d51600f91db456a7a04873a3cafe4b758a8a"
 revision = 1392697736
 
 [[flag]]
 of = "United States of America"
 years = [1914, 1938]
 file = "Flag of the United States (1912-1959).svg"
+sha1 = "3106fe4f9da4d21fd5aba2deb4dcb199555ba928"
 revision = 1392697736
 
 [[flag]]
 of = "Vatican City"
 years = [1938]
 file = "Flag of Vatican City (1929–2001).svg"
+sha1 = "301a80176d1feab03c0894d60003cd7ea0eb671c"
 revision = 1393281182
 
 [[flag]]
 of = "Venezuela"
 years = [1914]
 file = "Flag of Venezuela (1905–1930).svg"
+sha1 = "f0e458dfa3e2eff04a52981a070766898b27b52a"
 revision = 1393422123
 
 [[flag]]
 of = "Venezuela"
 years = [1938]
 file = "Flag of Venezuela (1930–2006).svg"
+sha1 = "b736dc7cc70a2949a39ea6b739982613cfee2f05"
 revision = 1393422123
 
 [[none]]
@@ -5746,6 +5893,7 @@ why = "Its article shows no flag"
 of = "Éire"
 years = [1938]
 file = "Flag of Ireland.svg"
+sha1 = "fb73800615b9414c8f48323c96b121898523fea0"
 revision = 1380622637
 
 [[none]]
