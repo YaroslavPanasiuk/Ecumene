@@ -47,6 +47,7 @@ impl Bar {
             .valign(gtk::Align::Center)
             // Translators: said instead of a flag, whose country the player has to find.
             .alternative_text(tr("Flag"))
+            .css_classes(["question-flag"])
             .visible(false)
             .build();
         let title = gtk::Box::builder().halign(gtk::Align::Center).build();

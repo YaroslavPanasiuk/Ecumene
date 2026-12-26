@@ -13,6 +13,11 @@
   box-shadow: 0 1px 8px rgb(0 0 0 / 35%);
 }
 
+/* White parts of a flag would run into the bar. */
+.question-flag {
+  box-shadow: 0 0 0 1px alpha(currentColor, 0.2);
+}
+
 .choice {
   padding: 4px 14px;
   border-radius: 999px;

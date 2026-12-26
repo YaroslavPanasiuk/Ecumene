@@ -127,7 +127,7 @@ impl Window {
         let play = gtk::Button::builder()
             .label(tr("_Play"))
             .use_underline(true)
-            .tooltip_text(tr("Find Places on the Map"))
+            .tooltip_text(tr("Guess Countries on the Map"))
             .sensitive(false)
             .build();
         header.pack_start(&play);

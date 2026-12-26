@@ -39,6 +39,9 @@ const LIMITS: [u32; 4] = [10, 20, 50, 100];
 /// The row for a number that is typed.
 const CUSTOM: u32 = LIMITS.len() as u32 + 1;
 
+/// Of the dialog, in pixels.
+const WIDTH: i32 = 460;
+
 fn limit_row(limit: Option<u32>) -> u32 {
     let Some(limit) = limit else { return 0 };
     LIMITS.iter().position(|l| *l == limit).map_or(CUSTOM, |i| i as u32 + 1)
@@ -292,14 +295,15 @@ pub fn present(
             button.set_sensitive(can_start);
         }
     );
-    update();
-    form.connect_changed(update);
     form.limit.connect_selected_notify(glib::clone!(
         #[weak(rename_to = number)]
         form.number,
         move |row| {
             if row.selected() == CUSTOM {
-                number.grab_focus();
+                // The list gives the focus back to its row when it closes, right after this.
+                glib::idle_add_local_once(move || {
+                    number.grab_focus();
+                });
             }
         }
     ));
@@ -324,9 +328,14 @@ pub fn present(
         .build();
     view.add_top_bar(&adw::HeaderBar::new());
     view.add_bottom_bar(&bottom);
+    // The dialog does not grow later, so there has to be room for the rows that are hidden at first.
+    let (_, height, _, _) = view.measure(gtk::Orientation::Vertical, WIDTH);
+    update();
+    form.connect_changed(update);
     let dialog = adw::Dialog::builder()
         .title(tr("Play"))
-        .content_width(460)
+        .content_width(WIDTH)
+        .content_height(height)
         .child(&view)
         .default_widget(&button)
         .build();
