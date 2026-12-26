@@ -9,20 +9,24 @@ use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
 use super::colors;
-use super::labels::{LabelCand, place_labels};
+use super::labels::{LabelCand, Rect, beside, clear_of, place_labels};
 use crate::store::Atlas;
 
 const DOT_RADIUS: f32 = 3.0;
+const STAR_RADIUS: f32 = 7.0;
 
 /// Label text, laid out once.
 #[derive(Default)]
 pub struct Cache {
     labels: RefCell<HashMap<PlaceId, pango::Layout>>,
+    /// Of the place that was selected last.
+    capital: RefCell<Option<(PlaceId, pango::Layout)>>,
 }
 
 impl Cache {
     pub fn clear(&self) {
         self.labels.borrow_mut().clear();
+        self.capital.take();
     }
 }
 
@@ -62,8 +66,19 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
         dot(snapshot, at, DOT_RADIUS + 0.8, theme.border.alpha(1.0));
         dot(snapshot, at, DOT_RADIUS, theme.text.alpha(0.55));
     }
-    draw_labels(scene, cache, &shown, &is_dot, snapshot);
+    let capital = capital(scene).filter(|(p, _)| !is_dot(p));
+    if let Some((_, at)) = capital {
+        star(snapshot, at, &theme);
+    }
+    draw_labels(scene, cache, &shown, &is_dot, capital, snapshot);
     snapshot.pop();
+}
+
+/// The selected place, and where on the screen its capital is.
+fn capital<'a>(scene: &Scene<'a>) -> Option<(&'a Place, (f32, f32))> {
+    let Some(Hit::Place(id)) = scene.selected else { return None };
+    let place = scene.atlas.world.places.get(id.index())?;
+    Some((place, scene.camera.to_screen(place.capital_at?, scene.size)))
 }
 
 fn in_view(shape: &Shape, camera: &Camera, size: (f32, f32)) -> bool {
@@ -77,9 +92,15 @@ fn draw_labels(
     cache: &Cache,
     shown: &[&Place],
     is_dot: &dyn Fn(&Place) -> bool,
+    capital: Option<(&Place, (f32, f32))>,
     snapshot: &gtk::Snapshot,
 ) {
     let mut layouts = cache.labels.borrow_mut();
+    let star = capital.map(|(p, (x, y))| {
+        let r = STAR_RADIUS + 1.0;
+        (p.id, [x - r, y - r, x + r, y + r])
+    });
+    let mut own_name: Option<Rect> = None;
     let mut found = Vec::new();
     for p in shown {
         let width = {
@@ -91,13 +112,7 @@ fn draw_labels(
         if dot && scene.camera.scale < 1600.0 {
             continue;
         }
-        let layout = layouts.entry(p.id).or_insert_with(|| {
-            let layout = scene.widget.create_pango_layout(Some(&p.name));
-            let attrs = pango::AttrList::new();
-            attrs.insert(pango::AttrFloat::new_scale(0.92));
-            layout.set_attributes(Some(&attrs));
-            layout
-        });
+        let layout = layouts.entry(p.id).or_insert_with(|| layout(scene.widget, &p.name, 0.92));
         let (w, h) = layout.pixel_size();
         let (w, h) = (w as f32, h as f32);
         if !dot && width < w * 0.85 {
@@ -105,19 +120,37 @@ fn draw_labels(
         }
         let (x, y) = scene.camera.to_screen(p.shape.label_at, scene.size);
         let (left, top) = if dot { (x + 7.0, y - h / 2.0) } else { (x - w / 2.0, y - h / 2.0) };
-        let cand = LabelCand {
-            rect: [left - 2.0, top, left + w + 2.0, top + h],
-            priority: (width * 10.0) as u32,
-        };
-        found.push((cand, layout.clone()));
+        let mut rect = [left - 2.0, top, left + w + 2.0, top + h];
+        if let Some((_, star)) = star.filter(|(id, _)| *id == p.id) {
+            rect = clear_of(rect, star);
+            own_name = Some(rect);
+        }
+        let cand = LabelCand { rect, priority: (width * 10.0) as u32 };
+        found.push((cand, Some(layout.clone())));
+    }
+    if let (Some((p, _)), Some((_, star))) = (capital, star) {
+        // Other names make way for the star and the capital's name.
+        found.push((LabelCand { rect: star, priority: u32::MAX }, None));
+        let mut cached = cache.capital.borrow_mut();
+        if cached.as_ref().is_none_or(|(id, _)| *id != p.id) {
+            let name = p.facts.capital.as_deref().unwrap_or_default();
+            *cached = Some((p.id, layout(scene.widget, name, 0.85)));
+        }
+        if let Some((_, layout)) = &*cached {
+            let (w, h) = layout.pixel_size();
+            if let Some(rect) = beside(star, (w as f32 + 4.0, h as f32), own_name, scene.size) {
+                found.push((LabelCand { rect, priority: u32::MAX }, Some(layout.clone())));
+            }
+        }
     }
     let (cands, layouts): (Vec<_>, Vec<_>) = found.into_iter().unzip();
     for i in place_labels(&cands, scene.size) {
+        let Some(layout) = &layouts[i] else { continue };
         let [left, top, ..] = cands[i].rect;
         let text = |dx: f32, dy: f32, color: gtk::gdk::RGBA| {
             snapshot.save();
             snapshot.translate(&graphene::Point::new(left + 2.0 + dx, top + dy));
-            snapshot.append_layout(&layouts[i], &color);
+            snapshot.append_layout(layout, &color);
             snapshot.restore();
         };
         for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
@@ -125,6 +158,29 @@ fn draw_labels(
         }
         text(0.0, 0.0, scene.theme.text.alpha(1.0));
     }
+}
+
+fn layout(widget: &gtk::Widget, text: &str, scale: f64) -> pango::Layout {
+    let layout = widget.create_pango_layout(Some(text));
+    let attrs = pango::AttrList::new();
+    attrs.insert(pango::AttrFloat::new_scale(scale));
+    layout.set_attributes(Some(&attrs));
+    layout
+}
+
+/// A five-pointed star with an outline that sets it off from the land.
+fn star(snapshot: &gtk::Snapshot, at: (f32, f32), theme: &colors::Theme) {
+    let path = gsk::PathBuilder::new();
+    for i in 0..10 {
+        let radius = if i % 2 == 0 { STAR_RADIUS } else { STAR_RADIUS * 0.45 };
+        let (sin, cos) = (i as f32 * std::f32::consts::PI / 5.0).sin_cos();
+        let (x, y) = (at.0 + radius * sin, at.1 - radius * cos);
+        if i == 0 { path.move_to(x, y) } else { path.line_to(x, y) }
+    }
+    path.close();
+    let path = path.to_path();
+    snapshot.append_stroke(&path, &gsk::Stroke::new(2.5), &theme.border.alpha(1.0));
+    snapshot.append_fill(&path, gsk::FillRule::Winding, &theme.text.alpha(1.0));
 }
 
 fn dot(snapshot: &gtk::Snapshot, at: (f32, f32), radius: f32, color: gtk::gdk::RGBA) {

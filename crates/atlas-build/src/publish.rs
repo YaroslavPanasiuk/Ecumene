@@ -57,6 +57,11 @@ pub fn report(world: &World, problems: &[Problem]) -> String {
         let _ = writeln!(text, "```\n{}\n```", ids.join(" "));
         text += "\nOtherwise fix the files in `data/`.\n";
     }
+    let lost = world.places.iter().filter(|p| p.facts.capital.is_some() && p.capital_at.is_none());
+    let lost: Vec<&str> = lost.map(|p| p.name.as_str()).collect();
+    if !lost.is_empty() {
+        let _ = writeln!(text, "\nCapitals without a position: {}.", lost.join(", "));
+    }
     text += "\nConflict areas are adapted from Wikipedia (CC BY-SA 4.0), borders from Natural Earth \
              (public domain) and facts from Wikidata (CC0).\n";
     text
@@ -108,6 +113,17 @@ mod tests {
         assert_eq!((m.format, m.size, m.data_version.as_str()), (1, 3, "2027-01-01"));
         let url = "https://github.com/YaroslavPanasiuk/Ecumene/releases/download/data-2027-01-01/world.ecu";
         assert_eq!(m.url, url);
+    }
+
+    #[test]
+    fn the_report_lists_capitals_without_a_position() {
+        let mut w = tiny_world();
+        assert!(!report(&w, &[]).contains("without a position"));
+        w.places[1].capital_at = None;
+        w.places[2].capital_at = None;
+        w.places[2].facts.capital = None;
+        let text = report(&w, &[]);
+        assert!(text.contains("Capitals without a position: Enclavia.\n"), "{text}");
     }
 
     #[test]

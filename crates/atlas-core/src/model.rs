@@ -129,6 +129,9 @@ pub struct Place {
     pub neighbours: Vec<PlaceId>,
     pub flag_png: Option<Vec<u8>>,
     pub shape: Shape,
+    /// Where `facts.capital` is. The world file keeps these in a section of their own.
+    #[serde(skip)]
+    pub capital_at: Option<Pt>,
     /// Palette slot, 0..=5. Neighbours differ.
     pub color: u8,
 }
@@ -213,6 +216,8 @@ impl World {
             ensure(p.neighbours.iter().all(is_place), "a neighbour", &p.key)?;
             ensure(p.color < FILL_COLORS, "the colour", &p.key)?;
             ensure(p.shape.is_sound(), "the outline", &p.key)?;
+            let sound = p.capital_at.iter().flatten().all(|x| x.is_finite());
+            ensure(sound, "the capital", &p.key)?;
         }
         for (i, d) in self.disputes.iter().enumerate() {
             ensure(d.id.index() == i, "the number", &d.key)?;

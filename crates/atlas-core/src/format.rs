@@ -1,4 +1,5 @@
-//! The world file: magic, format version, then two compressed sections.
+//! The world file: magic, format version, then compressed sections: the base, conflicts, and where
+//! capitals are. Files from before the last one was added end without it, and apps from then ignore it.
 //! Conflicts are separate because their source licence (CC BY-SA) differs.
 
 use std::borrow::Cow;
@@ -7,7 +8,7 @@ use std::io::Read;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Dispute, Place, World};
+use crate::model::{Dispute, Place, Pt, World};
 
 const MAGIC: &[u8] = b"ECUMENE\0";
 pub const FORMAT_VERSION: u32 = 1;
@@ -52,6 +53,8 @@ pub fn encode(w: &World) -> Vec<u8> {
     out.extend(FORMAT_VERSION.to_le_bytes());
     write_section(&mut out, &base);
     write_section(&mut out, &w.conflicts);
+    let capitals: Vec<Option<Pt>> = w.places.iter().map(|p| p.capital_at).collect();
+    write_section(&mut out, &capitals);
     out
 }
 
@@ -64,7 +67,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
     }
     let base: Base = read_section(&mut rest)?;
     let conflicts = read_section(&mut rest)?;
-    let world = World {
+    let mut world = World {
         data_version: base.data_version.into_owned(),
         built: base.built,
         credits: base.credits.into_owned(),
@@ -72,6 +75,15 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         disputes: base.disputes.into_owned(),
         conflicts,
     };
+    if !rest.is_empty() {
+        let capitals: Vec<Option<Pt>> = read_section(&mut rest)?;
+        if capitals.len() != world.places.len() {
+            return Err(corrupt("the number of capitals is wrong"));
+        }
+        for (place, at) in world.places.iter_mut().zip(capitals) {
+            place.capital_at = at;
+        }
+    }
     world.validate().map_err(corrupt)?;
     Ok(world)
 }
@@ -146,9 +158,36 @@ mod tests {
     #[test]
     fn truncated_is_corrupt_not_panic() {
         let b = encode(&tiny_world());
-        for n in 12..b.len() {
+        // Ending right before the capitals is fine; see below.
+        for n in (12..b.len()).filter(|n| *n != without_capitals(&b).len()) {
             assert!(matches!(decode(&b[..n]), Err(FormatError::Corrupt(_))), "length {n}");
         }
+    }
+
+    /// The file as it was before it had capitals.
+    fn without_capitals(file: &[u8]) -> &[u8] {
+        let mut end = 12;
+        for _ in 0..2 {
+            let len = u64::from_le_bytes(file[end..end + 8].try_into().unwrap());
+            end += 8 + len as usize;
+        }
+        &file[..end]
+    }
+
+    #[test]
+    fn files_from_before_capitals_can_be_read() {
+        let mut w = tiny_world();
+        let bytes = encode(&w);
+        w.places.iter_mut().for_each(|p| p.capital_at = None);
+        assert_eq!(decode(without_capitals(&bytes)).unwrap(), w);
+    }
+
+    #[test]
+    fn one_capital_too_few_is_refused() {
+        let bytes = encode(&tiny_world());
+        let mut short = without_capitals(&bytes).to_vec();
+        write_section(&mut short, &vec![None::<Pt>; 3]);
+        assert!(matches!(decode(&short), Err(FormatError::Corrupt(_))));
     }
 
     #[test]
@@ -163,7 +202,8 @@ mod tests {
     #[test]
     fn files_that_do_not_fit_together_are_refused() {
         type Damage = (&'static str, fn(&mut World));
-        let broken: [Damage; 12] = [
+        let broken: [Damage; 13] = [
+            ("capital", |w| w.places[0].capital_at = Some([f32::NAN, 0.0])),
             ("place number", |w| w.places[1].id = PlaceId(9)),
             ("sovereign", |w| w.places[1].sovereign = Some(PlaceId(4))),
             ("neighbour", |w| w.places[0].neighbours.push(PlaceId(4))),

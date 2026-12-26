@@ -94,6 +94,27 @@ fn every_un_member_has_the_essentials() {
 }
 
 #[test]
+fn capitals_are_where_they_should_be() {
+    let w = world();
+    for p in w.places.iter().filter(|p| p.status == Status::UnMember) {
+        assert!(p.capital_at.is_some(), "the capital of {} has no position", p.name);
+    }
+    for (key, lon, lat) in [
+        ("UKR", 30.52, 50.45),
+        ("ESP", -3.70, 40.42),
+        ("AUS", 149.13, -35.29),
+        ("BRA", -47.88, -15.79),
+        ("USA", -77.04, 38.90),
+        ("FJI", 178.44, -18.14),
+    ] {
+        let p = w.places.iter().find(|p| p.key == key).unwrap();
+        let (at, want) = (p.capital_at.unwrap(), project(lon, lat));
+        let off = (at[0] - want[0]).hypot(at[1] - want[1]);
+        assert!(off < 0.005, "{:?} is {off} away", p.facts.capital); // About 30 km.
+    }
+}
+
+#[test]
 fn stays_small() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
     assert!(std::fs::metadata(path).unwrap().len() < 15_000_000);

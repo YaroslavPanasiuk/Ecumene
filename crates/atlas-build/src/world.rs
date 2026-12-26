@@ -55,6 +55,7 @@ fn add_facts(drafts: &mut Assembled) -> Result<Vec<String>> {
     for p in &mut drafts.places {
         let entity = entities.remove(&p.qid).unwrap_or_default();
         corrections.push(std::mem::replace(&mut p.facts, entity.facts));
+        p.capital_at = entity.capital_at;
         if p.facts.official_name.is_none() && !p.formal.is_empty() {
             p.facts.official_name = Some(p.formal.clone());
         }
@@ -65,6 +66,7 @@ fn add_facts(drafts: &mut Assembled) -> Result<Vec<String>> {
     }
     set_leaders(&mut drafts.places, &leaders::fetch(cache_dir())?)?;
     for (p, correction) in drafts.places.iter_mut().zip(corrections) {
+        p.capital_at = p.capital_at.filter(|_| keeps_capital(&correction, &p.facts));
         p.facts = merge(correction, std::mem::take(&mut p.facts));
     }
     Ok(credits)
@@ -97,6 +99,11 @@ fn set_leaders(places: &mut [PlaceDraft], listed: &HashMap<String, Leaders>) -> 
         }
     }
     Ok(())
+}
+
+/// Whether the capital, and so its position, is still the one that Wikidata names.
+fn keeps_capital(correction: &Facts, wikidata: &Facts) -> bool {
+    correction.capital.is_none() || correction.capital == wikidata.capital
 }
 
 /// Takes each field from `first` where it has one, otherwise from `second`.
@@ -149,6 +156,7 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
             facts: p.facts,
             flag_png: p.flag_png,
             shape: shapes.next().context("a shape per place")?,
+            capital_at: p.capital_at,
             color: 0,
         });
     }
@@ -237,6 +245,7 @@ mod tests {
             sovereign: sovereign.map(String::from),
             recognition: None,
             facts: Facts::default(),
+            capital_at: None,
             flag_png: None,
             geom: MultiPolygon(vec![polygon(vec![ring])]),
         }
@@ -290,6 +299,9 @@ mod tests {
     fn corrections_win_over_wikidata() {
         let capital = |s: &str| Facts { capital: Some(s.into()), ..Facts::default() };
         let wikidata = Facts { population: Some(5), ..capital("Old") };
+        assert!(!keeps_capital(&capital("New"), &wikidata));
+        assert!(keeps_capital(&capital("Old"), &wikidata));
+        assert!(keeps_capital(&Facts::default(), &wikidata));
         let merged = merge(capital("New"), wikidata);
         assert_eq!((merged.capital.as_deref(), merged.population), (Some("New"), Some(5)));
     }

@@ -11,7 +11,7 @@ Approved 2026-12-26.
 - The name goes on whichever side has room. It is left out if it would cover the place's own name.
 - One capital per place, the one the pane names. Without a known position there is no star.
 - It is in the right spot in every projection.
-- The monthly job reports a UN member's capital without a position; nothing is guessed.
+- The monthly report lists capitals without a position; nothing is guessed, and it does not stop publishing.
 
 **Not included.** Capitals of places that are not selected, several capitals per country, clicking the star.
 

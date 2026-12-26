@@ -36,6 +36,7 @@ pub fn place(id: u16, name: &str, shape: Shape) -> Place {
         },
         neighbours: vec![],
         flag_png: None,
+        capital_at: Some(shape.label_at),
         shape,
         color: (id % 6) as u8,
     }

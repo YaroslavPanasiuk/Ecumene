@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use atlas_core::model::Facts;
+use atlas_core::model::{Facts, Pt};
+use atlas_core::project::project;
 use serde::Deserialize;
 
 use crate::http;
@@ -13,6 +14,8 @@ use crate::http;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entity {
     pub facts: Facts,
+    /// Where `facts.capital` is, in Equal Earth.
+    pub capital_at: Option<Pt>,
     /// The flag's file name on Wikimedia Commons.
     pub flag: Option<String>,
 }
@@ -46,7 +49,7 @@ fn query(qids: &[String]) -> String {
     let properties = list(&mut PROPERTIES.split(' '));
     // Areas come in many units, so ask for the normalised value, which is in square metres.
     format!(
-        "SELECT ?item ?p ?v ?vLabel ?rank ?time ?end WHERE {{
+        "SELECT ?item ?p ?v ?vLabel ?rank ?time ?end ?at WHERE {{
   VALUES ?item {{ {items} }}
   VALUES ?p {{ {properties} }}
   ?p wikibase:claim ?c ; wikibase:statementProperty ?s .
@@ -57,6 +60,7 @@ fn query(qids: &[String]) -> String {
   BIND(COALESCE(?square_metres, ?raw) AS ?v)
   OPTIONAL {{ ?st pq:P585|pq:P580 ?time }}
   OPTIONAL {{ ?st pq:P582 ?end }}
+  OPTIONAL {{ ?st ps:P36/wdt:P625 ?at }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language \"en,mul\". }}
 }}"
     )
@@ -82,6 +86,8 @@ struct Row {
     rank: Value,
     time: Option<Value>,
     end: Option<Value>,
+    /// Where the capital is.
+    at: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -97,6 +103,7 @@ struct Statement {
     lang: Option<String>,
     preferred: bool,
     time: String,
+    at: Option<(f64, f64)>,
 }
 
 fn id(uri: &str) -> &str {
@@ -107,6 +114,13 @@ fn id(uri: &str) -> &str {
 fn is_id(label: &str) -> bool {
     let digits = label.strip_prefix('Q');
     digits.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Reads "Point(30.5 50.4)".
+fn lon_lat(point: &str) -> Option<(f64, f64)> {
+    let (lon, lat) = point.strip_prefix("Point(")?.strip_suffix(')')?.split_once(' ')?;
+    let (lon, lat): (f64, f64) = (lon.parse().ok()?, lat.parse().ok()?);
+    (lon.abs() <= 180.0 && lat.abs() <= 90.0).then_some((lon, lat))
 }
 
 pub fn parse(json: &[u8]) -> Result<HashMap<String, Entity>> {
@@ -122,6 +136,7 @@ pub fn parse(json: &[u8]) -> Result<HashMap<String, Entity>> {
             lang: row.v.lang,
             preferred: row.rank.value.ends_with("PreferredRank"),
             time: row.time.map(|t| t.value).unwrap_or_default(),
+            at: row.at.and_then(|at| lon_lat(&at.value)),
         };
         let properties = entities.entry(id(&row.item.value).into()).or_default();
         properties.entry(id(&row.p.value).into()).or_default().push(statement);
@@ -174,13 +189,20 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
     };
     let mut time_zones = labels("P421");
     time_zones.sort_by_key(|z| offset_minutes(z));
+    let capital = label("P36");
+    // A city may have several positions, and answers come in any order.
+    let capital_at = best("P36")
+        .into_iter()
+        .filter(|s| Some(&s.label) == capital.as_ref())
+        .filter_map(|s| s.at)
+        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
     let government = some_labels("P122", 2).join(", ");
     Entity {
         facts: Facts {
             official_name: best("P1448")
                 .first()
                 .map(|s| s.value.trim_start_matches("the ").to_string()),
-            capital: label("P36"),
+            capital,
             population: number("P1082").map(|n| n as u64),
             area_km2: number("P2046").map(|m2| m2 / 1e6),
             government: (!government.is_empty()).then_some(government),
@@ -193,6 +215,7 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
             tld: label("P78"),
             time_zones,
         },
+        capital_at: capital_at.map(|(lon, lat)| project(lon, lat)),
         flag: best("P41").first().map(|s| id(&s.value).to_string()),
     }
 }
@@ -280,6 +303,35 @@ mod tests {
     fn unlabelled_and_missing_values_are_dropped() {
         let f = facts(&[("P36", "x", "Q12345", "Normal", "", "")]);
         assert_eq!(f, Facts::default());
+    }
+
+    #[test]
+    fn the_position_is_that_of_the_named_capital() {
+        let row = |label: &str, rank: &str, at: &str| {
+            json!({
+                "item": {"value": "http://www.wikidata.org/entity/Q1"},
+                "p": {"value": "http://www.wikidata.org/entity/P36"},
+                "v": {"value": "x"},
+                "vLabel": {"value": label},
+                "rank": {"value": format!("http://wikiba.se/ontology#{rank}Rank")},
+                "at": {"value": at},
+            })
+        };
+        let entity = |rows: &[Value]| {
+            let json = json!({"results": {"bindings": rows}}).to_string();
+            parse(json.as_bytes()).unwrap().remove("Q1").unwrap()
+        };
+        let old = row("Almaty", "Normal", "Point(76.9 43.2)");
+        let new = row("Astana", "Preferred", "Point(71.4 51.1)");
+        let again = row("Astana", "Preferred", "Point(71.5 51.2)");
+        for rows in [[old.clone(), new.clone(), again.clone()], [again, new, old]] {
+            let e = entity(&rows);
+            assert_eq!(e.facts.capital.as_deref(), Some("Astana"));
+            assert_eq!(e.capital_at, Some(project(71.4, 51.1)));
+        }
+        for bad in ["", "Point(1)", "Point(200 10)", "<http://moon> Point(1 2)", "Point(NaN 1)"] {
+            assert_eq!(entity(&[row("Astana", "Normal", bad)]).capital_at, None, "{bad}");
+        }
     }
 
     #[test]

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use atlas_core::model::{Facts, Status};
+use atlas_core::model::{Facts, Pt, Status};
 use geo::{Area, BooleanOps, Euclidean, Length, MultiPolygon};
 use serde::Deserialize;
 
@@ -104,6 +104,8 @@ pub struct PlaceDraft {
     pub formal: String,
     /// Corrections at first; the rest is filled in from Wikidata.
     pub facts: Facts,
+    /// Where the capital is, in Equal Earth.
+    pub capital_at: Option<Pt>,
     pub flag_png: Option<Vec<u8>>,
     pub geom: MultiPolygon<f64>,
 }
@@ -215,6 +217,7 @@ pub fn apply(input: Inputs, c: &Corrections, disputes: Vec<DisputeEntry>) -> Res
             aliases: over.map(|o| o.aliases.clone()).unwrap_or_default(),
             recognition: over.and_then(|o| o.recognition.clone()),
             facts: over.map(|o| o.facts.clone()).unwrap_or_default(),
+            capital_at: None,
             flag_png: None,
             formal: a.formal,
             key: a.key,

@@ -13,6 +13,9 @@ impl World {
         if to == Projection::EqualEarth {
             return self;
         }
+        for at in self.places.iter_mut().filter_map(|p| p.capital_at.as_mut()) {
+            *at = point(*at, to);
+        }
         let places = self.places.iter_mut().map(|p| &mut p.shape);
         let disputes = self.disputes.iter_mut().map(|d| &mut d.shape);
         places.chain(disputes).for_each(|s| convert(s, to));
@@ -119,6 +122,7 @@ mod tests {
         assert_eq!(w.validate(), Ok(()));
         let to = |p| point(p, Projection::Mercator);
         assert_eq!(w.conflicts[0].towns[0].at, to([0.25, 0.5]));
+        assert_eq!(w.places[0].capital_at, Some(to([0.5, 0.5])));
         assert_eq!(w.disputes[0].shape.label_at, to([0.15, 0.5]));
         let shapes = w.places.iter().map(|p| &p.shape);
         for s in shapes.chain(&w.conflicts[0].areas[0].bands) {
