@@ -1,5 +1,6 @@
 mod about;
 mod bench;
+mod game_ui;
 mod hover;
 mod hover_card;
 mod i18n;

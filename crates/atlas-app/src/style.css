@@ -6,6 +6,13 @@
   box-shadow: 0 1px 6px rgb(0 0 0 / 30%);
 }
 
+.result {
+  border-radius: 14px;
+  background: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+  box-shadow: 0 1px 8px rgb(0 0 0 / 35%);
+}
+
 .legend {
   padding: 5px 0;
   border-radius: 8px;
