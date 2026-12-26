@@ -289,7 +289,7 @@ impl Window {
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
-        self.year.set_visible(shown.is_some() && !game);
+        self.year.set_visible(shown.is_some());
         self.year.set_label(&shown.map(year).unwrap_or_default());
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
@@ -547,7 +547,7 @@ impl Window {
                     match outcome {
                         Outcome::Updated(world) => {
                             let world = store::with_play(*world, &bundled);
-                            Ok(Atlas::new(world, projection, list))
+                            Ok(Atlas::of_today(world, projection, list))
                         }
                         other => Err(other),
                     }

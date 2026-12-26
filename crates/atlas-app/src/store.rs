@@ -11,10 +11,42 @@ use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
-use atlas_core::setup::Catalog;
+use atlas_core::setup::{Catalog, Setup};
 use atlas_core::spatial::{Hit, SpatialIndex};
+use gtk::glib;
 
 use crate::updater::{data_dir, load_best};
+
+/// What games can ask about each map. It needs no world, so that the menu works whatever is shown.
+#[derive(Clone, Debug, Default)]
+pub struct Catalogs {
+    today: Catalog,
+    old: Vec<(i32, Catalog)>,
+}
+
+impl Catalogs {
+    /// Takes today's world with all of its places, and the file with earlier years. There are only games
+    /// about today without that file.
+    pub fn new(today: &World, history: &[u8]) -> Self {
+        let index = if history.is_empty() { Ok(vec![]) } else { history::index(history) };
+        let index = index.unwrap_or_else(|error| {
+            glib::g_warning!("ecumene", "there are no games on old maps: {error}");
+            vec![]
+        });
+        let old = index.iter().map(|(year, states)| (*year, Catalog::of_year(*year, states)));
+        Self { today: Catalog::new(today), old: old.collect() }
+    }
+
+    /// A year without a map means today.
+    pub fn of(&self, year: Option<i32>) -> &Catalog {
+        self.old.iter().find(|(y, _)| Some(*y) == year).map_or(&self.today, |(_, catalog)| catalog)
+    }
+
+    /// The years that have a map.
+    pub fn years(&self) -> Vec<i32> {
+        self.old.iter().map(|(year, _)| *year).collect()
+    }
+}
 
 /// A world with everything needed to look things up in it.
 pub struct Atlas {
@@ -24,21 +56,18 @@ pub struct Atlas {
     pub list: CountryList,
     pub index: SpatialIndex,
     pub search: SearchIndex,
-    /// What games can ask about today's places, whatever the list. Also there for an old map.
-    pub catalog: Catalog,
+    /// The same whatever the year and the list.
+    pub catalogs: Catalogs,
 }
 
 impl Atlas {
-    /// Takes a world as it comes from its file.
-    pub fn new(world: World, projection: Projection, list: CountryList) -> Self {
+    /// Takes a world as it comes from its file, or one of an earlier year.
+    fn new(world: World, projection: Projection, list: CountryList, catalogs: Catalogs) -> Self {
         let world = world.into_projection(projection);
-        let (catalog, world) = match world.old {
-            None => (Catalog::new(&world), world.showing(list)),
-            Some(_) => (Catalog::default(), world),
-        };
+        let world = if world.old.is_some() { world } else { world.showing(list) };
         let index = SpatialIndex::new(&world);
         let search = SearchIndex::new(&world);
-        Self { world, projection, list, index, search, catalog }
+        Self { world, projection, list, index, search, catalogs }
     }
 
     /// The year that it shows, or nothing for today.
@@ -46,9 +75,18 @@ impl Atlas {
         self.world.old.as_ref().map(|old| old.year)
     }
 
-    /// Whether games with a list can be played on it as it is.
-    pub fn suits(&self, list: CountryList) -> bool {
-        self.year().is_none() && self.list == list
+    /// Takes today's world as it comes from its file.
+    pub fn of_today(world: World, projection: Projection, list: CountryList) -> Self {
+        let history = std::fs::read(bundled_path(HISTORY)).unwrap_or_default();
+        let catalogs = Catalogs::new(&world, &history);
+        Self::new(world, projection, list, catalogs)
+    }
+
+    /// Whether a game can be played on it as it is.
+    pub fn suits(&self, setup: &Setup) -> bool {
+        // Only questions about today's countries depend on their list.
+        let has_list = setup.year.is_none() && setup.has_countries();
+        self.year() == setup.year && (!has_list || self.list == setup.list)
     }
 }
 
@@ -107,7 +145,7 @@ pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Res
         return old_atlas(&bytes, year, world, projection, list)
             .with_context(|| path.display().to_string());
     }
-    Ok(Atlas::new(world, projection, list))
+    Ok(Atlas::of_today(world, projection, list))
 }
 
 fn old_atlas(
@@ -117,8 +155,8 @@ fn old_atlas(
     projection: Projection,
     list: CountryList,
 ) -> Result<Atlas> {
-    let catalog = Catalog::new(&today);
-    Ok(Atlas { catalog, ..Atlas::new(old_world(bytes, year, today)?, projection, list) })
+    let catalogs = Catalogs::new(&today, bytes);
+    Ok(Atlas::new(old_world(bytes, year, today)?, projection, list, catalogs))
 }
 
 /// Turns today's world into that of an earlier year.
@@ -191,6 +229,7 @@ mod tests {
     use atlas_core::continents::Continent;
     use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
     use atlas_core::format::encode as encode_world;
+    use atlas_core::geography::Group;
     use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId, Status};
     use atlas_core::search::Found;
@@ -200,13 +239,13 @@ mod tests {
     #[test]
     fn an_old_atlas_keeps_the_version_of_its_land() {
         let world = old_world(&encode(&[tiny_era()]), 1914, tiny_world()).unwrap();
-        let atlas = Atlas::new(world, Projection::Mercator, CountryList::Iso);
+        let atlas = Atlas::of_today(world, Projection::Mercator, CountryList::Iso);
         assert_eq!(atlas.world.data_version, tiny_world().data_version);
         assert_eq!((atlas.year(), atlas.world.places.len()), (Some(1914), 2));
         let found = atlas.search.find("oldland col", 5);
         assert_eq!(found, [Found::Place(PlaceId(1))], "search finds its states");
         assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
-        let today = Atlas::new(tiny_world(), Projection::Mercator, CountryList::Iso);
+        let today = Atlas::of_today(tiny_world(), Projection::Mercator, CountryList::Iso);
         assert_eq!(today.year(), None);
     }
 
@@ -229,15 +268,50 @@ mod tests {
         assert_eq!(with_play(app.clone(), b"broken"), app, "it has its own");
     }
 
+    fn setup(list: CountryList, topics: &[Topic], year: Option<i32>) -> Setup {
+        Setup {
+            topics: topics.to_vec(),
+            list,
+            continents: vec![Continent::Europe],
+            limit: None,
+            gray_out: true,
+            famous: true,
+            year,
+        }
+    }
+
     #[test]
-    fn a_game_needs_todays_map_with_its_list() {
-        let atlas = Atlas::new(tiny_world(), Projection::Mercator, CountryList::UnMembers);
-        assert!(atlas.suits(CountryList::UnMembers));
-        assert!(!atlas.suits(CountryList::Iso));
-        let bytes = encode(&[tiny_era()]);
+    fn a_game_needs_the_map_of_its_year_and_list() {
         let list = CountryList::UnMembers;
+        let today = Atlas::of_today(tiny_world(), Projection::Mercator, list);
+        let places = |list, year| setup(list, &[Topic::Location], year);
+        assert!(today.suits(&places(list, None)));
+        assert!(!today.suits(&places(CountryList::Iso, None)));
+        assert!(!today.suits(&places(list, Some(1914))));
+        let lakes = [Topic::Nature(Group::Lakes)];
+        assert!(today.suits(&setup(CountryList::Iso, &lakes, None)), "asks about no country");
+        let bytes = encode(&[tiny_era()]);
         let old = old_atlas(&bytes, 1914, tiny_world(), Projection::Mercator, list).unwrap();
-        assert!(!old.suits(list), "an old map");
+        assert!(!old.suits(&places(list, None)), "an old map");
+        assert!(!old.suits(&setup(list, &lakes, None)));
+        assert!(!old.suits(&places(list, Some(1815))));
+        assert!(old.suits(&places(list, Some(1914))));
+        assert!(old.suits(&places(CountryList::Iso, Some(1914))), "old maps have no list");
+    }
+
+    #[test]
+    fn games_know_what_every_map_can_ask() {
+        let mut early = tiny_era();
+        early.year = -500;
+        early.states.truncate(1);
+        let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()]));
+        let count = |year| {
+            catalogs.of(year).available(&setup(CountryList::Everything, &[Topic::Location], year))
+        };
+        assert_eq!([Some(-500), Some(1914)].map(count), [1, 1], "one of two is in Europe");
+        assert_eq!(catalogs.years(), [-500, 1914]);
+        let today = Catalogs::new(&tiny_world(), b"damaged");
+        assert!(today.years().is_empty());
     }
 
     #[test]
@@ -246,7 +320,7 @@ mod tests {
         world.places[3].key = "KOS".into();
         world.places[3].status = Status::PartlyRecognised;
         let count = |atlas: &Atlas, list| {
-            atlas.catalog.available(&Setup {
+            atlas.catalogs.of(None).available(&Setup {
                 topics: vec![Topic::Location],
                 list,
                 continents: vec![Continent::Europe],
@@ -259,7 +333,7 @@ mod tests {
         let list = CountryList::UnMembers;
         let bytes = encode(&[tiny_era()]);
         let old = old_atlas(&bytes, 1914, world.clone(), Projection::Mercator, list).unwrap();
-        let today = Atlas::new(world, Projection::Mercator, list);
+        let today = Atlas::of_today(world, Projection::Mercator, list);
         for atlas in [today, old] {
             assert_eq!(
                 [CountryList::UnMembers, CountryList::States].map(|l| count(&atlas, l)),
@@ -273,7 +347,7 @@ mod tests {
         let mut world = tiny_world();
         world.places[3].status = Status::Unrecognised;
         let year = old_world(&encode(&[tiny_era()]), 1914, world.clone()).unwrap();
-        let atlas = |world, list| Atlas::new(world, Projection::Mercator, list);
+        let atlas = |world, list| Atlas::of_today(world, Projection::Mercator, list);
         let old = atlas(year, CountryList::UnMembers).world;
         assert_eq!((old.places.len(), old.plain.len()), (2, 0));
         let today = atlas(world, CountryList::UnMembers);
@@ -297,7 +371,7 @@ mod tests {
     fn a_selection_that_a_game_does_not_have_is_found_afterwards() {
         let mut world = tiny_world();
         world.places[1].status = Status::Unrecognised;
-        let atlas = |list| Atlas::new(world.clone(), Projection::Mercator, list).world;
+        let atlas = |list| Atlas::of_today(world.clone(), Projection::Mercator, list).world;
         let (map, game) = (atlas(CountryList::Everything), atlas(CountryList::UnMembers));
         let [gone, moved] = [1, 2].map(|id| Known::new(Hit::Place(PlaceId(id)), &map));
         assert_eq!([gone.find(&game), moved.find(&game)], [None, Some(Hit::Place(PlaceId(1)))]);

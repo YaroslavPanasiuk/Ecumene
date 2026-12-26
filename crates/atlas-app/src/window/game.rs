@@ -9,6 +9,7 @@ use adw::prelude::*;
 use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Verdict};
 use atlas_core::geography::FeatureId;
+use atlas_core::lists::CountryList;
 use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
 use atlas_core::thing::Thing;
@@ -53,6 +54,12 @@ impl Starts {
     fn is_wanted(&self, start: u32) -> bool {
         self.0.get() == start
     }
+}
+
+/// Whether another map has to be loaded, by the year and list of what is shown and what is wanted. The list
+/// does not matter for an earlier year.
+fn needs_reload(shown: (Option<i32>, CountryList), wanted: (Option<i32>, CountryList)) -> bool {
+    shown.0 != wanted.0 || (wanted.0.is_none() && shown.1 != wanted.1)
 }
 
 /// A world to show, and its level of detail to draw at once.
@@ -102,21 +109,21 @@ impl Window {
             self,
             move |setup| this.start_game(setup)
         );
-        game_menu::present(&self.window, atlas.catalog.clone(), &self.settings, start);
+        game_menu::present(&self.window, atlas.catalogs.clone(), &self.settings, start);
     }
 
-    /// Starts a game, first loading today's world with its list of countries unless that is shown already.
-    /// The map stays as it is until then.
+    /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
+    /// already. The map stays as it is until then.
     fn start_game(self: &Rc<Self>, setup: Setup) {
         let Some(shown) = self.atlas.borrow().clone() else { return };
         let start = self.game_starts.begin();
-        if shown.suits(setup.list) {
+        if shown.suits(&setup) {
             return self.begin_game(setup, None);
         }
         let number = self.loads.get().wrapping_add(1);
         self.loads.set(number); // Any other load is out of date.
         let projection = settings::projection(&self.settings);
-        let list = setup.list;
+        let (list, year) = (setup.list, setup.year);
         let lod = self.map.camera_in(projection).lod();
         self.play.set_sensitive(false);
         self.result.root.set_sensitive(false);
@@ -125,7 +132,7 @@ impl Window {
             self,
             async move {
                 let world = gio::spawn_blocking(move || {
-                    let atlas = store::load(projection, list, None)?;
+                    let atlas = store::load(projection, list, year)?;
                     let first = Level::build(&atlas.world, lod, map::now());
                     anyhow::Ok((Arc::new(atlas), Some((lod, first))))
                 });
@@ -164,10 +171,11 @@ impl Window {
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
         }
-        let key = atlas.catalog.key(&setup);
+        let key = atlas.catalogs.of(setup.year).key(&setup);
         let best_before = settings::best(&self.settings, &key);
-        let view = view_box(&atlas.world, &setup.continents);
-        self.game_bar.begin(setup.topics.contains(&Topic::Flag));
+        let asked = setup.effective();
+        let view = view_box(&atlas.world, &asked.continents);
+        self.game_bar.begin(asked.topics.contains(&Topic::Flag));
         self.round.replace(Some(Round { game, setup, key, best_before, before }));
         self.close();
         self.card.reset();
@@ -285,20 +293,19 @@ impl Window {
         self.show_game(false);
         self.map.set_look(None);
         let (camera, selected) = round.before;
-        let find = |this: &Self| {
-            let atlas = this.atlas.borrow();
-            selected.as_ref().and_then(|known| known.find(&atlas.as_ref()?.world))
-        };
-        let found = find(self);
+        let shown = self.atlas.borrow().clone();
+        let year = settings::year(&self.settings);
+        let list = settings::list(&self.settings);
+        // States of another year are others, even if some have the same names.
+        let same = shown.as_ref().filter(|atlas| atlas.year() == year);
+        let found = selected.as_ref().and_then(|known| known.find(&same?.world));
         if let Some(hit) = found {
             self.select(hit);
         }
         self.map.return_to(camera);
         self.map.grab_focus();
-        let year = settings::year(&self.settings);
-        let list = settings::list(&self.settings);
-        // Games are played on today's map, with a list of their own.
-        let fits = year.is_none() && self.atlas.borrow().as_ref().is_some_and(|a| a.suits(list));
+        // Games have a year and a list of their own.
+        let fits = shown.is_some_and(|a| !needs_reload((a.year(), a.list), (year, list)));
         if self.reload_waits.replace(false) || !fits {
             glib::spawn_future_local(glib::clone!(
                 #[strong(rename_to = this)]
@@ -335,5 +342,16 @@ mod tests {
         assert!(starts.is_wanted(second));
         starts.cancel();
         assert!(!starts.is_wanted(second), "the player has quit while it loaded");
+    }
+
+    #[test]
+    fn the_map_is_only_loaded_again_if_another_is_wanted() {
+        let (iso, un) = (CountryList::Iso, CountryList::UnMembers);
+        assert!(!needs_reload((None, iso), (None, iso)));
+        assert!(needs_reload((None, iso), (None, un)), "a game with another list");
+        assert!(needs_reload((None, iso), (Some(1914), iso)), "the old map comes back");
+        assert!(needs_reload((Some(1914), iso), (None, iso)));
+        assert!(needs_reload((Some(1914), iso), (Some(1815), iso)));
+        assert!(!needs_reload((Some(1914), iso), (Some(1914), un)), "old maps have no list");
     }
 }

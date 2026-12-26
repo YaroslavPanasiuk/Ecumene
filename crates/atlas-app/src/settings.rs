@@ -59,6 +59,8 @@ struct SavedGame {
     limit: u32,
     gray_out: bool,
     famous: bool,
+    /// 0 is today.
+    year: i32,
 }
 
 impl SavedGame {
@@ -71,7 +73,7 @@ impl SavedGame {
             limit: (self.limit > 0).then_some(self.limit),
             gray_out: self.gray_out,
             famous: self.famous,
-            year: None,
+            year: known_year(self.year),
         }
     }
 }
@@ -85,6 +87,7 @@ impl From<&Setup> for SavedGame {
             limit: setup.limit.unwrap_or(0),
             gray_out: setup.gray_out,
             famous: setup.famous,
+            year: setup.year.unwrap_or(0),
         }
     }
 }
@@ -99,6 +102,7 @@ pub fn game(settings: &gio::Settings) -> Setup {
         limit: settings.uint("game-limit"),
         gray_out: settings.boolean("game-gray-out"),
         famous: settings.boolean("game-famous"),
+        year: settings.int("game-year"),
     };
     saved.setup()
 }
@@ -111,6 +115,7 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_uint("game-limit", saved.limit));
     warn(settings.set_boolean("game-gray-out", saved.gray_out));
     warn(settings.set_boolean("game-famous", saved.famous));
+    warn(settings.set_int("game-year", saved.year));
 }
 
 /// The best score under a key from a `Catalog`, or 0.
@@ -192,7 +197,7 @@ mod tests {
             limit: None,
             gray_out: false,
             famous: false,
-            year: None,
+            year: Some(-500),
         };
         for limit in [None, Some(25)] {
             let setup = Setup { limit, ..setup.clone() };
@@ -203,6 +208,8 @@ mod tests {
         saved.topics.push("anthem".into());
         saved.continents.push("atlantis".into());
         assert_eq!(saved.setup(), setup, "what is not known is left out");
+        saved.year = 1900;
+        assert_eq!(saved.setup().year, None, "there is no such map");
     }
 
     #[test]
@@ -221,6 +228,7 @@ mod tests {
             limit: default("game-limit").parse().unwrap(),
             gray_out: default("game-gray-out").parse().unwrap(),
             famous: default("game-famous").parse().unwrap(),
+            year: default("game-year").parse().unwrap(),
         };
         let expected = Setup {
             topics: vec![Topic::Location],

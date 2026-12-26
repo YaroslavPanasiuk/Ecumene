@@ -70,10 +70,15 @@ pub fn places_in(world: &World, chosen: &[Continent]) -> Vec<PlaceId> {
 }
 
 /// A box around the chosen continents. Places that are also in another continent are left out where
-/// possible, so that Russia does not shrink Europe.
+/// possible, so that Russia does not shrink Europe. States of an earlier year that are in no continent count
+/// for all of them.
 pub fn view_box(world: &World, chosen: &[Continent]) -> [f32; 4] {
-    let is_in = |p: &&Place| chosen.iter().any(|c| c.has(&p.key));
-    let only_in = |p: &&Place| Continent::ALL.iter().all(|c| chosen.contains(c) || !c.has(&p.key));
+    let has = |c: &Continent, p: &Place| match &p.past {
+        Some(past) => past.continents.is_empty() || past.continents.contains(c),
+        None => c.has(&p.key),
+    };
+    let is_in = |p: &&Place| chosen.iter().any(|c| has(c, p));
+    let only_in = |p: &&Place| Continent::ALL.iter().all(|c| chosen.contains(c) || !has(c, p));
     let around = |places: Vec<&Place>| {
         places
             .iter()

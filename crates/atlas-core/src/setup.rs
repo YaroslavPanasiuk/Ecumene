@@ -64,7 +64,7 @@ pub struct Setup {
 
 impl Setup {
     /// Without the choices that mean nothing on the chosen map.
-    fn effective(&self) -> Self {
+    pub fn effective(&self) -> Self {
         let mut setup = self.clone();
         if self.year.is_some() {
             setup.topics = vec![Topic::Location];

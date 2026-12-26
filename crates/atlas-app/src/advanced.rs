@@ -111,10 +111,14 @@ fn countries(settings: &gio::Settings) -> adw::ComboRow {
     row
 }
 
+/// Today's map, then those of some years.
+pub fn map_names(years: &[i32]) -> Vec<String> {
+    std::iter::once(tr("Today")).chain(years.iter().map(|y| year(*y))).collect()
+}
+
 /// The choice between today's map and those of earlier years.
 fn history(settings: &gio::Settings) -> adw::PreferencesGroup {
-    let mut names = vec![tr("Today")];
-    names.extend(YEARS.map(year));
+    let names = map_names(&YEARS);
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let map =
         adw::ComboRow::builder().title(tr("Map")).model(&gtk::StringList::new(&names)).build();

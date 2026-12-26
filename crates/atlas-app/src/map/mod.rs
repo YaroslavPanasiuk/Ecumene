@@ -364,7 +364,9 @@ impl MapView {
             borders,
             old,
             land: land.alpha(1.0),
-            todays_borders: layers.todays_borders.then(|| theme.border.alpha(0.35)),
+            // They would be hints in a game.
+            todays_borders: (layers.todays_borders && look.is_none())
+                .then(|| theme.border.alpha(0.35)),
             fills: &theme.land(borders).map(|fill| fill.alpha(1.0)),
             reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
             dots: &std::array::from_fn::<_, 10, _>(|slot| match slot as u32 {
@@ -741,7 +743,7 @@ mod tests {
         gtk::init().unwrap();
         let map = MapView::default();
         map.set_atlas(
-            Arc::new(Atlas::new(tiny_world(), Projection::default(), Default::default())),
+            Arc::new(Atlas::of_today(tiny_world(), Projection::default(), Default::default())),
             None,
         );
         map.imp().hovered.set(Some(Hit::Place(PlaceId(0))));

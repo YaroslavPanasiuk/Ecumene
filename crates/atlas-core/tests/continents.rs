@@ -72,3 +72,24 @@ fn a_box_around_nothing_but_shared_places_shows_those() {
     w.places.retain(|p| p.key == "RUS");
     assert_eq!(view_box(&w, &[Continent::Europe]), w.places[0].shape.main_part());
 }
+
+#[test]
+fn old_states_are_seen_where_they_are() {
+    let bytes = include_bytes!("../../../assets/history.ecu");
+    let of = |year| atlas_core::history::decode(bytes, year).unwrap().into_world(world());
+    let width = |b: [f32; 4]| b[2] - b[0];
+    let old = of(1914);
+    let africa = view_box(&old, &[Continent::Africa]);
+    assert!(width(africa) < width(view_box(&old, &Continent::ALL)) / 2.0);
+    for (name, is_seen) in [("Union of South Africa", true), ("Brazilian Republic", false)] {
+        let [x, y] = old.places.iter().find(|p| p.name == name).unwrap().shape.label_at;
+        let inside = africa[0] < x && x < africa[2] && africa[1] < y && y < africa[3];
+        assert_eq!(inside, is_seen, "{name}");
+    }
+    let early = of(1279);
+    let everything = view_box(&early, &Continent::ALL);
+    for p in &early.places {
+        let b = p.shape.main_part();
+        assert!(everything[0] <= b[0] && b[2] <= everything[2], "{}", p.name);
+    }
+}

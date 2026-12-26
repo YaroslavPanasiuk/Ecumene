@@ -457,11 +457,7 @@ impl Renderer {
             self.old_map(level, f, f.land);
         } else if let Some(level) = ready {
             self.fill(&level.land, f, &[f.land; 6], 0.0);
-            if f.marks.is_empty() {
-                self.fill(&level.places, f, f.fills, 0.0);
-            } else {
-                self.fill_marked(&level.places, f);
-            }
+            self.fill_places(&level.places, f);
             if !f.borders {
                 // Smooths the coasts and closes hairline gaps, below the lakes on a border.
                 self.outline(&level.land, f, f.land, 1.1, None);
@@ -541,7 +537,7 @@ impl Renderer {
         mark(LAND);
         self.fill(&level.land, f, &[land; 6], 0.0);
         only(LAND, LAND);
-        self.fill(&level.places, f, f.fills, 0.0);
+        self.fill_places(&level.places, f);
         if f.borders {
             self.outline(&level.places, f, f.border, 1.1, None);
         }
@@ -701,6 +697,15 @@ impl Renderer {
                 let count = (r.end - r.start) as i32;
                 gl.draw_elements(glow::TRIANGLES, count, glow::UNSIGNED_INT, r.start as i32 * 4);
             }
+        }
+    }
+
+    /// In their own colours, or in those that a game gives them.
+    fn fill_places(&self, places: &GpuMesh, f: &Frame) {
+        if f.marks.is_empty() {
+            self.fill(places, f, f.fills, 0.0);
+        } else {
+            self.fill_marked(places, f);
         }
     }
 

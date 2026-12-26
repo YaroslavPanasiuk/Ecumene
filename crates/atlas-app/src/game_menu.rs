@@ -6,13 +6,15 @@ use std::rc::Rc;
 use adw::prelude::*;
 use atlas_core::continents::Continent;
 use atlas_core::geography::Group;
+use atlas_core::history::YEARS_WITH_CONTINENTS;
 use atlas_core::lists::CountryList;
 use atlas_core::setup::{Catalog, Setup, Topic};
 use gtk::{gio, glib};
 
-use crate::advanced::list_name;
+use crate::advanced::{list_name, map_names};
 use crate::i18n::{tr, trf};
 use crate::settings;
+use crate::store::Catalogs;
 
 fn name(continent: Continent) -> String {
     match continent {
@@ -75,15 +77,43 @@ fn parse_limit(text: &str) -> Option<u32> {
     (number > 0).then_some(number)
 }
 
+/// The choices that matter, which are the ones to show.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Parts {
+    /// What counts as a country.
+    list: bool,
+    nature: bool,
+    /// Famous natural places or all.
+    which_ones: bool,
+    continents: bool,
+    /// Whether there is more to ask about countries than where they are.
+    other_topics: bool,
+}
+
+/// `topics` are those that are ticked, though they say nothing about an old map.
+fn visible(year: Option<i32>, topics: &[Topic]) -> Parts {
+    let Some(year) = year else {
+        return Parts {
+            list: topics.iter().any(|t| t.group().is_none()),
+            nature: true,
+            which_ones: topics.iter().any(|t| t.group().is_some()),
+            continents: true,
+            other_topics: true,
+        };
+    };
+    Parts { continents: YEARS_WITH_CONTINENTS.contains(&year), ..Parts::default() }
+}
+
 /// How many questions the game will have or what is missing, and whether it can start. Without a setup, the
 /// number of questions makes no sense.
 fn summary(catalog: &Catalog, setup: Option<&Setup>, best: u32) -> (String, bool) {
     let missing = |text: String| (text, false);
     let Some(setup) = setup else { return missing(tr("Enter a number of questions")) };
-    if setup.topics.is_empty() {
+    let parts = visible(setup.year, &setup.topics);
+    if parts.other_topics && setup.topics.is_empty() {
         return missing(tr("Choose what to guess"));
     }
-    if setup.continents.is_empty() {
+    if parts.continents && setup.continents.is_empty() {
         return missing(tr("Choose where to play"));
     }
     let (total, available) = (catalog.total(setup), catalog.available(setup));
@@ -119,16 +149,34 @@ fn rows(rows: &[&gtk::Widget]) -> gtk::ListBox {
     list
 }
 
-fn section(title: String, parts: &[&gtk::Widget]) -> gtk::Box {
+fn heading(title: String) -> gtk::Label {
+    gtk::Label::builder().label(title).xalign(0.0).css_classes(["heading"]).build()
+}
+
+fn section(heading: &gtk::Label, parts: &[&gtk::Widget]) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    let heading = gtk::Label::builder().label(title).xalign(0.0).css_classes(["heading"]).build();
-    section.append(&heading);
+    section.append(heading);
     parts.iter().for_each(|part| section.append(*part));
     section
 }
 
-/// The widgets that hold the choices.
+/// Those that are ticked.
+fn on<T: Copy>(choices: &[(T, gtk::ToggleButton)]) -> Vec<T> {
+    choices.iter().filter(|(_, button)| button.is_active()).map(|(t, _)| *t).collect()
+}
+
+/// The widgets that hold the choices. Those that are hidden keep theirs.
 struct Form {
+    /// The first row is today, then come the years.
+    map: adw::ComboRow,
+    years: Vec<i32>,
+    /// Says "Countries" or "States".
+    countries: gtk::Label,
+    topics_box: adw::WrapBox,
+    /// All that there is to ask on old maps.
+    only_location: gtk::ToggleButton,
+    nature_section: gtk::Box,
+    places_section: gtk::Box,
     topics: [(Topic, gtk::ToggleButton); 3],
     nature: [(Topic, gtk::ToggleButton); 9],
     /// The first row is only the famous ones.
@@ -144,7 +192,8 @@ struct Form {
 }
 
 impl Form {
-    fn new(last: &Setup) -> Self {
+    /// `years` have a map.
+    fn new(last: &Setup, years: Vec<i32>) -> Self {
         let combo = |title: String, names: Vec<String>, selected: u32| {
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
             let model = gtk::StringList::new(&names);
@@ -171,16 +220,39 @@ impl Form {
             .activates_default(true)
             .build();
         let topic = |t: Topic| (t, choice(topic_name(t), last.topics.contains(&t)));
+        let topics = Topic::COUNTRIES.map(topic);
+        let nature = Group::ALL.map(|group| topic(Topic::Nature(group)));
+        let which_frame = rows(&[which.upcast_ref()]);
+        // Translators: heading for the choice of seas, rivers, mountains and so on.
+        let nature_section = section(
+            &heading(tr("Nature")),
+            &[choices(nature.iter().map(|(_, b)| b)).upcast_ref(), which_frame.upcast_ref()],
+        );
+        // Translators: all continents.
+        let world = choice(tr("World"), Continent::ALL.iter().all(|c| last.continents.contains(c)));
+        let continents = Continent::ALL.map(|c| (c, choice(name(c), last.continents.contains(&c))));
+        let places = choices(std::iter::once(&world).chain(continents.iter().map(|(_, b)| b)));
+        // Translators: heading for the choice of continents.
+        let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
+        let only_location = choice(topic_name(Topic::Location), true);
+        only_location.set_sensitive(false);
+        let row = years.iter().position(|y| Some(*y) == last.year).map_or(0, |i| i + 1);
         Self {
-            topics: Topic::COUNTRIES.map(topic),
-            nature: Group::ALL.map(|group| topic(Topic::Nature(group))),
-            which_frame: rows(&[which.upcast_ref()]),
+            map: combo(tr("Map"), map_names(&years), row as u32),
+            years,
+            countries: heading(tr("Countries")),
+            topics_box: choices(topics.iter().map(|(_, b)| b)),
+            only_location,
+            nature_section,
+            places_section,
+            topics,
+            nature,
+            which_frame,
             which,
             list_frame: rows(&[list.upcast_ref()]),
             list,
-            // Translators: all continents.
-            world: choice(tr("World"), Continent::ALL.iter().all(|c| last.continents.contains(c))),
-            continents: Continent::ALL.map(|c| (c, choice(name(c), last.continents.contains(&c)))),
+            world,
+            continents,
             limit: combo(tr("Questions"), limits, limit_row(last.limit)),
             number,
             gray_out: adw::SwitchRow::builder()
@@ -200,53 +272,66 @@ impl Form {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let topics = choices(self.topics.iter().map(|(_, button)| button));
-        let nature = choices(self.nature.iter().map(|(_, button)| button));
-        let continents = self.continents.iter().map(|(_, button)| button);
-        let places = choices(std::iter::once(&self.world).chain(continents));
         let game =
             rows(&[self.limit.upcast_ref(), self.number.upcast_ref(), self.gray_out.upcast_ref()]);
+        if !self.years.is_empty() {
+            page.append(&rows(&[self.map.upcast_ref()]));
+        }
+        let only_location = choices([&self.only_location]);
         page.append(&section(
-            tr("Countries"),
-            &[topics.upcast_ref(), self.list_frame.upcast_ref()],
+            &self.countries,
+            &[
+                self.topics_box.upcast_ref(),
+                only_location.upcast_ref(),
+                self.list_frame.upcast_ref(),
+            ],
         ));
-        // Translators: heading for the choice of seas, rivers, mountains and so on.
-        page.append(&section(tr("Nature"), &[nature.upcast_ref(), self.which_frame.upcast_ref()]));
-        // Translators: heading for the choice of continents.
-        page.append(&section(tr("Where"), &[places.upcast_ref()]));
+        page.append(&self.nature_section);
+        page.append(&self.places_section);
         // Translators: heading for the rules of a game.
-        page.append(&section(tr("Game"), &[game.upcast_ref()]));
+        page.append(&section(&heading(tr("Game")), &[game.upcast_ref()]));
         page
+    }
+
+    /// The year of the chosen map, or nothing for today's.
+    fn year(&self) -> Option<i32> {
+        self.years.get((self.map.selected() as usize).checked_sub(1)?).copied()
+    }
+
+    /// What is ticked, also if that is hidden.
+    fn ticked(&self) -> Vec<Topic> {
+        [on(&self.topics), on(&self.nature)].concat()
     }
 
     /// What is chosen, or nothing if the number of questions makes no sense.
     fn setup(&self) -> Option<Setup> {
-        fn on<T: Copy>(choices: &[(T, gtk::ToggleButton)]) -> Vec<T> {
-            choices.iter().filter(|(_, button)| button.is_active()).map(|(t, _)| *t).collect()
-        }
         let limit = match self.limit.selected() {
             0 => None,
             CUSTOM => Some(parse_limit(&self.number.text())?),
             row => LIMITS.get(row as usize - 1).copied(),
         };
         Some(Setup {
-            topics: [on(&self.topics), on(&self.nature)].concat(),
+            topics: self.ticked(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
             continents: on(&self.continents),
             limit,
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
-            year: None,
+            year: self.year(),
         })
     }
 
     /// Shows only the choices that matter.
     fn tidy(&self) {
-        let is_any = |choices: &[(Topic, gtk::ToggleButton)]| {
-            choices.iter().any(|(_, button)| button.is_active())
-        };
-        self.list_frame.set_visible(is_any(&self.topics));
-        self.which_frame.set_visible(is_any(&self.nature));
+        let parts = visible(self.year(), &self.ticked());
+        // Translators: heading for the choice of what to ask about the states of an earlier year.
+        self.countries.set_label(&if parts.other_topics { tr("Countries") } else { tr("States") });
+        self.topics_box.set_visible(parts.other_topics);
+        self.only_location.set_visible(!parts.other_topics);
+        self.list_frame.set_visible(parts.list);
+        self.nature_section.set_visible(parts.nature);
+        self.which_frame.set_visible(parts.which_ones);
+        self.places_section.set_visible(parts.continents);
         self.number.set_visible(self.limit.selected() == CUSTOM);
     }
 
@@ -292,7 +377,7 @@ impl Form {
                 changed();
             }
         ));
-        for row in [&self.list, &self.which, &self.limit] {
+        for row in [&self.map, &self.list, &self.which, &self.limit] {
             let changed = changed.clone();
             row.connect_selected_notify(move |_| changed());
         }
@@ -308,11 +393,11 @@ impl Form {
 /// Asks what to play, starting from the last game.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
-    catalog: Catalog,
+    catalogs: Catalogs,
     settings: &gio::Settings,
     start: impl Fn(Setup) + 'static,
 ) {
-    let form = Rc::new(Form::new(&settings::game(settings)));
+    let form = Rc::new(Form::new(&settings::game(settings), catalogs.years()));
     let text =
         gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).css_classes(["numeric"]).build();
     let button = gtk::Button::builder()
@@ -333,8 +418,9 @@ pub fn present(
         move || {
             form.tidy();
             let setup = form.setup();
+            let catalog = catalogs.of(form.year());
             let best = setup.as_ref().map_or(0, |s| settings::best(&settings, &catalog.key(s)));
-            let (line, can_start) = summary(&catalog, setup.as_ref(), best);
+            let (line, can_start) = summary(catalog, setup.as_ref(), best);
             text.set_label(&line);
             button.set_sensitive(can_start);
         }
@@ -484,5 +570,30 @@ mod tests {
         assert_eq!(limit_row(None), 0);
         assert_eq!([10, 20, 50, 100].map(|n| limit_row(Some(n))), [1, 2, 3, 4]);
         assert_eq!(limit_row(Some(25)), CUSTOM);
+    }
+
+    #[test]
+    fn only_choices_that_matter_on_the_map_are_shown() {
+        let lakes = Topic::Nature(Group::Lakes);
+        let today =
+            Parts { nature: true, continents: true, other_topics: true, ..Parts::default() };
+        assert_eq!(visible(None, &[]), today);
+        assert_eq!(visible(None, &[Topic::Flag]), Parts { list: true, ..today });
+        assert_eq!(visible(None, &[lakes]), Parts { which_ones: true, ..today });
+        for topics in [&[][..], &[lakes, Topic::Flag]] {
+            assert_eq!(visible(Some(-500), topics), Parts::default());
+            assert_eq!(visible(Some(1914), topics), Parts { continents: true, ..Parts::default() });
+        }
+    }
+
+    #[test]
+    fn the_summary_counts_old_states() {
+        let states = vec![vec![]; 121];
+        let catalog = Catalog::of_year(1279, &states);
+        let nothing = Setup { topics: vec![], continents: vec![], ..setup() };
+        let old = Setup { year: Some(1279), ..nothing.clone() };
+        assert_eq!(summary(&catalog, Some(&old), 0), ("121 questions".into(), true));
+        let modern = Setup { year: Some(1914), ..nothing };
+        assert_eq!(summary(&catalog, Some(&modern), 0), ("Choose where to play".into(), false));
     }
 }
