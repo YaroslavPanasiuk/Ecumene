@@ -22,6 +22,7 @@ use crate::updater::{data_dir, load_best};
 pub struct Catalogs {
     today: Catalog,
     old: Vec<(i32, Catalog)>,
+    credits: Vec<String>,
 }
 
 impl Catalogs {
@@ -34,7 +35,12 @@ impl Catalogs {
             Index::default()
         });
         let old = index.years.iter().map(|(year, states)| (*year, Catalog::of_year(*year, states)));
-        Self { today: Catalog::new(today), old: old.collect() }
+        Self { today: Catalog::new(today), old: old.collect(), credits: index.credits }
+    }
+
+    /// Authors of flags on old maps that ask for attribution.
+    pub fn credits(&self) -> &[String] {
+        &self.credits
     }
 
     /// A year without a map means today.
@@ -304,14 +310,16 @@ mod tests {
         let mut early = tiny_era();
         early.year = -500;
         early.states.truncate(1);
-        let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()], &[]));
+        let credits = ["Flag of Oldland, 1914: Ann, CC BY 4.0".to_string()];
+        let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()], &credits));
+        assert_eq!(catalogs.credits(), credits);
         let count = |year| {
             catalogs.of(year).available(&setup(CountryList::Everything, &[Topic::Location], year))
         };
         assert_eq!([Some(-500), Some(1914)].map(count), [1, 1], "one of two is in Europe");
         assert_eq!(catalogs.years(), [-500, 1914]);
         let today = Catalogs::new(&tiny_world(), b"damaged");
-        assert!(today.years().is_empty());
+        assert!(today.years().is_empty() && today.credits().is_empty());
     }
 
     #[test]

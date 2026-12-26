@@ -176,7 +176,8 @@ impl Window {
         let best_before = settings::best(&self.settings, &key);
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
-        self.game_bar.begin(asked.topics.contains(&Topic::Flag));
+        let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
+        self.game_bar.begin(has_flags);
         self.round.replace(Some(Round { game, setup, key, best_before, before }));
         self.close();
         self.card.reset();

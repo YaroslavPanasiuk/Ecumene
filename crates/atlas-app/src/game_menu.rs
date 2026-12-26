@@ -86,22 +86,29 @@ struct Parts {
     /// Famous natural places or all.
     which_ones: bool,
     continents: bool,
-    /// Whether there is more to ask about countries than where they are.
-    other_topics: bool,
+    /// What there is to ask about countries besides where they are.
+    flag: bool,
+    capital: bool,
 }
 
-/// `topics` are those that are ticked, though they say nothing about an old map.
-fn visible(year: Option<i32>, topics: &[Topic]) -> Parts {
+/// `ticked` may have topics that are hidden. `on_map` are those that the map has questions about.
+fn visible(year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
     let Some(year) = year else {
         return Parts {
-            list: topics.iter().any(|t| t.group().is_none()),
+            list: ticked.iter().any(|t| t.group().is_none()),
             nature: true,
-            which_ones: topics.iter().any(|t| t.group().is_some()),
+            which_ones: ticked.iter().any(|t| t.group().is_some()),
             continents: true,
-            other_topics: true,
+            flag: true,
+            capital: true,
         };
     };
-    Parts { continents: YEARS_WITH_CONTINENTS.contains(&year), ..Parts::default() }
+    Parts {
+        continents: YEARS_WITH_CONTINENTS.contains(&year),
+        flag: on_map.contains(&Topic::Flag),
+        capital: on_map.contains(&Topic::Capital),
+        ..Parts::default()
+    }
 }
 
 /// How many questions the game will have or what is missing, and whether it can start. Without a setup, the
@@ -109,11 +116,10 @@ fn visible(year: Option<i32>, topics: &[Topic]) -> Parts {
 fn summary(catalog: &Catalog, setup: Option<&Setup>, best: u32) -> (String, bool) {
     let missing = |text: String| (text, false);
     let Some(setup) = setup else { return missing(tr("Enter a number of questions")) };
-    let parts = visible(setup.year, &setup.topics);
-    if parts.other_topics && setup.topics.is_empty() {
+    if catalog.effective(setup).topics.is_empty() {
         return missing(tr("Choose what to guess"));
     }
-    if parts.continents && setup.continents.is_empty() {
+    if setup.has_continents() && setup.continents.is_empty() {
         return missing(tr("Choose where to play"));
     }
     let (total, available) = (catalog.total(setup), catalog.available(setup));
@@ -172,9 +178,8 @@ struct Form {
     years: Vec<i32>,
     /// Says "Countries" or "States".
     countries: gtk::Label,
-    topics_box: adw::WrapBox,
-    /// All that there is to ask on old maps.
-    only_location: gtk::ToggleButton,
+    /// Whether the player ticked "Location", while a map that has nothing else to ask keeps it ticked.
+    own_location: Cell<Option<bool>>,
     nature_section: gtk::Box,
     places_section: gtk::Box,
     topics: [(Topic, gtk::ToggleButton); 3],
@@ -234,15 +239,12 @@ impl Form {
         let places = choices(std::iter::once(&world).chain(continents.iter().map(|(_, b)| b)));
         // Translators: heading for the choice of continents.
         let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
-        let only_location = choice(topic_name(Topic::Location), true);
-        only_location.set_sensitive(false);
         let row = years.iter().position(|y| Some(*y) == last.year).map_or(0, |i| i + 1);
         Self {
             map: combo(tr("Map"), map_names(&years), row as u32),
             years,
             countries: heading(tr("Countries")),
-            topics_box: choices(topics.iter().map(|(_, b)| b)),
-            only_location,
+            own_location: Cell::new(None),
             nature_section,
             places_section,
             topics,
@@ -277,14 +279,10 @@ impl Form {
         if !self.years.is_empty() {
             page.append(&rows(&[self.map.upcast_ref()]));
         }
-        let only_location = choices([&self.only_location]);
+        let topics = choices(self.topics.iter().map(|(_, b)| b));
         page.append(&section(
             &self.countries,
-            &[
-                self.topics_box.upcast_ref(),
-                only_location.upcast_ref(),
-                self.list_frame.upcast_ref(),
-            ],
+            &[topics.upcast_ref(), self.list_frame.upcast_ref()],
         ));
         page.append(&self.nature_section);
         page.append(&self.places_section);
@@ -298,9 +296,32 @@ impl Form {
         self.years.get((self.map.selected() as usize).checked_sub(1)?).copied()
     }
 
-    /// What is ticked, also if that is hidden.
+    /// What the player ticked, also if that is hidden.
     fn ticked(&self) -> Vec<Topic> {
-        [on(&self.topics), on(&self.nature)].concat()
+        let mut ticked = [on(&self.topics), on(&self.nature)].concat();
+        if self.own_location.get() == Some(false) {
+            ticked.retain(|topic| *topic != Topic::Location);
+        }
+        ticked
+    }
+
+    /// Keeps "Location" ticked while there is nothing else to ask.
+    fn fix_location(&self, is_alone: bool) {
+        for (_, button) in self.topics.iter().filter(|(topic, _)| *topic == Topic::Location) {
+            button.set_sensitive(!is_alone);
+            // The button reports its change, which leads here again, so remember first.
+            match self.own_location.get() {
+                None if is_alone => {
+                    self.own_location.set(Some(button.is_active()));
+                    button.set_active(true);
+                }
+                Some(own) if !is_alone => {
+                    self.own_location.set(None);
+                    button.set_active(own);
+                }
+                _ => {}
+            }
+        }
     }
 
     /// What is chosen, or nothing if the number of questions makes no sense.
@@ -321,13 +342,21 @@ impl Form {
         })
     }
 
-    /// Shows only the choices that matter.
-    fn tidy(&self) {
-        let parts = visible(self.year(), &self.ticked());
+    /// Shows only the choices that matter. `on_map` are the topics that the chosen map has.
+    fn tidy(&self, on_map: &[Topic]) {
+        let parts = visible(self.year(), &self.ticked(), on_map);
+        self.fix_location(self.year().is_some() && !parts.flag && !parts.capital);
         // Translators: heading for the choice of what to ask about the states of an earlier year.
-        self.countries.set_label(&if parts.other_topics { tr("Countries") } else { tr("States") });
-        self.topics_box.set_visible(parts.other_topics);
-        self.only_location.set_visible(!parts.other_topics);
+        let states = tr("States");
+        let is_old = self.year().is_some();
+        self.countries.set_label(&if is_old { states } else { tr("Countries") });
+        for (topic, button) in &self.topics {
+            button.set_visible(match topic {
+                Topic::Flag => parts.flag,
+                Topic::Capital => parts.capital,
+                _ => true,
+            });
+        }
         self.list_frame.set_visible(parts.list);
         self.nature_section.set_visible(parts.nature);
         self.which_frame.set_visible(parts.which_ones);
@@ -416,9 +445,9 @@ pub fn present(
         #[strong]
         settings,
         move || {
-            form.tidy();
-            let setup = form.setup();
             let catalog = catalogs.of(form.year());
+            form.tidy(&catalog.topics());
+            let setup = form.setup();
             let best = setup.as_ref().map_or(0, |s| settings::best(&settings, &catalog.key(s)));
             let (line, can_start) = summary(catalog, setup.as_ref(), best);
             text.set_label(&line);
@@ -576,25 +605,46 @@ mod tests {
     #[test]
     fn only_choices_that_matter_on_the_map_are_shown() {
         let lakes = Topic::Nature(Group::Lakes);
+        let all = &Topic::COUNTRIES[..];
         let today =
-            Parts { nature: true, continents: true, other_topics: true, ..Parts::default() };
-        assert_eq!(visible(None, &[]), today);
-        assert_eq!(visible(None, &[Topic::Flag]), Parts { list: true, ..today });
-        assert_eq!(visible(None, &[lakes]), Parts { which_ones: true, ..today });
-        for topics in [&[][..], &[lakes, Topic::Flag]] {
-            assert_eq!(visible(Some(-500), topics), Parts::default());
-            assert_eq!(visible(Some(1914), topics), Parts { continents: true, ..Parts::default() });
+            Parts { nature: true, continents: true, flag: true, capital: true, ..Parts::default() };
+        assert_eq!(visible(None, &[], all), today);
+        assert_eq!(visible(None, &[Topic::Flag], all), Parts { list: true, ..today });
+        assert_eq!(visible(None, &[lakes], all), Parts { which_ones: true, ..today });
+        for ticked in [&[][..], &[lakes, Topic::Flag]] {
+            assert_eq!(visible(Some(-500), ticked, &[Topic::Location]), Parts::default());
+            let capitals = visible(Some(-500), ticked, &[Topic::Location, Topic::Capital]);
+            assert_eq!(capitals, Parts { capital: true, ..Parts::default() });
+            let modern = Parts { continents: true, flag: true, capital: true, ..Parts::default() };
+            assert_eq!(visible(Some(1914), ticked, all), modern);
         }
+    }
+
+    fn states(count: usize, capital: bool) -> Vec<Known> {
+        vec![Known { continents: vec![], capital, flag: false }; count]
     }
 
     #[test]
     fn the_summary_counts_old_states() {
-        let states = vec![Known { continents: vec![], capital: false, flag: false }; 121];
-        let catalog = Catalog::of_year(1279, &states);
+        let catalog = Catalog::of_year(1279, &states(121, false));
         let nothing = Setup { topics: vec![], continents: vec![], ..setup() };
-        let old = Setup { year: Some(1279), ..nothing.clone() };
-        assert_eq!(summary(&catalog, Some(&old), 0), ("121 questions".into(), true));
+        for topics in [vec![], vec![Topic::Flag], vec![Topic::Capital, Topic::Location]] {
+            let old = Setup { year: Some(1279), topics, ..nothing.clone() };
+            assert_eq!(summary(&catalog, Some(&old), 0), ("121 questions".into(), true));
+        }
         let modern = Setup { year: Some(1914), ..nothing };
         assert_eq!(summary(&catalog, Some(&modern), 0), ("Choose where to play".into(), false));
+    }
+
+    #[test]
+    fn what_an_old_map_does_not_have_has_to_be_replaced() {
+        let catalog = Catalog::of_year(1279, &states(121, true));
+        let of = |topics| {
+            let old = Setup { year: Some(1279), topics, ..setup() };
+            summary(&catalog, Some(&old), 0)
+        };
+        assert_eq!(of(vec![Topic::Flag]), ("Choose what to guess".into(), false));
+        assert_eq!(of(vec![Topic::Flag, Topic::Capital]), ("121 questions".into(), true));
+        assert_eq!(of(Topic::COUNTRIES.to_vec()), ("242 questions".into(), true));
     }
 }
