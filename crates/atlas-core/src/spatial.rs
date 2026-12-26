@@ -6,6 +6,7 @@ use rstar::{
 };
 
 use crate::model::*;
+use crate::thing::Thing;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
@@ -36,10 +37,10 @@ pub const SMALL_PX: f32 = 28.0;
 /// What a click in a game may mean.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Click {
-    /// The place that it is on most of all.
-    pub on: Option<PlaceId>,
-    /// Every place that it could be meant for, in order.
-    pub reach: Vec<PlaceId>,
+    /// What it is on most of all.
+    pub on: Option<Thing>,
+    /// Everything that it could be meant for, in order.
+    pub reach: Vec<Thing>,
 }
 
 // Ordered by which wins when several cover a point.
@@ -199,7 +200,7 @@ impl SpatialIndex {
         let mut reach: Vec<PlaceId> = found.into_iter().map(|(id, _)| id).collect();
         reach.sort_unstable();
         reach.dedup();
-        Click { on, reach }
+        Click { on: on.map(Thing::Place), reach: reach.into_iter().map(Thing::Place).collect() }
     }
 
     fn nearest_dot(&self, w: &World, p: Pt, slop: f32, disputes: bool) -> Option<Owner> {
@@ -255,7 +256,7 @@ pub(crate) fn segment_distance(p: Pt, a: Pt, b: Pt) -> f32 {
 }
 
 /// How far a point is from a polygon, which is 0 inside it.
-fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
+pub(crate) fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
     if polygon.contains(p) {
         return 0.0;
     }
@@ -351,7 +352,11 @@ mod tests {
     fn click_among(p: Pt, scale: f32, among: fn(PlaceId) -> bool) -> (Option<u16>, Vec<u16>) {
         let w = tiny_world();
         let c = SpatialIndex::new(&w).click(&w, p, scale, among);
-        (c.on.map(|id| id.0), c.reach.iter().map(|id| id.0).collect())
+        let number = |thing: &Thing| match thing {
+            Thing::Place(id) => id.0,
+            Thing::Feature(id) => panic!("{id:?} is no place"),
+        };
+        (c.on.as_ref().map(number), c.reach.iter().map(number).collect())
     }
 
     #[test]
@@ -421,7 +426,7 @@ mod tests {
         assert_eq!(hit([1.1, 0.8]), None, "past the coast");
         assert_eq!(hit([0.2, 0.8]), None, "land without a state");
         let click = |p| index.click(&w, p, 1000.0, |_| true);
-        assert_eq!(click([0.8, 0.8]).on, Some(PlaceId(0)));
+        assert_eq!(click([0.8, 0.8]).on, Some(Thing::Place(PlaceId(0))));
         assert_eq!(click([1.1, 0.8]), Click::default());
     }
 
@@ -434,6 +439,6 @@ mod tests {
         let index = SpatialIndex::new(&w);
         let dot = Some(PlaceId(1));
         assert_eq!(index.hit(&w, [1.505, 0.5], 0.01, Areas::ALL), dot.map(Hit::Place));
-        assert_eq!(index.click(&w, [1.505, 0.5], 1000.0, |_| true).on, dot);
+        assert_eq!(index.click(&w, [1.505, 0.5], 1000.0, |_| true).on, dot.map(Thing::Place));
     }
 }

@@ -9,6 +9,7 @@ use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, feature_at};
 use atlas_core::model::PlaceId;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
+use atlas_core::thing::Thing;
 use gtk::{gdk, glib, graphene};
 
 use super::MapView;
@@ -263,12 +264,16 @@ impl MapView {
 
     /// Outlines the place under the pointer without telling which one it is.
     fn update_aim(&self) {
+        let place = |thing| match thing {
+            Thing::Place(id) => Some(id),
+            Thing::Feature(_) => None,
+        };
         let open = |id: &PlaceId| {
             let look = self.imp().look.borrow();
             let is_open = |mark| matches!(mark, Mark::Open | Mark::Right);
             look.as_ref().is_some_and(|look| look.playing && is_open(look.mark(*id)))
         };
-        let aimed = self.pointer().and_then(|at| self.click_at(at).on).filter(open);
+        let aimed = self.pointer().and_then(|at| self.click_at(at).on).and_then(place).filter(open);
         self.set_cursor_from_name(aimed.map(|_| "pointer"));
         if self.imp().aimed.replace(aimed) != aimed {
             self.redraw();

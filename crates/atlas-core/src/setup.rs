@@ -1,19 +1,24 @@
 //! What a game can ask, and what the player chose of it.
 
 use crate::continents::Continent;
+use crate::geography::{FAMOUS_RANK, Feature, FeatureId, Group};
 use crate::lists::CountryList;
-use crate::model::{Place, PlaceId, World};
+use crate::model::{Place, World};
+use crate::thing::Thing;
 
-/// What a question shows. The answer is always a place on the map.
+/// What a question shows. The answer is always something on the map.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Topic {
     Location,
     Flag,
     Capital,
+    /// The name of a natural place.
+    Nature(Group),
 }
 
 impl Topic {
-    pub const ALL: [Self; 3] = [Self::Location, Self::Flag, Self::Capital];
+    /// Those about countries.
+    pub const COUNTRIES: [Self; 3] = [Self::Location, Self::Flag, Self::Capital];
 
     /// The name used in settings and for scores. The first is from when it was the only one.
     pub fn id(self) -> &'static str {
@@ -21,11 +26,21 @@ impl Topic {
             Self::Location => "find-places",
             Self::Flag => "flag",
             Self::Capital => "capital",
+            Self::Nature(group) => group.id(),
         }
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|topic| topic.id() == id)
+        let country = Self::COUNTRIES.into_iter().find(|topic| topic.id() == id);
+        country.or_else(|| Group::from_id(id).map(Self::Nature))
+    }
+
+    /// Nothing for topics about countries.
+    pub fn group(self) -> Option<Group> {
+        match self {
+            Self::Nature(group) => Some(group),
+            _ => None,
+        }
     }
 }
 
@@ -39,6 +54,15 @@ pub struct Setup {
     pub limit: Option<u32>,
     /// Whether places turn gray once they are done.
     pub gray_out: bool,
+    /// Whether only famous natural places are asked. It says nothing about countries.
+    pub famous: bool,
+}
+
+impl Setup {
+    /// Whether anything is asked about countries.
+    pub fn has_countries(&self) -> bool {
+        self.topics.iter().any(|t| t.group().is_none())
+    }
 }
 
 /// Flags that cannot be told apart fairly.
@@ -49,13 +73,16 @@ const RULERS_FLAG: &[&str] = &["SHN", "UMI"];
 
 #[derive(Clone, Debug)]
 struct Entry {
-    id: PlaceId,
+    thing: Thing,
+    /// Those that a country is in. Natural places need none.
     lists: Vec<CountryList>,
     continents: Vec<Continent>,
     topics: Vec<Topic>,
+    /// Always so for countries.
+    is_famous: bool,
 }
 
-/// What can be asked about today's places. The menu counts with it and the game asks from it, so that both
+/// What can be asked about today's world. The menu counts with it and the game asks from it, so that both
 /// agree. It is small, so that the menu needs no world.
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
@@ -66,31 +93,48 @@ impl Catalog {
     /// Takes today's world, with all places or those of one list.
     pub fn new(world: &World) -> Self {
         let entry = |place: &Place| Entry {
-            id: place.id,
+            thing: Thing::Place(place.id),
             lists: CountryList::ALL.into_iter().filter(|list| list.has(place)).collect(),
             continents: Continent::ALL.into_iter().filter(|c| c.has(&place.key)).collect(),
-            topics: Topic::ALL.into_iter().filter(|t| can_ask(world, place, *t)).collect(),
+            topics: Topic::COUNTRIES.into_iter().filter(|t| can_ask(world, place, *t)).collect(),
+            is_famous: true,
         };
-        Self { entries: world.places.iter().map(entry).collect() }
+        let natural = |(i, f): (usize, &Feature)| {
+            Some(Entry {
+                thing: Thing::Feature(FeatureId(i as u16)),
+                lists: vec![],
+                continents: f.play.as_ref().filter(|_| !f.name.is_empty())?.continents.clone(),
+                topics: vec![Topic::Nature(f.kind.group())],
+                is_famous: f.rank <= FAMOUS_RANK,
+            })
+        };
+        let nature = world.features.iter().enumerate().filter_map(natural);
+        Self { entries: world.places.iter().map(entry).chain(nature).collect() }
     }
 
     fn entries<'a>(&'a self, setup: &'a Setup) -> impl Iterator<Item = &'a Entry> {
         self.entries.iter().filter(|e| {
-            e.lists.contains(&setup.list)
-                && e.continents.iter().any(|c| setup.continents.contains(c))
+            let is_chosen = match e.thing {
+                Thing::Place(_) => setup.has_countries() && e.lists.contains(&setup.list),
+                Thing::Feature(_) => {
+                    e.topics.iter().any(|t| setup.topics.contains(t))
+                        && (e.is_famous || !setup.famous)
+                }
+            };
+            is_chosen && e.continents.iter().any(|c| setup.continents.contains(c))
         })
     }
 
-    /// Every place that takes part, also those that no question is about.
-    pub fn places(&self, setup: &Setup) -> Vec<PlaceId> {
-        self.entries(setup).map(|e| e.id).collect()
+    /// Everything that takes part, also places that no question is about.
+    pub fn things(&self, setup: &Setup) -> Vec<Thing> {
+        self.entries(setup).map(|e| e.thing).collect()
     }
 
     /// Everything that fits, whatever the limit.
-    pub fn questions(&self, setup: &Setup) -> Vec<(PlaceId, Topic)> {
+    pub fn questions(&self, setup: &Setup) -> Vec<(Thing, Topic)> {
         let asked = |e: &Entry| {
             let topics = e.topics.iter().filter(|t| setup.topics.contains(t));
-            topics.map(|t| (e.id, *t)).collect::<Vec<_>>()
+            topics.map(|t| (e.thing, *t)).collect::<Vec<_>>()
         };
         self.entries(setup).flat_map(asked).collect()
     }
@@ -117,7 +161,11 @@ impl Catalog {
             joined(setup.topics.iter().map(|t| t.id())),
             joined(used.map(|c| c.id()))
         );
-        if setup.list != CountryList::Everything {
+        let famous = Setup { famous: true, ..setup.clone() };
+        if self.available(&famous) < self.available(setup) {
+            key += ":all-ranks";
+        }
+        if setup.has_countries() && setup.list != CountryList::Everything {
             key += &format!(":{}", setup.list.id());
         }
         let total = self.total(setup);
@@ -153,6 +201,7 @@ pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
 
 fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
     match topic {
+        Topic::Nature(_) => false,
         Topic::Location => true,
         Topic::Capital => place.facts.capital.is_some(),
         Topic::Flag => {
@@ -168,7 +217,9 @@ fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
 mod tests {
     use super::*;
     use crate::continents::Continent::*;
-    use crate::fixtures::tiny_world;
+    use crate::fixtures::{playable_world, tiny_world};
+    use crate::geography::Group;
+    use crate::model::PlaceId;
     use crate::model::World;
     use Topic::*;
 
@@ -179,6 +230,7 @@ mod tests {
             continents: continents.to_vec(),
             limit: None,
             gray_out: true,
+            famous: true,
         }
     }
 
@@ -197,10 +249,10 @@ mod tests {
     #[test]
     fn places_without_a_flag_or_capital_are_not_asked_for_it() {
         let catalog = Catalog::new(&world());
-        let (kenya, tanzania) = (PlaceId(0), PlaceId(1));
+        let (kenya, tanzania) = (Thing::Place(PlaceId(0)), Thing::Place(PlaceId(1)));
         let expected = [(kenya, Location), (kenya, Flag), (kenya, Capital), (tanzania, Location)];
-        assert_eq!(catalog.questions(&setup(&Topic::ALL, &[Africa])), expected);
-        let taking_part = catalog.places(&setup(&[Flag], &[Africa]));
+        assert_eq!(catalog.questions(&setup(&Topic::COUNTRIES, &[Africa])), expected);
+        let taking_part = catalog.things(&setup(&[Flag], &[Africa]));
         assert_eq!(taking_part, [kenya, tanzania], "a place can be a mistake without a question");
     }
 
@@ -212,7 +264,7 @@ mod tests {
             w.places[1].sovereign = Some(PlaceId(0));
             w.places[1].flag_png = Some(vec![flag]);
             let asked = Catalog::new(&w).questions(&setup(&[Flag], &Continent::ALL));
-            asked.iter().filter(|(id, _)| *id == PlaceId(1)).count()
+            asked.iter().filter(|(id, _)| *id == Thing::Place(PlaceId(1))).count()
         };
         assert_eq!(flags("REU", 1), 0);
         assert_eq!(flags("MYT", 3), 1);
@@ -222,7 +274,7 @@ mod tests {
     #[test]
     fn a_limit_never_adds_questions() {
         let catalog = Catalog::new(&world());
-        let total = |limit| catalog.total(&Setup { limit, ..setup(&Topic::ALL, &[Africa]) });
+        let total = |limit| catalog.total(&Setup { limit, ..setup(&Topic::COUNTRIES, &[Africa]) });
         assert_eq!([None, Some(3), Some(4), Some(500)].map(total), [4, 3, 4, 4]);
     }
 
@@ -255,9 +307,78 @@ mod tests {
 
     #[test]
     fn topics_are_known_by_their_ids() {
-        for topic in Topic::ALL {
+        for topic in Topic::COUNTRIES.into_iter().chain(Group::ALL.map(Nature)) {
             assert_eq!(Topic::from_id(topic.id()), Some(topic));
         }
         assert_eq!(Topic::from_id("anthem"), None);
+    }
+
+    /// As `world`, with two lakes in North America, one of them not famous.
+    fn wild_world() -> World {
+        let mut w = playable_world();
+        for (place, key) in w.places.iter_mut().zip(["KEN", "TZA", "FRA", "ATA"]) {
+            place.key = key.into();
+        }
+        w.features[1].name = "Small Pond".into();
+        w.features[1].rank = 4;
+        for lake in &mut w.features[..2] {
+            lake.play.as_mut().unwrap().continents = vec![NorthAmerica];
+        }
+        w
+    }
+
+    #[test]
+    fn only_famous_features_are_asked_unless_all_are_wanted() {
+        let catalog = Catalog::new(&wild_world());
+        let count = |famous| {
+            let lakes = setup(&[Nature(Group::Lakes)], &[NorthAmerica]);
+            catalog.available(&Setup { famous, ..lakes })
+        };
+        assert_eq!([true, false].map(count), [1, 2]);
+        assert_eq!(catalog.available(&setup(&[Nature(Group::Lakes)], &[Africa])), 0);
+    }
+
+    #[test]
+    fn countries_take_part_only_if_they_are_asked() {
+        let catalog = Catalog::new(&wild_world());
+        let count = |topics: &[Topic]| catalog.things(&setup(topics, &Continent::ALL)).len();
+        assert_eq!(count(&[Nature(Group::Seas)]), 3);
+        assert_eq!(count(&[Nature(Group::Seas), Flag]), 7);
+        assert_eq!(count(&[]), 0);
+    }
+
+    #[test]
+    fn features_that_games_know_nothing_about_are_left_out() {
+        let mut w = wild_world();
+        w.features[4].play = None;
+        let seas = setup(&[Nature(Group::Seas)], &[Africa]);
+        assert_eq!(Catalog::new(&w).available(&seas), 2);
+    }
+
+    #[test]
+    fn keys_of_nature_games() {
+        let catalog = Catalog::new(&wild_world());
+        let lakes = || setup(&[Nature(Group::Lakes)], &[NorthAmerica]);
+        let key = |setup: Setup| catalog.key(&setup);
+        assert_eq!(key(lakes()), "lakes:north-america");
+        assert_eq!(key(Setup { famous: false, ..lakes() }), "lakes:north-america:all-ranks");
+        assert_eq!(key(Setup { list: CountryList::Iso, ..lakes() }), "lakes:north-america");
+        let seas = setup(&[Nature(Group::Seas)], &[Africa]);
+        assert_eq!(key(Setup { famous: false, ..seas }), "seas:africa", "all are famous");
+        let list = CountryList::Iso;
+        let mixed = setup(&[Nature(Group::Seas), Location], &[Africa]);
+        assert_eq!(key(Setup { list, ..mixed.clone() }), "find-places+seas:africa:iso-3166");
+        let everything = Setup {
+            list,
+            topics: vec![Location, Nature(Group::Lakes)],
+            continents: vec![Africa, NorthAmerica],
+            limit: Some(1),
+            gray_out: false,
+            famous: false,
+        };
+        let expected = "find-places+lakes:africa+north-america:all-ranks:iso-3166:limit-1:no-gray";
+        assert_eq!(key(everything), expected);
+        let countries = Setup { famous: false, ..setup(&[Location], &[Africa]) };
+        assert_eq!(key(countries), "find-places:africa", "it says nothing about countries");
     }
 }

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::game::{Prompt, Question};
+use atlas_core::geography::Kind;
 use gtk::{glib, pango};
 
 use crate::hover_card::flag;
@@ -13,6 +14,29 @@ use crate::map::input::double_click_time;
 
 /// In pixels. Emblems have to be recognised.
 const FLAG_HEIGHT: f32 = 64.0;
+
+/// Whole sentences, as a word put into one could not be translated well.
+fn feature_text(kind: Kind, name: &str) -> String {
+    // Translators: in each of these, {} is a name that the player has to find on the map.
+    match kind {
+        Kind::Ocean => trf("Find the ocean: {}", &[name]),
+        Kind::Sea => trf("Find the sea: {}", &[name]),
+        Kind::Gulf => trf("Find the gulf: {}", &[name]),
+        Kind::Bay => trf("Find the bay: {}", &[name]),
+        Kind::Strait => trf("Find the strait: {}", &[name]),
+        Kind::Lake => trf("Find the lake: {}", &[name]),
+        Kind::Reservoir => trf("Find the reservoir: {}", &[name]),
+        Kind::River => trf("Find the river: {}", &[name]),
+        Kind::Peak => trf("Find the peak: {}", &[name]),
+        Kind::Range => trf("Find the mountain range: {}", &[name]),
+        Kind::Desert => trf("Find the desert: {}", &[name]),
+        Kind::Canyon => trf("Find the canyon: {}", &[name]),
+        Kind::Waterfall => trf("Find the waterfall: {}", &[name]),
+        Kind::Cape => trf("Find the cape: {}", &[name]),
+        Kind::Island => trf("Find the island: {}", &[name]),
+        Kind::Sight => trf("Find the sight: {}", &[name]),
+    }
+}
 
 /// The top bar during a game.
 pub struct Bar {
@@ -79,6 +103,7 @@ impl Bar {
             Prompt::Name(name) => trf("Find: {}", &[name]),
             // Translators: {} is a city. The player has to click its country on the map.
             Prompt::Capital(city) => trf("Capital: {}", &[city]),
+            Prompt::Feature { kind, name } => feature_text(*kind, name),
             Prompt::Flag(_) if picture.is_some() => String::new(),
             Prompt::Flag(_) => {
                 glib::g_warning!("ecumene", "the flag of {name} cannot be shown");
@@ -231,5 +256,19 @@ mod tests {
         assert_eq!(lines(true, 32, 31)[3], "New best score!");
         assert_eq!(lines(true, 31, 31)[3], "Best: 31");
         assert_eq!(lines(true, 0, 0).len(), 3, "nothing to say about a best of 0");
+    }
+
+    #[test]
+    fn every_natural_place_is_asked_by_name() {
+        use Kind::*;
+        let kinds = [
+            Ocean, Sea, Gulf, Bay, Strait, Lake, Reservoir, River, Peak, Range, Desert, Canyon,
+            Waterfall, Cape, Island, Sight,
+        ];
+        let mut texts = kinds.map(|kind| feature_text(kind, "Danube"));
+        assert_eq!(texts[7], "Find the river: Danube");
+        assert!(texts.iter().all(|text| text.ends_with(": Danube")));
+        texts.sort_unstable();
+        assert!(texts.windows(2).all(|t| t[0] != t[1]), "each kind has a text of its own");
     }
 }

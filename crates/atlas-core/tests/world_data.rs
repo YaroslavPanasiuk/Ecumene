@@ -10,6 +10,7 @@ use atlas_core::model::*;
 use atlas_core::project::{Projection, project};
 use atlas_core::search::{Found, SearchIndex};
 use atlas_core::spatial::{Areas, Hit, SpatialIndex};
+use atlas_core::thing::Thing;
 
 /// Without conflicts.
 const BORDERS: Areas = Areas { conflicts: false, disputes: true };
@@ -197,15 +198,15 @@ fn the_right_half_of_a_shared_island_is_clicked() {
     for scale in [100.0, 1000.0, 10_000.0] {
         for p in ["MAF", "SXM"].map(place) {
             let click = index.click(&w, p.shape.label_at, scale, |_| true);
-            assert_eq!(click.on, Some(p.id), "{} at {scale}", p.name);
+            assert_eq!(click.on, Some(Thing::Place(p.id)), "{} at {scale}", p.name);
         }
     }
     let (vatican, italy) = (place("VAT"), place("ITA"));
     // Just outside the Vatican, in Rome.
     let [x, y] = vatican.shape.label_at;
     let click = index.click(&w, [x + 0.005, y], 1000.0, |_| true);
-    assert_eq!(click.on, Some(vatican.id));
-    assert!(click.reach.contains(&italy.id) && click.reach.contains(&vatican.id));
+    assert_eq!(click.on, Some(Thing::Place(vatican.id)));
+    assert!([vatican, italy].iter().all(|p| click.reach.contains(&Thing::Place(p.id))));
 }
 
 fn feature<'a>(w: &'a World, kind: Kind, name: &str) -> &'a Feature {

@@ -2,9 +2,11 @@
 
 use std::collections::HashMap;
 
+use crate::geography::{Feature, FeatureId, Kind};
 use crate::model::{Place, PlaceId, World};
 use crate::setup::{Catalog, Setup, Topic, same_flag};
 use crate::spatial::Click;
+use crate::thing::Thing;
 
 /// What the player is shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -13,18 +15,23 @@ pub enum Prompt {
     /// A PNG image.
     Flag(Vec<u8>),
     Capital(String),
+    Feature {
+        kind: Kind,
+        name: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Question {
     pub prompt: Prompt,
     /// What it is about.
-    pub place: PlaceId,
-    /// Everything that it fits, such as two places with the same capital.
-    pub answers: Vec<PlaceId>,
+    pub thing: Thing,
+    /// Everything that it fits, such as two places with the same capital, or the parts of a sea.
+    pub answers: Vec<Thing>,
+    pub topic: Topic,
 }
 
-/// How a place stands in a game.
+/// How something on the map stands in a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
     /// A click on it means something, even if it was right before.
@@ -44,12 +51,12 @@ pub enum Mark {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Verdict {
     Ignored,
-    /// What was clicked.
-    Found(PlaceId),
+    /// What was clicked, or the answer if a part of it was clicked that takes no part itself.
+    Found(Thing),
     Won,
     Lost {
-        clicked: PlaceId,
-        answer: PlaceId,
+        clicked: Thing,
+        answer: Thing,
     },
 }
 
@@ -57,10 +64,10 @@ pub struct Game {
     questions: Vec<Question>,
     /// How many are answered, which is also the number of the current one.
     found: usize,
-    /// By place number.
-    marks: Vec<Mark>,
-    /// How many questions each place still has, by its number.
-    left: Vec<usize>,
+    /// Of everything that takes part.
+    marks: HashMap<Thing, Mark>,
+    /// How many questions there still are about each.
+    left: HashMap<Thing, usize>,
     gray_out: bool,
     lost: bool,
 }
@@ -70,22 +77,16 @@ impl Game {
     /// gives the same order. `None` without questions.
     pub fn new(world: &World, setup: &Setup, seed: u64) -> Option<Self> {
         let catalog = Catalog::new(world);
-        let places = catalog.places(setup);
+        let things = catalog.things(setup);
         let mut drawn = catalog.questions(setup);
         shuffle(&mut drawn, seed);
         drawn.truncate(catalog.total(setup));
         if drawn.is_empty() {
             return None;
         }
-        let mut marks = vec![Mark::Outside; world.places.len()];
-        for id in &places {
-            marks[id.index()] = Mark::Open;
-        }
-        let mut left = vec![0; world.places.len()];
-        for (id, _) in &drawn {
-            left[id.index()] += 1;
-        }
-        let ask = |(id, topic)| question(world, &places, id, topic);
+        let marks = things.iter().map(|thing| (*thing, Mark::Open)).collect();
+        let ask = |(thing, topic)| question(world, &things, thing, topic);
+        let left = count(&drawn);
         let questions = space_out(drawn).into_iter().map(ask).collect();
         Some(Self { questions, found: 0, marks, left, gray_out: setup.gray_out, lost: false })
     }
@@ -97,28 +98,30 @@ impl Game {
 
     pub fn judge(&mut self, click: &Click) -> Verdict {
         let Some(question) = self.question() else { return Verdict::Ignored };
-        let answer = question.place;
-        let is_right = |id: &PlaceId| question.answers.contains(id);
+        let answer = question.thing;
+        let is_right = |thing: &Thing| question.answers.contains(thing);
         let right = click.on.filter(is_right).or(click.reach.iter().copied().find(is_right));
         if let Some(clicked) = right {
-            self.left[answer.index()] -= 1;
-            if self.gray_out && self.left[answer.index()] == 0 {
-                self.marks[answer.index()] = Mark::Found;
+            let clicked = if self.mark(clicked) == Mark::Outside { answer } else { clicked };
+            let left = self.left.entry(answer).or_default();
+            *left = left.saturating_sub(1);
+            if self.gray_out && *left == 0 {
+                self.marks.insert(answer, Mark::Found);
             }
             self.found += 1;
             let more = self.question().is_some();
             return if more { Verdict::Found(clicked) } else { Verdict::Won };
         }
         // A gray place can be clicked safely right after it was found, even if others are within reach.
-        let last = self.found.checked_sub(1).map(|i| self.questions[i].place);
-        let is_done = |id: &PlaceId| self.mark(*id) == Mark::Found && click.reach.contains(id);
+        let last = self.found.checked_sub(1).map(|i| self.questions[i].thing);
+        let is_done = |x: &Thing| self.mark(*x) == Mark::Found && click.reach.contains(x);
         if last.as_ref().is_some_and(is_done) {
             return Verdict::Ignored;
         }
         match click.on {
             Some(clicked) if self.mark(clicked) == Mark::Open => {
-                self.marks[clicked.index()] = Mark::Wrong;
-                self.marks[answer.index()] = Mark::Answer;
+                self.marks.insert(clicked, Mark::Wrong);
+                self.marks.insert(answer, Mark::Answer);
                 self.lost = true;
                 Verdict::Lost { clicked, answer }
             }
@@ -135,40 +138,89 @@ impl Game {
         self.questions.len()
     }
 
-    pub fn mark(&self, place: PlaceId) -> Mark {
-        self.marks.get(place.index()).copied().unwrap_or(Mark::Outside)
+    pub fn mark(&self, thing: Thing) -> Mark {
+        self.marks.get(&thing).copied().unwrap_or(Mark::Outside)
+    }
+
+    /// The features that a click may mean now, in order: those of the group that is asked, and every part of
+    /// the answer. Empty while a country is asked.
+    pub fn targets(&self, world: &World) -> Vec<FeatureId> {
+        let Some(question) = self.question() else { return vec![] };
+        let Some(group) = question.topic.group() else { return vec![] };
+        let takes_part = |thing| self.mark(thing) != Mark::Outside;
+        let fits = |id: &FeatureId| {
+            let (thing, f) = (Thing::Feature(*id), &world.features[id.index()]);
+            (f.kind.group() == group && takes_part(thing)) || question.answers.contains(&thing)
+        };
+        (0..world.features.len()).map(|i| FeatureId(i as u16)).filter(fits).collect()
     }
 }
 
-/// `among` are the places that take part.
-fn question(world: &World, among: &[PlaceId], id: PlaceId, topic: Topic) -> Question {
+/// `among` is everything that takes part.
+fn question(world: &World, among: &[Thing], thing: Thing, topic: Topic) -> Question {
+    match thing {
+        Thing::Place(id) => about_place(world, among, id, topic),
+        Thing::Feature(id) => about_feature(world, among, id, topic),
+    }
+}
+
+fn about_feature(world: &World, among: &[Thing], id: FeatureId, topic: Topic) -> Question {
+    let feature = &world.features[id.index()];
+    let is_namesake = |id: FeatureId| {
+        let f = &world.features[id.index()];
+        f.name == feature.name && Some(f.kind.group()) == topic.group()
+    };
+    let above = |f: &Feature| f.play.as_ref()?.part_of;
+    // Itself, then what it is part of, and so on. The world has no circles.
+    let fits = |id: &FeatureId| {
+        let mut wholes = std::iter::successors(Some(*id), |id| above(&world.features[id.index()]));
+        wholes.any(|id| is_namesake(id) && among.contains(&Thing::Feature(id)))
+    };
+    let all = (0..world.features.len()).map(|i| FeatureId(i as u16));
+    let answers = all.filter(fits).map(Thing::Feature).collect();
+    let prompt = Prompt::Feature { kind: feature.kind, name: feature.name.clone() };
+    Question { prompt, thing: Thing::Feature(id), answers, topic }
+}
+
+fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Question {
     let place = &world.places[id.index()];
     let fits = |other: &Place| match topic {
         Topic::Location => other.name == place.name,
         Topic::Capital => other.facts.capital == place.facts.capital,
         Topic::Flag => same_flag(place, other),
+        Topic::Nature(_) => false,
     };
-    let answers = among.iter().copied().filter(|o| fits(&world.places[o.index()])).collect();
+    let is_right = |thing: &Thing| match thing {
+        Thing::Place(id) => fits(&world.places[id.index()]),
+        Thing::Feature(_) => false,
+    };
+    let answers = among.iter().copied().filter(is_right).collect();
     let prompt = match topic {
-        Topic::Location => Prompt::Name(place.name.clone()),
+        Topic::Location | Topic::Nature(_) => Prompt::Name(place.name.clone()),
         Topic::Capital => Prompt::Capital(place.facts.capital.clone().unwrap_or_default()),
         Topic::Flag => Prompt::Flag(place.flag_png.clone().unwrap_or_default()),
     };
-    Question { prompt, place: id, answers }
+    Question { prompt, thing: Thing::Place(id), answers, topic }
 }
 
-/// Keeps questions about the same place apart where possible, and otherwise their order.
-fn space_out(mut rest: Vec<(PlaceId, Topic)>) -> Vec<(PlaceId, Topic)> {
-    let mut left: HashMap<PlaceId, usize> = HashMap::new();
-    for (id, _) in &rest {
-        *left.entry(*id).or_default() += 1;
+/// How many questions there are about each.
+fn count(questions: &[(Thing, Topic)]) -> HashMap<Thing, usize> {
+    let mut count = HashMap::new();
+    for (thing, _) in questions {
+        *count.entry(*thing).or_default() += 1;
     }
-    let mut out: Vec<(PlaceId, Topic)> = Vec::with_capacity(rest.len());
+    count
+}
+
+/// Keeps questions about the same thing apart where possible, and otherwise their order.
+fn space_out(mut rest: Vec<(Thing, Topic)>) -> Vec<(Thing, Topic)> {
+    let mut left = count(&rest);
+    let mut out: Vec<(Thing, Topic)> = Vec::with_capacity(rest.len());
     while !rest.is_empty() {
         let last = out.last().map(|(id, _)| *id);
-        // A place with more than half of the questions has to come now, or some would meet at the end.
-        let urgent = |id: PlaceId| left[&id] * 2 > rest.len();
-        let allowed = |(id, _): &(PlaceId, Topic)| Some(*id) != last;
+        // One with more than half of the questions has to come now, or some would meet at the end.
+        let urgent = |id: Thing| left[&id] * 2 > rest.len();
+        let allowed = |(id, _): &(Thing, Topic)| Some(*id) != last;
         let next = rest
             .iter()
             .position(|q| allowed(q) && urgent(q.0))
@@ -198,10 +250,26 @@ fn shuffle<T>(items: &mut [T], mut seed: u64) {
 mod tests {
     use super::*;
     use crate::continents::Continent;
-    use crate::fixtures::tiny_world;
+    use crate::fixtures::{playable_world, tiny_world};
+    use crate::geography::{FeatureId, Group};
     use crate::lists::CountryList;
 
-    const ALL: [PlaceId; 4] = [PlaceId(0), PlaceId(1), PlaceId(2), PlaceId(3)];
+    const fn at(number: u16) -> Thing {
+        Thing::Place(PlaceId(number))
+    }
+
+    const ALL: [Thing; 4] = [at(0), at(1), at(2), at(3)];
+
+    fn feature(number: u16) -> Thing {
+        Thing::Feature(FeatureId(number))
+    }
+
+    fn name(w: &World, thing: Thing) -> String {
+        match thing {
+            Thing::Place(id) => w.places[id.index()].name.clone(),
+            Thing::Feature(id) => w.features[id.index()].name.clone(),
+        }
+    }
 
     /// Each place has a flag and a capital of its own.
     fn world_of(keys: [&str; 4]) -> World {
@@ -224,6 +292,7 @@ mod tests {
             continents: Continent::ALL.to_vec(),
             limit: None,
             gray_out: true,
+            famous: false,
         }
     }
 
@@ -231,16 +300,16 @@ mod tests {
         Game::new(&world(), &setup(&[Topic::Location]), seed).unwrap()
     }
 
-    fn on(id: PlaceId) -> Click {
+    fn on(id: Thing) -> Click {
         Click { on: Some(id), reach: vec![id] }
     }
 
-    fn answer(g: &Game) -> PlaceId {
-        g.question().unwrap().place
+    fn answer(g: &Game) -> Thing {
+        g.question().unwrap().thing
     }
 
     /// Places that are neither asked now nor found.
-    fn others(g: &Game) -> Vec<PlaceId> {
+    fn others(g: &Game) -> Vec<Thing> {
         ALL.into_iter().filter(|id| *id != answer(g) && g.mark(*id) == Mark::Open).collect()
     }
 
@@ -251,10 +320,7 @@ mod tests {
         let mut asked = vec![];
         for last in [false, false, false, true] {
             let id = answer(&g);
-            assert_eq!(
-                g.question().unwrap().prompt,
-                Prompt::Name(w.places[id.index()].name.clone())
-            );
+            assert_eq!(g.question().unwrap().prompt, Prompt::Name(name(&w, id)));
             asked.push(id);
             let expected = if last { Verdict::Won } else { Verdict::Found(id) };
             assert_eq!(g.judge(&on(id)), expected);
@@ -306,7 +372,7 @@ mod tests {
         let mut g = game(1);
         let a = answer(&g);
         g.judge(&on(a));
-        let b = g.questions[3].place;
+        let b = g.questions[3].thing;
         let mut reach = vec![a, b];
         reach.sort();
         let click = Click { on: Some(b), reach };
@@ -321,9 +387,9 @@ mod tests {
     fn only_the_chosen_places_take_part() {
         let europe = Setup { continents: vec![Continent::Europe], ..setup(&[Topic::Location]) };
         let mut g = Game::new(&world(), &europe, 7).unwrap();
-        assert_eq!((g.mark(PlaceId(0)), g.mark(PlaceId(2))), (Mark::Outside, Mark::Open));
-        assert_eq!(g.judge(&on(PlaceId(0))), Verdict::Ignored);
-        assert_eq!(g.judge(&on(PlaceId(2))), Verdict::Won);
+        assert_eq!((g.mark(at(0)), g.mark(at(2))), (Mark::Outside, Mark::Open));
+        assert_eq!(g.judge(&on(at(0))), Verdict::Ignored);
+        assert_eq!(g.judge(&on(at(2))), Verdict::Won);
         let nowhere = Setup { continents: vec![], ..europe };
         assert!(Game::new(&world(), &nowhere, 7).is_none());
     }
@@ -344,9 +410,9 @@ mod tests {
 
     #[test]
     fn a_place_turns_gray_once_all_its_questions_are_answered() {
-        let europe = Setup { continents: vec![Continent::Europe], ..setup(&Topic::ALL) };
+        let europe = Setup { continents: vec![Continent::Europe], ..setup(&Topic::COUNTRIES) };
         let mut g = Game::new(&world(), &europe, 3).unwrap();
-        let france = PlaceId(2);
+        let france = at(2);
         let mut prompts = vec![];
         for expected in [Mark::Open, Mark::Open, Mark::Found] {
             prompts.push(g.question().unwrap().prompt.clone());
@@ -367,7 +433,7 @@ mod tests {
         let mut g = Game::new(&world(), &two, 1).unwrap();
         assert_eq!(g.total(), 2);
         assert_eq!(others(&g).len(), 3, "nothing shows which places come up");
-        let drawn: Vec<PlaceId> = g.questions.iter().map(|q| q.place).collect();
+        let drawn: Vec<Thing> = g.questions.iter().map(|q| q.thing).collect();
         assert_eq!(g.judge(&on(drawn[0])), Verdict::Found(drawn[0]));
         assert_eq!(g.judge(&on(drawn[1])), Verdict::Won);
         let mut g = Game::new(&world(), &two, 1).unwrap();
@@ -377,7 +443,7 @@ mod tests {
 
     #[test]
     fn an_answered_place_with_questions_left_can_be_a_mistake() {
-        let mut g = Game::new(&world(), &setup(&Topic::ALL), 1).unwrap();
+        let mut g = Game::new(&world(), &setup(&Topic::COUNTRIES), 1).unwrap();
         let clicked = answer(&g);
         g.judge(&on(clicked));
         let answer = answer(&g);
@@ -399,9 +465,9 @@ mod tests {
     fn the_same_place_is_not_asked_twice_in_a_row() {
         for limit in [None, Some(4)] {
             for seed in 0..200 {
-                let some = Setup { limit, ..setup(&Topic::ALL) };
+                let some = Setup { limit, ..setup(&Topic::COUNTRIES) };
                 let g = Game::new(&world(), &some, seed).unwrap();
-                let places: Vec<PlaceId> = g.questions.iter().map(|q| q.place).collect();
+                let places: Vec<Thing> = g.questions.iter().map(|q| q.thing).collect();
                 let repeats = places.windows(2).filter(|w| w[0] == w[1]).count();
                 // Three of four questions may be about one place.
                 let most = ALL.map(|id| places.iter().filter(|p| **p == id).count());
@@ -427,10 +493,10 @@ mod tests {
 
     #[test]
     fn flags_that_look_alike_are_both_right() {
-        let answers = |w: &World, continents: &[Continent], of: PlaceId| {
+        let answers = |w: &World, continents: &[Continent], of: Thing| {
             let setup = Setup { continents: continents.to_vec(), ..setup(&[Topic::Flag]) };
             let g = Game::new(w, &setup, 1).unwrap();
-            g.questions.iter().find(|q| q.place == of).unwrap().answers.clone()
+            g.questions.iter().find(|q| q.thing == of).unwrap().answers.clone()
         };
         let w = world_of(["ROU", "TCD", "FRA", "REU"]);
         let [romania, chad, france, reunion] = ALL;
@@ -440,11 +506,114 @@ mod tests {
         assert_eq!(answers(&w, &Continent::ALL, france), [france]);
         let mut same = w.clone();
         same.places[3].flag_png = same.places[2].flag_png.clone();
-        same.places[3].sovereign = Some(france);
+        same.places[3].sovereign = Some(PlaceId(2));
         assert_eq!(answers(&same, &Continent::ALL, france), [france, reunion]);
         let mut copy = w;
         copy.places[3].key = "SHN".into();
-        copy.places[3].sovereign = Some(france);
+        copy.places[3].sovereign = Some(PlaceId(2));
         assert_eq!(answers(&copy, &Continent::ALL, france), [france, reunion], "another file");
+    }
+
+    /// Numbers in `playable_world`.
+    const LAKE: u16 = 0;
+    const WIDE: u16 = 4;
+    const NEAR: u16 = 5;
+    const FAR: u16 = 6;
+
+    fn nature() -> World {
+        let mut w = playable_world();
+        for (place, key) in w.places.iter_mut().zip(["KEN", "TZA", "FRA", "ATA"]) {
+            place.key = key.into();
+        }
+        w
+    }
+
+    /// The game that asks for a feature first.
+    fn asking(w: &World, topics: &[Topic], first: Thing) -> Game {
+        let games = (0..500).filter_map(|seed| Game::new(w, &setup(topics), seed));
+        games.into_iter().find(|g| answer(g) == first).unwrap()
+    }
+
+    #[test]
+    fn a_part_is_right_for_the_whole_but_not_the_reverse() {
+        let w = nature();
+        let seas = [Topic::Nature(Group::Seas)];
+        for part in [NEAR, FAR] {
+            let mut g = asking(&w, &seas, feature(WIDE));
+            assert_eq!(g.judge(&on(feature(part))), Verdict::Found(feature(part)));
+            assert_eq!(g.mark(feature(WIDE)), Mark::Found);
+            assert_eq!(g.mark(feature(part)), Mark::Open, "still to be asked");
+        }
+        let mut g = asking(&w, &seas, feature(FAR));
+        let (clicked, answer) = (feature(WIDE), feature(FAR));
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer });
+    }
+
+    #[test]
+    fn a_part_that_takes_no_part_is_right_for_the_whole_too() {
+        let mut w = nature();
+        w.features[usize::from(NEAR)].kind = Kind::Gulf;
+        w.features[usize::from(FAR)].rank = 6;
+        let famous = |first| {
+            let setup = Setup { famous: true, ..setup(&[Topic::Nature(Group::Seas)]) };
+            Game::new(&w, &setup, first).unwrap()
+        };
+        for part in [NEAR, FAR] {
+            let mut g = famous(1);
+            assert_eq!((g.total(), g.mark(feature(part))), (1, Mark::Outside));
+            assert_eq!(g.targets(&w), [WIDE, NEAR, FAR].map(FeatureId));
+            assert_eq!(g.judge(&on(feature(part))), Verdict::Won);
+            assert!(g.targets(&w).is_empty(), "nothing is asked anymore");
+        }
+        let g = Game::new(&w, &setup(&[Topic::Location]), 1).unwrap();
+        assert!(g.targets(&w).is_empty(), "a country is asked");
+    }
+
+    #[test]
+    fn only_the_chosen_groups_and_named_features_take_part() {
+        let w = nature();
+        let mut g = asking(&w, &[Topic::Nature(Group::Lakes)], feature(LAKE));
+        assert_eq!(g.total(), 1, "the pond has no name");
+        for other in [at(0), feature(1), feature(2), feature(WIDE)] {
+            assert_eq!(g.mark(other), Mark::Outside, "{other:?}");
+            assert_eq!(g.judge(&on(other)), Verdict::Ignored);
+        }
+        let lake = Prompt::Feature { kind: crate::geography::Kind::Lake, name: "Lake Blue".into() };
+        assert_eq!(g.question().unwrap().prompt, lake);
+        assert_eq!(g.judge(&on(feature(LAKE))), Verdict::Won);
+    }
+
+    #[test]
+    fn a_click_beside_everything_asked_is_ignored() {
+        let w = nature();
+        let mut g = asking(&w, &[Topic::Nature(Group::Rivers)], feature(2));
+        // On Bigland, far from its river.
+        let click = crate::thing::click_feature(&w, [0.9, 0.5], 1000.0, |id| {
+            g.mark(Thing::Feature(id)) != Mark::Outside
+        });
+        assert_eq!(g.judge(&click), Verdict::Ignored);
+        assert!(g.question().is_some());
+    }
+
+    #[test]
+    fn namesakes_are_both_right_and_the_asked_one_turns_gray() {
+        let mut w = nature();
+        w.features[8].name = w.features[7].name.clone();
+        let mut g = asking(&w, &[Topic::Nature(Group::Ranges)], feature(7));
+        assert_eq!(g.judge(&on(feature(8))), Verdict::Found(feature(8)));
+        assert_eq!([7, 8].map(|i| g.mark(feature(i))), [Mark::Found, Mark::Open]);
+    }
+
+    #[test]
+    fn countries_and_nature_can_be_mixed() {
+        let w = nature();
+        let mixed = [Topic::Location, Topic::Capital, Topic::Nature(Group::Seas)];
+        for seed in 0..50 {
+            let g = Game::new(&w, &setup(&mixed), seed).unwrap();
+            assert_eq!(g.total(), 4 + 4 + 3);
+            assert!(g.questions.windows(2).all(|q| q[0].thing != q[1].thing));
+            let seas = g.questions.iter().filter(|q| q.topic.group() == Some(Group::Seas));
+            assert_eq!(seas.count(), 3);
+        }
     }
 }

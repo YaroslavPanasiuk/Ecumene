@@ -252,6 +252,7 @@ mod tests {
                 continents: vec![Continent::Europe],
                 limit: None,
                 gray_out: true,
+                famous: true,
             })
         };
         let list = CountryList::UnMembers;

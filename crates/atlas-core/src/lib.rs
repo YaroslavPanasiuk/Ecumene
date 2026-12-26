@@ -14,3 +14,4 @@ mod reproject;
 pub mod search;
 pub mod setup;
 pub mod spatial;
+pub mod thing;

@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use atlas_core::continents::Continent;
+use atlas_core::geography::Group;
 use atlas_core::lists::CountryList;
 use atlas_core::setup::{Catalog, Setup, Topic};
 use gtk::{gio, glib};
@@ -31,6 +32,22 @@ fn topic_name(topic: Topic) -> String {
         Topic::Location => tr("Location"),
         Topic::Flag => tr("Flag"),
         Topic::Capital => tr("Capital"),
+        Topic::Nature(group) => group_name(group),
+    }
+}
+
+fn group_name(group: Group) -> String {
+    match group {
+        Group::Seas => tr("Seas"),
+        Group::Bays => tr("Bays"),
+        Group::Straits => tr("Straits"),
+        Group::Lakes => tr("Lakes"),
+        Group::Rivers => tr("Rivers"),
+        Group::Peaks => tr("Peaks"),
+        // Translators: mountain ranges.
+        Group::Ranges => tr("Ranges"),
+        Group::Deserts => tr("Deserts"),
+        Group::FamousPlaces => tr("Famous Places"),
     }
 }
 
@@ -146,7 +163,7 @@ impl Form {
             .activates_default(true)
             .build();
         Self {
-            topics: Topic::ALL.map(|t| (t, choice(topic_name(t), last.topics.contains(&t)))),
+            topics: Topic::COUNTRIES.map(|t| (t, choice(topic_name(t), last.topics.contains(&t)))),
             list_frame: rows(&[list.upcast_ref()]),
             list,
             // Translators: all continents.
@@ -203,6 +220,7 @@ impl Form {
             continents: on(&self.continents),
             limit,
             gray_out: self.gray_out.is_active(),
+            famous: true,
         })
     }
 
@@ -385,6 +403,7 @@ mod tests {
             continents: Continent::ALL.to_vec(),
             limit: None,
             gray_out: true,
+            famous: true,
         }
     }
 

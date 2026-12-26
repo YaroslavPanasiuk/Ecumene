@@ -69,6 +69,7 @@ impl SavedGame {
             continents: self.continents.iter().filter_map(|id| Continent::from_id(id)).collect(),
             limit: (self.limit > 0).then_some(self.limit),
             gray_out: self.gray_out,
+            famous: true,
         }
     }
 }
@@ -184,6 +185,7 @@ mod tests {
             continents: vec![Continent::Asia, Continent::Europe],
             limit: None,
             gray_out: false,
+            famous: true,
         };
         for limit in [None, Some(25)] {
             let setup = Setup { limit, ..setup.clone() };
@@ -218,6 +220,7 @@ mod tests {
             continents: Continent::ALL.to_vec(),
             limit: None,
             gray_out: true,
+            famous: true,
         };
         assert_eq!(first.setup(), expected);
     }

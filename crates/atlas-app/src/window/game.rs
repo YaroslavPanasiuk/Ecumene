@@ -8,8 +8,9 @@ use std::time::Duration;
 use adw::prelude::*;
 use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Verdict};
-use atlas_core::model::PlaceId;
+use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
+use atlas_core::thing::Thing;
 use gtk::{gio, glib};
 
 use super::Window;
@@ -58,6 +59,13 @@ type Shown = (Arc<Atlas>, Option<(usize, Level)>);
 
 /// How long a right answer shines if its place does not turn gray.
 const FLASH: Duration = Duration::from_millis(500);
+
+fn name(world: &World, thing: Thing) -> &str {
+    match thing {
+        Thing::Place(id) => &world.places[id.index()].name,
+        Thing::Feature(id) => &world.features[id.index()].name,
+    }
+}
 
 impl Window {
     pub(super) fn connect_game(self: &Rc<Self>) {
@@ -188,7 +196,7 @@ impl Window {
 
     /// Shows the question and the state of every place. `right` was just clicked rightly and shines for a
     /// moment, unless it has turned gray, which says the same.
-    fn refresh_game(self: &Rc<Self>, right: Option<PlaceId>) {
+    fn refresh_game(self: &Rc<Self>, right: Option<Thing>) {
         let step = self.game_steps.get().wrapping_add(1);
         self.game_steps.set(step);
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
@@ -197,15 +205,17 @@ impl Window {
         };
         match game.question() {
             Some(question) => {
-                let name = &atlas.world.places[question.place.index()].name;
-                self.game_bar.ask(question, name);
+                self.game_bar.ask(question, name(&atlas.world, question.thing));
             }
             None => self.game_bar.over(),
         }
         self.game_bar.count(game.found(), game.total());
-        let mut marks: Vec<Mark> = atlas.world.places.iter().map(|p| game.mark(p.id)).collect();
-        if let Some(right) = right.filter(|id| marks[id.index()] == Mark::Open) {
-            marks[right.index()] = Mark::Right;
+        let mut marks: Vec<Mark> =
+            atlas.world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
+        if let Some(right) = right.filter(|thing| game.mark(*thing) == Mark::Open) {
+            if let Thing::Place(id) = right {
+                marks[id.index()] = Mark::Right;
+            }
             glib::timeout_add_local_once(
                 FLASH,
                 glib::clone!(
@@ -232,20 +242,24 @@ impl Window {
             return;
         }
         self.refresh_game(match verdict {
-            Verdict::Found(place) => Some(place),
+            Verdict::Found(thing) => Some(thing),
             _ => None,
         });
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
         let score = round.game.found();
         settings::record(&self.settings, &round.key, score as u32);
-        let place = |id: PlaceId| &atlas.world.places[id.index()];
+        let world = &atlas.world;
         let mistake = match verdict {
             Verdict::Ignored | Verdict::Found(_) => return,
             Verdict::Won => None,
             Verdict::Lost { clicked, answer } => {
-                self.map.fly_to(with_surroundings(place(answer).shape.main_part()));
-                Some((place(clicked).name.clone(), place(answer).name.clone()))
+                let part = match answer {
+                    Thing::Place(id) => world.places[id.index()].shape.main_part(),
+                    Thing::Feature(id) => world.features[id.index()].bbox,
+                };
+                self.map.fly_to(with_surroundings(part));
+                Some((name(world, clicked).into(), name(world, answer).into()))
             }
         };
         let (total, best_before) = (round.game.total(), round.best_before);

@@ -2,9 +2,11 @@
 
 use atlas_core::continents::Continent;
 use atlas_core::format::decode;
+use atlas_core::geography::{FeatureId, Form, Group};
 use atlas_core::lists::CountryList;
-use atlas_core::model::World;
+use atlas_core::model::{Pt, World};
 use atlas_core::setup::{ALIKE, Catalog, Setup, Topic};
+use atlas_core::thing::{Thing, click_feature};
 
 fn world() -> World {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
@@ -13,7 +15,7 @@ fn world() -> World {
 
 fn setup(topics: &[Topic], list: CountryList, continents: &[Continent]) -> Setup {
     let (topics, continents) = (topics.to_vec(), continents.to_vec());
-    Setup { topics, list, continents, limit: None, gray_out: true }
+    Setup { topics, list, continents, limit: None, gray_out: true, famous: true }
 }
 
 #[test]
@@ -23,8 +25,8 @@ fn africa_has_the_questions_of_the_design() {
         catalog.available(&setup(topics, CountryList::Iso, &[Continent::Africa]))
     };
     // Western Sahara has no flag and no capital; Réunion and Saint Helena have their ruler's flag.
-    assert_eq!(Topic::ALL.map(|topic| count(&[topic])), [58, 55, 57]);
-    assert_eq!(count(&Topic::ALL), 170);
+    assert_eq!(Topic::COUNTRIES.map(|topic| count(&[topic])), [58, 55, 57]);
+    assert_eq!(count(&Topic::COUNTRIES), 170);
 }
 
 #[test]
@@ -33,18 +35,56 @@ fn the_menu_counts_what_the_game_asks() {
     let menu = Catalog::new(&world);
     let mut areas = vec![Continent::ALL.to_vec()];
     areas.extend(Continent::ALL.map(|c| vec![c]));
-    let mut topics = vec![Topic::ALL.to_vec()];
-    topics.extend(Topic::ALL.map(|t| vec![t]));
+    let mut topics = vec![Topic::COUNTRIES.to_vec()];
+    topics.extend(Topic::COUNTRIES.map(|t| vec![t]));
+    topics.extend(Group::ALL.map(|g| vec![Topic::Nature(g)]));
+    topics.push(vec![Topic::Capital, Topic::Nature(Group::Rivers)]);
     for list in CountryList::ALL {
         let game = Catalog::new(&world.clone().showing(list));
         for area in &areas {
             for topics in &topics {
-                let setup = setup(topics, list, area);
-                assert_eq!(menu.available(&setup), game.available(&setup), "{setup:?}");
-                assert_eq!(menu.places(&setup).len(), game.places(&setup).len(), "{setup:?}");
-                assert_eq!(menu.key(&setup), game.key(&setup));
+                for famous in [true, false] {
+                    let setup = Setup { famous, ..setup(topics, list, area) };
+                    assert_eq!(menu.available(&setup), game.available(&setup), "{setup:?}");
+                    assert_eq!(menu.things(&setup).len(), game.things(&setup).len(), "{setup:?}");
+                    assert_eq!(menu.key(&setup), game.key(&setup));
+                }
             }
         }
+    }
+}
+
+#[test]
+fn nature_has_the_questions_of_the_design() {
+    let catalog = Catalog::new(&world());
+    let count = |famous| {
+        Group::ALL.map(|group| {
+            let topics = [Topic::Nature(group)];
+            let setup = setup(&topics, CountryList::Iso, &Continent::ALL);
+            catalog.available(&Setup { famous, ..setup })
+        })
+    };
+    assert_eq!(count(true), [50, 18, 6, 85, 77, 50, 75, 17, 32]);
+    assert_eq!(count(false), [69, 90, 33, 328, 341, 276, 219, 57, 51]);
+}
+
+/// Every named feature can be answered with a click on it, whatever is around.
+#[test]
+fn every_natural_place_can_be_clicked() {
+    let w = world();
+    for (i, f) in w.features.iter().enumerate().filter(|(_, f)| !f.name.is_empty()) {
+        let mut points = vec![f.label_at];
+        match &f.form {
+            Form::Line(lods) => points.extend(lods[2].iter().map(|line| line[line.len() / 2])),
+            _ => points.extend(f.areas(2).iter().map(|area| area.rings[0][0])),
+        }
+        let among = |id: FeatureId| {
+            let other = &w.features[id.index()];
+            !other.name.is_empty() && other.kind.group() == f.kind.group()
+        };
+        let thing = Thing::Feature(FeatureId(i as u16));
+        let is_hit = |p: &Pt| click_feature(&w, *p, 4000.0, among).reach.contains(&thing);
+        assert!(points.iter().any(is_hit), "{}", f.name);
     }
 }
 
