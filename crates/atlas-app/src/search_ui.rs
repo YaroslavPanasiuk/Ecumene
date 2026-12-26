@@ -7,10 +7,9 @@ use std::sync::Arc;
 use adw::prelude::*;
 use atlas_core::model::World;
 use atlas_core::search::Found;
-use atlas_core::spatial::Hit;
 use gtk::{gdk, glib};
 
-use crate::hover::status;
+use crate::hover::{kind, status};
 use crate::hover_card::flag_view;
 use crate::i18n::tr;
 use crate::store::Atlas;
@@ -22,23 +21,13 @@ pub struct Search {
     entry: gtk::SearchEntry,
     results: gtk::ListBox,
     empty: gtk::Label,
-    found: RefCell<Vec<Hit>>,
+    found: RefCell<Vec<Found>>,
     atlas: RefCell<Option<Arc<Atlas>>>,
-    choose: Box<dyn Fn(Hit)>,
-}
-
-/// What selecting a search result selects on the map.
-pub fn target(world: &World, found: Found) -> Hit {
-    match found {
-        Found::Place(id) => Hit::Place(id),
-        Found::Dispute(id) => {
-            Hit::Dispute { id, under: world.disputes[id.index()].places.first().copied() }
-        }
-    }
+    choose: Box<dyn Fn(Found)>,
 }
 
 impl Search {
-    pub fn new(choose: impl Fn(Hit) + 'static) -> Rc<Self> {
+    pub fn new(choose: impl Fn(Found) + 'static) -> Rc<Self> {
         let entry = gtk::SearchEntry::builder()
             .placeholder_text(tr("Search places"))
             .search_delay(60)
@@ -141,41 +130,39 @@ impl Search {
     }
 
     fn pick(&self, index: usize) {
-        let hit = self.found.borrow().get(index).copied();
-        if let Some(hit) = hit {
+        let found = self.found.borrow().get(index).copied();
+        if let Some(found) = found {
             self.button.popdown();
-            (self.choose)(hit);
+            (self.choose)(found);
         }
     }
 
     fn update(&self) {
         let query = self.entry.text();
         let atlas = self.atlas.borrow();
-        let hits: Vec<Hit> = atlas
-            .iter()
-            .flat_map(|a| a.search.find(&query, LIMIT).into_iter().map(|f| target(&a.world, f)))
-            .collect();
+        let found: Vec<Found> = atlas.iter().flat_map(|a| a.search.find(&query, LIMIT)).collect();
         self.results.remove_all();
-        for hit in &hits {
+        for one in &found {
             if let Some(atlas) = atlas.as_deref() {
-                self.results.append(&result_row(&atlas.world, hit));
+                self.results.append(&result_row(&atlas.world, *one));
             }
         }
-        self.results.set_visible(!hits.is_empty());
-        self.empty.set_visible(hits.is_empty() && !query.trim().is_empty());
-        self.found.replace(hits);
+        self.results.set_visible(!found.is_empty());
+        self.empty.set_visible(found.is_empty() && !query.trim().is_empty());
+        self.found.replace(found);
     }
 }
 
-fn result_row(world: &World, hit: &Hit) -> adw::ActionRow {
-    let (title, subtitle, place) = match *hit {
-        Hit::Dispute { id, .. } => (&world.disputes[id.index()].name, tr("Disputed area"), None),
-        Hit::Place(id) | Hit::Control { under: Some(id), .. } => {
+fn result_row(world: &World, found: Found) -> adw::ActionRow {
+    let (title, subtitle, place) = match found {
+        Found::Place(id) => {
             let p = &world.places[id.index()];
             (&p.name, status(world, p), Some(p))
         }
-        Hit::Control { conflict, .. } => {
-            (&world.conflicts[conflict.index()].name, tr("Conflict"), None)
+        Found::Dispute(id) => (&world.disputes[id.index()].name, tr("Disputed area"), None),
+        Found::Feature(id) => {
+            let f = &world.features[id.index()];
+            (&f.name, kind(f.kind), None)
         }
     };
     let row = adw::ActionRow::builder()
@@ -193,19 +180,4 @@ fn result_row(world: &World, hit: &Hit) -> adw::ActionRow {
     }
     row.add_prefix(&room);
     row
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use atlas_core::fixtures::tiny_world;
-    use atlas_core::model::*;
-
-    #[test]
-    fn results_lead_to_the_map() {
-        let w = tiny_world();
-        assert_eq!(target(&w, Found::Place(PlaceId(2))), Hit::Place(PlaceId(2)));
-        let hit = Hit::Dispute { id: DisputeId(0), under: Some(PlaceId(0)) };
-        assert_eq!(target(&w, Found::Dispute(DisputeId(0))), hit);
-    }
 }

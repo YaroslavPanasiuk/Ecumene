@@ -171,7 +171,10 @@ impl MapView {
                         map.zoom_by(ZOOM_STEP, None);
                     }
                     gdk::Key::minus | gdk::Key::KP_Subtract => map.zoom_by(1.0 / ZOOM_STEP, None),
-                    gdk::Key::Escape => map.emit_by_name::<()>("dismissed", &[]),
+                    gdk::Key::Escape => {
+                        map.set_spotlight(None);
+                        map.emit_by_name::<()>("dismissed", &[]);
+                    }
                     _ => return glib::Propagation::Proceed,
                 }
                 glib::Propagation::Stop
@@ -216,7 +219,11 @@ impl MapView {
         let world = &atlas.as_deref()?.world;
         let (camera, size) = (self.camera(), self.size());
         let (layers, zoom) = (imp.layers.get(), camera.zoom(size));
-        let shown = |f: &Feature| layers.shows(f, zoom);
+        // The spotlight reacts whatever its layer and rank.
+        let bright = imp.spotlight.get().map(|id| &world.features[id.index()]);
+        let shown = |f: &Feature| {
+            layers.shows(f, zoom) || bright.is_some_and(|bright| std::ptr::eq(bright, f))
+        };
         let named = imp.cache.named_at(at).filter(|id| shown(&world.features[id.index()]));
         named.or_else(|| feature_at(world, camera.to_world(at, size), camera.scale, shown))
     }
@@ -236,6 +243,7 @@ impl MapView {
             }
             imp.clicked.replace(self.click_at(at));
         } else {
+            self.set_spotlight(None);
             imp.activated.set(self.hit_at(at));
         }
         self.emit_by_name::<()>("activated", &[]);

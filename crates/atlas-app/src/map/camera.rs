@@ -142,6 +142,17 @@ fn local_scale(projection: Projection, lon: f64, lat: f64) -> f32 {
     ((east[0] * north[1] - east[1] * north[0]).abs() / ground as f32).sqrt()
 }
 
+/// Widens a box to about 1900 km, to tell where in the world a tiny place is.
+pub fn with_surroundings(bbox: [f32; 4]) -> [f32; 4] {
+    const REGION: f32 = 0.3;
+    let widen = |low: f32, high: f32| {
+        let extra = (REGION - (high - low)).max(0.0) / 2.0;
+        (low - extra, high + extra)
+    };
+    let ((left, right), (bottom, top)) = (widen(bbox[0], bbox[2]), widen(bbox[1], bbox[3]));
+    [left, bottom, right, top]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,6 +162,17 @@ mod tests {
 
     fn near(a: (f32, f32), b: (f32, f32), by: f32) -> bool {
         (a.0 - b.0).abs() < by && (a.1 - b.1).abs() < by
+    }
+
+    #[test]
+    fn a_tiny_place_is_shown_with_its_region() {
+        let shown = with_surroundings([0.5, 0.2, 0.502, 0.201]);
+        assert!(
+            (shown[2] - shown[0] - 0.3).abs() < 1e-5 && (shown[3] - shown[1] - 0.3).abs() < 1e-5
+        );
+        assert!(((shown[0] + shown[2]) / 2.0 - 0.501).abs() < 1e-5, "in the middle");
+        let large = [0.0, 0.0, 1.0, 0.5];
+        assert_eq!(with_surroundings(large), large);
     }
 
     #[test]

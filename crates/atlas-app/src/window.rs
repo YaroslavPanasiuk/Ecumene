@@ -8,14 +8,16 @@ use std::sync::Arc;
 
 use adw::prelude::*;
 use atlas_core::project::Projection;
+use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
-use crate::layers::Layers;
+use crate::layers::{self, Layers, key};
 use crate::legend::Legend;
+use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
 use crate::map::{self, MapView};
 use crate::pane_view::Pane;
@@ -66,9 +68,9 @@ impl Window {
     pub fn new(app: &adw::Application, bench: bool) -> Rc<Self> {
         let this = Rc::new_cyclic(|this: &std::rc::Weak<Self>| {
             let this = this.clone();
-            let search = Search::new(move |hit| {
+            let search = Search::new(move |found| {
                 if let Some(this) = this.upgrade() {
-                    this.open(hit);
+                    this.go_to(found);
                 }
             });
             Self::build(app, search)
@@ -285,8 +287,38 @@ impl Window {
         self.split.set_show_sidebar(true);
     }
 
+    /// Brings a search result into view.
+    fn go_to(self: &Rc<Self>, found: Found) {
+        let Some(atlas) = self.atlas.borrow().clone() else { return };
+        let w = &atlas.world;
+        match found {
+            Found::Place(id) => self.open(Hit::Place(id)),
+            Found::Dispute(id) => {
+                let under = w.disputes[id.index()].places.first().copied();
+                self.open(Hit::Dispute { id, under });
+            }
+            Found::Feature(id) => {
+                let feature = &w.features[id.index()];
+                self.close();
+                self.turn_on(key(feature.kind.layer()));
+                self.map.set_spotlight(Some(id));
+                self.map.grab_focus();
+                self.map.fly_to(with_surroundings(feature.bbox));
+            }
+        }
+    }
+
+    fn turn_on(&self, layer: &str) {
+        if let Err(error) = self.settings.set_boolean(layer, true) {
+            glib::g_warning!("ecumene", "cannot change {layer}: {error}");
+        }
+    }
+
     /// Selects something and brings it into view.
     fn open(self: &Rc<Self>, hit: Hit) {
+        if matches!(hit, Hit::Dispute { .. }) {
+            self.turn_on(layers::DISPUTES);
+        }
         self.select(hit);
         self.map.grab_focus(); // For the arrow keys and Escape.
         if let Some(atlas) = self.atlas.borrow().as_deref() {

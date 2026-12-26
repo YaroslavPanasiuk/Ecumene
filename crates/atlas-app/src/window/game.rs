@@ -13,6 +13,7 @@ use super::Window;
 use crate::game_ui::{self, Ending};
 use crate::map::Look;
 use crate::map::camera::Camera;
+use crate::map::camera::with_surroundings;
 use crate::settings;
 
 /// A game from its start until its result is closed.
@@ -158,32 +159,5 @@ impl Window {
                 async move { this.load().await }
             ));
         }
-    }
-}
-
-/// Widens a box to about 1900 km, so that the player learns where in the world a tiny place is.
-fn with_surroundings(bbox: [f32; 4]) -> [f32; 4] {
-    const REGION: f32 = 0.3;
-    let widen = |low: f32, high: f32| {
-        let extra = (REGION - (high - low)).max(0.0) / 2.0;
-        (low - extra, high + extra)
-    };
-    let ((left, right), (bottom, top)) = (widen(bbox[0], bbox[2]), widen(bbox[1], bbox[3]));
-    [left, bottom, right, top]
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_tiny_place_is_shown_with_its_region() {
-        let shown = with_surroundings([0.5, 0.2, 0.502, 0.201]);
-        assert!(
-            (shown[2] - shown[0] - 0.3).abs() < 1e-5 && (shown[3] - shown[1] - 0.3).abs() < 1e-5
-        );
-        assert!(((shown[0] + shown[2]) / 2.0 - 0.501).abs() < 1e-5, "in the middle");
-        let large = [0.0, 0.0, 1.0, 0.5];
-        assert_eq!(with_surroundings(large), large);
     }
 }

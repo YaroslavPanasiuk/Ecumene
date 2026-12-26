@@ -18,7 +18,7 @@ use std::sync::{Arc, OnceLock};
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
-use atlas_core::geography::FeatureId;
+use atlas_core::geography::{Feature, FeatureId};
 use atlas_core::model::PlaceId;
 use atlas_core::project::Projection;
 use atlas_core::spatial::{Click, Hit};
@@ -280,15 +280,17 @@ impl MapView {
         let atlas = imp.atlas.borrow();
         let atlas = atlas.as_deref().filter(|_| look.is_none());
         let zoom = self.camera().zoom(size);
+        let spotlight = imp.spotlight.get();
+        let shows = |id, f: &Feature| spotlight == Some(id) || layers.shows(f, zoom);
         let lakes = atlas.iter().flat_map(|a| gl::lakes(&a.world));
-        let lakes: Vec<bool> = lakes.map(|f| layers.shows(f, zoom)).collect();
+        let lakes: Vec<bool> = lakes.map(|(id, f)| shows(id, f)).collect();
         let rivers = atlas.iter().flat_map(|a| gl::rivers(&a.world));
         let width = |rank: u8| match rank {
             0..=1 => 1.6,
             2..=3 => 1.2,
             _ => 0.9,
         };
-        let rivers = rivers.map(|f| if layers.shows(f, zoom) { width(f.rank) } else { 0.0 });
+        let rivers = rivers.map(|(id, f)| if shows(id, f) { width(f.rank) } else { 0.0 });
         let rivers: Vec<f32> = rivers.collect();
         renderer.draw(&gl::Frame {
             camera: self.camera(),
@@ -446,6 +448,7 @@ impl MapView {
     /// Shows the map as a game does, or as usual again.
     pub fn set_look(&self, look: Option<Look>) {
         self.select(None);
+        self.set_spotlight(None);
         self.imp().hovered.set(None);
         self.imp().hovered_feature.set(None);
         self.imp().aimed.set(None);
@@ -510,7 +513,17 @@ impl MapView {
         self.imp().selected.get()
     }
 
+    /// Shows a feature in the accent colour until something else is clicked or selected.
+    pub fn set_spotlight(&self, feature: Option<FeatureId>) {
+        if self.imp().spotlight.replace(feature) != feature {
+            self.redraw();
+        }
+    }
+
     pub fn select(&self, hit: Option<Hit>) {
+        if hit.is_some() {
+            self.set_spotlight(None);
+        }
         self.imp().selected.set(hit);
         let atlas = self.imp().atlas.borrow();
         let name = match (hit, atlas.as_deref()) {

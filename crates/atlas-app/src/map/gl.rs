@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
-use atlas_core::geography::{Feature, Form};
+use atlas_core::geography::{Feature, FeatureId, Form};
 use atlas_core::model::World;
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
@@ -119,13 +119,17 @@ pub struct Level {
 }
 
 /// The features that `Level::lakes` has an item for, in order.
-pub fn lakes(world: &World) -> impl Iterator<Item = &Feature> {
-    world.features.iter().filter(|f| matches!(f.form, Form::Area(_)))
+pub fn lakes(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
+    features(world).filter(|(_, f)| matches!(f.form, Form::Area(_)))
 }
 
 /// The features that `Level::rivers` has an item for, in order.
-pub fn rivers(world: &World) -> impl Iterator<Item = &Feature> {
-    world.features.iter().filter(|f| matches!(f.form, Form::Line(_)))
+pub fn rivers(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
+    features(world).filter(|(_, f)| matches!(f.form, Form::Line(_)))
+}
+
+fn features(world: &World) -> impl Iterator<Item = (FeatureId, &Feature)> {
+    world.features.iter().enumerate().map(|(i, f)| (FeatureId(i as u16), f))
 }
 
 impl Level {

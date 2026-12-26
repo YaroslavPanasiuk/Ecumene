@@ -168,10 +168,14 @@ fn common_searches_find_the_right_place_first() {
         ("kiev", "Ukraine"),
         ("turkey", "Türkiye"),
         ("niger", "Niger"),
+        ("everest", "Mount Everest"),
+        ("dnipro", "Dnieper"),
+        ("sahara", "Sahara"),
     ] {
         let name = match index.find(query, 1).first() {
             Some(Found::Place(id)) => w.places[id.index()].name.as_str(),
             Some(Found::Dispute(id)) => w.disputes[id.index()].name.as_str(),
+            Some(Found::Feature(id)) => w.features[id.index()].name.as_str(),
             None => "nothing",
         };
         assert_eq!(name.replace('’', "'"), expected, "{query}");

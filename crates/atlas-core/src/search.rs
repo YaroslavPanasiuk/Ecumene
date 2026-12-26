@@ -1,17 +1,21 @@
-//! Accent-insensitive search over places and disputes.
+//! Accent-insensitive search over places, disputes and geographical features.
 
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
+use crate::geography::FeatureId;
 use crate::model::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Found {
     Place(PlaceId),
     Dispute(DisputeId),
+    Feature(FeatureId),
 }
 
 struct Entry {
     found: Found,
+    /// Of those that match equally well, a lower one comes first.
+    order: u8,
     name: Text,
     aliases: Vec<Text>,
     /// Only searched when nothing else matches.
@@ -40,6 +44,7 @@ impl SearchIndex {
     pub fn new(w: &World) -> Self {
         let places = w.places.iter().map(|p| Entry {
             found: Found::Place(p.id),
+            order: 0,
             name: Text::new(&p.name),
             aliases: p
                 .aliases
@@ -52,11 +57,20 @@ impl SearchIndex {
         });
         let disputes = w.disputes.iter().map(|d| Entry {
             found: Found::Dispute(d.id),
+            order: 0,
             name: Text::new(&d.name),
             aliases: vec![],
             summary: normalise(&d.summary),
         });
-        let mut entries: Vec<_> = places.chain(disputes).collect();
+        let named = w.features.iter().enumerate().filter(|(_, f)| !f.name.is_empty());
+        let features = named.map(|(i, f)| Entry {
+            found: Found::Feature(FeatureId(i as u16)),
+            order: 1 + f.rank,
+            name: Text::new(&f.name),
+            aliases: f.aliases.iter().map(|a| Text::new(a)).collect(),
+            summary: String::new(),
+        });
+        let mut entries: Vec<_> = places.chain(disputes).chain(features).collect();
         entries.sort_by(|a, b| a.name.spaced.cmp(&b.name.spaced));
         Self { entries }
     }
@@ -66,8 +80,9 @@ impl SearchIndex {
         if query.joined.is_empty() {
             return vec![];
         }
-        let mut ranked: Vec<_> =
-            self.entries.iter().filter_map(|e| Some((rank(e, &query)?, e.found))).collect();
+        let ranked =
+            self.entries.iter().filter_map(|e| Some(((rank(e, &query)?, e.order), e.found)));
+        let mut ranked: Vec<_> = ranked.collect();
         ranked.sort_by_key(|(rank, _)| *rank);
         ranked.into_iter().take(limit).map(|(_, found)| found).collect()
     }
@@ -151,6 +166,7 @@ mod tests {
             .map(|f| match f {
                 Found::Place(id) => w.places[id.index()].name.clone(),
                 Found::Dispute(id) => w.disputes[id.index()].name.clone(),
+                Found::Feature(id) => w.features[id.index()].name.clone(),
             })
             .collect()
     }
@@ -180,6 +196,33 @@ mod tests {
     #[test]
     fn finds_disputes() {
         assert_eq!(names("greyz"), ["Greyzone"]);
+    }
+
+    #[test]
+    fn finds_features_after_countries() {
+        assert_eq!(names("mount h"), ["Mount High"]);
+        assert_eq!(names("dovha"), ["Long River"]);
+        let mut w = world();
+        let mut river = w.features[2].clone();
+        (river.name, river.rank) = ("Niger".into(), 1);
+        w.features[0].name = "Niger Lake".into();
+        w.features[0].rank = 0;
+        w.features.push(river);
+        let found = SearchIndex::new(&w).find("niger", 5);
+        let [Found::Place(country), Found::Feature(river), Found::Place(_), Found::Feature(lake)] =
+            found[..]
+        else {
+            panic!("{found:?}")
+        };
+        assert_eq!(w.places[country.index()].name, "Niger");
+        assert_eq!((river.0, lake.0), (4, 0));
+    }
+
+    #[test]
+    fn features_without_a_name_are_not_found() {
+        let w = tiny_world();
+        let all = SearchIndex::new(&w).entries.len();
+        assert_eq!(all, w.places.len() + w.disputes.len() + 3);
     }
 
     #[test]
