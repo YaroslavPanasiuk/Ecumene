@@ -47,9 +47,15 @@ fn limit_row(limit: Option<u32>) -> u32 {
     LIMITS.iter().position(|l| *l == limit).map_or(CUSTOM, |i| i as u32 + 1)
 }
 
-/// A number of questions as it is typed.
+/// A number of questions as it is typed. Anything beyond what there can be is as good as the largest number.
 fn parse_limit(text: &str) -> Option<u32> {
-    text.trim().parse().ok().filter(|n| (1..=99_999).contains(n))
+    let text = text.trim();
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    // Only numbers that are too large fail here.
+    let number = text.parse().unwrap_or(u32::MAX).min(99_999);
+    (number > 0).then_some(number)
 }
 
 /// How many questions the game will have or what is missing, and whether it can start. Without a setup, the
@@ -385,7 +391,9 @@ mod tests {
     #[test]
     fn a_limit_is_a_whole_number_above_zero() {
         assert_eq!(["10", " 25 ", "99999"].map(parse_limit), [Some(10), Some(25), Some(99999)]);
-        for wrong in ["", "0", "-5", "ten", "1.5", "100000", "99999999999999999999"] {
+        let huge = ["100000", "99999999999999999999"].map(parse_limit);
+        assert_eq!(huge, [Some(99999); 2], "more than there are is all of them");
+        for wrong in ["", "0", "000", "-5", "ten", "1.5"] {
             assert_eq!(parse_limit(wrong), None, "{wrong}");
         }
     }

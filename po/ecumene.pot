@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 19:40+0200\n"
+"POT-Creation-Date: 2026-12-26 19:48+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -169,7 +169,7 @@ msgid "Everything"
 msgstr ""
 
 #. Translators: which countries the map shows.
-#: crates/atlas-app/src/advanced.rs:87 crates/atlas-app/src/game_menu.rs:174
+#: crates/atlas-app/src/advanced.rs:87 crates/atlas-app/src/game_menu.rs:180
 msgid "Countries"
 msgstr ""
 
@@ -231,92 +231,92 @@ msgstr ""
 msgid "Capital"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:59
+#: crates/atlas-app/src/game_menu.rs:65
 msgid "Enter a number of questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:61
+#: crates/atlas-app/src/game_menu.rs:67
 msgid "Choose what to guess"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:64
+#: crates/atlas-app/src/game_menu.rs:70
 msgid "Choose where to play"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:68
+#: crates/atlas-app/src/game_menu.rs:74
 msgid "There is nothing to ask here"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:69
+#: crates/atlas-app/src/game_menu.rs:75
 msgid "1 question"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:70
+#: crates/atlas-app/src/game_menu.rs:76
 #, rust-format
 msgid "{} questions"
 msgstr ""
 
 #. Translators: such as "50 of 170 questions", if the player wants fewer than there are.
-#: crates/atlas-app/src/game_menu.rs:72
+#: crates/atlas-app/src/game_menu.rs:78
 #, rust-format
 msgid "{} of {} questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:75 crates/atlas-app/src/game_ui.rs:123
+#: crates/atlas-app/src/game_menu.rs:81 crates/atlas-app/src/game_ui.rs:123
 #, rust-format
 msgid "Best: {}"
 msgstr ""
 
 #. Translators: which list of countries a game uses.
-#: crates/atlas-app/src/game_menu.rs:128
+#: crates/atlas-app/src/game_menu.rs:134
 msgid "Count as Countries"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:132
+#: crates/atlas-app/src/game_menu.rs:138
 msgid "All"
 msgstr ""
 
 #. Translators: a number of questions that the player types.
-#: crates/atlas-app/src/game_menu.rs:135
+#: crates/atlas-app/src/game_menu.rs:141
 msgid "Custom"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:137
+#: crates/atlas-app/src/game_menu.rs:143
 msgid "Number of Questions"
 msgstr ""
 
 #. Translators: all continents.
-#: crates/atlas-app/src/game_menu.rs:147
+#: crates/atlas-app/src/game_menu.rs:153
 msgid "World"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:149
+#: crates/atlas-app/src/game_menu.rs:155
 msgid "Questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:152
+#: crates/atlas-app/src/game_menu.rs:158
 msgid "Gray Out Guessed Places"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:153
+#: crates/atlas-app/src/game_menu.rs:159
 msgid "Without it, clicking one again is a mistake"
 msgstr ""
 
 #. Translators: heading for the choice of continents.
-#: crates/atlas-app/src/game_menu.rs:178
+#: crates/atlas-app/src/game_menu.rs:184
 msgid "Where"
 msgstr ""
 
 #. Translators: heading for the rules of a game.
-#: crates/atlas-app/src/game_menu.rs:180
+#: crates/atlas-app/src/game_menu.rs:186
 msgid "Game"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:275
+#: crates/atlas-app/src/game_menu.rs:281
 msgid "_Start"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:336
+#: crates/atlas-app/src/game_menu.rs:342
 msgid "Play"
 msgstr ""
 
@@ -732,87 +732,87 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:61
+#: crates/atlas-app/src/window.rs:62
 msgid "Equal Earth"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:62
+#: crates/atlas-app/src/window.rs:63
 msgid "Robinson"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:63
+#: crates/atlas-app/src/window.rs:64
 msgid "Winkel Tripel"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:64
+#: crates/atlas-app/src/window.rs:65
 msgid "Natural Earth"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:65
+#: crates/atlas-app/src/window.rs:66
 msgid "Mollweide"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:66
+#: crates/atlas-app/src/window.rs:67
 msgid "Mercator"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:67
+#: crates/atlas-app/src/window.rs:68
 msgid "Gall–Peters"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:68
+#: crates/atlas-app/src/window.rs:69
 msgid "Equirectangular"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:102
+#: crates/atlas-app/src/window.rs:103
 msgid "_Advanced…"
 msgstr ""
 
 #. Translators: how the globe is flattened into a map.
-#: crates/atlas-app/src/window.rs:109
+#: crates/atlas-app/src/window.rs:110
 msgid "_Projection"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:112
+#: crates/atlas-app/src/window.rs:113
 msgid "_Update Map Data Monthly"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:113
+#: crates/atlas-app/src/window.rs:114
 msgid "Check for _New Data Now"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:116
+#: crates/atlas-app/src/window.rs:117
 msgid "_About Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:120
+#: crates/atlas-app/src/window.rs:121
 msgid "Main Menu"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:128
+#: crates/atlas-app/src/window.rs:129
 msgid "_Play"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:130
+#: crates/atlas-app/src/window.rs:131
 msgid "Guess Countries on the Map"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:488
+#: crates/atlas-app/src/window.rs:490
 msgid "This map could not be opened"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:581
+#: crates/atlas-app/src/window.rs:583
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:584
+#: crates/atlas-app/src/window.rs:586
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:588
+#: crates/atlas-app/src/window.rs:590
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:590
+#: crates/atlas-app/src/window.rs:592
 msgid "The map data is up to date"
 msgstr ""

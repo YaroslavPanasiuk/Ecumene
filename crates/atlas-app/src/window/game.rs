@@ -1,5 +1,6 @@
 //! Playing in the main window.
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,7 +10,6 @@ use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Verdict};
 use atlas_core::model::PlaceId;
 use atlas_core::setup::{Setup, Topic};
-use atlas_core::spatial::Hit;
 use gtk::{gio, glib};
 
 use super::Window;
@@ -21,7 +21,7 @@ use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::settings;
-use crate::store::{self, Atlas};
+use crate::store::{self, Atlas, Known};
 
 /// A game from its start until its result is closed.
 pub(super) struct Round {
@@ -30,7 +30,27 @@ pub(super) struct Round {
     key: String,
     best_before: u32,
     /// What was shown before, to return to.
-    before: (Camera, Option<Hit>),
+    before: (Camera, Option<Known>),
+}
+
+/// Tells whether a game whose world has been loaded is still wanted.
+#[derive(Default)]
+pub(super) struct Starts(Cell<u32>);
+
+impl Starts {
+    fn begin(&self) -> u32 {
+        self.cancel();
+        self.0.get()
+    }
+
+    /// No game that is still loading will start.
+    fn cancel(&self) {
+        self.0.set(self.0.get().wrapping_add(1));
+    }
+
+    fn is_wanted(&self, start: u32) -> bool {
+        self.0.get() == start
+    }
 }
 
 /// A world to show, and its level of detail to draw at once.
@@ -80,6 +100,7 @@ impl Window {
     /// The map stays as it is until then.
     fn start_game(self: &Rc<Self>, setup: Setup) {
         let Some(shown) = self.atlas.borrow().clone() else { return };
+        let start = self.game_starts.begin();
         if shown.suits(setup.list) {
             return self.begin_game(setup, None);
         }
@@ -102,6 +123,9 @@ impl Window {
                 let world = world.await;
                 this.play.set_sensitive(true);
                 this.result.root.set_sensitive(true);
+                if !this.game_starts.is_wanted(start) {
+                    return;
+                }
                 if this.loads.get() != number {
                     return this.start_game(setup); // Something else was loaded meanwhile.
                 }
@@ -124,14 +148,10 @@ impl Window {
         let seed = glib::real_time() as u64;
         let Some(game) = Game::new(&atlas.world, &setup, seed) else { return };
         let earlier = self.round.take().map(|round| round.before);
-        let (camera, selected) =
-            earlier.unwrap_or_else(|| (self.map.camera(), self.map.selected()));
-        let selected = match &other {
-            None => selected,
-            // Places are numbered differently there. States are others than the places of today.
-            Some(_) if shown.year().is_some() => None,
-            Some(_) => selected.and_then(|hit| store::same_in(hit, &shown.world, &atlas.world)),
-        };
+        let before = earlier.unwrap_or_else(|| {
+            let selected = self.map.selected().map(|hit| Known::new(hit, &shown.world));
+            (self.map.camera(), selected)
+        });
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
         }
@@ -139,7 +159,6 @@ impl Window {
         let best_before = settings::best(&self.settings, &key);
         let view = view_box(&atlas.world, &setup.continents);
         self.game_bar.begin(setup.topics.contains(&Topic::Flag));
-        let before = (camera, selected);
         self.round.replace(Some(Round { game, setup, key, best_before, before }));
         self.close();
         self.card.reset();
@@ -235,12 +254,18 @@ impl Window {
 
     /// Returns to the map as it was before the game.
     fn leave_game(self: &Rc<Self>) {
+        self.game_starts.cancel();
         let Some(round) = self.round.take() else { return };
         self.result.root.set_visible(false);
         self.show_game(false);
         self.map.set_look(None);
         let (camera, selected) = round.before;
-        if let Some(hit) = selected {
+        let find = |this: &Self| {
+            let atlas = this.atlas.borrow();
+            selected.as_ref().and_then(|known| known.find(&atlas.as_ref()?.world))
+        };
+        let found = find(self);
+        if let Some(hit) = found {
             self.select(hit);
         }
         self.map.return_to(camera);
@@ -253,8 +278,37 @@ impl Window {
             glib::spawn_future_local(glib::clone!(
                 #[strong(rename_to = this)]
                 self,
-                async move { this.load().await }
+                async move {
+                    this.load().await;
+                    // The map of the game may not have had it.
+                    let missing = found.is_none() && this.map.selected().is_none();
+                    if missing
+                        && !this.is_playing()
+                        && let Some(known) = selected
+                        && let Some(atlas) = this.atlas.borrow().clone()
+                        && let Some(hit) = known.find(&atlas.world)
+                    {
+                        this.select(hit);
+                    }
+                }
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_game_that_was_left_or_replaced_does_not_start() {
+        let starts = Starts::default();
+        let first = starts.begin();
+        assert!(starts.is_wanted(first));
+        let second = starts.begin();
+        assert!(!starts.is_wanted(first), "another game was chosen while it loaded");
+        assert!(starts.is_wanted(second));
+        starts.cancel();
+        assert!(!starts.is_wanted(second), "the player has quit while it loaded");
     }
 }

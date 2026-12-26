@@ -98,30 +98,63 @@ fn old_world(bytes: &[u8], year: i32, today: World) -> Result<World> {
     Ok(history::decode(bytes, year)?.into_world(today))
 }
 
-/// Finds what was selected in a newer world, where everything may be numbered differently.
+/// What was selected, by names that stay the same in worlds where everything is numbered differently.
+#[derive(Clone, Debug)]
+pub enum Known {
+    Place(String),
+    Dispute {
+        key: String,
+        under: Option<String>,
+    },
+    /// `holder` is the name of a party, or nothing where land is contested.
+    Control {
+        conflict: String,
+        holder: Option<String>,
+        under: Option<String>,
+    },
+}
+
+fn holder(c: &Conflict, area: &ControlArea) -> Option<String> {
+    area.party.map(|p| c.parties[p as usize].name.clone())
+}
+
+impl Known {
+    pub fn new(hit: Hit, world: &World) -> Self {
+        let place = |id: PlaceId| world.places[id.index()].key.clone();
+        match hit {
+            Hit::Place(id) => Self::Place(place(id)),
+            Hit::Dispute { id, under } => {
+                let key = world.disputes[id.index()].key.clone();
+                Self::Dispute { key, under: under.map(place) }
+            }
+            Hit::Control { conflict, area, under } => {
+                let c = &world.conflicts[conflict.index()];
+                let holder = holder(c, &c.areas[area]);
+                Self::Control { conflict: c.key.clone(), holder, under: under.map(place) }
+            }
+        }
+    }
+
+    pub fn find(&self, world: &World) -> Option<Hit> {
+        let place = |key: &String| world.places.iter().find(|p| p.key == *key).map(|p| p.id);
+        Some(match self {
+            Self::Place(key) => Hit::Place(place(key)?),
+            Self::Dispute { key, under } => {
+                let id = world.disputes.iter().find(|d| d.key == *key)?.id;
+                Hit::Dispute { id, under: under.as_ref().and_then(place) }
+            }
+            Self::Control { conflict, holder: held_by, under } => {
+                let c = world.conflicts.iter().find(|c| c.key == *conflict)?;
+                let area = c.areas.iter().position(|a| holder(c, a) == *held_by)?;
+                Hit::Control { conflict: c.id, area, under: under.as_ref().and_then(place) }
+            }
+        })
+    }
+}
+
+/// Finds what was selected in a newer world.
 pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
-    let place = |id: PlaceId| {
-        let key = &old.places[id.index()].key;
-        new.places.iter().find(|p| p.key == *key).map(|p| p.id)
-    };
-    Some(match hit {
-        Hit::Place(id) => Hit::Place(place(id)?),
-        Hit::Dispute { id, under } => {
-            let key = &old.disputes[id.index()].key;
-            let id = new.disputes.iter().find(|d| d.key == *key)?.id;
-            Hit::Dispute { id, under: under.and_then(place) }
-        }
-        Hit::Control { conflict, area, under } => {
-            let before = &old.conflicts[conflict.index()];
-            let holder = |c: &Conflict, area: &ControlArea| {
-                area.party.map(|p| c.parties[p as usize].name.clone())
-            };
-            let held_by = holder(before, &before.areas[area]);
-            let after = new.conflicts.iter().find(|c| c.key == before.key)?;
-            let area = after.areas.iter().position(|a| holder(after, a) == held_by)?;
-            Hit::Control { conflict: after.id, area, under: under.and_then(place) }
-        }
-    })
+    Known::new(hit, old).find(new)
 }
 
 #[cfg(test)]
@@ -208,6 +241,18 @@ mod tests {
             assert!(old_world(damaged, 1914, tiny_world()).is_err());
         }
         assert!(old_world(&bytes, 800, tiny_world()).is_err(), "a year that is not there");
+    }
+
+    #[test]
+    fn a_selection_that_a_game_does_not_have_is_found_afterwards() {
+        let mut world = tiny_world();
+        world.places[1].status = Status::Unrecognised;
+        let atlas = |list| Atlas::new(world.clone(), Projection::Mercator, list).world;
+        let (map, game) = (atlas(CountryList::Everything), atlas(CountryList::UnMembers));
+        let [gone, moved] = [1, 2].map(|id| Known::new(Hit::Place(PlaceId(id)), &map));
+        assert_eq!([gone.find(&game), moved.find(&game)], [None, Some(Hit::Place(PlaceId(1)))]);
+        assert_eq!(gone.find(&map), Some(Hit::Place(PlaceId(1))));
+        assert_eq!(moved.find(&map), Some(Hit::Place(PlaceId(2))));
     }
 
     #[test]
