@@ -218,8 +218,17 @@ impl SpatialIndex {
     }
 }
 
-fn distance(a: Pt, b: Pt) -> f32 {
+pub(crate) fn distance(a: Pt, b: Pt) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// How far a point is from the line between two others.
+pub(crate) fn segment_distance(p: Pt, a: Pt, b: Pt) -> f32 {
+    let (along, to) = ([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
+    let length = along[0] * along[0] + along[1] * along[1];
+    let t = if length > 0.0 { (to[0] * along[0] + to[1] * along[1]) / length } else { 0.0 };
+    let t = t.clamp(0.0, 1.0);
+    distance(p, [a[0] + along[0] * t, a[1] + along[1] * t])
 }
 
 /// How far a point is from a polygon, which is 0 inside it.
@@ -227,15 +236,8 @@ fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
     if polygon.contains(p) {
         return 0.0;
     }
-    let to_edge = |a: Pt, b: Pt| {
-        let (along, to) = ([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
-        let length = along[0] * along[0] + along[1] * along[1];
-        let t = if length > 0.0 { (to[0] * along[0] + to[1] * along[1]) / length } else { 0.0 };
-        let t = t.clamp(0.0, 1.0);
-        distance(p, [a[0] + along[0] * t, a[1] + along[1] * t])
-    };
     let edges = polygon.rings.iter().flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)));
-    edges.map(|(a, b)| to_edge(*a, *b)).fold(f32::MAX, f32::min)
+    edges.map(|(a, b)| segment_distance(p, *a, *b)).fold(f32::MAX, f32::min)
 }
 
 fn polygon_of(w: &World, owner: Owner, i: usize) -> &Polygon {

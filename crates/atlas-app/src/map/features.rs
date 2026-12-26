@@ -20,6 +20,7 @@ const GAP: f32 = 7.0;
 pub type Layouts = HashMap<FeatureId, pango::Layout>;
 
 pub struct Name {
+    pub id: FeatureId,
     pub cand: LabelCand,
     pub layout: pango::Layout,
     pub ink: gdk::RGBA,
@@ -50,7 +51,7 @@ pub fn draw_markers(scene: &Scene, cached: &mut Layouts, snapshot: &gtk::Snapsho
             _ => scene.theme.text.alpha(0.75),
         };
         let priority = priority(feature(id).rank, bright);
-        Name { cand: LabelCand { places, priority }, layout, ink }
+        Name { id, cand: LabelCand { places, priority }, layout, ink }
     };
 
     let mut names = Vec::new();

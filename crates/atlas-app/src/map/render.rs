@@ -26,6 +26,8 @@ pub struct Cache {
     /// Of the place that was selected last.
     capital: RefCell<Option<(PlaceId, pango::Layout)>>,
     features: RefCell<features::Layouts>,
+    /// The features that are named on the screen now, and where.
+    named: RefCell<Vec<(FeatureId, Rect)>>,
 }
 
 impl Cache {
@@ -33,6 +35,13 @@ impl Cache {
         self.labels.borrow_mut().clear();
         self.capital.take();
         self.features.take();
+        self.named.take();
+    }
+
+    /// The feature whose name is at a point on the screen.
+    pub fn named_at(&self, (x, y): (f32, f32)) -> Option<FeatureId> {
+        let inside = |r: &Rect| x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+        self.named.borrow().iter().find(|(_, rect)| inside(rect)).map(|(id, _)| *id)
     }
 }
 
@@ -50,7 +59,8 @@ pub struct Scene<'a> {
     pub widget: &'a gtk::Widget,
 }
 
-pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
+/// Tells whether names of features have moved, appeared or gone since the last time.
+pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) -> bool {
     let Scene { atlas, camera, size, theme, .. } = *scene;
     let world = &atlas.world;
     let shown: Vec<&Place> =
@@ -87,14 +97,16 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
     if let Some(look) = scene.look {
         name_ending(scene, look, cache, &shown, &is_dot, snapshot);
         snapshot.pop();
-        return;
+        return !cache.named.take().is_empty();
     }
     let capital = capital(scene).filter(|(p, _)| !is_dot(p));
     if let Some((_, at)) = capital {
         star(snapshot, at, &theme);
     }
-    draw_labels(scene, cache, &shown, &is_dot, capital, snapshot);
+    let named = draw_labels(scene, cache, &shown, &is_dot, capital, snapshot);
     snapshot.pop();
+    let before = cache.named.replace(named);
+    before != *cache.named.borrow()
 }
 
 /// The selected place, and where on the screen its capital is.
@@ -143,7 +155,7 @@ fn draw_labels(
     is_dot: &dyn Fn(&Place) -> bool,
     capital: Option<(&Place, (f32, f32))>,
     snapshot: &gtk::Snapshot,
-) {
+) -> Vec<(FeatureId, Rect)> {
     let mut layouts = cache.labels.borrow_mut();
     let star = capital.map(|(p, (x, y))| {
         let r = STAR_RADIUS + 1.0;
@@ -151,6 +163,8 @@ fn draw_labels(
     });
     let mut own_name: Option<Rect> = None;
     let names = features::draw_markers(scene, &mut cache.features.borrow_mut(), snapshot);
+    // They stay first, so a label with the number of one of these belongs to it.
+    let ids: Vec<FeatureId> = names.iter().map(|name| name.id).collect();
     let mut found: Vec<_> =
         names.into_iter().map(|name| (name.cand, Some((name.layout, name.ink)))).collect();
     let ink = scene.theme.text.alpha(1.0);
@@ -199,10 +213,13 @@ fn draw_labels(
         }
     }
     let (cands, layouts): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+    let mut named = Vec::new();
     for (i, rect) in place_labels(&cands, scene.size) {
         let Some((layout, ink)) = &layouts[i] else { continue };
         label(snapshot, layout, rect, &scene.theme, *ink);
+        named.extend(ids.get(i).map(|id| (*id, rect)));
     }
+    named
 }
 
 /// Text with an outline that keeps it readable on any land.

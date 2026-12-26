@@ -1,6 +1,6 @@
 //! What the hover card says.
 
-use atlas_core::geography::Fact;
+use atlas_core::geography::{Fact, Feature, Kind};
 use atlas_core::model::{Conflict, Place, Status, World};
 use atlas_core::spatial::Hit;
 
@@ -82,6 +82,37 @@ pub fn population(n: u64) -> String {
     }
 }
 
+/// What the card says about a geographical feature.
+pub fn feature_text(f: &Feature) -> CardText {
+    let line = match f.fact {
+        Some(known) => format!("{} · {}", kind(f.kind), fact(known)),
+        None => kind(f.kind),
+    };
+    CardText { title: f.name.clone(), lines: vec![line] }
+}
+
+pub fn kind(kind: Kind) -> String {
+    match kind {
+        Kind::Ocean => tr("Ocean"),
+        Kind::Sea => tr("Sea"),
+        Kind::Gulf => tr("Gulf"),
+        Kind::Bay => tr("Bay"),
+        Kind::Strait => tr("Strait"),
+        Kind::Lake => tr("Lake"),
+        Kind::Reservoir => tr("Reservoir"),
+        Kind::River => tr("River"),
+        Kind::Peak => tr("Peak"),
+        Kind::Range => tr("Mountain range"),
+        Kind::Desert => tr("Desert"),
+        Kind::Canyon => tr("Canyon"),
+        Kind::Waterfall => tr("Waterfall"),
+        Kind::Cape => tr("Cape"),
+        Kind::Island => tr("Island"),
+        // Translators: a famous natural place that is none of the other kinds.
+        Kind::Sight => tr("Natural sight"),
+    }
+}
+
 /// The height, length or area of a feature.
 pub fn fact(fact: Fact) -> String {
     match fact {
@@ -154,6 +185,19 @@ mod tests {
         assert_eq!(old.lines.last().unwrap(), "Approximate · Outdated");
         w.conflicts[0].areas[0].party = None;
         assert_eq!(card_text(&w, &hit, edited).lines[0], "Contested");
+    }
+
+    #[test]
+    fn feature_cards() {
+        let w = tiny_world();
+        let card = |i: usize| feature_text(&w.features[i]);
+        assert_eq!(card(0).title, "Lake Blue");
+        assert_eq!(card(0).lines, ["Lake · 59,947 km²"]);
+        assert_eq!(card(2).lines, ["River · 6,400 km"]);
+        assert_eq!(card(3).lines, ["Peak · 8,849 m"]);
+        let mut sea = w.features[0].clone();
+        (sea.kind, sea.fact) = (Kind::Sea, None);
+        assert_eq!(feature_text(&sea).lines, ["Sea"]);
     }
 
     #[test]

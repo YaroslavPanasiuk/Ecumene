@@ -6,6 +6,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
+use atlas_core::geography::{Feature, FeatureId, feature_at};
 use atlas_core::model::PlaceId;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
 use gtk::{gdk, glib, graphene};
@@ -208,6 +209,18 @@ impl MapView {
         atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, areas)
     }
 
+    /// The feature whose name, marker, line or surface is at a point on the screen.
+    fn feature_at(&self, at: (f32, f32)) -> Option<FeatureId> {
+        let imp = self.imp();
+        let atlas = imp.atlas.borrow();
+        let world = &atlas.as_deref()?.world;
+        let (camera, size) = (self.camera(), self.size());
+        let (layers, zoom) = (imp.layers.get(), camera.zoom(size));
+        let shown = |f: &Feature| layers.shows(f, zoom);
+        let named = imp.cache.named_at(at).filter(|id| shown(&world.features[id.index()]));
+        named.or_else(|| feature_at(world, camera.to_world(at, size), camera.scale, shown))
+    }
+
     fn click(&self, at: (f32, f32)) {
         let imp = self.imp();
         if imp.look.borrow().is_some() {
@@ -258,10 +271,12 @@ impl MapView {
             return self.update_aim();
         }
         let hit = self.pointer().and_then(|at| self.hit_at(at));
+        let feature = self.pointer().and_then(|at| self.feature_at(at));
         let changed = self.imp().hovered.replace(hit) != hit;
+        let changed = self.imp().hovered_feature.replace(feature) != feature || changed;
         self.set_cursor_from_name(hit.map(|_| "pointer"));
         // Also announced while the pointer moves within one place, so that the card can follow it.
-        if changed || hit.is_some() {
+        if changed || hit.is_some() || feature.is_some() {
             self.emit_by_name::<()>("hovered", &[]);
         }
     }

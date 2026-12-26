@@ -1,21 +1,28 @@
 //! The card that follows the pointer.
 
+use atlas_core::geography::FeatureId;
 use atlas_core::model::{Place, World};
 use atlas_core::spatial::Hit;
 use gtk::{gdk, glib, graphene, gsk, prelude::*};
 
-use crate::hover::card_text;
+use crate::hover::{card_text, feature_text};
 use crate::map::{MapView, now};
 
 /// How far the card sits from the pointer.
 const GAP: i32 = 14;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Shown {
+    Hit(Hit),
+    Feature(FeatureId),
+}
 
 pub struct HoverCard {
     pub root: gtk::Box,
     flag: gtk::Picture,
     title: gtk::Label,
     lines: gtk::Label,
-    shown: std::cell::Cell<Option<Hit>>,
+    shown: std::cell::Cell<Option<Shown>>,
 }
 
 /// The flag, scaled to fit a height and width.
@@ -85,15 +92,21 @@ impl HoverCard {
     }
 
     pub fn follow(&self, map: &MapView, world: &World) {
-        let (Some(hit), Some((x, y))) = (map.hovered(), map.pointer()) else {
+        // A feature lies on top of its country.
+        let hovered = map.hovered_feature().map(Shown::Feature);
+        let hovered = hovered.or(map.hovered().map(Shown::Hit));
+        let (Some(hovered), Some((x, y))) = (hovered, map.pointer()) else {
             self.root.set_visible(false);
             return;
         };
-        if self.shown.replace(Some(hit)) != Some(hit) {
-            let text = card_text(world, &hit, now());
+        if self.shown.replace(Some(hovered)) != Some(hovered) {
+            let (text, place) = match hovered {
+                Shown::Hit(hit) => (card_text(world, &hit, now()), place_of(world, &hit)),
+                Shown::Feature(id) => (feature_text(&world.features[id.index()]), None),
+            };
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
-            let flag = place_of(world, &hit).and_then(|p| flag(p, 24.0, 40.0));
+            let flag = place.and_then(|p| flag(p, 24.0, 40.0));
             // Without a flag, the text needs the left margin itself.
             self.lines
                 .parent()

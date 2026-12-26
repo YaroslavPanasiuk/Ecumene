@@ -71,6 +71,7 @@ mod imp {
         /// A feature that was searched for, which is shown whatever the layers are.
         pub spotlight: Cell<Option<FeatureId>>,
         pub hovered: Cell<Option<Hit>>,
+        pub hovered_feature: Cell<Option<FeatureId>>,
         pub activated: Cell<Option<Hit>>,
         pub look: RefCell<Option<Look>>,
         /// What was last clicked in a game.
@@ -181,7 +182,16 @@ mod imp {
                 spotlight: self.spotlight.get(),
                 widget: map.upcast_ref(),
             };
-            render::draw(&scene, &self.cache, snapshot);
+            let moved = render::draw(&scene, &self.cache, snapshot);
+            // Another name may be under the pointer now.
+            if moved && self.pointer.get().is_some() {
+                let map = map.downgrade();
+                glib::idle_add_local_once(move || {
+                    if let Some(map) = map.upgrade() {
+                        map.update_hover();
+                    }
+                });
+            }
         }
     }
 }
@@ -321,6 +331,7 @@ impl MapView {
         self.imp().cache.clear();
         // Numbers from the old world mean nothing in the new one.
         self.imp().hovered.set(None);
+        self.imp().hovered_feature.set(None);
         self.imp().selected.set(None);
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
@@ -422,6 +433,11 @@ impl MapView {
         self.imp().hovered.get()
     }
 
+    /// The feature that the pointer is over, on top of what is `hovered`.
+    pub fn hovered_feature(&self) -> Option<FeatureId> {
+        self.imp().hovered_feature.get()
+    }
+
     /// What was last clicked; announced by "activated".
     pub fn activated(&self) -> Option<Hit> {
         self.imp().activated.get()
@@ -431,6 +447,7 @@ impl MapView {
     pub fn set_look(&self, look: Option<Look>) {
         self.select(None);
         self.imp().hovered.set(None);
+        self.imp().hovered_feature.set(None);
         self.imp().aimed.set(None);
         self.imp().look.replace(look);
         self.update_hover();
