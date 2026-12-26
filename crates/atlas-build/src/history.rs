@@ -15,13 +15,13 @@ use rstar::RTree;
 use rstar::primitives::{GeomWithData, Line};
 use serde::Deserialize;
 
+use crate::descriptions::Texts;
 use crate::natural_earth::Geometry;
 use crate::topology::build_shapes;
 
-/// Descriptions by the title of the article.
-pub type Texts = BTreeMap<String, String>;
-
 type Areas = MultiPolygon<f64>;
+/// Today's places by key.
+type Land = Vec<(String, Areas)>;
 
 /// `data/history.toml`.
 #[derive(Deserialize, Default)]
@@ -53,6 +53,7 @@ struct Change {
     article: Option<String>,
     qid: Option<String>,
     from: Option<i32>,
+    /// `TODAY` if it still exists.
     to: Option<i32>,
     /// Keys of today's places that it has besides its outline in the source.
     #[serde(default)]
@@ -94,16 +95,31 @@ pub fn eras(
     land: &[(String, Areas)],
     texts: &Texts,
 ) -> Result<Vec<Era>> {
+    let drafts = all_drafts(source, list, land)?;
+    let named = drafts.iter().flat_map(|(_, all)| all).map(|d| &d.article);
+    let lacking: BTreeSet<&str> =
+        named.filter(|a| !texts.contains_key(*a)).map(String::as_str).collect();
+    let lacking: Vec<&str> = lacking.into_iter().collect();
+    ensure!(lacking.is_empty(), "no descriptions from the articles: {}", lacking.join(", "));
+    let coast = Coast::new(land);
+    crate::http::parallel(&drafts, 4, |(year, drafts)| {
+        finish(*year, drafts, &coast, texts).with_context(|| format!("the year {year}"))
+    })
+}
+
+/// The states of every year with the corrections, before their shapes are finished.
+fn all_drafts(
+    source: &[u8],
+    list: &List,
+    land: &[(String, Areas)],
+) -> Result<Vec<(i32, Vec<Draft>)>> {
     let records = read(source)?;
     let mut drafts = Vec::new();
     for year in YEARS {
         drafts.push((year, drafts_of(&records, list, land, year)?));
     }
     check_list(&records, list, &drafts)?;
-    let coast = Coast::new(land);
-    crate::http::parallel(&drafts, 4, |(year, drafts)| {
-        finish(*year, drafts, &coast, texts).with_context(|| format!("the year {year}"))
-    })
+    Ok(drafts)
 }
 
 #[derive(Deserialize)]
@@ -300,7 +316,7 @@ impl Change {
             d.ruler = Some(ruler.clone()).filter(|r| !r.is_empty());
         }
         d.from = self.from.unwrap_or(d.from);
-        d.to = self.to.or(d.to);
+        d.to = self.to.or(d.to).filter(|to| *to < TODAY);
     }
 }
 
@@ -427,7 +443,7 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
         from: d.from,
         to: d.to,
         ruler: rulers[i].map(id),
-        description: texts.get(&d.article).cloned().unwrap_or_default(),
+        description: texts.get(&d.article).map(|t| t.text.clone()).unwrap_or_default(),
         neighbours: built.neighbours[i].iter().map(|n| id(*n)).collect(),
         shape,
         color: colors[i],
@@ -593,13 +609,28 @@ fn unzip(archive: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// The source, the list, and today's places.
+fn inputs() -> Result<(Vec<u8>, List, Land)> {
+    let source = unzip(&crate::sources()?.history.get(crate::cache_dir())?)?;
+    let list = crate::read_toml(&crate::repo().join("data/history.toml"))?;
+    let places = crate::world::drafts()?.places;
+    Ok((source, list, places.into_iter().map(|p| (p.key, p.geom)).collect()))
+}
+
+/// The titles of the articles about all states.
+pub fn articles() -> Result<Vec<String>> {
+    let (source, list, land) = inputs()?;
+    let drafts = all_drafts(&source, &list, &land)?;
+    let titles = drafts.into_iter().flat_map(|(_, all)| all).map(|d| d.article);
+    let titles: BTreeSet<String> = titles.collect();
+    Ok(titles.into_iter().collect())
+}
+
 /// All years from the downloaded files and the list, with a report of each.
 pub fn build() -> Result<Vec<Era>> {
-    let source = unzip(&crate::sources()?.history.get(crate::cache_dir())?)?;
-    let list: List = crate::read_toml(&crate::repo().join("data/history.toml"))?;
-    let places = crate::world::drafts()?.places;
-    let land: Vec<(String, Areas)> = places.into_iter().map(|p| (p.key, p.geom)).collect();
-    let eras = eras(&source, &list, &land, &Texts::new())?;
+    let (source, list, land) = inputs()?;
+    let texts: Texts = crate::read_toml(&crate::repo().join("data/descriptions.toml"))?;
+    let eras = eras(&source, &list, &land, &texts)?;
     let geoms: Vec<Areas> = land.iter().map(|(_, g)| g.clone()).collect();
     let labels = build_shapes(&geoms).shapes.into_iter().map(|s| s.label_at);
     let middles: Vec<(String, Pt)> = land.into_iter().map(|(key, _)| key).zip(labels).collect();
@@ -676,6 +707,7 @@ fn unexplained(era: &Era, middles: &[(String, Pt)], list: &List) -> Vec<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::descriptions::Text;
     use atlas_core::project::project;
     use serde_json::{Value, json};
 
@@ -703,7 +735,17 @@ mod tests {
 
     fn try_build(records: &[Value], list: &str, land: &[(String, Areas)]) -> Result<Vec<Era>> {
         let source = json!({"type": "FeatureCollection", "features": records}).to_string();
-        eras(source.as_bytes(), &toml::from_str(list)?, land, &Texts::new())
+        let named = records.iter().map(|r| r["properties"]["Wikipedia"].as_str().unwrap());
+        let text = Text { text: "It was a state.".into(), revision: 1, edited: false };
+        let texts = named.chain(["E", "East", "N"]).map(|a| (a.to_string(), text.clone()));
+        eras(source.as_bytes(), &toml::from_str(list)?, land, &texts.collect())
+    }
+
+    #[test]
+    fn a_state_without_a_text_is_an_error() {
+        let source = json!({"features": [record("Westland", [1800, 1850], "", WEST)]}).to_string();
+        let result = eras(source.as_bytes(), &List::default(), &land(), &Texts::new());
+        assert!(result.unwrap_err().to_string().contains("Westland (article)"));
     }
 
     fn build(records: &[Value], list: &str, year: i32) -> Era {
@@ -769,6 +811,13 @@ mod tests {
         assert_eq!(dates("Westland"), (1700, Some(1850)));
         assert_eq!(dates("Eastland"), (1801, None));
         assert_eq!(state(&era, "Westland").article, "Westland (article)");
+    }
+
+    #[test]
+    fn a_changed_end_of_today_means_that_the_state_still_exists() {
+        let records = [record("Westland", [1700, 1850], "", WEST)];
+        let list = "[[change]]\nname = 'Westland'\nto = 2024";
+        assert_eq!(state(&build(&records, list, 1815), "Westland").to, None);
     }
 
     const RULERS: &str = "[rulers]\n'(West)' = 'Westland'";

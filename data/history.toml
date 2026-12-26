@@ -237,3 +237,195 @@ article = "Principality of Neuchâtel"
 qid = "Q3137802"
 from = 1707
 to = 1848
+
+[[change]] # The source links to the article about the 19th century in Spain.
+name = "Spanish Empire"
+article = "Spanish Empire"
+qid = "Q80702"
+
+[[change]]
+name = "Mexicans"
+rename = "Mexican Insurgents"
+article = "Mexican War of Independence"
+qid = "Q68750"
+
+# Other wrong names and articles
+
+[[change]]
+name = "Kingdom of Greece"
+article = "Kingdom of Greece"
+qid = "Q209065"
+
+[[change]]
+name = "Livonian Conference"
+rename = "Livonian Confederation"
+article = "Terra Mariana"
+qid = "Q2458532"
+
+[[change]]
+name = "Barghawata Conference"
+rename = "Barghawata Confederacy"
+article = "Barghawata"
+qid = "Q808139"
+
+[[change]]
+name = "Cyprus Condominium"
+article = "Cyprus in the Middle Ages"
+qid = "Q2066616"
+
+[[change]]
+name = "Georgia"
+rename = "Principality of Iberia"
+article = "Principality of Iberia"
+qid = "Q199389"
+from = 588
+to = 888
+
+# Articles about the state instead of a later one, its ruler or its city
+
+[[change]]
+name = "Tibet"
+years = [1492]
+article = "Phagmodrupa dynasty"
+qid = "Q126416"
+
+[[change]]
+name = "Old Kingdom of Norway"
+article = "Kingdom of Norway (872–1397)"
+qid = "Q2196956"
+
+[[change]]
+name = "Kingdom of Denmark"
+years = [1279]
+article = "History of Denmark"
+qid = "Q204680"
+
+[[change]]
+name = "Swiss Confederation"
+years = [1492]
+article = "Old Swiss Confederacy"
+qid = "Q435583"
+
+[[change]]
+name = "Sultanate of Oman"
+years = [1815]
+article = "Omani Empire"
+qid = "Q22684779"
+
+[[change]]
+name = "Kingdom of Spain"
+years = [1815]
+article = "History of Spain (1808–1874)"
+qid = "Q16821150"
+
+[[change]]
+name = "Duchies of Poland"
+article = "History of Poland during the Piast dynasty"
+qid = "Q353227"
+
+[[change]]
+name = "Oghuz Turks"
+article = "Oghuz Yabgu State"
+qid = "Q1099731"
+
+[[change]]
+name = "Kathmandu"
+article = "Malla dynasty (Nepal)"
+qid = "Q2366229"
+
+[[change]]
+name = "Shirvan"
+years = [1492]
+article = "Shirvanshahs"
+qid = "Q17526620"
+
+[[change]]
+name = "Sultanate of Kutai Kartanegara"
+article = "Sultanate of Kutai"
+qid = "Q136352288"
+
+[[change]]
+name = "Communist Party of China"
+article = "Communist-controlled China (1927–1949)"
+qid = "Q1060072"
+
+[[change]]
+name = "Anurādhapura"
+article = "Anuradhapura kingdom"
+qid = "Q1965597"
+
+[[change]]
+name = "Free City of Hamburg"
+article = "History of Hamburg"
+qid = "Q314618"
+
+[[change]]
+name = "Qajar Dynasty"
+article = "Qajar Iran"
+qid = "Q63158027"
+
+[[change]]
+name = "Pahlavi Dynasty"
+article = "Pahlavi Iran"
+qid = "Q107258515"
+
+[[change]]
+name = "Grand Duchy of Kraków"
+rename = "Duchy of Kraków"
+article = "Duchy of Kraków"
+qid = "Q11750541"
+
+[[change]]
+name = "South Africa"
+years = [1938]
+rename = "Union of South Africa"
+article = "Union of South Africa"
+qid = "Q193619"
+from = 1910
+to = 1961
+
+# Years that the source has wrong. 2024 means that the state still exists.
+
+[[change]]
+name = "Canada"
+years = [1938]
+from = 1867
+
+[[change]]
+name = "Principality of Serbia"
+years = [800]
+to = 969
+
+[[change]]
+name = "Kingdom of Serbia"
+years = [1279]
+to = 1346
+
+[[change]]
+name = "Konbaung Dynasty"
+from = 1752
+to = 1885
+
+[[change]]
+name = "Free City of Danzig"
+years = [1938]
+from = 1920
+
+[[change]]
+name = "Kingdom of Monaco"
+to = 2024
+
+[[change]]
+name = "Albania"
+to = 2024
+
+[[change]]
+name = "Principality of Serbia"
+years = [1815]
+from = 1815
+to = 1882
+
+[[change]]
+name = "Kingdom of Serbia"
+years = [1914]
+from = 1882

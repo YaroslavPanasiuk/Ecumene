@@ -3,6 +3,7 @@
 mod checks;
 mod conflicts;
 mod corrections;
+mod descriptions;
 mod flags;
 mod geography;
 mod history;
@@ -72,9 +73,11 @@ const USAGE: &str = "usage:
   atlas-build monthly --out-dir <dir> --previous <file> [--approve <id>]...
   atlas-build geography --into <file>
   atlas-build history --out <file>
+  atlas-build descriptions
 
 `geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
 `history` writes the maps of earlier years.
+`descriptions` asks Wikipedia about the states of earlier years that have no description yet.
 `monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
 although some conflicts kept their earlier state, and 1 not to publish.";
 
@@ -152,6 +155,10 @@ fn main() -> Result<ExitCode> {
         }
         (Some("history"), Some(out), None, None) => {
             std::fs::write(out, atlas_core::history::encode(&history::build()?))?;
+            0
+        }
+        (Some("descriptions"), None, None, None) => {
+            descriptions::fetch()?;
             0
         }
         _ => {
