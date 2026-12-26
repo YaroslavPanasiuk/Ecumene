@@ -4,12 +4,14 @@ use std::collections::BTreeMap;
 
 use atlas_core::continents::Continent;
 use atlas_core::history::YEARS;
+use atlas_core::lists::CountryList;
 use atlas_core::project::Projection;
 use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
 
 pub const YEAR: &str = "history-year";
+pub const LIST: &str = "country-list";
 
 /// Uses the installed schema, or the one compiled with the program when run from the repository.
 pub fn open() -> gio::Settings {
@@ -24,6 +26,11 @@ pub fn open() -> gio::Settings {
 
 pub fn projection(settings: &gio::Settings) -> Projection {
     Projection::from_id(&settings.string("projection"))
+}
+
+/// Which countries the map of today shows.
+pub fn list(settings: &gio::Settings) -> CountryList {
+    CountryList::from_id(&settings.string(LIST))
 }
 
 /// The year of the map, or nothing for today's.
@@ -92,13 +99,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_projection_can_be_saved() {
+    fn every_projection_and_list_can_be_saved() {
         let schema = include_str!("../data/io.github.yaroslavpanasiuk.Ecumene.gschema.xml");
         let choices: Vec<_> = schema
             .lines()
             .filter_map(|l| l.trim().strip_prefix("<choice value=\"")?.strip_suffix("\"/>"))
             .collect();
-        assert_eq!(choices, Projection::ALL.map(Projection::id));
+        let mut expected = CountryList::ALL.map(CountryList::id).to_vec();
+        expected.extend(Projection::ALL.map(Projection::id));
+        assert_eq!(choices, expected);
+        let usual = format!("<default>'{}'</default>", CountryList::default().id());
+        assert!(schema.contains(&usual));
     }
 
     #[test]

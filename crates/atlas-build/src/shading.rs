@@ -108,7 +108,7 @@ fn band(outline: &MultiPolygon<f64>, land: &[MultiPolygon<f64>; 3]) -> Shape {
     }
     // Areas carry no labels.
     let label_at = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
-    Shape { lods, bbox, label_at }
+    Shape { lods, bbox, label_at, main: None }
 }
 
 fn to_geo(polygons: &[Polygon]) -> MultiPolygon<f64> {

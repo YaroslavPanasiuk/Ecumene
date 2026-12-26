@@ -280,10 +280,15 @@ impl MapView {
         let marks: Vec<_> =
             marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
         let atlas = imp.atlas.borrow();
+        let old = atlas.as_ref().is_some_and(|a| a.world.old.is_some());
         let atlas = atlas.as_deref().filter(|_| look.is_none());
-        let old = atlas.is_some_and(|a| a.world.old.is_some());
-        // Without borders, nothing sets states apart from the land around them.
-        let land = if borders { theme.empty_land() } else { theme.land(false)[0] };
+        let land = match &*look {
+            // It takes no part, like some places.
+            Some(_) => theme.mark(Mark::Outside).unwrap_or(theme.empty_land()),
+            None if borders => theme.empty_land(),
+            // Without borders, nothing sets places apart from the land around them.
+            None => theme.land(false)[0],
+        };
         let zoom = self.camera().zoom(size);
         let spotlight = imp.spotlight.get();
         let shows = |id, f: &Feature| spotlight == Some(id) || layers.shows(f, zoom);
@@ -306,7 +311,8 @@ impl MapView {
             accent: theme.accent.alpha(1.0),
             disputed: colors::disputed(dark).alpha(0.55),
             borders,
-            land: old.then(|| land.alpha(1.0)),
+            old,
+            land: land.alpha(1.0),
             todays_borders: layers.todays_borders.then(|| theme.border.alpha(0.35)),
             fills: &theme.land(borders).map(|fill| fill.alpha(1.0)),
             reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
@@ -346,10 +352,10 @@ impl MapView {
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
-        let year = atlas.year();
+        let shown = (atlas.year(), atlas.list);
         let old = self.imp().atlas.replace(Some(atlas));
-        if old.is_some_and(|old| old.year() != year) {
-            self.clear_levels(); // The land and states of another year look nothing like these.
+        if old.is_some_and(|old| (old.year(), old.list) != shown) {
+            self.clear_levels(); // Another year or list of countries looks different.
         }
         let ready = first.as_ref().map(|(lod, _)| *lod);
         if let Some((lod, level)) = first {
@@ -582,7 +588,10 @@ mod tests {
     fn a_game_announces_that_nothing_is_hovered() {
         gtk::init().unwrap();
         let map = MapView::default();
-        map.set_atlas(Arc::new(Atlas::new(tiny_world(), Projection::default())), None);
+        map.set_atlas(
+            Arc::new(Atlas::new(tiny_world(), Projection::default(), Default::default())),
+            None,
+        );
         map.imp().hovered.set(Some(Hit::Place(PlaceId(0))));
         map.imp().hovered_feature.set(Some(FeatureId(0)));
         let told = std::rc::Rc::new(Cell::new(false));

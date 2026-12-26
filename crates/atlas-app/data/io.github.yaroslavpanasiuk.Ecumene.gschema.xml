@@ -45,6 +45,17 @@
       <default>0</default>
       <summary>The year of the map, negative for BC, or 0 for today</summary>
     </key>
+    <key name="country-list" type="s">
+      <choices>
+        <choice value="iso-3166"/>
+        <choice value="un-members"/>
+        <choice value="un-states"/>
+        <choice value="states"/>
+        <choice value="everything"/>
+      </choices>
+      <default>'iso-3166'</default>
+      <summary>Which list of countries the map of today shows</summary>
+    </key>
     <key name="projection" type="s">
       <choices>
         <choice value="equal-earth"/>

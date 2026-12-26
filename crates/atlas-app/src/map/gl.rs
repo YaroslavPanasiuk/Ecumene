@@ -111,7 +111,7 @@ void main() {
 /// Everything drawn at one level of detail.
 pub struct Level {
     places: Mesh,
-    /// Today's places under the states of an earlier year. Empty for today's world.
+    /// Today's places under the states of an earlier year, or land that is in no place of today.
     land: Mesh,
     disputes: Mesh,
     control: Mesh,
@@ -147,9 +147,10 @@ impl Level {
                 })
             })
         };
+        let land = world.old.iter().flat_map(|old| &old.land).chain(&world.plain);
         Self {
             places: Mesh::build(world.places.iter().map(|p| (&p.shape, p.color)), lod),
-            land: Mesh::build(world.old.iter().flat_map(|old| &old.land).map(|s| (s, 0)), lod),
+            land: Mesh::build(land.map(|s| (s, 0)), lod),
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
             control: Mesh::build(bands(false), lod),
             contested: Mesh::build(bands(true), lod),
@@ -209,8 +210,10 @@ pub struct Frame<'a> {
     pub disputed: RGBA,
     /// Whether places have lines around them. If not, all `fills` are the same.
     pub borders: bool,
-    /// Set for the map of an earlier year: the colour of land without a state.
-    pub land: Option<RGBA>,
+    /// Whether this is the map of an earlier year.
+    pub old: bool,
+    /// The colour of land without a state or place.
+    pub land: RGBA,
     /// Set to show today's borders on such a map.
     pub todays_borders: Option<RGBA>,
     pub fills: &'a [RGBA],
@@ -370,9 +373,10 @@ impl Renderer {
         // Uses the best level that is ready while finer ones are still being prepared.
         let wanted = f.camera.lod();
         let ready = (0..=wanted).rev().chain(wanted + 1..3).find_map(|l| self.levels[l].as_ref());
-        if let (Some(level), Some(land)) = (ready, f.land) {
-            self.old_map(level, f, land);
+        if let Some(level) = ready.filter(|_| f.old) {
+            self.old_map(level, f, f.land);
         } else if let Some(level) = ready {
+            self.fill(&level.land, f, &[f.land; 6], 0.0);
             if f.marks.is_empty() {
                 self.fill(&level.places, f, f.fills, 0.0);
             } else {
@@ -380,6 +384,7 @@ impl Renderer {
             }
             if !f.borders {
                 // Smooths the coasts and closes hairline gaps, below the lakes on a border.
+                self.outline(&level.land, f, f.land, 1.1, None);
                 self.outline(&level.places, f, f.fills[0], 1.1, None);
             }
             self.waters(level, f);
@@ -393,6 +398,7 @@ impl Renderer {
                 self.fill(&level.disputes, f, &[f.disputed], 7.0);
             }
             if f.borders {
+                self.outline(&level.land, f, f.border, 1.1, None);
                 self.outline(&level.places, f, f.border, 1.1, None);
             }
             match f.selected {

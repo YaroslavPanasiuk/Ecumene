@@ -1,11 +1,12 @@
 # Ecumene
 
-A political world map for GNOME. It shows every country, dependency, territory and disputed area, works
+A political world map for GNOME. It can show every country, dependency, territory and disputed area, works
 offline, and refreshes its data once a month.
 
 - Hover over a place for the essentials, click it for details and to see where its capital is.
 - Add seas, lakes, rivers, mountains and famous natural places under Advanced in the menu.
 - Turn off country borders there to see all land in one colour.
+- Choose which countries it shows under Advanced: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
 - Go back in time: see the states of ten years from 1250 BC to 1938 under Advanced in the menu, each with a
   short description. Borders before 1815 are estimates.

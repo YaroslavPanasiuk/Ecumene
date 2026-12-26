@@ -12,5 +12,5 @@ pub fn globe(projection: Projection) -> Shape {
     let polygon = vec![Polygon { rings: vec![ring] }];
     let lods = [polygon.clone(), polygon.clone(), polygon];
     let [x, y] = projection.extent();
-    Shape { lods, bbox: [-x, -y, x, y], label_at: [0.0, 0.0] }
+    Shape { lods, bbox: [-x, -y, x, y], label_at: [0.0, 0.0], main: None }
 }

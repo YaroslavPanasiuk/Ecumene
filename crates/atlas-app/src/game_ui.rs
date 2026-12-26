@@ -7,12 +7,12 @@ use std::time::Duration;
 use adw::prelude::*;
 use atlas_core::continents::{Continent, places_in};
 use atlas_core::game::{Mode, Prompt, score_key};
-use atlas_core::model::World;
 use gtk::{gio, glib, pango};
 
 use crate::i18n::{tr, trf};
 use crate::map::input::double_click_time;
 use crate::settings;
+use crate::store::Atlas;
 
 fn name(continent: Continent) -> String {
     match continent {
@@ -29,24 +29,28 @@ fn name(continent: Continent) -> String {
 /// Asks which continents to play with, starting from those of the last game.
 pub fn choose(
     parent: &impl IsA<gtk::Widget>,
-    world: &World,
+    atlas: &Atlas,
     settings: &gio::Settings,
     start: impl Fn(Vec<Continent>) + 'static,
 ) {
+    let (world, countries) = (&atlas.world, atlas.list);
     let last = settings::continents(settings);
     let list = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
     let checks = Continent::ALL.map(|continent| {
+        // The chosen list of countries may leave none.
+        let count = places_in(world, &[continent]).len();
         let check = gtk::CheckButton::builder()
-            .active(last.contains(&continent))
+            .active(count > 0 && last.contains(&continent))
             .valign(gtk::Align::Center)
             .build();
         let row = adw::ActionRow::builder()
             .title(name(continent))
-            .subtitle(trf("{} places", &[&places_in(world, &[continent]).len().to_string()]))
+            .subtitle(trf("{} places", &[&count.to_string()]))
             .activatable_widget(&check)
+            .sensitive(count > 0)
             .build();
         row.add_prefix(&check);
         list.append(&row);
@@ -83,7 +87,7 @@ pub fn choose(
         move || {
             let chosen = chosen();
             let count = homes.iter().filter(|h| h.iter().any(|c| chosen.contains(c))).count();
-            let best = settings::best(&settings, &score_key(Mode::FindPlaces, &chosen));
+            let best = settings::best(&settings, &score_key(Mode::FindPlaces, &chosen, countries));
             let mut text = trf("{} places", &[&count.to_string()]);
             if best > 0 {
                 text = format!("{text} · {}", trf("Best: {}", &[&best.to_string()]));

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use atlas_core::history;
+use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
@@ -15,17 +16,20 @@ use crate::updater::{data_dir, load_best};
 pub struct Atlas {
     pub world: World,
     pub projection: Projection,
+    /// Which of today's places it has. Those of an earlier year are all there.
+    pub list: CountryList,
     pub index: SpatialIndex,
     pub search: SearchIndex,
 }
 
 impl Atlas {
     /// Takes a world as it comes from its file.
-    pub fn new(world: World, projection: Projection) -> Self {
+    pub fn new(world: World, projection: Projection, list: CountryList) -> Self {
         let world = world.into_projection(projection);
+        let world = if world.old.is_none() { world.showing(list) } else { world };
         let index = SpatialIndex::new(&world);
         let search = SearchIndex::new(&world);
-        Self { world, projection, index, search }
+        Self { world, projection, list, index, search }
     }
 
     /// The year that it shows, or nothing for today.
@@ -54,7 +58,7 @@ pub fn bundled() -> Vec<u8> {
 }
 
 /// The newest data on this computer, or an earlier year on the land of that data.
-pub fn load(projection: Projection, year: Option<i32>) -> Result<Atlas> {
+pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Result<Atlas> {
     // Downloaded data still works if the packaged file is missing.
     let mut world = load_best(&data_dir(), &bundled())
         .with_context(|| bundled_path(WORLD).display().to_string())?;
@@ -63,7 +67,7 @@ pub fn load(projection: Projection, year: Option<i32>) -> Result<Atlas> {
         let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
         world = old_world(&bytes, year, world).with_context(|| path.display().to_string())?;
     }
-    Ok(Atlas::new(world, projection))
+    Ok(Atlas::new(world, projection, list))
 }
 
 /// Turns today's world into that of an earlier year.
@@ -102,19 +106,37 @@ mod tests {
     use super::*;
     use atlas_core::fixtures::{tiny_era, tiny_world};
     use atlas_core::history::encode;
-    use atlas_core::model::{ConflictId, DisputeId};
+    use atlas_core::model::{ConflictId, DisputeId, Status};
     use atlas_core::search::Found;
+    use atlas_core::spatial::Areas;
 
     #[test]
     fn an_old_atlas_keeps_the_version_of_its_land() {
         let world = old_world(&encode(&[tiny_era()]), 1914, tiny_world()).unwrap();
-        let atlas = Atlas::new(world, Projection::Mercator);
+        let atlas = Atlas::new(world, Projection::Mercator, CountryList::Iso);
         assert_eq!(atlas.world.data_version, tiny_world().data_version);
         assert_eq!((atlas.year(), atlas.world.places.len()), (Some(1914), 2));
         let found = atlas.search.find("oldland col", 5);
         assert_eq!(found, [Found::Place(PlaceId(1))], "search finds its states");
         assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
-        assert_eq!(Atlas::new(tiny_world(), Projection::Mercator).year(), None);
+        let today = Atlas::new(tiny_world(), Projection::Mercator, CountryList::Iso);
+        assert_eq!(today.year(), None);
+    }
+
+    #[test]
+    fn a_list_applies_to_today_only() {
+        let mut world = tiny_world();
+        world.places[3].status = Status::Unrecognised;
+        let year = old_world(&encode(&[tiny_era()]), 1914, world.clone()).unwrap();
+        let atlas = |world, list| Atlas::new(world, Projection::Mercator, list);
+        let old = atlas(year, CountryList::UnMembers).world;
+        assert_eq!((old.places.len(), old.plain.len()), (2, 0));
+        let today = atlas(world, CountryList::UnMembers);
+        assert_eq!((today.world.places.len(), today.world.plain.len()), (3, 1));
+        assert!(today.search.find("splitland", 5).is_empty());
+        let at = today.world.plain[0].main_part();
+        let middle = [(at[0] + at[2]) / 2.0, (at[1] + at[3]) / 2.0];
+        assert_eq!(today.index.hit(&today.world, middle, 0.0, Areas::ALL), None);
     }
 
     #[test]

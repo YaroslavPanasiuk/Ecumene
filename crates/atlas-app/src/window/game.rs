@@ -66,6 +66,7 @@ impl Window {
         }
         // Games are about today's places. The old map stays until a game starts.
         let projection = settings::projection(&self.settings);
+        let list = settings::list(&self.settings);
         let lod = self.map.camera_in(projection).lod();
         self.play.set_sensitive(false);
         glib::spawn_future_local(glib::clone!(
@@ -73,7 +74,7 @@ impl Window {
             self,
             async move {
                 let today = gio::spawn_blocking(move || {
-                    let atlas = store::load(projection, None)?;
+                    let atlas = store::load(projection, list, None)?;
                     let first = Level::build(&atlas.world, lod, map::now());
                     anyhow::Ok((atlas, (lod, first)))
                 });
@@ -102,7 +103,7 @@ impl Window {
             self,
             move |chosen| this.start_game(chosen, Some((today.clone(), first.take())))
         );
-        game_ui::choose(&self.window, &atlas.world, &self.settings, start);
+        game_ui::choose(&self.window, &atlas, &self.settings, start);
     }
 
     fn start_game(self: &Rc<Self>, chosen: Vec<Continent>, today: Option<Today>) {
@@ -120,7 +121,7 @@ impl Window {
             self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
             self.show(today, first);
         }
-        let key = score_key(Mode::FindPlaces, &chosen);
+        let key = score_key(Mode::FindPlaces, &chosen, atlas.list);
         let best_before = settings::best(&self.settings, &key);
         let view = view_box(&atlas.world, &chosen);
         self.round.replace(Some(Round { game, chosen, key, best_before, before }));

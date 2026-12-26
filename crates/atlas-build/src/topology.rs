@@ -376,7 +376,7 @@ fn shape(polygons: &[Vec<Vec<ArcRef>>], arcs: &[Arc]) -> Shape {
         (Some(coarse), Some(fine)) => label_point(coarse, fine),
         _ => [0.0, 0.0],
     };
-    Shape { lods, bbox, label_at }
+    Shape { lods, bbox, label_at, main: None }
 }
 
 /// The point furthest from any edge, found on successively finer grids.

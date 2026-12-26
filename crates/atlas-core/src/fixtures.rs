@@ -14,7 +14,7 @@ pub fn shape(polygons: Vec<Polygon>) -> Shape {
         bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
     }
     let label_at = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
-    Shape { lods: [polygons.clone(), polygons.clone(), polygons], bbox, label_at }
+    Shape { lods: [polygons.clone(), polygons.clone(), polygons], bbox, label_at, main: None }
 }
 
 fn one(rings: Vec<Vec<Pt>>) -> Shape {
@@ -134,6 +134,7 @@ pub fn tiny_world() -> World {
         }],
         features: features(),
         old: None,
+        plain: vec![],
     }
 }
 

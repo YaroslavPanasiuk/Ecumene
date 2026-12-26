@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use atlas_core::format::decode;
 use atlas_core::geography::{Fact, Feature, Form, Kind, Layer};
+use atlas_core::lists::CountryList;
 use atlas_core::model::*;
 use atlas_core::project::{Projection, project};
 use atlas_core::search::{Found, SearchIndex};
@@ -313,5 +314,94 @@ fn features_fit_every_projection() {
         let w = world().into_projection(projection);
         assert!(!w.features.is_empty());
         assert_eq!(w.validate(), Ok(()), "{projection:?}");
+    }
+}
+
+#[test]
+fn lists_have_the_right_places() {
+    let of = |list| world().showing(list);
+    let iso: HashSet<&str> = include_str!("required.txt").split_whitespace().take(249).collect();
+    let shown = of(CountryList::Iso);
+    assert_eq!(shown.places.iter().map(|p| p.key.as_str()).collect::<HashSet<_>>(), iso);
+    let count = |list| of(list).places.len();
+    assert_eq!(count(CountryList::UnMembers), 193);
+    assert_eq!(count(CountryList::UnStates), 195);
+    assert_eq!(count(CountryList::States), 203);
+    assert_eq!(count(CountryList::Everything), world().places.len());
+}
+
+#[test]
+fn every_list_works_in_every_projection() {
+    let area = |shapes: &[&Shape], lod: usize| -> f64 {
+        let polygons = shapes.iter().flat_map(|s| &s.lods[lod]);
+        let rings = polygons.flat_map(|p| p.rings.iter().enumerate());
+        let ring = |r: &Vec<Pt>| {
+            let o = r[0].map(f64::from);
+            let at = |i: usize| {
+                let p = r[i % r.len()].map(f64::from);
+                [p[0] - o[0], p[1] - o[1]]
+            };
+            let sum: f64 =
+                (0..r.len()).map(|i| at(i)[0] * at(i + 1)[1] - at(i)[1] * at(i + 1)[0]).sum();
+            sum.abs() / 2.0
+        };
+        rings.map(|(i, r)| if i == 0 { ring(r) } else { -ring(r) }).sum()
+    };
+    for projection in Projection::ALL {
+        let all = world().into_projection(projection);
+        for list in CountryList::ALL {
+            let w = all.clone().showing(list);
+            assert_eq!(w.validate(), Ok(()), "{list:?}");
+            for lod in 0..3 {
+                let before = area(&all.places.iter().map(|p| &p.shape).collect::<Vec<_>>(), lod);
+                let shapes = w.places.iter().map(|p| &p.shape).chain(&w.plain);
+                let after = area(&shapes.collect::<Vec<_>>(), lod);
+                let off = (after - before).abs() / before;
+                assert!(off < 1e-5, "{projection:?} {list:?} {lod}: {before} became {after}");
+            }
+        }
+    }
+}
+
+#[test]
+fn territories_are_part_of_their_country() {
+    let w = world().showing(CountryList::UnMembers);
+    let index = SpatialIndex::new(&w);
+    let hit = |lon, lat| match index.hit(&w, project(lon, lat), 1e-6, BORDERS)? {
+        Hit::Place(id) => Some(w.places[id.index()].key.as_str()),
+        Hit::Dispute { id, .. } => Some(w.disputes[id.index()].key.as_str()),
+        Hit::Control { .. } => None,
+    };
+    assert_eq!(hit(-40.0, 72.0), Some("DNK"), "Greenland");
+    assert_eq!(hit(-53.0, 4.0), Some("FRA"), "French Guiana");
+    assert_eq!(hit(114.15, 22.4), Some("CHN"), "Hong Kong");
+    assert_eq!(hit(0.0, -80.0), None, "Antarctica");
+    // Disputes over a place that is not listed answer for themselves.
+    let place = |key: &str| w.places.iter().find(|p| p.key == key).unwrap();
+    for (lon, lat) in [(20.9, 42.6), (121.0, 23.8)] {
+        assert!(hit(lon, lat).is_some_and(|key| w.disputes.iter().any(|d| d.key == key)));
+    }
+    let [left, .., top] = place("DNK").shape.main_part();
+    assert!(left > project(0.0, 55.0)[0] && top < project(0.0, 60.0)[1], "Denmark is Jutland");
+    // No border is left between China and Hong Kong at any level.
+    for lod in &place("CHN").shape.lods {
+        let all: Vec<Pt> = lod.iter().flat_map(|p| p.rings.iter().flatten()).copied().collect();
+        let mut seen = HashSet::new();
+        let twice = all.iter().filter(|p| !seen.insert(p.map(f32::to_bits))).count();
+        assert!(twice <= 2, "{twice} points are there twice");
+    }
+}
+
+#[test]
+fn joined_land_has_another_colour_than_its_neighbours() {
+    for list in CountryList::ALL {
+        let w = world().showing(list);
+        let pairs = w.places.iter().flat_map(|p| p.neighbours.iter().map(move |n| (p, n)));
+        let alike: Vec<_> = pairs
+            .map(|(p, n)| (p, &w.places[n.index()]))
+            .filter(|(p, n)| p.color == n.color && p.key < n.key)
+            .map(|(p, n)| (&p.key, &n.key))
+            .collect();
+        assert!(alike.is_empty(), "{list:?}: {alike:?}");
     }
 }

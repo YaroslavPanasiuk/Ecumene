@@ -61,11 +61,17 @@ pub struct Shape {
     pub lods: [Vec<Polygon>; 3],
     pub bbox: [f32; 4],
     pub label_at: Pt,
+    /// Set if other land has joined, which may be larger: the box of the main part before.
+    #[serde(skip)]
+    pub main: Option<[f32; 4]>,
 }
 
 impl Shape {
     /// The bounding box of the largest part. Differs from `bbox` for countries on both map edges.
     pub fn main_part(&self) -> [f32; 4] {
+        if let Some(main) = self.main {
+            return main;
+        }
         let area = |b: &[f32; 4]| (b[2] - b[0]) * (b[3] - b[1]);
         self.lods[2]
             .iter()
@@ -227,6 +233,9 @@ pub struct World {
     /// Set for the world of an earlier year, whose places are the states of then.
     #[serde(skip)]
     pub old: Option<Old>,
+    /// Today's land that is in no place, because the chosen list of countries does not have it.
+    #[serde(skip)]
+    pub plain: Vec<Shape>,
 }
 
 /// Number of colours for ordinary countries, and of reds for conflicts.
@@ -267,6 +276,9 @@ impl World {
         let land = self.old.iter().flat_map(|old| &old.land);
         for shape in land {
             ensure(shape.is_sound(), "the land", "an earlier year")?;
+        }
+        for shape in &self.plain {
+            ensure(shape.is_sound(), "the outline", "plain land")?;
         }
         for f in &self.features {
             ensure(f.is_sound(), "the form", &f.key)?;

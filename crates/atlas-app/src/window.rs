@@ -231,7 +231,7 @@ impl Window {
         );
         self.show_layers();
         self.window.add_action(&self.settings.create_action("projection"));
-        for key in ["projection", settings::YEAR] {
+        for key in ["projection", settings::YEAR, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
@@ -451,14 +451,15 @@ impl Window {
         let number = self.loads.get().wrapping_add(1);
         self.loads.set(number);
         let projection = settings::projection(&self.settings);
+        let list = settings::list(&self.settings);
         let year = settings::year(&self.settings);
-        let what = |atlas: &Atlas| (atlas.world.data_version.clone(), atlas.year());
+        let what = |atlas: &Atlas| (atlas.world.data_version.clone(), atlas.year(), atlas.list);
         let shown = self.atlas.borrow().as_deref().map(what);
         // The old map stays until there is something to put in its place.
         let lod = shown.is_some().then(|| self.map.camera_in(projection).lod());
         let work = move || {
-            let (atlas, problem) = match store::load(projection, year) {
-                Err(error) if year.is_some() => (store::load(projection, None)?, Some(error)),
+            let (atlas, problem) = match store::load(projection, list, year) {
+                Err(error) if year.is_some() => (store::load(projection, list, None)?, Some(error)),
                 atlas => (atlas?, None),
             };
             let first = lod.map(|lod| (lod, Level::build(&atlas.world, lod, map::now())));
@@ -534,11 +535,12 @@ impl Window {
             self,
             async move {
                 let projection = settings::projection(&this.settings);
+                let list = settings::list(&this.settings);
                 let work = move || {
                     let outcome =
                         updater::update(&Https, &version, &updater::data_dir(), &store::bundled());
                     match outcome {
-                        Outcome::Updated(world) => Ok(Atlas::new(*world, projection)),
+                        Outcome::Updated(world) => Ok(Atlas::new(*world, projection, list)),
                         other => Err(other),
                     }
                 };
@@ -560,12 +562,13 @@ impl Window {
                 if self.is_playing() {
                     self.reload_waits.set(true); // The new data is on disk by now.
                 } else if atlas.projection == settings::projection(&self.settings)
+                    && atlas.list == settings::list(&self.settings)
                     && settings::year(&self.settings).is_none()
                 {
                     self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
                     self.show(Arc::new(atlas), None);
                 } else {
-                    // Another projection or an old map is chosen. The new data is on disk by now.
+                    // Another projection, list or an old map is chosen. The new data is on disk by now.
                     glib::spawn_future_local(glib::clone!(
                         #[strong(rename_to = this)]
                         self,

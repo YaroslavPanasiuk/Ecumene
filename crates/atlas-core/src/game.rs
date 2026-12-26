@@ -1,6 +1,7 @@
 //! The rules of the game: what is asked, whether a click answers it, and the score.
 
 use crate::continents::Continent;
+use crate::lists::CountryList;
 use crate::model::{PlaceId, World};
 use crate::spatial::Click;
 
@@ -125,11 +126,13 @@ impl Game {
 
 /// What the best score is kept under. Later options add further parts, but only when they are used, so
 /// that scores from before stay valid.
-pub fn score_key(mode: Mode, chosen: &[Continent]) -> String {
+pub fn score_key(mode: Mode, chosen: &[Continent], list: CountryList) -> String {
     let mut ids: Vec<_> = chosen.iter().map(|c| c.id()).collect();
     ids.sort_unstable();
     ids.dedup();
-    format!("{}:{}", mode.id(), ids.join("+"))
+    let key = format!("{}:{}", mode.id(), ids.join("+"));
+    // Scores from before there were lists are about everything.
+    if list == CountryList::Everything { key } else { format!("{key}:{}", list.id()) }
 }
 
 /// Fisher–Yates, with numbers from SplitMix64.
@@ -266,9 +269,14 @@ mod tests {
     #[test]
     fn a_score_is_kept_per_mode_and_set_of_continents() {
         use Continent::*;
-        let key = |chosen: &[Continent]| score_key(Mode::FindPlaces, chosen);
+        let key =
+            |chosen: &[Continent]| score_key(Mode::FindPlaces, chosen, CountryList::Everything);
         assert_eq!(key(&[Europe, Asia, Europe]), "find-places:asia+europe");
         assert_eq!(key(&[Asia, Europe]), "find-places:asia+europe");
         assert_ne!(key(&[Asia]), key(&[Europe]));
+        let keys = CountryList::ALL.map(|list| score_key(Mode::FindPlaces, &[Asia], list));
+        assert_eq!(keys[0], "find-places:asia:iso-3166");
+        assert_eq!(keys[4], "find-places:asia", "scores from before there were lists stay");
+        assert_eq!(std::collections::HashSet::from(keys).len(), 5);
     }
 }
