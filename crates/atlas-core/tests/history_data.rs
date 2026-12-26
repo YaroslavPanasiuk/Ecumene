@@ -4,7 +4,10 @@ use std::collections::HashMap;
 
 use atlas_core::continents::Continent::{self, *};
 use atlas_core::format;
+use atlas_core::game::Game;
 use atlas_core::history::{YEARS, YEARS_WITH_CONTINENTS, decode, index};
+use atlas_core::lists::CountryList;
+use atlas_core::setup::{ALIKE_OLD, Catalog, Setup, Topic};
 use atlas_core::spatial::{Areas, Hit, SpatialIndex};
 
 const ALL: Areas = Areas { conflicts: true, disputes: true };
@@ -113,5 +116,97 @@ fn states_are_in_the_right_continents() {
     for (name, continents) in expected {
         let state = era.states.iter().find(|s| s.name == name);
         assert_eq!(state.map(|s| &s.continents[..]), Some(continents), "{name}");
+    }
+}
+
+/// The years that are checked so far, with some capitals that must be right.
+const CAPITALS: [(i32, &[(&str, &str)]); 1] = [(
+    1914,
+    &[
+        ("Ottoman Empire", "Constantinople"),
+        ("Russian Empire", "Saint Petersburg"),
+        ("Republic of China", "Beijing"),
+        ("Brazilian Republic", "Rio de Janeiro"),
+        ("Kingdom of Italy", "Rome"),
+    ],
+)];
+const YEARS_WITH_FLAGS: [i32; 1] = [1914];
+
+#[test]
+fn years_have_their_topics() {
+    let index = index(&std::fs::read(HISTORY).unwrap()).unwrap();
+    for (year, known) in index.years {
+        let has_capitals = CAPITALS.iter().any(|(y, _)| *y == year);
+        let has_flags = YEARS_WITH_FLAGS.contains(&year);
+        let expected =
+            [(Topic::Location, true), (Topic::Flag, has_flags), (Topic::Capital, has_capitals)];
+        let expected: Vec<Topic> =
+            expected.iter().filter(|(_, has)| *has).map(|(t, _)| *t).collect();
+        assert_eq!(Catalog::of_year(year, &known).topics(), expected, "{year}");
+    }
+}
+
+#[test]
+fn capitals_are_those_of_the_year() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    for (year, capitals) in CAPITALS {
+        let era = decode(&bytes, year).unwrap();
+        for (name, capital) in capitals {
+            let state = era.states.iter().find(|s| s.name == *name).expect(name);
+            assert_eq!(state.capital.as_deref(), Some(*capital), "{name} in {year}");
+        }
+    }
+}
+
+#[test]
+fn flags_are_pictures_of_a_useful_size() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    for year in YEARS {
+        let flags = decode(&bytes, year).unwrap().states.into_iter();
+        for (name, png) in flags.filter_map(|s| Some((s.name, s.flag_png?))) {
+            assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"), "{name} in {year}");
+            let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
+            assert!(width >= 100, "{name} in {year} is {width} wide");
+        }
+    }
+}
+
+#[test]
+fn the_menu_counts_what_a_game_on_an_old_map_asks() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    let mut areas = vec![Continent::ALL.to_vec()];
+    areas.extend(Continent::ALL.map(|c| vec![c]));
+    let mut topics = vec![Topic::COUNTRIES.to_vec()];
+    topics.extend(Topic::COUNTRIES.map(|t| vec![t]));
+    let today = format::decode(&std::fs::read(TODAY).unwrap()).unwrap();
+    for (year, known) in index(&bytes).unwrap().years {
+        let menu = Catalog::of_year(year, &known);
+        let world = decode(&bytes, year).unwrap().into_world(today.clone());
+        let game = Catalog::new(&world);
+        for (continents, topics) in areas.iter().flat_map(|a| topics.iter().map(move |t| (a, t))) {
+            let setup = Setup {
+                topics: topics.clone(),
+                continents: continents.clone(),
+                year: Some(year),
+                list: CountryList::Iso,
+                limit: None,
+                gray_out: true,
+                famous: true,
+            };
+            assert_eq!(menu.available(&setup), game.available(&setup), "{setup:?}");
+            assert_eq!(menu.things(&setup).len(), game.things(&setup).len(), "{setup:?}");
+            let asked = Game::new(&world, &setup, 0).map_or(0, |game| game.total());
+            assert_eq!(menu.available(&setup), asked, "{setup:?}");
+        }
+    }
+}
+
+#[test]
+fn flags_of_old_states_that_look_alike_exist() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    let eras: Vec<_> = YEARS.iter().map(|year| decode(&bytes, *year).unwrap()).collect();
+    for name in ALIKE_OLD.iter().copied().flatten() {
+        let mut states = eras.iter().flat_map(|era| &era.states);
+        assert!(states.any(|s| s.name == *name && s.flag_png.is_some()), "{name}");
     }
 }

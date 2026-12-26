@@ -1,9 +1,1093 @@
 # Capitals and flags of states of earlier years, which only games show. Each was checked against the state's
-# article in the English Wikipedia: `revision` is the one that was read. If something changed during a year, what
-# was in use for most of it counts. `atlas-build proposals` prints entries for states that have none.
+# article in the English Wikipedia: `revision` is the one that was read. Where it left doubt, the article about the
+# city or the flag decided. If something changed during a year, what was in use for most of it counts. `atlas-build proposals` prints entries for states that have none.
 # A year is only used once it is in `complete`. All of its states then need an entry or a reason under `none`.
 # `at` is longitude and latitude, and only used to check that the capital is in its state.
 
 [complete]
-capital = []
-flag = []
+capital = [1914]
+flag = [1914]
+
+[[capital]]
+of = "Albania"
+years = [1914]
+name = "Durrës"
+at = [19.45, 41.32]
+revision = 1393373099
+
+[[capital]]
+of = "Argentine Republic"
+years = [1914]
+name = "Buenos Aires"
+at = [-58.38, -34.6]
+revision = 1392618040
+
+[[capital]]
+of = "Austria-Hungary"
+years = [1914]
+name = "Vienna"
+at = [16.37, 48.21]
+revision = 1390697399
+
+[[capital]]
+of = "Bahrain"
+years = [1914]
+name = "Muharraq"
+at = [50.61, 26.25]
+revision = 1375681328
+
+[[capital]]
+of = "Belgian Congo"
+years = [1914]
+name = "Boma"
+at = [13.05, -5.85]
+revision = 1392540647
+
+[[capital]]
+of = "Bolivia"
+years = [1914]
+name = "La Paz"
+at = [-68.13, -16.5]
+revision = 1392353776
+
+[[capital]]
+of = "Brazilian Republic"
+years = [1914]
+name = "Rio de Janeiro"
+at = [-43.21, -22.91]
+revision = 1392845837
+
+[[none]]
+of = "British Africa"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[none]]
+of = "British Empire"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "British Gold Coast"
+years = [1914]
+name = "Accra"
+at = [-0.2, 5.56]
+revision = 1390968393
+
+[[capital]]
+of = "British Raj"
+years = [1914]
+name = "Delhi"
+at = [77.22, 28.66]
+revision = 1386075962
+
+[[capital]]
+of = "Canada"
+years = [1914]
+name = "Ottawa"
+at = [-75.69, 45.42]
+revision = 1393081128
+
+[[capital]]
+of = "Commonwealth of Australia"
+years = [1914]
+name = "Melbourne"
+at = [144.96, -37.81]
+revision = 1393417973
+
+[[capital]]
+of = "Denmark"
+years = [1914]
+name = "Copenhagen"
+at = [12.57, 55.68]
+revision = 1392769301
+
+[[capital]]
+of = "Dominican Republic"
+years = [1914]
+name = "Santo Domingo"
+at = [-69.94, 18.46]
+revision = 1393375305
+
+[[capital]]
+of = "Dominion of New Zealand"
+years = [1914]
+name = "Wellington"
+at = [174.78, -41.29]
+revision = 1387504812
+
+[[capital]]
+of = "Dutch East Indies"
+years = [1914]
+name = "Batavia"
+at = [106.81, -6.13]
+revision = 1393159721
+
+[[capital]]
+of = "Emirate of Afghanistan"
+years = [1914]
+name = "Kabul"
+at = [69.17, 34.53]
+revision = 1392994821
+
+[[capital]]
+of = "Emirate of Jabal Shammar"
+years = [1914]
+name = "Ha'il"
+at = [41.68, 27.52]
+revision = 1380971512
+
+[[capital]]
+of = "Emirate of Kuwait"
+years = [1914]
+name = "Kuwait City"
+at = [47.98, 29.38]
+revision = 1392197608
+
+[[capital]]
+of = "Empire of Japan"
+years = [1914]
+name = "Tokyo"
+at = [139.76, 35.68]
+revision = 1390666012
+
+[[capital]]
+of = "Ethiopian Empire"
+years = [1914]
+name = "Addis Ababa"
+at = [38.75, 9.04]
+revision = 1392752506
+
+[[none]]
+of = "French Africa"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "French Indochina"
+years = [1914]
+name = "Hanoi"
+at = [105.84, 21.02]
+revision = 1393311947
+
+[[capital]]
+of = "French Third Republic"
+years = [1914]
+name = "Paris"
+at = [2.35, 48.86]
+revision = 1390558100
+
+[[none]]
+of = "German Africa"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "German Empire"
+years = [1914]
+name = "Berlin"
+at = [13.38, 52.52]
+revision = 1392857193
+
+[[capital]]
+of = "Great Mongol State"
+years = [1914]
+name = "Niislel Khüree"
+at = [106.91, 47.92]
+revision = 1391850473
+
+[[none]]
+of = "Greenland"
+topic = "capital"
+years = [1914]
+why = "North and South Greenland were governed apart, from Godhavn and from Godthaab"
+
+[[capital]]
+of = "Guatemala"
+years = [1914]
+name = "Guatemala City"
+at = [-90.51, 14.64]
+revision = 1392832850
+
+[[capital]]
+of = "Honduras"
+years = [1914]
+name = "Tegucigalpa"
+at = [-87.2, 14.11]
+revision = 1391498860
+
+[[capital]]
+of = "Imamate of Oman"
+years = [1914]
+name = "Nizwa"
+at = [57.53, 22.93]
+revision = 1387848876
+
+[[none]]
+of = "Italian Africa"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "Kingdom of Belgium"
+years = [1914]
+name = "Brussels"
+at = [4.35, 50.85]
+revision = 1393271667
+
+[[capital]]
+of = "Kingdom of Bhutan"
+years = [1914]
+name = "Punakha"
+at = [89.86, 27.59]
+revision = 1393174598
+
+[[capital]]
+of = "Kingdom of Bulgaria"
+years = [1914]
+name = "Sofia"
+at = [23.32, 42.7]
+revision = 1390668744
+
+[[capital]]
+of = "Kingdom of Greece"
+years = [1914]
+name = "Athens"
+at = [23.73, 37.98]
+revision = 1392404081
+
+[[capital]]
+of = "Kingdom of Italy"
+years = [1914]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1390668763
+
+[[capital]]
+of = "Kingdom of Montenegro"
+years = [1914]
+name = "Cetinje"
+at = [18.92, 42.39]
+revision = 1390922821
+
+[[capital]]
+of = "Kingdom of Nepal"
+years = [1914]
+name = "Kathmandu"
+at = [85.32, 27.71]
+revision = 1392613319
+
+[[capital]]
+of = "Kingdom of Norway"
+years = [1914]
+name = "Kristiania"
+at = [10.74, 59.91]
+revision = 1393292488
+
+[[capital]]
+of = "Kingdom of Romania"
+years = [1914]
+name = "Bucharest"
+at = [26.1, 44.41]
+revision = 1390665403
+
+[[capital]]
+of = "Kingdom of Serbia"
+years = [1914]
+name = "Belgrade"
+at = [20.46, 44.82]
+revision = 1393133318
+
+[[capital]]
+of = "Kingdom of Spain"
+years = [1914]
+name = "Madrid"
+at = [-3.7, 40.42]
+revision = 1393427704
+
+[[capital]]
+of = "Kingdom of Sweden"
+years = [1914]
+name = "Stockholm"
+at = [18.07, 59.33]
+revision = 1392022203
+
+[[capital]]
+of = "Liechtenstein"
+years = [1914]
+name = "Vaduz"
+at = [9.52, 47.14]
+revision = 1393149695
+
+[[capital]]
+of = "Luxembourg"
+years = [1914]
+name = "Luxembourg City"
+at = [6.13, 49.61]
+revision = 1391975841
+
+[[capital]]
+of = "Mexico"
+years = [1914]
+name = "Mexico City"
+at = [-99.14, 19.35]
+revision = 1392620974
+
+[[capital]]
+of = "Netherlands"
+years = [1914]
+name = "Amsterdam"
+at = [4.88, 52.37]
+revision = 1393429867
+
+[[capital]]
+of = "Netherlands Antilles"
+years = [1914]
+name = "Willemstad"
+at = [-68.94, 12.11]
+revision = 1393260417
+
+[[capital]]
+of = "New Hebrides"
+years = [1914]
+name = "Port Vila"
+at = [168.32, -17.73]
+revision = 1388519595
+
+[[capital]]
+of = "Oriental Republic of Uruguay"
+years = [1914]
+name = "Montevideo"
+at = [-56.19, -34.91]
+revision = 1392953352
+
+[[capital]]
+of = "Ottoman Empire"
+years = [1914]
+name = "Constantinople"
+at = [28.98, 41.01]
+revision = 1392794486
+
+[[capital]]
+of = "Paraguay"
+years = [1914]
+name = "Asunción"
+at = [-57.63, -25.28]
+revision = 1392524770
+
+[[capital]]
+of = "Portuguese Republic"
+years = [1914]
+name = "Lisbon"
+at = [-9.14, 38.71]
+revision = 1390691495
+
+[[capital]]
+of = "Principality of Andorra"
+years = [1914]
+name = "Andorra la Vella"
+at = [1.52, 42.51]
+revision = 1392754327
+
+[[none]]
+of = "Principality of Monaco"
+topic = "capital"
+years = [1914]
+why = "A city-state without a capital, says its article"
+
+[[capital]]
+of = "Qajar Dynasty"
+years = [1914]
+name = "Tehran"
+at = [51.39, 35.69]
+revision = 1392553835
+
+[[capital]]
+of = "Qatar"
+years = [1914]
+name = "Doha"
+at = [51.53, 25.29]
+revision = 1391461041
+
+[[capital]]
+of = "Rattanakosin Kingdom"
+years = [1914]
+name = "Bangkok"
+at = [100.52, 13.75]
+revision = 1386335114
+
+[[capital]]
+of = "Republic of Chile"
+years = [1914]
+name = "Santiago"
+at = [-70.65, -33.44]
+revision = 1392269598
+
+[[capital]]
+of = "Republic of China"
+years = [1914]
+name = "Beijing"
+at = [116.41, 39.9]
+revision = 1393215216
+
+[[capital]]
+of = "Republic of Colombia"
+years = [1914]
+name = "Bogotá"
+at = [-74.08, 4.61]
+revision = 1393422394
+
+[[capital]]
+of = "Republic of Costa Rica"
+years = [1914]
+name = "San José"
+at = [-84.08, 9.93]
+revision = 1389425696
+
+[[capital]]
+of = "Republic of Cuba"
+years = [1914]
+name = "Havana"
+at = [-82.36, 23.14]
+revision = 1390368476
+
+[[capital]]
+of = "Republic of Ecuador"
+years = [1914]
+name = "Quito"
+at = [-78.51, -0.22]
+revision = 1393241928
+
+[[capital]]
+of = "Republic of El Salvador"
+years = [1914]
+name = "San Salvador"
+at = [-89.19, 13.7]
+revision = 1392024974
+
+[[capital]]
+of = "Republic of Haiti"
+years = [1914]
+name = "Port-au-Prince"
+at = [-72.34, 18.54]
+revision = 1379247156
+
+[[capital]]
+of = "Republic of Liberia"
+years = [1914]
+name = "Monrovia"
+at = [-10.8, 6.31]
+revision = 1392514559
+
+[[capital]]
+of = "Republic of Nicaragua"
+years = [1914]
+name = "Managua"
+at = [-86.27, 12.15]
+revision = 1392701677
+
+[[capital]]
+of = "Republic of Panama"
+years = [1914]
+name = "Panama City"
+at = [-79.53, 8.97]
+revision = 1392799745
+
+[[capital]]
+of = "Republic of Peru"
+years = [1914]
+name = "Lima"
+at = [-77.04, -12.06]
+revision = 1389269315
+
+[[capital]]
+of = "Russian Empire"
+years = [1914]
+name = "Saint Petersburg"
+at = [30.32, 59.95]
+revision = 1390754186
+
+[[capital]]
+of = "San Marino"
+years = [1914]
+name = "City of San Marino"
+at = [12.45, 43.93]
+revision = 1393278370
+
+[[capital]]
+of = "Sultanate of Muscat and Oman"
+years = [1914]
+name = "Muscat"
+at = [58.59, 23.61]
+revision = 1384840212
+
+[[capital]]
+of = "Swiss Confederation"
+years = [1914]
+name = "Bern"
+at = [7.45, 46.95]
+revision = 1392837146
+
+[[capital]]
+of = "Tangier International Zone"
+years = [1914]
+name = "Tangier"
+at = [-5.8, 35.77]
+revision = 1392975419
+
+[[capital]]
+of = "Third Saudi State"
+years = [1914]
+name = "Riyadh"
+at = [46.72, 24.63]
+revision = 1392072543
+
+[[capital]]
+of = "Tibet"
+years = [1914]
+name = "Lhasa"
+at = [91.14, 29.65]
+revision = 1384613052
+
+[[none]]
+of = "Trucial States"
+topic = "capital"
+years = [1914]
+why = "Several sheikhdoms, each with its own seat"
+
+[[capital]]
+of = "Union of South Africa"
+years = [1914]
+name = "Pretoria"
+at = [28.19, -25.75]
+revision = 1393402701
+
+[[capital]]
+of = "United Kingdom"
+years = [1914]
+name = "London"
+at = [-0.13, 51.51]
+revision = 1390312349
+
+[[capital]]
+of = "United States of America"
+years = [1914]
+name = "Washington, D.C."
+at = [-77.04, 38.9]
+revision = 1392697736
+
+[[capital]]
+of = "Venezuela"
+years = [1914]
+name = "Caracas"
+at = [-66.91, 10.51]
+revision = 1393422123
+
+[[flag]]
+of = "Albania"
+years = [1914]
+file = "Flag of Albania (1914–1920).svg"
+revision = 1393373099
+
+[[flag]]
+of = "Argentine Republic"
+years = [1914]
+file = "Flag of Argentina.svg"
+revision = 1392618040
+
+[[none]]
+of = "Austria-Hungary"
+topic = "flag"
+years = [1914]
+why = "Had no common flag, says the article about its flags"
+
+[[flag]]
+of = "Bahrain"
+years = [1914]
+file = "Flag of Bahrain (1820–1932).svg"
+revision = 1375681328
+
+[[flag]]
+of = "Belgian Congo"
+years = [1914]
+file = "Flag of the Congo Free State.svg"
+revision = 1392540647
+
+[[flag]]
+of = "Bolivia"
+years = [1914]
+file = "Bandera de Bolivia (Estado).svg"
+revision = 1392353776
+
+[[flag]]
+of = "Brazilian Republic"
+years = [1914]
+file = "Flag of Brazil (1889–1960).svg"
+revision = 1392845837
+
+[[flag]]
+of = "British Africa"
+years = [1914]
+file = "Flag of the United Kingdom (3-5).svg"
+revision = 1393064883
+
+[[flag]]
+of = "British Empire"
+years = [1914]
+file = "Flag of the United Kingdom (3-5).svg"
+revision = 1393064883
+
+[[flag]]
+of = "British Gold Coast"
+years = [1914]
+file = "Flag of the Gold Coast (1877–1957).svg"
+revision = 1390968393
+
+[[none]]
+of = "British Raj"
+topic = "flag"
+years = [1914]
+why = "Flew several flags, and its article shows none"
+
+[[flag]]
+of = "Canada"
+years = [1914]
+file = "Flag of Canada (1868–1921).svg"
+revision = 1393081128
+
+[[flag]]
+of = "Commonwealth of Australia"
+years = [1914]
+file = "Flag of Australia (converted).svg"
+revision = 1393417973
+
+[[flag]]
+of = "Denmark"
+years = [1914]
+file = "Flag of Denmark.svg"
+revision = 1392769301
+
+[[flag]]
+of = "Dominican Republic"
+years = [1914]
+file = "Flag of the Dominican Republic.svg"
+revision = 1393375305
+
+[[flag]]
+of = "Dominion of New Zealand"
+years = [1914]
+file = "Flag of New Zealand.svg"
+revision = 1387504812
+
+[[flag]]
+of = "Dutch East Indies"
+years = [1914]
+file = "Flag of the Netherlands.svg"
+revision = 1393159721
+
+[[none]]
+of = "Emirate of Afghanistan"
+topic = "flag"
+years = [1914]
+why = "Its article and the one about the flag disagree on when it changed"
+
+[[flag]]
+of = "Emirate of Jabal Shammar"
+years = [1914]
+file = "Flag of the Emirate of Ha'il.svg"
+revision = 1380971512
+
+[[none]]
+of = "Emirate of Kuwait"
+topic = "flag"
+years = [1914]
+why = "Changed late in 1914 from the Ottoman flag, on an unclear date"
+
+[[flag]]
+of = "Empire of Japan"
+years = [1914]
+file = "Flag of Japan (1870–1999).svg"
+revision = 1390666012
+
+[[flag]]
+of = "Ethiopian Empire"
+years = [1914]
+file = "Flag of Ethiopia (1897–1974).svg"
+revision = 1392752506
+
+[[flag]]
+of = "French Africa"
+years = [1914]
+file = "Flag of France.svg"
+revision = 1379619096
+
+[[flag]]
+of = "French Indochina"
+years = [1914]
+file = "Flag of France.svg"
+revision = 1393311947
+
+[[flag]]
+of = "French Third Republic"
+years = [1914]
+file = "Flag of France.svg"
+revision = 1390558100
+
+[[flag]]
+of = "German Africa"
+years = [1914]
+file = "Flag of Germany (1867–1918).svg"
+revision = 1390613193
+
+[[flag]]
+of = "German Empire"
+years = [1914]
+file = "Flag of Germany (1867–1918).svg"
+revision = 1392857193
+
+[[flag]]
+of = "Great Mongol State"
+years = [1914]
+file = "Flag of Bogd Khaanate Mongolia.svg"
+revision = 1391850473
+
+[[flag]]
+of = "Greenland"
+years = [1914]
+file = "Flag of Denmark.svg"
+revision = 1393260354
+
+[[flag]]
+of = "Guatemala"
+years = [1914]
+file = "Flag of Guatemala.svg"
+revision = 1392832850
+
+[[flag]]
+of = "Honduras"
+years = [1914]
+file = "Flag of Honduras (1866–1949).svg"
+revision = 1391498860
+
+[[none]]
+of = "Imamate of Oman"
+topic = "flag"
+years = [1914]
+why = "The article only shows a flag of 1954"
+
+[[flag]]
+of = "Italian Africa"
+years = [1914]
+file = "Flag of Italy (1861-1946) crowned.svg"
+revision = 1387256907
+
+[[flag]]
+of = "Kingdom of Belgium"
+years = [1914]
+file = "Flag of Belgium.svg"
+revision = 1393271667
+
+[[none]]
+of = "Kingdom of Bhutan"
+topic = "flag"
+years = [1914]
+why = "The first flag is from 1949"
+
+[[flag]]
+of = "Kingdom of Bulgaria"
+years = [1914]
+file = "Flag of Bulgaria.svg"
+revision = 1390668744
+
+[[flag]]
+of = "Kingdom of Greece"
+years = [1914]
+file = "State Flag of Greece (1863-1924 and 1935-1973).svg"
+revision = 1392404081
+
+[[flag]]
+of = "Kingdom of Italy"
+years = [1914]
+file = "Flag of Italy (1861-1946) crowned.svg"
+revision = 1390668763
+
+[[flag]]
+of = "Kingdom of Montenegro"
+years = [1914]
+file = "Flag of Montenegro (1905–1918, 1941–1944).svg"
+revision = 1390922821
+
+[[flag]]
+of = "Kingdom of Nepal"
+years = [1914]
+file = "Flag of Nepal (1856-c.1930).svg"
+revision = 1392613319
+
+[[flag]]
+of = "Kingdom of Norway"
+years = [1914]
+file = "Flag of Norway.svg"
+revision = 1393292488
+
+[[flag]]
+of = "Kingdom of Romania"
+years = [1914]
+file = "Flag of Romania.svg"
+revision = 1390665403
+
+[[flag]]
+of = "Kingdom of Serbia"
+years = [1914]
+file = "Flag of Serbia (1882–1918).svg"
+revision = 1393133318
+
+[[flag]]
+of = "Kingdom of Spain"
+years = [1914]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+revision = 1393427704
+
+[[flag]]
+of = "Kingdom of Sweden"
+years = [1914]
+file = "Flag of Sweden.svg"
+revision = 1392022203
+
+[[flag]]
+of = "Liechtenstein"
+years = [1914]
+file = "Flag of Liechtenstein (1852–1921).svg"
+revision = 1393149695
+
+[[flag]]
+of = "Luxembourg"
+years = [1914]
+file = "Flag of Luxembourg.svg"
+revision = 1391975841
+
+[[flag]]
+of = "Mexico"
+years = [1914]
+file = "Flag of Mexico (1893–1916).svg"
+revision = 1392620974
+
+[[flag]]
+of = "Netherlands"
+years = [1914]
+file = "Flag of the Netherlands.svg"
+revision = 1393429867
+
+[[flag]]
+of = "Netherlands Antilles"
+years = [1914]
+file = "Flag of the Netherlands.svg"
+revision = 1393260417
+
+[[none]]
+of = "New Hebrides"
+topic = "flag"
+years = [1914]
+why = "Flew the flags of both its rulers, and the later one is from 1969"
+
+[[flag]]
+of = "Oriental Republic of Uruguay"
+years = [1914]
+file = "Flag of Uruguay.svg"
+revision = 1392953352
+
+[[flag]]
+of = "Ottoman Empire"
+years = [1914]
+file = "Flag of the Ottoman Empire (1844–1922).svg"
+revision = 1392794486
+
+[[flag]]
+of = "Paraguay"
+years = [1914]
+file = "Flag of Paraguay (1842–1954).svg"
+revision = 1392524770
+
+[[flag]]
+of = "Portuguese Republic"
+years = [1914]
+file = "Flag of Portugal (official).svg"
+revision = 1390691495
+
+[[none]]
+of = "Principality of Andorra"
+topic = "flag"
+years = [1914]
+why = "Horizontal and vertical variants were in use, and its article does not say which when"
+
+[[flag]]
+of = "Principality of Monaco"
+years = [1914]
+file = "Flag of Monaco.svg"
+revision = 1392753212
+
+[[flag]]
+of = "Qajar Dynasty"
+years = [1914]
+file = "State flag of Persia (1907–1933).svg"
+revision = 1392553835
+
+[[none]]
+of = "Qatar"
+topic = "flag"
+years = [1914]
+why = "The flag of the article is from after 1932"
+
+[[flag]]
+of = "Rattanakosin Kingdom"
+years = [1914]
+file = "Flag of Siam (1855).svg"
+revision = 1386335114
+
+[[flag]]
+of = "Republic of Chile"
+years = [1914]
+file = "Flag of Chile.svg"
+revision = 1392269598
+
+[[flag]]
+of = "Republic of China"
+years = [1914]
+file = "Flag of China (1912–1928).svg"
+revision = 1393215216
+
+[[flag]]
+of = "Republic of Colombia"
+years = [1914]
+file = "Flag of Colombia.svg"
+revision = 1393422394
+
+[[flag]]
+of = "Republic of Costa Rica"
+years = [1914]
+file = "Flag of Costa Rica.svg"
+revision = 1389425696
+
+[[flag]]
+of = "Republic of Cuba"
+years = [1914]
+file = "Flag of Cuba.svg"
+revision = 1390368476
+
+[[flag]]
+of = "Republic of Ecuador"
+years = [1914]
+file = "Flag of Ecuador (1900–2009).svg"
+revision = 1393241928
+
+[[flag]]
+of = "Republic of El Salvador"
+years = [1914]
+file = "Flag of El Salvador.svg"
+revision = 1392024974
+
+[[flag]]
+of = "Republic of Haiti"
+years = [1914]
+file = "Flag of Haiti (1820–1849, 1859–1964).svg"
+revision = 1379247156
+
+[[flag]]
+of = "Republic of Liberia"
+years = [1914]
+file = "Flag of Liberia.svg"
+revision = 1392514559
+
+[[flag]]
+of = "Republic of Nicaragua"
+years = [1914]
+file = "Flag of Nicaragua (1908–1971).svg"
+revision = 1392701677
+
+[[flag]]
+of = "Republic of Panama"
+years = [1914]
+file = "Flag of Panama.svg"
+revision = 1392799745
+
+[[flag]]
+of = "Republic of Peru"
+years = [1914]
+file = "Flag of Peru (1884–1950).svg"
+revision = 1389269315
+
+[[flag]]
+of = "Russian Empire"
+years = [1914]
+file = "Flag of Russia.svg"
+revision = 1390754186
+
+[[flag]]
+of = "San Marino"
+years = [1914]
+file = "Flag of San Marino (pre–2011).svg"
+revision = 1393278370
+
+[[flag]]
+of = "Sultanate of Muscat and Oman"
+years = [1914]
+file = "Flag of Muscat.svg"
+revision = 1384840212
+
+[[flag]]
+of = "Swiss Confederation"
+years = [1914]
+file = "Flag of Switzerland (Pantone).svg"
+revision = 1392837146
+
+[[none]]
+of = "Tangier International Zone"
+topic = "flag"
+years = [1914]
+why = "The zone and its flag are from 1923"
+
+[[none]]
+of = "Third Saudi State"
+topic = "flag"
+years = [1914]
+why = "Several variants were in use before 1921, says the article about the flag"
+
+[[none]]
+of = "Tibet"
+topic = "flag"
+years = [1914]
+why = "The first national flag is from 1916"
+
+[[none]]
+of = "Trucial States"
+topic = "flag"
+years = [1914]
+why = "The only common flag, that of the council, is from 1968"
+
+[[flag]]
+of = "Union of South Africa"
+years = [1914]
+file = "Red Ensign of South Africa (1912–1951).svg"
+revision = 1393402701
+
+[[flag]]
+of = "United Kingdom"
+years = [1914]
+file = "Flag of the United Kingdom (3-5).svg"
+revision = 1390312349
+
+[[flag]]
+of = "United States of America"
+years = [1914]
+file = "Flag of the United States (1912-1959).svg"
+revision = 1392697736
+
+[[flag]]
+of = "Venezuela"
+years = [1914]
+file = "Flag of Venezuela (1905–1930).svg"
+revision = 1393422123
