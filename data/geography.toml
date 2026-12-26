@@ -1,0 +1,1016 @@
+# Natural Earth's features, corrected by hand, and famous places that it lacks. Only natural places.
+# Positions, heights, lengths and areas were looked up in Wikidata (CC0) in December 2026.
+#
+# rank: 0 is shown first, 6 only when zoomed in far. Features ranked lower are left out.
+
+# What to call parts of rivers, before parts with the same name are joined.
+[rivers]
+Amazonas = "Amazon"
+Dihang = "Brahmaputra"
+"Al Furat" = "Euphrates"
+Damqogkanbab = "Brahmaputra"
+Firat = "Euphrates"
+Rhein = "Rhine"
+Rhne = "Rhône"
+Shiquan = "Indus"
+Tongtian = "Yangtze"
+Tuotuo = "Yangtze"
+Za = "Mekong"
+Ertis = "Irtysh"
+Tajo = "Tagus"
+"Verkhniy Yenisey" = "Yenisei"
+Yenisey = "Yenisei"
+
+# Each change must match exactly one feature. `near` is a longitude and latitude to tell namesakes apart.
+
+[[change]]
+name = "Amazon"
+kind = "river"
+rank = 0
+length_km = 6400
+
+[[change]]
+name = "Nile"
+kind = "river"
+rank = 0
+length_km = 6650
+
+[[change]]
+name = "Yangtze"
+kind = "river"
+rank = 0
+length_km = 6300
+
+[[change]]
+name = "Mississippi"
+kind = "river"
+rank = 0
+length_km = 3766
+
+[[change]]
+name = "Congo"
+kind = "river"
+rank = 0
+length_km = 4700
+
+[[change]]
+name = "Missouri"
+kind = "river"
+rank = 1
+length_km = 3726
+
+[[change]]
+name = "Yenisei"
+kind = "river"
+rank = 1
+length_km = 3487
+
+[[change]]
+name = "Yellow"
+kind = "river"
+rename = "Yellow River"
+rank = 1
+length_km = 5464
+
+[[change]]
+name = "Ob"
+kind = "river"
+rank = 1
+length_km = 3650
+
+[[change]]
+name = "Irtysh"
+kind = "river"
+rank = 1
+length_km = 4248
+
+[[change]]
+name = "Paraná"
+kind = "river"
+rank = 1
+length_km = 4880
+
+[[change]]
+name = "Amur"
+kind = "river"
+rank = 1
+length_km = 2824
+
+[[change]]
+name = "Lena"
+kind = "river"
+rank = 1
+length_km = 4294
+
+[[change]]
+name = "Mekong"
+kind = "river"
+rank = 1
+length_km = 4500
+
+[[change]]
+name = "Mackenzie"
+kind = "river"
+near = [-125, 65]
+rank = 1
+length_km = 1738
+
+[[change]]
+name = "Niger"
+kind = "river"
+rank = 1
+length_km = 4180
+
+[[change]]
+name = "Volga"
+kind = "river"
+rank = 1
+length_km = 3530
+
+[[change]]
+name = "Brahmaputra"
+kind = "river"
+rank = 2
+length_km = 2900
+
+[[change]]
+name = "Murray"
+kind = "river"
+near = [142, -34]
+rank = 2
+length_km = 2508
+
+[[change]]
+name = "Indus"
+kind = "river"
+rank = 1
+length_km = 3180
+
+[[change]]
+name = "Ganges"
+kind = "river"
+rank = 1
+length_km = 2525
+
+[[change]]
+name = "Danube"
+kind = "river"
+rank = 1
+length_km = 2850
+
+[[change]]
+name = "Euphrates"
+kind = "river"
+rank = 2
+length_km = 2800
+
+[[change]]
+name = "Tigris"
+kind = "river"
+rank = 2
+length_km = 1850
+
+[[change]]
+name = "Zambezi"
+kind = "river"
+rank = 2
+length_km = 2574
+
+[[change]]
+name = "Yukon"
+kind = "river"
+rank = 1
+length_km = 3190
+
+[[change]]
+name = "Rio Grande"
+kind = "river"
+rank = 2
+length_km = 3051
+
+[[change]]
+name = "Colorado"
+kind = "river"
+near = [-110, 37]
+rank = 2
+length_km = 2334
+
+[[change]]
+name = "Orinoco"
+kind = "river"
+rank = 2
+length_km = 2140
+
+[[change]]
+name = "Dnieper"
+kind = "river"
+rank = 2
+length_km = 2285
+
+[[change]]
+name = "Don"
+kind = "river"
+rank = 3
+length_km = 1870
+
+[[change]]
+name = "Dniester"
+kind = "river"
+rank = 3
+length_km = 1352
+
+[[change]]
+name = "Rhine"
+kind = "river"
+rank = 2
+length_km = 1233
+
+[[change]]
+name = "Elbe"
+kind = "river"
+rank = 3
+length_km = 1094
+
+[[change]]
+name = "Vistula"
+kind = "river"
+rank = 3
+length_km = 1047
+
+[[change]]
+name = "Loire"
+kind = "river"
+rank = 3
+length_km = 1006
+
+[[change]]
+name = "Seine"
+kind = "river"
+rank = 3
+length_km = 777
+
+[[change]]
+name = "Rhône"
+kind = "river"
+rank = 4
+length_km = 812
+
+[[change]]
+name = "Po"
+kind = "river"
+rank = 4
+length_km = 652
+
+[[change]]
+name = "Tagus"
+kind = "river"
+rank = 4
+length_km = 1007
+
+[[change]]
+name = "Thames"
+kind = "river"
+rank = 4
+length_km = 334
+
+[[change]]
+name = "Great Bear Lake"
+kind = "lake"
+area_km2 = 31153
+
+[[change]]
+name = "Great Slave Lake"
+kind = "lake"
+area_km2 = 27209
+
+[[change]]
+name = "Lake Winnipeg"
+kind = "lake"
+area_km2 = 24400
+
+[[change]]
+name = "Lake Erie"
+kind = "lake"
+area_km2 = 25744
+
+[[change]]
+name = "Lake Ontario"
+kind = "lake"
+area_km2 = 18529
+
+[[change]]
+name = "Lake Okeechobee"
+kind = "lake"
+area_km2 = 1890
+
+[[change]]
+name = "Lake Superior"
+kind = "lake"
+area_km2 = 82350
+
+[[change]]
+name = "Lake Michigan"
+kind = "lake"
+area_km2 = 57750
+
+[[change]]
+name = "Lake Huron"
+kind = "lake"
+area_km2 = 59600
+
+[[change]]
+name = "Lake Ladoga"
+kind = "lake"
+area_km2 = 17700
+
+[[change]]
+name = "Lake Balkhash"
+kind = "lake"
+area_km2 = 18200
+
+[[change]]
+name = "Lake Baikal"
+kind = "lake"
+area_km2 = 31722
+
+[[change]]
+name = "Lake Albert"
+kind = "lake"
+area_km2 = 5270
+
+[[change]]
+name = "Lake Malawi"
+kind = "lake"
+area_km2 = 29600
+
+[[change]]
+name = "Lake Tanganyika"
+kind = "lake"
+area_km2 = 32900
+
+[[change]]
+name = "Lake Victoria"
+kind = "lake"
+area_km2 = 68100
+
+[[change]]
+name = "Lake Chad"
+kind = "lake"
+area_km2 = 1540
+
+[[change]]
+name = "Vänern"
+kind = "lake"
+area_km2 = 5650
+
+[[change]]
+name = "Lake Onega"
+kind = "lake"
+area_km2 = 9800
+
+[[change]]
+name = "Lake Tana"
+kind = "lake"
+area_km2 = 2156
+
+[[change]]
+name = "Great Salt Lake"
+kind = "lake"
+area_km2 = 4400
+
+[[change]]
+name = "North Aral Sea"
+kind = "lake"
+area_km2 = 3300
+
+[[change]]
+name = "Lago Titicaca"
+kind = "lake"
+rename = "Lake Titicaca"
+area_km2 = 8372
+
+[[change]]
+name = "Lago de Nicaragua"
+kind = "lake"
+rename = "Lake Nicaragua"
+area_km2 = 8264
+
+[[change]]
+name = "Lagoa Mirim"
+kind = "lake"
+rank = 3
+area_km2 = 3994
+
+[[change]]
+name = "Lake Saint Clair"
+kind = "lake"
+rank = 4
+area_km2 = 1114
+
+[[change]]
+name = "Lake Eyre North"
+kind = "lake"
+rename = "Lake Eyre"
+
+[[change]]
+name = "Dead Sea"
+kind = "lake"
+rank = 2
+area_km2 = 605
+
+[[change]]
+name = "Mount Everest"
+kind = "peak"
+height_m = 8849
+
+[[change]]
+name = "Denali"
+kind = "peak"
+height_m = 6190
+
+[[change]]
+name = "Matterhorn"
+kind = "peak"
+rank = 2
+
+[[change]]
+name = "Mount Fuji"
+kind = "peak"
+rank = 1
+
+[[change]]
+name = "Mount Olympus"
+kind = "peak"
+near = [22.35, 40.08]
+rank = 2
+
+[[change]]
+name = "Mount Vesuvius"
+kind = "peak"
+rank = 2
+
+[[change]]
+name = "Mount Etna"
+kind = "peak"
+rank = 2
+height_m = 3357
+
+[[change]]
+name = "Ben Nevis"
+kind = "peak"
+rank = 3
+height_m = 1345
+
+[[change]]
+name = "Hoverla"
+kind = "peak"
+rank = 3
+height_m = 2061
+
+[[change]]
+name = "Triglav"
+kind = "peak"
+rank = 3
+
+[[change]]
+name = "Mount Rainier"
+kind = "peak"
+rank = 3
+height_m = 4389
+
+[[change]]
+name = "Aoraki / Mount Cook"
+kind = "peak"
+rank = 2
+height_m = 3724
+
+[[change]]
+name = "Mauna Kea"
+kind = "peak"
+rank = 2
+height_m = 4207
+
+[[change]]
+name = "Popocatépetl"
+kind = "peak"
+rank = 3
+height_m = 5393
+
+[[change]]
+name = "Pico de Orizaba"
+kind = "peak"
+rank = 2
+
+[[change]]
+name = "Mount Ararat"
+kind = "peak"
+rank = 2
+
+[[change]]
+name = "Damavand"
+kind = "peak"
+rank = 3
+
+[[change]]
+name = "Mount Logan"
+kind = "peak"
+rank = 2
+
+[[change]]
+name = "Teide"
+kind = "peak"
+rank = 3
+height_m = 3715
+
+[[change]]
+name = "Mount Fitz Roy"
+kind = "peak"
+rename = "Fitz Roy"
+rank = 3
+height_m = 3406
+
+[[change]]
+name = "Mount Erebus"
+kind = "peak"
+rank = 3
+height_m = 3794
+
+[[change]]
+name = "Krakatoa"
+kind = "peak"
+rank = 3
+
+[[change]]
+name = "Tambora"
+kind = "peak"
+rename = "Mount Tambora"
+rank = 3
+
+[[change]]
+name = "Cerro La Raya"
+kind = "peak"
+drop = true
+
+[[change]]
+name = "Ahag"
+kind = "range"
+rename = "Hoggar Mountains"
+aliases = ["Ahaggar"]
+
+[[change]]
+name = "Columbia Kootenay Mountain"
+kind = "range"
+rename = "Columbia Mountains"
+
+[[change]]
+name = "Crystal Mountain"
+kind = "range"
+rename = "Crystal Mountains"
+
+[[change]]
+name = "Appennino Ligure"
+kind = "range"
+rename = "Apennines"
+rank = 2
+
+[[change]]
+name = "Cruach nam Miseag"
+kind = "range"
+rename = "Grampian Mountains"
+
+[[change]]
+name = "Southern Alps/Kā Tiritiri o te Moana"
+kind = "range"
+rename = "Southern Alps"
+
+[[change]]
+name = "Böhmerwald"
+kind = "range"
+rename = "Bohemian Forest"
+
+[[change]]
+name = "Momskiy Khrebet"
+kind = "range"
+rename = "Momsky Range"
+
+[[change]]
+name = "Punjab"
+kind = "desert"
+drop = true
+
+[[change]]
+name = "Calabria"
+kind = "range"
+drop = true
+
+[[change]]
+name = "Vatnajökull"
+kind = "range"
+drop = true
+
+[[change]]
+name = "Carpathian Mountains"
+kind = "range"
+rank = 2
+
+[[change]]
+name = "Pyrenees"
+kind = "range"
+rank = 2
+
+[[change]]
+name = "Scandinavian Mountains"
+kind = "range"
+rank = 2
+
+[[change]]
+name = "Tikahtnu Inlet"
+kind = "bay"
+rename = "Cook Inlet"
+
+[[change]]
+name = "Saint Lawrence River"
+kind = "strait"
+drop = true
+
+[[change]]
+name = "Cordillera Blanca"
+kind = "range"
+near = [-75, -10]
+rename = "Cordillera Central"
+
+[[change]]
+name = "Cordillera Blanca"
+kind = "range"
+near = [-76, 3]
+rename = "Cordillera Central"
+
+[[change]]           # The smaller part, across the edge of the map.
+name = "Transantarctic Mountains"
+kind = "range"
+near = [-100, -85]
+drop = true
+
+# Places that Natural Earth lacks, or has only as names.
+
+[[place]]
+name = "Cotopaxi"
+kind = "peak"
+at = [-78.4378, -0.6806]
+rank = 3
+height_m = 5897
+
+[[place]]
+name = "Annapurna"
+kind = "peak"
+at = [83.82, 28.5958]
+rank = 3
+height_m = 8091
+
+[[place]]
+name = "Mount St. Helens"
+kind = "peak"
+at = [-122.1894, 46.2003]
+rank = 3
+height_m = 2549
+
+[[place]]
+name = "Table Mountain"
+kind = "peak"
+at = [18.4135, -33.9622]
+rank = 3
+height_m = 1085
+
+[[place]]
+name = "Grand Canyon"
+kind = "canyon"
+at = [-112.0953, 36.0975]
+rank = 1
+length_km = 446
+
+[[place]]
+name = "Yarlung Tsangpo Grand Canyon"
+kind = "canyon"
+at = [94.9899, 29.7697]
+rank = 4
+
+[[place]]
+name = "Colca Canyon"
+kind = "canyon"
+at = [-72.1766, -15.6646]
+rank = 4
+
+[[place]]
+name = "Fish River Canyon"
+kind = "canyon"
+at = [17.5786, -27.7187]
+rank = 4
+
+[[place]]
+name = "Verdon Gorge"
+kind = "canyon"
+at = [6.3639, 43.7378]
+rank = 5
+length_km = 25
+
+[[place]]
+name = "Niagara Falls"
+kind = "waterfall"
+at = [-79.071, 43.08]
+rank = 1
+height_m = 51
+
+[[place]]
+name = "Iguazu Falls"
+kind = "waterfall"
+at = [-54.4367, -25.6953]
+rank = 1
+height_m = 82
+
+[[place]]
+name = "Victoria Falls"
+kind = "waterfall"
+at = [25.8581, -17.9248]
+rank = 1
+height_m = 108
+
+[[place]]
+name = "Angel Falls"
+kind = "waterfall"
+at = [-62.5362, 5.9701]
+rank = 1
+height_m = 979
+
+[[place]]
+name = "Gullfoss"
+kind = "waterfall"
+at = [-20.1211, 64.3261]
+rank = 4
+height_m = 32
+
+[[place]]
+name = "Rhine Falls"
+kind = "waterfall"
+at = [8.6158, 47.6772]
+rank = 5
+height_m = 23
+
+[[place]]
+name = "Cape of Good Hope"
+kind = "cape"
+at = [18.4719, -34.3581]
+rank = 1
+
+[[place]]
+name = "Cape Agulhas"
+kind = "cape"
+at = [20.0025, -34.8333]
+rank = 3
+
+[[place]]
+name = "Cape Horn"
+kind = "cape"
+at = [-67.2892, -55.98]
+rank = 1
+
+[[place]]
+name = "North Cape"
+kind = "cape"
+at = [25.7844, 71.1725]
+rank = 2
+
+[[place]]
+name = "Cap-Vert"
+kind = "cape"
+at = [-17.5203, 14.7447]
+rank = 4
+
+[[place]]
+name = "Cape Comorin"
+kind = "cape"
+at = [77.5417, 8.0911]
+rank = 3
+
+[[place]]
+name = "Point Barrow"
+kind = "cape"
+at = [-156.3611, 71.3919]
+rank = 3
+
+[[place]]
+name = "Cape Finisterre"
+kind = "cape"
+at = [-9.2722, 42.8825]
+rank = 4
+
+[[place]]
+name = "Galápagos Islands"
+kind = "island"
+at = [-90.55, -0.6667]
+rank = 1
+area_km2 = 7880
+
+[[place]]
+name = "Easter Island"
+kind = "island"
+at = [-109.35, -27.12]
+rank = 1
+area_km2 = 164
+
+[[place]]
+name = "Socotra"
+kind = "island"
+at = [53.92, 12.51]
+rank = 3
+area_km2 = 3796
+
+[[place]]
+name = "Bali"
+kind = "island"
+at = [115, -8.5]
+rank = 3
+area_km2 = 5780
+
+[[place]]
+name = "Sicily"
+kind = "island"
+at = [14.0167, 37.6]
+rank = 3
+area_km2 = 25711
+
+[[place]]
+name = "Crete"
+kind = "island"
+at = [24.8933, 35.3097]
+rank = 3
+area_km2 = 8336
+
+[[place]]
+name = "Svalbard"
+kind = "island"
+at = [15.8643, 78.1571]
+rank = 2
+area_km2 = 61022
+
+[[place]]
+name = "Bora Bora"
+kind = "island"
+at = [-151.736, -16.498]
+rank = 3
+area_km2 = 31
+
+[[place]]
+name = "Zanzibar"
+kind = "island"
+at = [39.3, -5.9]
+rank = 3
+area_km2 = 2461
+
+[[place]]
+name = "Great Barrier Reef"
+kind = "sight"
+at = [145.8, -16.4]
+rank = 1
+length_km = 2300
+
+[[place]]
+name = "Uluru"
+kind = "sight"
+at = [131.0361, -25.345]
+rank = 1
+height_m = 863
+
+[[place]]
+name = "Ha Long Bay"
+kind = "sight"
+at = [107.2, 20.9]
+rank = 3
+area_km2 = 1500
+
+[[place]]
+name = "Yellowstone"
+kind = "sight"
+at = [-110.5, 44.6]
+rank = 2
+area_km2 = 8983
+
+[[place]]
+name = "Yosemite Valley"
+kind = "sight"
+at = [-119.646, 37.7217]
+rank = 3
+
+[[place]]
+name = "Monument Valley"
+kind = "sight"
+at = [-110.1, 36.9833]
+rank = 4
+
+[[place]]
+name = "Giant's Causeway"
+kind = "sight"
+at = [-6.5117, 55.2408]
+rank = 4
+
+[[place]]
+name = "Cliffs of Moher"
+kind = "sight"
+at = [-9.4708, 52.9361]
+rank = 4
+
+[[place]]
+name = "Plitvice Lakes"
+kind = "sight"
+at = [15.616, 44.8804]
+rank = 4
+
+[[place]]
+name = "Pamukkale"
+kind = "sight"
+at = [29.1223, 37.9236]
+rank = 4
+
+[[place]]
+name = "Cappadocia"
+kind = "sight"
+at = [34.8392, 38.6706]
+rank = 3
+
+[[place]]
+name = "Zhangjiajie"
+kind = "sight"
+at = [110.416, 29.3274]
+rank = 4
+
+[[place]]
+name = "Serengeti"
+kind = "sight"
+at = [34.8333, -2.3308]
+rank = 2
+area_km2 = 30000
+
+[[place]]
+name = "Ngorongoro"
+kind = "sight"
+at = [35.5833, -3.1667]
+rank = 4
+area_km2 = 326
+
+[[place]]
+name = "Okavango Delta"
+kind = "sight"
+at = [22.9, -19.4]
+rank = 2
+area_km2 = 20236
+
+[[place]]
+name = "Danube Delta"
+kind = "sight"
+at = [29.5, 45.2]
+rank = 3
+area_km2 = 4178
+
+[[place]]
+name = "Pantanal"
+kind = "sight"
+at = [-57.5, -17.4]
+rank = 2
+area_km2 = 195000
+
+[[place]]
+name = "Richat Structure"
+kind = "sight"
+at = [-11.402, 21.124]
+rank = 3
+
+[[place]]
+name = "White Cliffs of Dover"
+kind = "sight"
+at = [1.3571, 51.1347]
+rank = 4
+height_m = 110
+
+[[place]]
+name = "Geirangerfjord"
+kind = "sight"
+at = [7.0806, 62.0944]
+rank = 4
+
+[[place]]
+name = "Milford Sound"
+kind = "sight"
+at = [167.8667, -44.6167]
+rank = 4
+
+[[place]]
+name = "Death Valley"
+kind = "sight"
+at = [-116.8653, 36.4569]
+rank = 2
+
+[[place]]
+name = "Białowieża Forest"
+kind = "sight"
+at = [23.95, 52.75]
+rank = 4
+area_km2 = 1419

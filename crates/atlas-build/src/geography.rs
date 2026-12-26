@@ -1,0 +1,705 @@
+//! Seas, lakes, rivers, mountains and famous places, from Natural Earth and a list kept by hand.
+
+use std::collections::HashMap;
+
+use anyhow::{Context, Result, ensure};
+use atlas_core::geography::{Fact, Feature, Form, Kind, Layer, MAX_RANK};
+use atlas_core::model::Pt;
+use atlas_core::project::project;
+use geo::MultiPolygon;
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+use crate::natural_earth::polygon;
+use crate::topology::{build_shapes, simplify_line};
+
+/// `data/geography.toml`.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct List {
+    /// What to call parts of rivers, before parts with the same name are joined.
+    #[serde(default)]
+    rivers: HashMap<String, String>,
+    #[serde(default)]
+    change: Vec<Change>,
+    #[serde(default)]
+    place: Vec<Listed>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Change {
+    name: String,
+    kind: Kind,
+    /// Longitude and latitude in or near it, to tell namesakes apart.
+    near: Option<[f64; 2]>,
+    rename: Option<String>,
+    rank: Option<u8>,
+    #[serde(default)]
+    drop: bool,
+    height_m: Option<i32>,
+    length_km: Option<u32>,
+    area_km2: Option<u32>,
+    #[serde(default)]
+    aliases: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Listed {
+    name: String,
+    kind: Kind,
+    at: [f64; 2],
+    rank: u8,
+    height_m: Option<i32>,
+    length_km: Option<u32>,
+    area_km2: Option<u32>,
+    #[serde(default)]
+    aliases: Vec<String>,
+}
+
+/// The contents of the Natural Earth files.
+#[derive(Default)]
+pub struct Files {
+    pub seas: Vec<u8>,
+    pub lakes: Vec<u8>,
+    pub rivers: Vec<u8>,
+    pub regions: Vec<u8>,
+    pub peaks: Vec<u8>,
+}
+
+pub fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
+    let mut drafts = seas(&files.seas)?;
+    drafts.extend(lakes(&files.lakes)?);
+    drafts.extend(rivers(&files.rivers, &list.rivers)?);
+    drafts.extend(regions(&files.regions)?);
+    drafts.extend(peaks(&files.peaks)?);
+    // The second piece of a lake is drawn, but does not repeat the name.
+    for i in 1..drafts.len() {
+        let (before, rest) = drafts.split_at_mut(i);
+        let d = &mut rest[0];
+        let same = |b: &Draft| {
+            b.kind == d.kind && b.name == d.name && close(b.geom.bounds(), d.geom.bounds())
+        };
+        if d.kind.layer() == Layer::Lakes && before.iter().any(same) {
+            d.name.clear();
+        }
+    }
+    change(&mut drafts, list.change)?;
+    for place in list.place {
+        let [lon, lat] = place.at;
+        ensure!(lon.abs() <= 180.0 && lat.abs() <= 90.0, "{} is not on Earth", place.name);
+        drafts.push(Draft {
+            key: format!("place:{}", place.name),
+            fact: fact(place.height_m, place.length_km, place.area_km2),
+            name: place.name,
+            aliases: place.aliases,
+            kind: place.kind,
+            rank: place.rank,
+            geom: Geom::Point(place.at),
+        });
+    }
+    // Only lakes are worth drawing without a name.
+    drafts.retain(|d| d.rank <= MAX_RANK && (!d.name.is_empty() || d.kind.layer() == Layer::Lakes));
+    // Some ids occur more than once.
+    let mut used: HashMap<String, usize> = HashMap::new();
+    for d in &mut drafts {
+        let count = used.entry(d.key.clone()).or_default();
+        *count += 1;
+        if *count > 1 {
+            d.key = format!("{}:{count}", d.key);
+        }
+    }
+    Ok(finish(drafts))
+}
+
+pub fn build() -> Result<Vec<Feature>> {
+    let sources = crate::sources()?;
+    let get = |source: &crate::Source| source.get(crate::cache_dir());
+    let files = Files {
+        seas: get(&sources.seas)?,
+        lakes: get(&sources.lakes)?,
+        rivers: get(&sources.rivers)?,
+        regions: get(&sources.regions)?,
+        peaks: get(&sources.peaks)?,
+    };
+    features(&files, crate::read_toml(&crate::repo().join("data/geography.toml"))?)
+}
+
+enum Geom {
+    Point([f64; 2]),
+    Area(Vec<Rings>),
+    Lines(Vec<Vec<[f64; 2]>>),
+}
+
+struct Draft {
+    key: String,
+    name: String,
+    aliases: Vec<String>,
+    kind: Kind,
+    rank: u8,
+    fact: Option<Fact>,
+    geom: Geom,
+}
+
+impl Geom {
+    /// West, south, east, north.
+    fn bounds(&self) -> [f64; 4] {
+        let points: Vec<[f64; 2]> = match self {
+            Self::Point(p) => vec![*p],
+            Self::Area(a) => a.iter().flatten().flatten().copied().collect(),
+            Self::Lines(l) => l.iter().flatten().copied().collect(),
+        };
+        points.iter().fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, p| {
+            [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]
+        })
+    }
+}
+
+/// Whether two boxes are at most one degree apart.
+fn close(a: [f64; 4], b: [f64; 4]) -> bool {
+    a[0] <= b[2] + 1.0 && b[0] <= a[2] + 1.0 && a[1] <= b[3] + 1.0 && b[1] <= a[3] + 1.0
+}
+
+type Rings = Vec<Vec<[f64; 2]>>;
+
+#[derive(Deserialize)]
+struct Collection {
+    features: Vec<Record>,
+}
+
+#[derive(Deserialize)]
+struct Record {
+    properties: Map<String, Value>,
+    geometry: Option<Geometry>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", content = "coordinates")]
+enum Geometry {
+    Point([f64; 2]),
+    LineString(Vec<[f64; 2]>),
+    MultiLineString(Vec<Vec<[f64; 2]>>),
+    Polygon(Rings),
+    MultiPolygon(Vec<Rings>),
+}
+
+impl Record {
+    fn text(&self, key: &str) -> String {
+        let text = self.properties.get(key).and_then(Value::as_str).unwrap_or_default();
+        text.trim_matches(['\u{feff}', ' ', '\0']).to_string()
+    }
+
+    fn number(&self, key: &str) -> Option<f64> {
+        self.properties.get(key)?.as_f64()
+    }
+
+    /// The name to show, and the other one if there is one.
+    fn names(&self, first: &str, second: &str) -> (String, Vec<String>) {
+        let [first, second] = [first, second].map(|key| calm(&self.text(key)));
+        if first.is_empty() {
+            return (second, vec![]);
+        }
+        let other = (!second.is_empty() && second != first).then_some(second);
+        (first, other.into_iter().collect())
+    }
+
+    fn draft(self, kind: Kind, names: (String, Vec<String>)) -> Option<Draft> {
+        let id = self.number("ne_id").or(self.number("rivernum")).unwrap_or_default();
+        let rank = self.number("scalerank").map_or(u8::MAX, |r| r as u8);
+        let geom = match self.geometry? {
+            Geometry::Point(p) => Geom::Point(p),
+            Geometry::LineString(l) => Geom::Lines(vec![l]),
+            Geometry::MultiLineString(l) => Geom::Lines(l),
+            Geometry::Polygon(p) => Geom::Area(vec![p]),
+            Geometry::MultiPolygon(m) => Geom::Area(m),
+        };
+        let geom = match geom {
+            Geom::Lines(mut lines) => {
+                lines.retain(|l| l.len() >= 2);
+                Geom::Lines(lines)
+            }
+            Geom::Area(mut parts) => {
+                parts.retain(|p| p.first().is_some_and(|ring| ring.len() >= 4));
+                Geom::Area(parts)
+            }
+            point => point,
+        };
+        let empty = match &geom {
+            Geom::Point(_) => false,
+            Geom::Lines(l) => l.is_empty(),
+            Geom::Area(a) => a.is_empty(),
+        };
+        let key = format!("{kind:?}:{id}").to_lowercase();
+        let (name, aliases) = names;
+        (!empty).then_some(Draft { key, name, aliases, kind, rank, fact: None, geom })
+    }
+}
+
+/// "INDIAN OCEAN" becomes "Indian Ocean". Other names stay as they are.
+fn calm(name: &str) -> String {
+    if name.chars().any(char::is_lowercase) {
+        return name.into();
+    }
+    let word = |(i, word): (usize, &str)| {
+        let lower = word.to_lowercase();
+        if i > 0 && ["of", "the", "and", "de", "del", "do", "du", "la"].contains(&lower.as_str()) {
+            return lower;
+        }
+        let mut letters = lower.chars();
+        letters.next().map_or(String::new(), |c| c.to_uppercase().chain(letters).collect())
+    };
+    name.split_whitespace().enumerate().map(word).collect::<Vec<_>>().join(" ")
+}
+
+fn read(json: &[u8]) -> Result<Vec<Record>> {
+    let all: Collection = serde_json::from_slice(json).context("reading Natural Earth")?;
+    let lower = |r: Record| Record {
+        // Some files have their property names in capitals.
+        properties: r.properties.into_iter().map(|(k, v)| (k.to_lowercase(), v)).collect(),
+        ..r
+    };
+    Ok(all.features.into_iter().map(lower).collect())
+}
+
+/// Reads the records whose class has a kind.
+fn classed(json: &[u8], kind: impl Fn(&str) -> Option<Kind>) -> Result<Vec<Draft>> {
+    let draft = |r: Record| {
+        let kind = kind(&r.text("featurecla"))?;
+        // The English names of lakes are only "Erie", and both halves of an ocean have the same one.
+        let own = kind.layer() == Layer::Lakes || kind == Kind::Ocean;
+        let names = if own { r.names("name", "name_en") } else { r.names("name_en", "name") };
+        r.draft(kind, names)
+    };
+    Ok(read(json)?.into_iter().filter_map(draft).collect())
+}
+
+fn seas(json: &[u8]) -> Result<Vec<Draft>> {
+    classed(json, |class| {
+        Some(match class {
+            "ocean" => Kind::Ocean,
+            "sea" => Kind::Sea,
+            "gulf" => Kind::Gulf,
+            "bay" => Kind::Bay,
+            "strait" | "channel" | "sound" => Kind::Strait,
+            _ => return None,
+        })
+    })
+}
+
+fn lakes(json: &[u8]) -> Result<Vec<Draft>> {
+    classed(json, |class| Some(if class == "Reservoir" { Kind::Reservoir } else { Kind::Lake }))
+}
+
+fn regions(json: &[u8]) -> Result<Vec<Draft>> {
+    classed(json, |class| match class {
+        "Range/mtn" => Some(Kind::Range),
+        "Desert" => Some(Kind::Desert),
+        _ => None,
+    })
+}
+
+fn peaks(json: &[u8]) -> Result<Vec<Draft>> {
+    let draft = |r: Record| {
+        let height = r.number("elevation").map(|h| Fact::HeightM(h.round() as i32));
+        let names = r.names("name_en", "name");
+        Some(Draft { fact: height, ..r.draft(Kind::Peak, names)? })
+    };
+    let mountains = read(json)?.into_iter().filter(|r| r.text("featurecla") == "mountain");
+    Ok(mountains.filter_map(draft).collect())
+}
+
+/// Rivers come in several records, with others for their way through lakes.
+fn rivers(json: &[u8], names: &HashMap<String, String>) -> Result<Vec<Draft>> {
+    let mut rivers: Vec<Draft> = Vec::new();
+    for part in classed(json, |_| Some(Kind::River))?.into_iter().filter(|d| !d.name.is_empty()) {
+        let mut part = part;
+        if let Some(name) = names.get(&part.name) {
+            let own = std::mem::replace(&mut part.name, name.clone());
+            part.aliases.push(own);
+        }
+        // A new part may connect several that were apart.
+        while let Some(i) = rivers
+            .iter()
+            .position(|r| r.name == part.name && close(r.geom.bounds(), part.geom.bounds()))
+        {
+            part = join(rivers.remove(i), part);
+        }
+        rivers.push(part);
+    }
+    Ok(rivers)
+}
+
+fn join(mut a: Draft, b: Draft) -> Draft {
+    if let (Geom::Lines(lines), Geom::Lines(more)) = (&mut a.geom, b.geom) {
+        lines.extend(more);
+    }
+    a.aliases.extend(b.aliases);
+    a.aliases.sort();
+    a.aliases.dedup();
+    a.aliases.retain(|alias| *alias != a.name);
+    a.rank = a.rank.min(b.rank);
+    a
+}
+
+fn change(drafts: &mut Vec<Draft>, changes: Vec<Change>) -> Result<()> {
+    let mut wrong = Vec::new();
+    for c in changes {
+        let near = |d: &Draft| {
+            c.near.is_none_or(|[x, y]| {
+                let b = d.geom.bounds();
+                (b[0] - 0.05..=b[2] + 0.05).contains(&x) && (b[1] - 0.05..=b[3] + 0.05).contains(&y)
+            })
+        };
+        let fits = |d: &Draft| d.name == c.name && d.kind == c.kind && near(d);
+        let found: Vec<usize> = (0..drafts.len()).filter(|i| fits(&drafts[*i])).collect();
+        let [i] = found[..] else {
+            wrong.push(format!("{} ({:?}) matches {}", c.name, c.kind, found.len()));
+            continue;
+        };
+        if c.drop {
+            drafts.remove(i);
+            continue;
+        }
+        let d = &mut drafts[i];
+        if let Some(name) = c.rename {
+            let old = std::mem::replace(&mut d.name, name);
+            d.aliases.retain(|a| *a != d.name);
+            d.aliases.insert(0, old);
+        }
+        d.aliases.extend(c.aliases);
+        d.rank = c.rank.unwrap_or(d.rank);
+        d.fact = fact(c.height_m, c.length_km, c.area_km2).or(d.fact);
+    }
+    ensure!(
+        wrong.is_empty(),
+        "every change in geography.toml must match one feature: {}",
+        wrong.join(", ")
+    );
+    Ok(())
+}
+
+fn fact(height: Option<i32>, length: Option<u32>, area: Option<u32>) -> Option<Fact> {
+    let height = height.map(Fact::HeightM);
+    height.or(length.map(Fact::LengthKm)).or(area.map(Fact::AreaKm2))
+}
+
+fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
+    // Rings that touch are simplified together, so that parts of a lake keep fitting.
+    let areas: Vec<MultiPolygon<f64>> = drafts
+        .iter()
+        .filter_map(|d| match &d.geom {
+            Geom::Area(parts) => Some(parts.iter().cloned().map(polygon).collect()),
+            _ => None,
+        })
+        .collect();
+    let mut shapes = build_shapes(&areas).shapes.into_iter();
+    drafts
+        .into_iter()
+        .filter_map(|d| {
+            let (label_at, bbox, form) = match d.geom {
+                Geom::Point([lon, lat]) => {
+                    let at @ [x, y] = project(lon, lat);
+                    (at, [x, y, x, y], Form::Point)
+                }
+                Geom::Area(_) => {
+                    let shape = shapes.next()?;
+                    match d.kind.layer() {
+                        Layer::Lakes => (shape.label_at, shape.bbox, Form::Area(shape.lods)),
+                        // Oceans go around the globe, so only their largest part is brought into view.
+                        _ => (shape.label_at, shape.main_part(), Form::Name),
+                    }
+                }
+                Geom::Lines(lines) => river(&lines)?,
+            };
+            Some(Feature {
+                key: d.key,
+                name: d.name,
+                aliases: d.aliases,
+                kind: d.kind,
+                rank: d.rank,
+                label_at,
+                bbox,
+                fact: d.fact,
+                form,
+            })
+        })
+        .collect()
+}
+
+fn river(lines: &[Vec<[f64; 2]>]) -> Option<(Pt, [f32; 4], Form)> {
+    let lines: Vec<Vec<Pt>> =
+        lines.iter().map(|l| l.iter().map(|p| project(p[0], p[1])).collect()).collect();
+    let longest = lines.iter().max_by(|a, b| length(a).total_cmp(&length(b)))?;
+    let label_at = middle(longest);
+    let bbox = lines.iter().flatten().fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, p| {
+        [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]
+    });
+    let mut lods = [vec![], vec![], vec![]];
+    for line in &lines {
+        for (lod, simple) in lods.iter_mut().zip(simplify_line(line)) {
+            lod.push(simple);
+        }
+    }
+    Some((label_at, bbox, Form::Line(lods)))
+}
+
+fn length(line: &[Pt]) -> f32 {
+    line.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+}
+
+/// The point half way along a line.
+fn middle(line: &[Pt]) -> Pt {
+    let mut left = length(line) / 2.0;
+    for w in line.windows(2) {
+        let step = length(w);
+        if step >= left && step > 0.0 {
+            let t = left / step;
+            return [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+        }
+        left -= step;
+    }
+    line[line.len() / 2]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(features: &[(&str, &str)]) -> Vec<u8> {
+        let one = |(properties, geometry): &(&str, &str)| {
+            format!(r#"{{"type":"Feature","properties":{{{properties}}},"geometry":{geometry}}}"#)
+        };
+        let all: Vec<String> = features.iter().map(one).collect();
+        format!(r#"{{"type":"FeatureCollection","features":[{}]}}"#, all.join(",")).into_bytes()
+    }
+
+    fn empty() -> Files {
+        let none = || file(&[]);
+        Files { seas: none(), lakes: none(), rivers: none(), regions: none(), peaks: none() }
+    }
+
+    const SQUARE: &str =
+        r#"{"type":"Polygon","coordinates":[[[10,10],[20,10],[20,20],[10,20],[10,10]]]}"#;
+
+    fn line(from: f64, to: f64) -> String {
+        let middle = (from + to) / 2.0;
+        format!(
+            r#"{{"type":"MultiLineString","coordinates":[[[{from},10],[{middle},11],[{to},10]]]}}"#
+        )
+    }
+
+    fn list(text: &str) -> List {
+        toml::from_str(text).unwrap()
+    }
+
+    fn names(files: &Files, text: &str) -> Vec<(String, Kind)> {
+        let all = features(files, list(text)).unwrap();
+        all.into_iter().map(|f| (f.name, f.kind)).collect()
+    }
+
+    #[test]
+    fn classes_become_kinds() {
+        let sea = |class: &str| {
+            format!(r#""featurecla":"{class}","name":"{class}","scalerank":1,"ne_id":1"#)
+        };
+        let classes =
+            ["ocean", "sea", "gulf", "bay", "strait", "channel", "sound", "river", "reef"].map(sea);
+        let seas: Vec<_> = classes.iter().map(|c| (c.as_str(), SQUARE)).collect();
+        let region = |class: &str| {
+            format!(r#""FEATURECLA":"{class}","NAME":"{class}","SCALERANK":1,"NE_ID":2"#)
+        };
+        let classes = ["Range/mtn", "Desert", "Continent", "Geoarea"].map(region);
+        let regions: Vec<_> = classes.iter().map(|c| (c.as_str(), SQUARE)).collect();
+        let files = Files { seas: file(&seas), regions: file(&regions), ..empty() };
+        let kinds: Vec<Kind> = names(&files, "").into_iter().map(|(_, kind)| kind).collect();
+        use Kind::*;
+        assert_eq!(kinds, [Ocean, Sea, Gulf, Bay, Strait, Strait, Strait, Range, Desert]);
+    }
+
+    #[test]
+    fn keys_are_unique_even_where_the_ids_are_not() {
+        let gulf = r#""featurecla":"gulf","name":"Gulf","scalerank":1,"ne_id":1"#;
+        let files = Files { seas: file(&[(gulf, SQUARE), (gulf, SQUARE)]), ..empty() };
+        let all = features(&files, list("")).unwrap();
+        assert_eq!([&all[0].key, &all[1].key], ["gulf:1", "gulf:1:2"]);
+    }
+
+    #[test]
+    fn a_lake_in_two_pieces_is_named_once() {
+        let lake = r#""featurecla":"Lake","name":"Twin","scalerank":1,"ne_id":1"#;
+        let files = Files { lakes: file(&[(lake, SQUARE), (lake, SQUARE)]), ..empty() };
+        let all = features(&files, list("")).unwrap();
+        assert_eq!([&all[0].name, &all[1].name], ["Twin", ""]);
+    }
+
+    #[test]
+    fn names_are_complete_and_not_shouted() {
+        let files = Files {
+            seas: file(&[(
+                r#""featurecla":"ocean","name":"INDIAN OCEAN","name_en":null,"scalerank":0,"ne_id":1"#,
+                SQUARE,
+            )]),
+            lakes: file(&[
+                (
+                    r#""featurecla":"Lake","name":"Lake Erie","name_en":"Erie","scalerank":0,"ne_id":2"#,
+                    SQUARE,
+                ),
+                (r#""featurecla":"Reservoir","name":null,"scalerank":3,"ne_id":3"#, SQUARE),
+            ]),
+            ..empty()
+        };
+        let all = features(&files, list("")).unwrap();
+        assert_eq!(all[0].name, "Indian Ocean");
+        let half = r#""featurecla":"ocean","name":"South Pacific Ocean","name_en":"Pacific Ocean","scalerank":0,"ne_id":1"#;
+        let files = Files { seas: file(&[(half, SQUARE)]), ..empty() };
+        assert_eq!(features(&files, list("")).unwrap()[0].name, "South Pacific Ocean");
+        assert_eq!(
+            (all[1].name.as_str(), &all[1].aliases[..]),
+            ("Lake Erie", &["Erie".into()][..])
+        );
+        assert_eq!((all[2].name.as_str(), all[2].kind), ("", Kind::Reservoir), "still drawn");
+        assert!(matches!(all[0].form, Form::Name) && matches!(all[1].form, Form::Area(_)));
+        assert!(all[1].bbox[0] < project(11.0, 15.0)[0] && all[1].bbox[2] > project(19.0, 15.0)[0]);
+    }
+
+    #[test]
+    fn peaks_have_heights_and_need_names() {
+        let point = r#"{"type":"Point","coordinates":[86.9,28.0]}"#;
+        let peak = |class: &str, name: &str, rank: u8| {
+            format!(
+                r#""featurecla":"{class}","name":{name},"elevation":8848,"scalerank":{rank},"ne_id":{rank}"#
+            )
+        };
+        let all = [
+            peak("mountain", r#""Mount Everest""#, 1),
+            peak("mountain", "null", 2),
+            peak("spot elevation", r#""Spot""#, 3),
+            peak("mountain", r#""Minor""#, 7),
+        ];
+        let peaks: Vec<_> = all.iter().map(|p| (p.as_str(), point)).collect();
+        let files = Files { peaks: file(&peaks), ..empty() };
+        let found = features(&files, list("")).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].fact, &found[0].form), (Some(Fact::HeightM(8848)), &Form::Point));
+        assert_eq!(found[0].label_at, project(86.9, 28.0));
+        let raised = "[[change]]\nname = \"Minor\"\nkind = \"peak\"\nrank = 2\n";
+        assert_eq!(features(&files, list(raised)).unwrap().len(), 2, "raised from rank 7");
+    }
+
+    fn rivers() -> Files {
+        let river = |name: &str, en: &str, class: &str, rank: f64, number: u32| {
+            format!(
+                r#""featurecla":"{class}","name":"{name}","name_en":"{en}","scalerank":{rank:?},"rivernum":{number}"#
+            )
+        };
+        let rivers = [
+            (river("Donau", "Danube", "River", 3.0, 38), line(10.0, 18.0)),
+            (river("Danube", "Danube", "Lake Centerline", 2.0, 25), line(18.5, 28.0)),
+            (river("Colorado", "Colorado", "River", 5.0, 163), line(-114.0, -106.0)),
+            (river("Colorado", "Colorado", "River", 5.0, 192), line(-102.0, -96.0)),
+            (
+                river("Hollow", "Hollow", "River", 1.0, 7),
+                r#"{"type":"MultiLineString","coordinates":[]}"#.into(),
+            ),
+        ];
+        let rivers: Vec<_> = rivers.iter().map(|(p, g)| (p.as_str(), g.as_str())).collect();
+        Files { rivers: file(&rivers), ..empty() }
+    }
+
+    #[test]
+    fn parts_of_a_river_are_joined_and_namesakes_are_not() {
+        let all = features(&rivers(), list("")).unwrap();
+        let names: Vec<&str> = all.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["Danube", "Colorado", "Colorado"]);
+        assert_eq!((all[0].rank, &all[0].aliases[..]), (2, &["Donau".to_string()][..]));
+        let Form::Line(lods) = &all[0].form else { panic!() };
+        assert!(lods.iter().all(|l| l.len() == 2));
+        // The middle of the longer part.
+        let middle = project(23.25, 11.0);
+        assert!((all[0].label_at[0] - middle[0]).abs() < 0.01, "{:?}", all[0].label_at);
+        assert_ne!(all[1].key, all[2].key);
+    }
+
+    #[test]
+    fn a_river_that_changes_its_name_is_one() {
+        let mut files = rivers();
+        let text = String::from_utf8(files.rivers).unwrap();
+        files.rivers = text.replacen("\"name_en\":\"Danube\"", "\"name_en\":\"Donau\"", 1).into();
+        let count = |text| features(&files, list(text)).unwrap().len();
+        assert_eq!((count(""), count("[rivers]\nDonau = \"Danube\"\n")), (4, 3));
+    }
+
+    #[test]
+    fn the_list_changes_and_drops() {
+        let text = r#"
+            [[change]]
+            name = "Colorado"
+            kind = "river"
+            near = [-110, 10]
+            rename = "Colorado River"
+            rank = 3
+            length_km = 2334
+            aliases = ["Río Colorado"]
+            [[change]]
+            name = "Colorado"
+            kind = "river"
+            near = [-100, 10]
+            drop = true
+        "#;
+        let all = features(&rivers(), list(text)).unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!((all[1].name.as_str(), all[1].rank), ("Colorado River", 3));
+        assert_eq!(all[1].fact, Some(Fact::LengthKm(2334)));
+        assert_eq!(all[1].aliases, ["Colorado", "Río Colorado"]);
+    }
+
+    #[test]
+    fn a_change_must_match_exactly_one_feature() {
+        for name in ["Colorado", "Colorodo"] {
+            let text = format!("[[change]]\nname = \"{name}\"\nkind = \"river\"\nrank = 1\n");
+            let error = features(&rivers(), list(&text)).unwrap_err().to_string();
+            assert!(error.contains(name), "{error}");
+        }
+    }
+
+    #[test]
+    fn listed_places_are_points() {
+        let place = |lon: f64| {
+            list(&format!(
+                "[[place]]\nname = \"Angel Falls\"\nkind = \"waterfall\"\nat = [{lon:?}, 5.97]\nrank = 2\nheight_m = 979\n"
+            ))
+        };
+        let all = features(&empty(), place(-62.536)).unwrap();
+        assert_eq!((all[0].kind, all[0].fact), (Kind::Waterfall, Some(Fact::HeightM(979))));
+        assert_eq!(all[0].label_at, project(-62.536, 5.97));
+        assert!(features(&empty(), place(200.0)).unwrap_err().to_string().contains("Angel Falls"));
+    }
+
+    /// Run in release mode.
+    #[test]
+    #[ignore = "needs the downloaded Natural Earth files"]
+    fn the_real_list_fits_the_real_files() {
+        let all = build().unwrap();
+        assert!(all.iter().all(Feature::is_sound));
+        for layer in Layer::ALL {
+            let count = all.iter().filter(|f| f.kind.layer() == layer).count();
+            assert!(count >= 40, "{layer:?} has {count}");
+        }
+        let mut names: HashMap<&str, Vec<&str>> = HashMap::new();
+        all.iter().for_each(|f| names.entry(&f.key).or_default().push(&f.name));
+        names.retain(|_, names| names.len() > 1);
+        assert!(names.is_empty(), "keys are not unique: {names:?}");
+        let named: Vec<&Feature> = all.iter().filter(|f| !f.name.is_empty()).collect();
+        let near = |a: &Feature, b: &Feature| {
+            let d = [0, 1].map(|i| a.label_at[i] - b.label_at[i]);
+            d[0].hypot(d[1]) < 0.02 // About 130 km.
+        };
+        let mut twins = Vec::new();
+        for (i, a) in named.iter().enumerate() {
+            let same = |b: &&&Feature| b.name == a.name && b.kind == a.kind && near(a, b);
+            twins.extend(named[i + 1..].iter().find(same).map(|b| (&a.name, a.rank, b.rank)));
+        }
+        assert!(twins.is_empty(), "there twice: {twins:?}");
+    }
+}

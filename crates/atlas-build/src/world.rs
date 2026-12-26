@@ -11,7 +11,8 @@ use crate::checks::BuildStats;
 use crate::corrections::{Assembled, Inputs, PlaceDraft, apply};
 use crate::leaders::{self, Leaders};
 use crate::{
-    cache_dir, conflicts, flags, natural_earth, read_toml, repo, sources, topology, wikidata,
+    cache_dir, conflicts, flags, geography, natural_earth, read_toml, repo, sources, topology,
+    wikidata,
 };
 
 /// Places and disputes with their borders, before facts are added.
@@ -35,6 +36,7 @@ pub fn build() -> Result<(World, BuildStats)> {
     let mut stats = BuildStats::default();
     world.conflicts = conflicts::assemble(conflicts, &world.places, &mut stats)?;
     world.credits = credits;
+    world.features = geography::build()?;
     Ok((world, stats))
 }
 

@@ -4,6 +4,7 @@ mod checks;
 mod conflicts;
 mod corrections;
 mod flags;
+mod geography;
 mod http;
 mod leaders;
 mod modules;
@@ -40,6 +41,11 @@ struct Sources {
     countries: Source,
     disputed: Source,
     units: Source,
+    seas: Source,
+    lakes: Source,
+    rivers: Source,
+    regions: Source,
+    peaks: Source,
 }
 
 fn repo() -> &'static Path {
@@ -62,7 +68,9 @@ fn read_toml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
 const USAGE: &str = "usage:
   atlas-build build --out <file> [--previous <file>] [--approve <id>]...
   atlas-build monthly --out-dir <dir> --previous <file> [--approve <id>]...
+  atlas-build geography --into <file>
 
+`geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
 `monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
 although some conflicts kept their earlier state, and 1 not to publish.";
 
@@ -112,6 +120,14 @@ fn monthly(dir: &Path, previous: &World, approved: &[String]) -> Result<u8> {
     Ok(publish::exit_code(&problems))
 }
 
+fn replace_geography(file: &str) -> Result<u8> {
+    let mut world = decode(&std::fs::read(file).with_context(|| file.to_string())?)?;
+    world.features = geography::build()?;
+    world.validate().map_err(anyhow::Error::msg)?;
+    std::fs::write(file, encode(&world))?;
+    Ok(0)
+}
+
 fn main() -> Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let option = |name| options(&args, name).next();
@@ -126,6 +142,9 @@ fn main() -> Result<ExitCode> {
         (Some("build"), Some(out), None, previous) => build(out, previous.as_ref(), &approved)?,
         (Some("monthly"), None, Some(dir), Some(previous)) => {
             monthly(Path::new(dir), previous, &approved)?
+        }
+        (Some("geography"), None, None, None) if option("--into").is_some() => {
+            replace_geography(option("--into").context(USAGE)?)?
         }
         _ => {
             eprintln!("{USAGE}");

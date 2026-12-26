@@ -85,6 +85,12 @@ pub fn build_shapes(areas: &[MultiPolygon<f64>]) -> Built {
     }
 }
 
+/// The same line at each level of detail.
+pub fn simplify_line(points: &[Pt]) -> [Vec<Pt>; 3] {
+    let arc = Arc::new(points.to_vec());
+    TOLERANCE.map(|tolerance| arc.simplified(tolerance))
+}
+
 /// Snaps coordinates to the grid and adds a vertex wherever another area's corner touches an edge.
 fn shared_vertices(areas: &[MultiPolygon<f64>]) -> (Vec<[i64; 2]>, Vec<Vec<Vec<Ring>>>) {
     let mut vertices: Vec<[i64; 2]> = Vec::new();
