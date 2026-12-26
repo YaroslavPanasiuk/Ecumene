@@ -35,6 +35,8 @@ struct Change {
     near: Option<[f64; 2]>,
     rename: Option<String>,
     rank: Option<u8>,
+    /// Longitude and latitude of the middle of its name.
+    label: Option<[f64; 2]>,
     #[serde(default)]
     drop: bool,
     height_m: Option<i32>,
@@ -96,6 +98,7 @@ pub fn features(files: &Files, list: List) -> Result<Vec<Feature>> {
             aliases: place.aliases,
             kind: place.kind,
             rank: place.rank,
+            label: None,
             geom: Geom::Point(place.at),
         });
     }
@@ -139,6 +142,8 @@ struct Draft {
     kind: Kind,
     rank: u8,
     fact: Option<Fact>,
+    /// Where its name goes, if not where it usually would.
+    label: Option<[f64; 2]>,
     geom: Geom,
 }
 
@@ -232,7 +237,7 @@ impl Record {
         };
         let key = format!("{kind:?}:{id}").to_lowercase();
         let (name, aliases) = names;
-        (!empty).then_some(Draft { key, name, aliases, kind, rank, fact: None, geom })
+        (!empty).then_some(Draft { key, name, aliases, kind, rank, fact: None, label: None, geom })
     }
 }
 
@@ -369,6 +374,7 @@ fn change(drafts: &mut Vec<Draft>, changes: Vec<Change>) -> Result<()> {
         }
         d.aliases.extend(c.aliases);
         d.rank = c.rank.unwrap_or(d.rank);
+        d.label = c.label.or(d.label);
         d.fact = fact(c.height_m, c.length_km, c.area_km2).or(d.fact);
     }
     ensure!(
@@ -412,6 +418,7 @@ fn finish(drafts: Vec<Draft>) -> Vec<Feature> {
                 }
                 Geom::Lines(lines) => river(&lines)?,
             };
+            let label_at = d.label.map_or(label_at, |[lon, lat]| project(lon, lat));
             Some(Feature {
                 key: d.key,
                 name: d.name,
@@ -640,6 +647,7 @@ mod tests {
             rename = "Colorado River"
             rank = 3
             length_km = 2334
+            label = [-108, 10]
             aliases = ["Río Colorado"]
             [[change]]
             name = "Colorado"
@@ -652,6 +660,7 @@ mod tests {
         assert_eq!((all[1].name.as_str(), all[1].rank), ("Colorado River", 3));
         assert_eq!(all[1].fact, Some(Fact::LengthKm(2334)));
         assert_eq!(all[1].aliases, ["Colorado", "Río Colorado"]);
+        assert_eq!(all[1].label_at, project(-108.0, 10.0));
     }
 
     #[test]

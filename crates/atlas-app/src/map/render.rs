@@ -4,11 +4,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use atlas_core::game::Mark;
+use atlas_core::geography::FeatureId;
 use atlas_core::model::{Place, PlaceId, Shape};
 use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
 use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
+use super::features;
 use super::labels::{LabelCand, Rect, beside, clear_of, place_labels};
 use super::{Look, colors};
 use crate::layers::Layers;
@@ -23,12 +25,14 @@ pub struct Cache {
     labels: RefCell<HashMap<PlaceId, pango::Layout>>,
     /// Of the place that was selected last.
     capital: RefCell<Option<(PlaceId, pango::Layout)>>,
+    features: RefCell<features::Layouts>,
 }
 
 impl Cache {
     pub fn clear(&self) {
         self.labels.borrow_mut().clear();
         self.capital.take();
+        self.features.take();
     }
 }
 
@@ -41,6 +45,8 @@ pub struct Scene<'a> {
     /// How a game shows the map, if one is on.
     pub look: Option<&'a Look>,
     pub layers: Layers,
+    /// A feature to show whatever the layers are.
+    pub spotlight: Option<FeatureId>,
     pub widget: &'a gtk::Widget,
 }
 
@@ -126,7 +132,7 @@ fn name_ending(
         let rect = [left, top, left + w, top + h];
         let rect = first.map_or(rect, |first| clear_of(rect, first));
         first = Some(rect);
-        label(snapshot, layout, rect, &scene.theme);
+        label(snapshot, layout, rect, &scene.theme, scene.theme.text.alpha(1.0));
     }
 }
 
@@ -144,7 +150,10 @@ fn draw_labels(
         (p.id, [x - r, y - r, x + r, y + r])
     });
     let mut own_name: Option<Rect> = None;
-    let mut found = Vec::new();
+    let names = features::draw_markers(scene, &mut cache.features.borrow_mut(), snapshot);
+    let mut found: Vec<_> =
+        names.into_iter().map(|name| (name.cand, Some((name.layout, name.ink)))).collect();
+    let ink = scene.theme.text.alpha(1.0);
     for p in shown {
         if !scene.layers.names && scene.selected != Some(Hit::Place(p.id)) {
             continue;
@@ -171,12 +180,12 @@ fn draw_labels(
             rect = clear_of(rect, star);
             own_name = Some(rect);
         }
-        let cand = LabelCand { rect, priority: (width * 10.0) as u32 };
-        found.push((cand, Some(layout.clone())));
+        let cand = LabelCand::new(rect, features::country_priority(width));
+        found.push((cand, Some((layout.clone(), ink))));
     }
     if let (Some((p, _)), Some((_, star))) = (capital, star) {
         // Other names make way for the star and the capital's name.
-        found.push((LabelCand { rect: star, priority: u32::MAX }, None));
+        found.push((LabelCand::new(star, u32::MAX), None));
         let mut cached = cache.capital.borrow_mut();
         if cached.as_ref().is_none_or(|(id, _)| *id != p.id) {
             let name = p.facts.capital.as_deref().unwrap_or_default();
@@ -185,19 +194,25 @@ fn draw_labels(
         if let Some((_, layout)) = &*cached {
             let (w, h) = layout.pixel_size();
             if let Some(rect) = beside(star, (w as f32 + 4.0, h as f32), own_name, scene.size) {
-                found.push((LabelCand { rect, priority: u32::MAX }, Some(layout.clone())));
+                found.push((LabelCand::new(rect, u32::MAX), Some((layout.clone(), ink))));
             }
         }
     }
     let (cands, layouts): (Vec<_>, Vec<_>) = found.into_iter().unzip();
-    for i in place_labels(&cands, scene.size) {
-        let Some(layout) = &layouts[i] else { continue };
-        label(snapshot, layout, cands[i].rect, &scene.theme);
+    for (i, rect) in place_labels(&cands, scene.size) {
+        let Some((layout, ink)) = &layouts[i] else { continue };
+        label(snapshot, layout, rect, &scene.theme, *ink);
     }
 }
 
 /// Text with an outline that keeps it readable on any land.
-fn label(snapshot: &gtk::Snapshot, layout: &pango::Layout, rect: Rect, theme: &colors::Theme) {
+fn label(
+    snapshot: &gtk::Snapshot,
+    layout: &pango::Layout,
+    rect: Rect,
+    theme: &colors::Theme,
+    ink: gtk::gdk::RGBA,
+) {
     let [left, top, ..] = rect;
     let text = |dx: f32, dy: f32, color: gtk::gdk::RGBA| {
         snapshot.save();
@@ -208,7 +223,7 @@ fn label(snapshot: &gtk::Snapshot, layout: &pango::Layout, rect: Rect, theme: &c
     for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
         text(dx, dy, theme.border.alpha(0.45));
     }
-    text(0.0, 0.0, theme.text.alpha(1.0));
+    text(0.0, 0.0, ink);
 }
 
 fn layout(widget: &gtk::Widget, text: &str, scale: f64) -> pango::Layout {

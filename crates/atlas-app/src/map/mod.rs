@@ -3,6 +3,7 @@
 pub mod camera;
 pub mod colors;
 mod dots;
+mod features;
 pub mod gl;
 pub mod input;
 pub mod labels;
@@ -17,6 +18,7 @@ use std::sync::{Arc, OnceLock};
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
+use atlas_core::geography::FeatureId;
 use atlas_core::model::PlaceId;
 use atlas_core::project::Projection;
 use atlas_core::spatial::{Click, Hit};
@@ -66,6 +68,8 @@ mod imp {
         /// Distinguishes the current world from ones still being prepared.
         pub generation: Cell<u32>,
         pub layers: Cell<Layers>,
+        /// A feature that was searched for, which is shown whatever the layers are.
+        pub spotlight: Cell<Option<FeatureId>>,
         pub hovered: Cell<Option<Hit>>,
         pub activated: Cell<Option<Hit>>,
         pub look: RefCell<Option<Look>>,
@@ -174,6 +178,7 @@ mod imp {
                 selected: map.outlined(),
                 look: look.as_ref(),
                 layers: self.layers.get(),
+                spotlight: self.spotlight.get(),
                 widget: map.upcast_ref(),
             };
             render::draw(&scene, &self.cache, snapshot);
@@ -317,6 +322,7 @@ impl MapView {
         // Numbers from the old world mean nothing in the new one.
         self.imp().hovered.set(None);
         self.imp().selected.set(None);
+        self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
         self.imp().atlas.replace(Some(atlas));

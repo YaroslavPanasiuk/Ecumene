@@ -239,6 +239,24 @@ fn what_the_whole_world_shows_is_large() {
 }
 
 #[test]
+fn every_layer_shows_something_of_the_whole_world() {
+    let w = world();
+    for layer in Layer::ALL {
+        let first = w.features.iter().filter(|f| f.kind.layer() == layer && f.rank == 0);
+        assert!(first.count() >= 5, "{layer:?}");
+    }
+}
+
+#[test]
+fn arms_of_a_delta_come_after_their_river() {
+    let w = world();
+    for (river, arm) in [("Nile", "Rosetta Branch"), ("Danube", "Bratul Chillia")] {
+        let rank = |name| feature(&w, Kind::River, name).rank;
+        assert!(rank(river) + 2 < rank(arm), "{arm}");
+    }
+}
+
+#[test]
 fn features_are_in_the_right_country() {
     let w = world();
     let index = SpatialIndex::new(&w);

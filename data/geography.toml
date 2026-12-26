@@ -421,11 +421,13 @@ area_km2 = 605
 [[change]]
 name = "Mount Everest"
 kind = "peak"
+rank = 0
 height_m = 8849
 
 [[change]]
 name = "Denali"
 kind = "peak"
+rank = 0
 height_m = 6190
 
 [[change]]
@@ -661,6 +663,92 @@ name = "McLeod Bay"
 kind = "lake"
 rank = 3
 
+[[change]]
+name = "Rosetta Branch"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Damietta Branch"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Borcea"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Bratul Chillia"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Bratul Sfintu Gheorghe"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Bratul Sulina"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Bykovskaya Protoka"
+kind = "river"
+rank = 5
+
+[[change]]
+name = "Arctic Ocean"
+kind = "ocean"
+label = [-5, 83]
+
+[[change]]
+name = "Sahara"
+kind = "desert"
+rank = 0
+label = [4, 24]
+
+[[change]]
+name = "Himalayas"
+kind = "range"
+rank = 0
+
+[[change]]
+name = "Andes"
+kind = "range"
+rank = 0
+
+[[change]]
+name = "Rocky Mountains"
+kind = "range"
+rank = 0
+
+[[change]]
+name = "Alps"
+kind = "range"
+rank = 0
+
+[[change]]
+name = "Ural Mountains"
+kind = "range"
+rank = 0
+
+[[change]]
+name = "Mount Kilimanjaro"
+kind = "peak"
+rank = 0
+
+[[change]]
+name = "Aconcagua"
+kind = "peak"
+rank = 0
+
+[[change]]
+name = "Gobi Desert"
+kind = "desert"
+rank = 0
+
 # Places that Natural Earth lacks, or has only as names.
 
 [[place]]
@@ -695,7 +783,7 @@ height_m = 1085
 name = "Grand Canyon"
 kind = "canyon"
 at = [-112.0953, 36.0975]
-rank = 1
+rank = 0
 length_km = 446
 
 [[place]]
@@ -741,7 +829,7 @@ height_m = 82
 name = "Victoria Falls"
 kind = "waterfall"
 at = [25.8581, -17.9248]
-rank = 1
+rank = 0
 height_m = 108
 
 [[place]]
@@ -817,7 +905,7 @@ rank = 4
 name = "Galápagos Islands"
 kind = "island"
 at = [-90.55, -0.6667]
-rank = 1
+rank = 0
 area_km2 = 7880
 
 [[place]]
@@ -880,14 +968,14 @@ area_km2 = 2461
 name = "Great Barrier Reef"
 kind = "sight"
 at = [145.8, -16.4]
-rank = 1
+rank = 0
 length_km = 2300
 
 [[place]]
 name = "Uluru"
 kind = "sight"
 at = [131.0361, -25.345]
-rank = 1
+rank = 0
 height_m = 863
 
 [[place]]

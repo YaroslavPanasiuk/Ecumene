@@ -1,5 +1,6 @@
 //! What the hover card says.
 
+use atlas_core::geography::Fact;
 use atlas_core::model::{Conflict, Place, Status, World};
 use atlas_core::spatial::Hit;
 
@@ -81,6 +82,17 @@ pub fn population(n: u64) -> String {
     }
 }
 
+/// The height, length or area of a feature.
+pub fn fact(fact: Fact) -> String {
+    match fact {
+        // Below the sea, as the shore of the Dead Sea is.
+        Fact::HeightM(m) if m < 0 => trf("−{} m", &[&grouped(m.unsigned_abs().into())]),
+        Fact::HeightM(m) => trf("{} m", &[&grouped(m.unsigned_abs().into())]),
+        Fact::LengthKm(km) => trf("{} km", &[&grouped(km.into())]),
+        Fact::AreaKm2(km2) => trf("{} km²", &[&grouped(km2.into())]),
+    }
+}
+
 /// 56600 becomes "56,600".
 pub fn grouped(n: u64) -> String {
     let digits = n.to_string();
@@ -142,6 +154,14 @@ mod tests {
         assert_eq!(old.lines.last().unwrap(), "Approximate · Outdated");
         w.conflicts[0].areas[0].party = None;
         assert_eq!(card_text(&w, &hit, edited).lines[0], "Contested");
+    }
+
+    #[test]
+    fn facts_have_units() {
+        assert_eq!(fact(Fact::HeightM(8849)), "8,849 m");
+        assert_eq!(fact(Fact::HeightM(-430)), "−430 m");
+        assert_eq!(fact(Fact::LengthKm(6400)), "6,400 km");
+        assert_eq!(fact(Fact::AreaKm2(59947)), "59,947 km²");
     }
 
     #[test]
