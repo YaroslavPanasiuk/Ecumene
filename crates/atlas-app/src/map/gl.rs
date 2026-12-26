@@ -183,6 +183,9 @@ pub struct Frame<'a> {
     pub dots: &'a [RGBA],
     pub selected: Option<Hit>,
     pub conflicts: bool,
+    pub disputes: bool,
+    /// By place number, the colours of places that do not have their usual one. Empty if all do.
+    pub marks: &'a [Option<RGBA>],
 }
 
 fn bytes<T>(data: &[T]) -> &[u8] {
@@ -315,12 +318,16 @@ impl Renderer {
         let wanted = f.camera.lod();
         let ready = (0..=wanted).rev().chain(wanted + 1..3).find_map(|l| self.levels[l].as_ref());
         if let Some(level) = ready {
-            self.fill(&level.places, f, f.fills, 0.0);
+            if f.marks.is_empty() {
+                self.fill(&level.places, f, f.fills, 0.0);
+            } else {
+                self.fill_marked(&level.places, f);
+            }
             if f.conflicts {
                 self.disputes_beside_conflicts(level, f);
                 self.fill(&level.control, f, f.reds, 0.0);
                 self.fill(&level.contested, f, f.reds, 9.0);
-            } else {
+            } else if f.disputes {
                 self.fill(&level.disputes, f, &[f.disputed], 7.0);
             }
             self.outline(&level.places, f, f.border, 1.1, None);
@@ -418,6 +425,30 @@ impl Renderer {
         }
     }
 
+    /// Fills places in their usual order, some of them in one colour of their own.
+    fn fill_marked(&self, mesh: &GpuMesh, f: &Frame) {
+        let gl = &self.gl;
+        let own: Vec<f32> = f.fills.iter().flat_map(premultiplied).collect();
+        unsafe {
+            gl.use_program(Some(self.fill));
+            self.place_camera(self.fill, f);
+            gl.uniform_1_f32(self.uniform(self.fill, "hatch").as_ref(), 0.0);
+            let palette = self.uniform(self.fill, "palette");
+            gl.bind_vertex_array(Some(mesh.fill));
+            for (color, r) in runs(&mesh.items, f.marks, in_view(f)) {
+                match color {
+                    Some(color) => {
+                        let all = [premultiplied(&color); 8].concat();
+                        gl.uniform_4_f32_slice(palette.as_ref(), &all);
+                    }
+                    None => gl.uniform_4_f32_slice(palette.as_ref(), &own),
+                }
+                let count = (r.end - r.start) as i32;
+                gl.draw_elements(glow::TRIANGLES, count, glow::UNSIGNED_INT, r.start as i32 * 4);
+            }
+        }
+    }
+
     /// Outlines every visible item, or just one.
     fn outline(&self, mesh: &GpuMesh, f: &Frame, ink: RGBA, width: f32, only: Option<usize>) {
         let gl = &self.gl;
@@ -465,17 +496,39 @@ fn premultiplied(c: &RGBA) -> [f32; 4] {
     [c.red() * a, c.green() * a, c.blue() * a, a]
 }
 
-/// Ranges of the items on screen, with adjoining ones joined to save draw calls.
-fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Vec<Range<u32>> {
+/// Tells whether an item is on screen.
+fn in_view(f: &Frame) -> impl Fn(&Item) -> bool {
     let (w, h) = (f.size.0 / f.pixel_ratio, f.size.1 / f.pixel_ratio);
     let [left, top] = f.camera.to_world((-4.0, -4.0), (w, h));
     let [right, bottom] = f.camera.to_world((w + 4.0, h + 4.0), (w, h));
-    let mut out: Vec<Range<u32>> = Vec::new();
-    for item in items {
+    move |item| {
         let b = item.bbox;
-        if b[0] > right || b[2] < left || b[1] > top || b[3] < bottom {
-            continue;
+        b[0] <= right && b[2] >= left && b[1] <= top && b[3] >= bottom
+    }
+}
+
+/// Triangles of the shown items by colour, in order, with adjoining ones of one colour joined.
+fn runs(
+    items: &[Item],
+    marks: &[Option<RGBA>],
+    shown: impl Fn(&Item) -> bool,
+) -> Vec<(Option<RGBA>, Range<u32>)> {
+    let mut out: Vec<(Option<RGBA>, Range<u32>)> = Vec::new();
+    for (i, item) in items.iter().enumerate().filter(|(_, item)| shown(item)) {
+        let (color, r) = (marks.get(i).copied().flatten(), item.triangles.clone());
+        match out.last_mut() {
+            Some((last, range)) if *last == color && range.end == r.start => range.end = r.end,
+            _ => out.push((color, r)),
         }
+    }
+    out
+}
+
+/// Ranges of the items on screen, with adjoining ones joined to save draw calls.
+fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Vec<Range<u32>> {
+    let shown = in_view(f);
+    let mut out: Vec<Range<u32>> = Vec::new();
+    for item in items.iter().filter(|item| shown(item)) {
         let r = range(item);
         match out.last_mut() {
             Some(last) if last.end == r.start => last.end = r.end,
@@ -581,5 +634,20 @@ mod tests {
         assert_eq!((level.control.items.len(), level.contested.items.len()), (3, 3), "bands");
         assert_eq!(slots(edited), (2, 0));
         assert_eq!(slots(edited + 200 * 86_400), (6, 4));
+    }
+
+    #[test]
+    fn marked_places_are_drawn_in_order_and_joined_where_alike() {
+        let items: Vec<Item> = (0..5)
+            .map(|i| Item { bbox: [0.0; 4], triangles: i * 3..i * 3 + 3, outline: 0..0 })
+            .collect();
+        let grey = Some(RGBA::new(0.5, 0.5, 0.5, 1.0));
+        let marks = [None, None, grey, grey, None];
+        assert_eq!(runs(&items, &marks, |_| true), [(None, 0..6), (grey, 6..12), (None, 12..15)]);
+        let without_one = |item: &Item| item.triangles.start != 3;
+        assert_eq!(
+            runs(&items, &marks, without_one),
+            [(None, 0..3), (grey, 6..12), (None, 12..15)]
+        );
     }
 }

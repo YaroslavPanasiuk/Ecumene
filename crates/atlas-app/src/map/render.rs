@@ -3,13 +3,14 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use atlas_core::game::Mark;
 use atlas_core::model::{Place, PlaceId, Shape};
 use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
 use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
-use super::colors;
 use super::labels::{LabelCand, Rect, beside, clear_of, place_labels};
+use super::{Look, colors};
 use crate::store::Atlas;
 
 const DOT_RADIUS: f32 = 3.0;
@@ -36,6 +37,8 @@ pub struct Scene<'a> {
     pub size: (f32, f32),
     pub theme: colors::Theme,
     pub selected: Option<Hit>,
+    /// How a game shows the map, if one is on.
+    pub look: Option<&'a Look>,
     pub widget: &'a gtk::Widget,
 }
 
@@ -48,7 +51,8 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
     let is_dot = |p: &Place| atlas.index.is_dot(p.id, slop);
 
     snapshot.push_clip(&graphene::Rect::new(0.0, 0.0, size.0, size.1));
-    let disputes = world.disputes.iter().filter(|d| atlas.index.is_dispute_dot(d, slop));
+    let disputes = if scene.look.is_none() { &world.disputes[..] } else { &[] };
+    let disputes = disputes.iter().filter(|d| atlas.index.is_dispute_dot(d, slop));
     for d in disputes.filter(|d| in_view(&d.shape, &camera, size)) {
         let at = camera.to_screen(d.shape.label_at, size);
         if matches!(scene.selected, Some(Hit::Dispute { id, .. }) if id == d.id) {
@@ -64,7 +68,13 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
             dot(snapshot, at, DOT_RADIUS + 2.5, theme.accent.alpha(1.0));
         }
         dot(snapshot, at, DOT_RADIUS + 0.8, theme.border.alpha(1.0));
-        dot(snapshot, at, DOT_RADIUS, theme.text.alpha(0.55));
+        let mark = scene.look.and_then(|look| theme.mark(look.mark(p.id)));
+        dot(snapshot, at, DOT_RADIUS, mark.map_or(theme.text.alpha(0.55), |c| c.alpha(1.0)));
+    }
+    if let Some(look) = scene.look {
+        name_ending(scene, look, cache, &shown, &is_dot, snapshot);
+        snapshot.pop();
+        return;
     }
     let capital = capital(scene).filter(|(p, _)| !is_dot(p));
     if let Some((_, at)) = capital {
@@ -85,6 +95,32 @@ fn in_view(shape: &Shape, camera: &Camera, size: (f32, f32)) -> bool {
     let (left, top) = camera.to_screen([shape.bbox[0], shape.bbox[3]], size);
     let (right, bottom) = camera.to_screen([shape.bbox[2], shape.bbox[1]], size);
     right > -8.0 && bottom > -8.0 && left < size.0 + 8.0 && top < size.1 + 8.0
+}
+
+/// Names the place that ended the game and the one that was asked for, and nothing else.
+fn name_ending(
+    scene: &Scene,
+    look: &Look,
+    cache: &Cache,
+    shown: &[&Place],
+    is_dot: &dyn Fn(&Place) -> bool,
+    snapshot: &gtk::Snapshot,
+) {
+    let mut layouts = cache.labels.borrow_mut();
+    let mut first: Option<Rect> = None;
+    for mark in [Mark::Answer, Mark::Wrong] {
+        let Some(p) = shown.iter().find(|p| look.mark(p.id) == mark) else { continue };
+        let layout = layouts.entry(p.id).or_insert_with(|| layout(scene.widget, &p.name, 0.92));
+        let (w, h) = layout.pixel_size();
+        let (w, h) = (w as f32 + 4.0, h as f32);
+        let (x, y) = scene.camera.to_screen(p.shape.label_at, scene.size);
+        let (left, top) =
+            if is_dot(p) { (x + 5.0, y - h / 2.0) } else { (x - w / 2.0, y - h / 2.0) };
+        let rect = [left, top, left + w, top + h];
+        let rect = first.map_or(rect, |first| clear_of(rect, first));
+        first = Some(rect);
+        label(snapshot, layout, rect, &scene.theme);
+    }
 }
 
 fn draw_labels(
@@ -146,18 +182,23 @@ fn draw_labels(
     let (cands, layouts): (Vec<_>, Vec<_>) = found.into_iter().unzip();
     for i in place_labels(&cands, scene.size) {
         let Some(layout) = &layouts[i] else { continue };
-        let [left, top, ..] = cands[i].rect;
-        let text = |dx: f32, dy: f32, color: gtk::gdk::RGBA| {
-            snapshot.save();
-            snapshot.translate(&graphene::Point::new(left + 2.0 + dx, top + dy));
-            snapshot.append_layout(layout, &color);
-            snapshot.restore();
-        };
-        for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
-            text(dx, dy, scene.theme.border.alpha(0.45));
-        }
-        text(0.0, 0.0, scene.theme.text.alpha(1.0));
+        label(snapshot, layout, cands[i].rect, &scene.theme);
     }
+}
+
+/// Text with an outline that keeps it readable on any land.
+fn label(snapshot: &gtk::Snapshot, layout: &pango::Layout, rect: Rect, theme: &colors::Theme) {
+    let [left, top, ..] = rect;
+    let text = |dx: f32, dy: f32, color: gtk::gdk::RGBA| {
+        snapshot.save();
+        snapshot.translate(&graphene::Point::new(left + 2.0 + dx, top + dy));
+        snapshot.append_layout(layout, &color);
+        snapshot.restore();
+    };
+    for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+        text(dx, dy, theme.border.alpha(0.45));
+    }
+    text(0.0, 0.0, theme.text.alpha(1.0));
 }
 
 fn layout(widget: &gtk::Widget, text: &str, scale: f64) -> pango::Layout {

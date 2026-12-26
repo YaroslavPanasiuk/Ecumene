@@ -16,13 +16,30 @@ use std::sync::{Arc, OnceLock};
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
+use atlas_core::game::Mark;
+use atlas_core::model::PlaceId;
 use atlas_core::project::Projection;
-use atlas_core::spatial::Hit;
+use atlas_core::spatial::{Click, Hit};
 use gtk::{gio, glib, glib::subclass::Signal};
 
 use crate::i18n::tr;
 use crate::store::Atlas;
 use camera::Camera;
+
+/// How a game shows the map: without names, disputes and conflicts.
+#[derive(Clone, Debug)]
+pub struct Look {
+    /// By place number.
+    pub marks: Vec<Mark>,
+    /// Whether places can still be clicked, so that the one under the pointer is outlined.
+    pub playing: bool,
+}
+
+impl Look {
+    pub fn mark(&self, place: PlaceId) -> Mark {
+        self.marks.get(place.index()).copied().unwrap_or(Mark::Outside)
+    }
+}
 
 mod imp {
     use super::*;
@@ -41,6 +58,11 @@ mod imp {
         pub show_conflicts: Cell<bool>,
         pub hovered: Cell<Option<Hit>>,
         pub activated: Cell<Option<Hit>>,
+        pub look: RefCell<Option<Look>>,
+        /// What was last clicked in a game.
+        pub clicked: RefCell<Click>,
+        /// The place that a click in a game would be on.
+        pub aimed: Cell<Option<PlaceId>>,
         /// Where the pointer is, unless it is away or dragging the map.
         pub pointer: Cell<Option<(f32, f32)>>,
         pub flight: RefCell<Option<adw::TimedAnimation>>,
@@ -119,12 +141,14 @@ mod imp {
             map.snapshot_child(&self.area, snapshot);
             let (atlas, Some(camera)) = (self.atlas.borrow(), self.camera.get()) else { return };
             let Some(atlas) = atlas.as_deref() else { return };
+            let look = self.look.borrow();
             let scene = render::Scene {
                 atlas,
                 camera,
                 size: map.size(),
                 theme: colors::Theme::of(&*map),
-                selected: self.selected.get(),
+                selected: map.outlined(),
+                look: look.as_ref(),
                 widget: map.upcast_ref(),
             };
             render::draw(&scene, &self.cache, snapshot);
@@ -208,6 +232,10 @@ impl MapView {
         let dark = theme.dark;
         let size = self.size();
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
+        let look = imp.look.borrow();
+        let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
+        let marks: Vec<_> =
+            marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
         renderer.draw(&gl::Frame {
             camera: self.camera(),
             size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
@@ -223,8 +251,10 @@ impl MapView {
                 dots::CONTESTED => red(0).alpha(1.0),
                 slot => red(slot as u8).alpha(1.0),
             }),
-            selected: imp.selected.get(),
-            conflicts: imp.show_conflicts.get(),
+            selected: self.outlined(),
+            conflicts: imp.show_conflicts.get() && look.is_none(),
+            disputes: look.is_none(),
+            marks: &marks,
         });
     }
 
@@ -245,6 +275,8 @@ impl MapView {
         // Numbers from the old world mean nothing in the new one.
         self.imp().hovered.set(None);
         self.imp().selected.set(None);
+        self.imp().aimed.set(None);
+        self.imp().look.take();
         self.imp().atlas.replace(Some(atlas));
         let ready = first.as_ref().map(|(lod, _)| *lod);
         if let Some((lod, level)) = first {
@@ -343,6 +375,26 @@ impl MapView {
     /// What was last clicked; announced by "activated".
     pub fn activated(&self) -> Option<Hit> {
         self.imp().activated.get()
+    }
+
+    /// Shows the map as a game does, or as usual again.
+    pub fn set_look(&self, look: Option<Look>) {
+        self.select(None);
+        self.imp().hovered.set(None);
+        self.imp().aimed.set(None);
+        self.imp().look.replace(look);
+        self.update_hover();
+        self.redraw();
+    }
+
+    /// What was last clicked in a game; announced by "activated".
+    pub fn clicked(&self) -> Click {
+        self.imp().clicked.borrow().clone()
+    }
+
+    /// What has the accent colour around it.
+    fn outlined(&self) -> Option<Hit> {
+        self.imp().aimed.get().map(Hit::Place).or(self.imp().selected.get())
     }
 
     pub fn pointer(&self) -> Option<(f32, f32)> {

@@ -1,7 +1,9 @@
-//! The palette. Red only ever means conflict, and grey only ever means disputed.
+//! The palette. Red only ever means conflict, and grey only ever means disputed. A game, which shows
+//! neither, uses red for a mistake and grey for places already found.
 //! Everything else follows the desktop theme.
 
 use adw::prelude::*;
+use atlas_core::game::Mark;
 use gtk::gdk::RGBA;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,6 +76,20 @@ impl Theme {
             named("window_bg_color").unwrap_or(grey(if dark { 0.13 } else { 0.98 })),
             named("window_fg_color").unwrap_or(grey(if dark { 1.0 } else { 0.2 })),
         )
+    }
+
+    /// The colour of a place in a game, unless it keeps its own.
+    pub fn mark(&self, mark: Mark) -> Option<Rgb> {
+        let mix = |a: Rgb, b: Rgb, t: f32| {
+            Rgb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
+        };
+        match mark {
+            Mark::Open => None,
+            Mark::Found => Some(oklch(if self.dark { 0.6 } else { 0.62 }, 0.0, 0.0)),
+            Mark::Outside => Some(mix(self.ocean, self.fills[0], 0.25)),
+            Mark::Wrong => Some(conflict(0, false, self.dark)),
+            Mark::Answer => Some(self.accent),
+        }
     }
 
     fn new(accent_bg: RGBA, accent: RGBA, background: RGBA, foreground: RGBA) -> Self {
@@ -300,5 +316,20 @@ mod tests {
         // Less saturated red at the same lightness would look brown on a light map.
         let light = |old| lightness(conflict(0, old, false));
         assert!(light(true) > light(false) + 12.0);
+    }
+
+    #[test]
+    fn found_places_are_grey_and_stand_out() {
+        for (name, theme) in themes() {
+            let [found, outside] = [Mark::Found, Mark::Outside].map(|m| theme.mark(m).unwrap());
+            assert!(hue_sat(found).1 < 0.02, "{name}: {found:?}");
+            let apart = (lightness(found) - lightness(outside)).abs();
+            assert!(apart >= 15.0, "{name}: {apart} from places outside");
+            for fill in theme.fills {
+                let d = distance(found, fill);
+                assert!(d >= 0.04, "{name}: {d} from {fill:?}");
+            }
+            assert_eq!(theme.mark(Mark::Open), None);
+        }
     }
 }

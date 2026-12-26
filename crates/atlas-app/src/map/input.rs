@@ -5,7 +5,9 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
-use atlas_core::spatial::DOT_THRESHOLD_PX;
+use atlas_core::game::Mark;
+use atlas_core::model::PlaceId;
+use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
 use gtk::{gdk, glib};
 
 use super::MapView;
@@ -93,7 +95,11 @@ impl MapView {
                 let end = ((sx + x) as f32, (sy + y) as f32);
                 let ends = [gdk::EventType::ButtonRelease, gdk::EventType::TouchEnd];
                 if press.get().is_click((x, y), event_is(drag, &ends)) {
-                    map.imp().activated.set(map.hit_at(end));
+                    if map.imp().look.borrow().is_some() {
+                        map.imp().clicked.replace(map.click_at(end));
+                    } else {
+                        map.imp().activated.set(map.hit_at(end));
+                    }
                     map.emit_by_name::<()>("activated", &[]);
                 }
                 map.imp().pointer.set(Some(end));
@@ -203,7 +209,35 @@ impl MapView {
         atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, conflicts)
     }
 
+    /// What a click in a game is on.
+    fn click_at(&self, at: (f32, f32)) -> Click {
+        let (atlas, look) = (self.imp().atlas.borrow(), self.imp().look.borrow());
+        let (Some(atlas), Some(look)) = (atlas.as_deref(), look.as_ref()) else {
+            return Click::default();
+        };
+        let camera = self.camera();
+        let takes_part = |id| look.mark(id) != Mark::Outside;
+        let at = camera.to_world(at, self.size());
+        atlas.index.click(&atlas.world, at, camera.scale, takes_part)
+    }
+
+    /// Outlines the place under the pointer without telling which one it is.
+    fn update_aim(&self) {
+        let open = |id: &PlaceId| {
+            let look = self.imp().look.borrow();
+            look.as_ref().is_some_and(|look| look.playing && look.mark(*id) == Mark::Open)
+        };
+        let aimed = self.pointer().and_then(|at| self.click_at(at).on).filter(open);
+        self.set_cursor_from_name(aimed.map(|_| "pointer"));
+        if self.imp().aimed.replace(aimed) != aimed {
+            self.redraw();
+        }
+    }
+
     pub(super) fn update_hover(&self) {
+        if self.imp().look.borrow().is_some() {
+            return self.update_aim();
+        }
         let hit = self.pointer().and_then(|at| self.hit_at(at));
         let changed = self.imp().hovered.replace(hit) != hit;
         self.set_cursor_from_name(hit.map(|_| "pointer"));
