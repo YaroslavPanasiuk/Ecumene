@@ -6,6 +6,7 @@ pub mod fixtures;
 pub mod format;
 pub mod game;
 pub mod geography;
+pub mod history;
 pub mod model;
 pub mod project;
 mod reproject;

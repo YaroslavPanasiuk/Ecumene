@@ -134,8 +134,30 @@ pub struct Place {
     /// Where `facts.capital` is. The world file keeps these in a section of their own.
     #[serde(skip)]
     pub capital_at: Option<Pt>,
+    /// Set for a state of an earlier year.
+    #[serde(skip)]
+    pub past: Option<Past>,
     /// Palette slot, 0..=5. Neighbours differ.
     pub color: u8,
+}
+
+/// What is known of a state of an earlier year. Years BC are negative.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Past {
+    pub from: i32,
+    /// `None` if it still exists.
+    pub to: Option<i32>,
+    /// The title of its article in the English Wikipedia.
+    pub article: String,
+    pub description: String,
+}
+
+/// What a world of an earlier year has besides its states.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Old {
+    pub year: i32,
+    /// The shapes of today's places. States reach a little past the coast and count only on this land.
+    pub land: Vec<Shape>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -202,6 +224,9 @@ pub struct World {
     /// The world file keeps these in a section of their own.
     #[serde(skip)]
     pub features: Vec<Feature>,
+    /// Set for the world of an earlier year, whose places are the states of then.
+    #[serde(skip)]
+    pub old: Option<Old>,
 }
 
 /// Number of colours for ordinary countries, and of reds for conflicts.
@@ -238,6 +263,10 @@ impl World {
             ensure(c.areas.iter().all(|a| a.bands.iter().all(Shape::is_sound)), "an area", &c.key)?;
             let town = |t: &Town| is_party(t.party) && t.at.iter().all(|x| x.is_finite());
             ensure(c.towns.iter().all(town), "a town", &c.key)?;
+        }
+        let land = self.old.iter().flat_map(|old| &old.land);
+        for shape in land {
+            ensure(shape.is_sound(), "the land", "an earlier year")?;
         }
         for f in &self.features {
             ensure(f.is_sound(), "the form", &f.key)?;

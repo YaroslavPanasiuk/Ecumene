@@ -78,6 +78,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         disputes: base.disputes.into_owned(),
         conflicts,
         features: vec![],
+        old: None,
     };
     if !rest.is_empty() {
         let capitals: Vec<Option<Pt>> = read_section(&mut rest)?;
@@ -122,19 +123,19 @@ pub fn peek_version(bytes: &[u8]) -> Option<String> {
 }
 
 // Serialising plain data into memory cannot fail, so failures here are bugs.
-fn write_section(out: &mut Vec<u8>, value: &impl Serialize) {
+pub(crate) fn write_section(out: &mut Vec<u8>, value: &impl Serialize) {
     let plain = postcard::to_stdvec(value).expect("world data serialises");
     let packed = zstd::encode_all(&plain[..], 19).expect("in-memory compression");
     out.extend((packed.len() as u64).to_le_bytes());
     out.extend(packed);
 }
 
-fn read_section<T: DeserializeOwned>(rest: &mut &[u8]) -> Result<T, FormatError> {
+pub(crate) fn read_section<T: DeserializeOwned>(rest: &mut &[u8]) -> Result<T, FormatError> {
     parse_section(split_section(rest)?)
 }
 
 /// Takes the next section, still compressed.
-fn split_section<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], FormatError> {
+pub(crate) fn split_section<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], FormatError> {
     let (len, tail) = rest.split_first_chunk().ok_or_else(|| corrupt("no section length"))?;
     let len = usize::try_from(u64::from_le_bytes(*len)).map_err(corrupt)?;
     let (packed, tail) = tail.split_at_checked(len).ok_or_else(|| corrupt("short section"))?;
@@ -142,12 +143,12 @@ fn split_section<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], FormatError> {
     Ok(packed)
 }
 
-fn parse_section<T: DeserializeOwned>(packed: &[u8]) -> Result<T, FormatError> {
+pub(crate) fn parse_section<T: DeserializeOwned>(packed: &[u8]) -> Result<T, FormatError> {
     let plain = zstd::decode_all(packed).map_err(corrupt)?;
     postcard::from_bytes(&plain).map_err(corrupt)
 }
 
-fn corrupt(why: impl ToString) -> FormatError {
+pub(crate) fn corrupt(why: impl ToString) -> FormatError {
     FormatError::Corrupt(why.to_string())
 }
 

@@ -159,6 +159,7 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
             flag_png: p.flag_png,
             shape: shapes.next().context("a shape per place")?,
             capital_at: p.capital_at,
+            past: None,
             color: 0,
         });
     }
@@ -186,6 +187,7 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
         disputes,
         conflicts: vec![],
         features: vec![],
+        old: None,
     })
 }
 

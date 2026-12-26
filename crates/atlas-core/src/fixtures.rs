@@ -1,6 +1,7 @@
 //! A small invented world for tests.
 
 use crate::geography::*;
+use crate::history::{Era, State};
 use crate::model::*;
 
 pub fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pt> {
@@ -38,6 +39,7 @@ pub fn place(id: u16, name: &str, shape: Shape) -> Place {
         neighbours: vec![],
         flag_png: None,
         capital_at: Some(shape.label_at),
+        past: None,
         shape,
         color: (id % 6) as u8,
     }
@@ -131,5 +133,27 @@ pub fn tiny_world() -> World {
             source_edited: 1_796_083_200,
         }],
         features: features(),
+        old: None,
     }
+}
+
+/// Over `tiny_world`: Oldland has the right half of Bigland and reaches past its coast. Its colony has the
+/// left part of Splitland.
+pub fn tiny_era() -> Era {
+    let state = |name: &str, shape| State {
+        name: name.into(),
+        qid: "Q1".into(),
+        article: name.into(),
+        from: 1801,
+        to: Some(1922),
+        ruler: None,
+        description: format!("{name} was a state."),
+        neighbours: vec![],
+        shape,
+        color: 2,
+    };
+    let old = state("Oldland", one(vec![square(0.5, -0.2, 1.2, 1.2)]));
+    let mut colony = state("Oldland Colony", one(vec![square(-2.7, -0.1, -2.5, 0.1)]));
+    colony.ruler = Some(PlaceId(0));
+    Era { year: 1914, states: vec![old, colony] }
 }

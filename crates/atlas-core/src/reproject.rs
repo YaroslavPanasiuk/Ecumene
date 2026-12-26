@@ -19,7 +19,8 @@ impl World {
         }
         let places = self.places.iter_mut().map(|p| &mut p.shape);
         let disputes = self.disputes.iter_mut().map(|d| &mut d.shape);
-        places.chain(disputes).for_each(|s| convert(s, to));
+        let land = self.old.iter_mut().flat_map(|old| &mut old.land);
+        places.chain(disputes).chain(land).for_each(|s| convert(s, to));
         for c in &mut self.conflicts {
             c.areas.iter_mut().flat_map(|a| &mut a.bands).for_each(|s| convert(s, to));
             c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
@@ -111,7 +112,7 @@ fn split(points: &[Pt], closed: bool, to: Projection) -> Vec<Pt> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{shape, tiny_world};
+    use crate::fixtures::{shape, tiny_era, tiny_world};
     use crate::geography::Form;
     use crate::project::project;
 
@@ -200,5 +201,13 @@ mod tests {
         let mut s = Shape { label_at: [0.5, 0.5], ..Shape::default() };
         convert(&mut s, Projection::Robinson);
         assert!(s.is_sound());
+    }
+
+    #[test]
+    fn the_land_under_old_states_moves() {
+        let old = tiny_era().into_world(tiny_world()).into_projection(Projection::Mercator);
+        let today = tiny_world().into_projection(Projection::Mercator);
+        let shapes: Vec<Shape> = today.places.into_iter().map(|p| p.shape).collect();
+        assert_eq!(old.old.unwrap().land, shapes);
     }
 }

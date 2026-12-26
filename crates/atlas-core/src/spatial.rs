@@ -51,11 +51,14 @@ enum Owner {
 }
 
 type Part = GeomWithData<Rectangle<Pt>, (Owner, usize)>;
+type LandPart = GeomWithData<Rectangle<Pt>, (usize, usize)>;
 
 pub struct SpatialIndex {
     parts: RTree<Part>,
     place_sizes: Vec<f32>,
     dispute_sizes: Vec<f32>,
+    /// For a world of an earlier year, the parts of its land: which shape, and which polygon of it.
+    land: RTree<LandPart>,
 }
 
 const FINEST: usize = 2;
@@ -65,9 +68,7 @@ impl SpatialIndex {
         let mut parts = Vec::new();
         let mut add = |owner, shape: &Shape| {
             for (i, polygon) in shape.lods[FINEST].iter().enumerate() {
-                let b = polygon.bbox();
-                let rect = Rectangle::from_corners([b[0], b[1]], [b[2], b[3]]);
-                parts.push(Part::new(rect, (owner, i)));
+                parts.push(Part::new(rectangle(polygon), (owner, i)));
             }
         };
         for p in &w.places {
@@ -81,11 +82,24 @@ impl SpatialIndex {
                 add(Owner::Control(c.id, i), &area.bands[0]);
             }
         }
+        let land = w.old.iter().flat_map(|old| old.land.iter().enumerate());
+        let land = land.flat_map(|(s, shape)| {
+            let polygons = shape.lods[FINEST].iter().enumerate();
+            polygons.map(move |(i, polygon)| LandPart::new(rectangle(polygon), (s, i)))
+        });
         Self {
+            land: RTree::bulk_load(land.collect()),
             parts: RTree::bulk_load(parts),
             place_sizes: w.places.iter().map(|p| p.shape.main_part_size()).collect(),
             dispute_sizes: w.disputes.iter().map(|d| d.shape.main_part_size()).collect(),
         }
+    }
+
+    /// Whether states count here. Only those of earlier years reach past the coast.
+    fn is_land(&self, w: &World, p: Pt) -> bool {
+        let Some(old) = &w.old else { return true };
+        let mut parts = self.land.locate_all_at_point(p).map(|part| part.data);
+        parts.any(|(s, i)| old.land[s].lods[FINEST][i].contains(p))
     }
 
     /// The longer side of the place's largest part, in projected units.
@@ -112,6 +126,9 @@ impl SpatialIndex {
         let dot = self.nearest_dot(w, p, slop, areas.disputes);
         if let Some(Owner::Place(id)) = dot {
             return Some(Hit::Place(id));
+        }
+        if !self.is_land(w, p) {
+            return None;
         }
         let mut found: Vec<Owner> = self
             .parts
@@ -161,9 +178,10 @@ impl SpatialIndex {
             .iter()
             .filter(|x| self.is_dot(x.id, DOT_THRESHOLD_PX / scale) && among(x.id))
             .map(|x| (x.id, distance(p, x.shape.label_at)));
+        let is_land = self.is_land(w, p);
         let found: Vec<(PlaceId, f32)> = parts
             .chain(dots)
-            .filter(|(id, d)| *d == 0.0 || (is_small(*id) && *d <= reach))
+            .filter(|(id, d)| (*d == 0.0 && is_land) || (is_small(*id) && *d <= reach))
             .collect();
         let nearest = |of: &dyn Fn(PlaceId, f32) -> bool| {
             let of = found.iter().filter(|(id, d)| of(*id, *d));
@@ -218,6 +236,11 @@ impl SpatialIndex {
     }
 }
 
+fn rectangle(polygon: &Polygon) -> Rectangle<Pt> {
+    let b = polygon.bbox();
+    Rectangle::from_corners([b[0], b[1]], [b[2], b[3]])
+}
+
 pub(crate) fn distance(a: Pt, b: Pt) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
@@ -252,7 +275,7 @@ fn polygon_of(w: &World, owner: Owner, i: usize) -> &Polygon {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{shape, square, tiny_world};
+    use crate::fixtures::{shape, square, tiny_era, tiny_world};
 
     fn hit(p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
         let w = tiny_world();
@@ -383,5 +406,34 @@ mod tests {
         let index = SpatialIndex::new(&w);
         assert!(index.hit(&w, [1.505, 0.5], 0.01, Areas::ALL).is_some(), "shown as a dot");
         assert_eq!(index.hit(&w, [1.505, 0.5], 0.01, hidden), None);
+    }
+
+    fn old_world() -> World {
+        tiny_era().into_world(tiny_world())
+    }
+
+    #[test]
+    fn old_states_are_hit_only_on_land() {
+        let w = old_world();
+        let index = SpatialIndex::new(&w);
+        let hit = |p| index.hit(&w, p, 0.0, Areas::ALL);
+        assert_eq!(hit([0.8, 0.8]), Some(Hit::Place(PlaceId(0))));
+        assert_eq!(hit([1.1, 0.8]), None, "past the coast");
+        assert_eq!(hit([0.2, 0.8]), None, "land without a state");
+        let click = |p| index.click(&w, p, 1000.0, |_| true);
+        assert_eq!(click([0.8, 0.8]).on, Some(PlaceId(0)));
+        assert_eq!(click([1.1, 0.8]), Click::default());
+    }
+
+    #[test]
+    fn a_minute_old_state_is_reachable_without_land_under_it() {
+        let mut era = tiny_era();
+        let outline = square(1.5, 0.5, 1.5001, 0.5001);
+        era.states[1].shape = shape(vec![Polygon { rings: vec![outline] }]);
+        let w = era.into_world(tiny_world());
+        let index = SpatialIndex::new(&w);
+        let dot = Some(PlaceId(1));
+        assert_eq!(index.hit(&w, [1.505, 0.5], 0.01, Areas::ALL), dot.map(Hit::Place));
+        assert_eq!(index.click(&w, [1.505, 0.5], 1000.0, |_| true).on, dot);
     }
 }
