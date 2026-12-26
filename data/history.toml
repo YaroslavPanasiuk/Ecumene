@@ -1,0 +1,239 @@
+# Corrections to Cliopatria's states of earlier years. One that matches nothing is an error.
+# Names are those of the source, except for rulers, which go by their final name.
+
+# States in these groups are ruled by one of them. Other groups of the source mean nothing here.
+[rulers]
+"(British Empire)" = "United Kingdom"
+"(French Third Republic)" = "French Third Republic"
+"(Netherlands)" = "Netherlands"
+"(Portuguese Empire)" = "Kingdom of Portugal"
+"(Spanish Empire)" = "Kingdom of Spain"
+
+# Today's places that rightly have no state: Antarctica, reefs without people, and land that nobody held.
+[gaps]
+1914 = ["ATA", "ATC", "BJN", "BVT", "CSI", "GRL", "PGA", "SCR", "SER", "SJM"]
+1938 = ["ATA", "ATC", "BJN", "CSI", "PGA", "SCR", "SER"]
+
+# 1914 and 1938
+
+[[change]]
+name = "Belgian Congo"
+ruler = "Kingdom of Belgium"
+
+[[change]]
+name = "German Africa"
+ruler = "German Empire"
+
+[[change]]
+name = "German Empire"
+places = ["FSM", "MHL", "MNP", "NRU", "WSM"]
+
+[[change]]
+name = "Italian Africa"
+ruler = "Kingdom of Italy"
+
+[[change]] # The source has specks of it from Spain to Iraq.
+name = "Nazi Germany"
+least_km2 = 2000.0
+
+[[change]] # Its outline in the source misses the place.
+name = "Kingdom of Monaco"
+years = [1914, 1938]
+places = ["MCO"]
+
+[[change]]
+name = "Netherlands Antilles"
+ruler = "Netherlands"
+
+[[change]]
+name = "Greenland"
+ruler = "Denmark"
+
+[[change]]
+name = "Empire of Japan"
+years = [1938]
+places = ["FSM", "MHL", "MNP", "PLW"]
+
+[[change]]
+name = "French Third Republic"
+# The source counts some of these to Indochina or the Netherlands Antilles.
+places = ["ATF", "BLM", "CLP", "MAF", "NCL", "PYF", "REU", "WLF"]
+
+[[change]]
+name = "United States of America"
+years = [1914, 1938]
+places = ["ASM", "UMI"]
+
+[[change]]
+name = "Kingdom of Norway"
+years = [1938]
+places = ["BVT"]
+
+[[change]]
+name = "Commonwealth of Australia"
+years = [1914]
+ruler = "United Kingdom"
+places = ["NFK"]
+
+[[change]]
+name = "Commonwealth of Australia"
+years = [1938]
+places = ["HMD", "NFK"]
+
+[[change]]
+name = "United Kingdom"
+years = [1914, 1938]
+places = ["GGY", "JEY"]
+
+[[change]]
+name = "Portuguese Republic"
+places = ["MAC"]
+
+[[change]]
+name = "Estado Novo"
+places = ["MAC"]
+
+# The source has the empire in two or three parts under different names.
+[[change]]
+name = "British Africa"
+article = "British Empire"
+qid = "Q8680"
+
+[[change]]
+name = "British Colonial Empire"
+years = [1815]
+rename = "British Empire"
+
+[[change]]
+name = "British Colonial Empire"
+years = [1914]
+rename = "British Empire"
+places = ["AIA", "CCK", "CXR", "CYM", "HMD", "IOT", "KIR", "KNA", "MDV", "PCN", "SHN", "TKL", "TON", "TUV"]
+
+[[change]]
+name = "British Colonial Empire"
+years = [1938]
+rename = "British Empire"
+places = ["AIA", "CCK", "CXR", "CYM", "IOT", "KIR", "KNA", "MDV", "NRU", "PCN", "SHN", "TON", "TUV"]
+
+[[change]] # Its outline of 1914 is too small to hold the middle of today's country.
+name = "Emirate of Kuwait"
+years = [1914]
+drop = true
+
+[[add]]
+name = "Emirate of Kuwait"
+years = [1914]
+article = "Emirate of Kuwait"
+qid = "Q3480281"
+from = 1757
+to = 1961
+like = { name = "Emirate of Kuwait", year = 1938 }
+
+[[add]]
+name = "Mexico"
+years = [1914]
+article = "Mexico"
+qid = "Q96"
+from = 1821
+like = { name = "Mexico", year = 1920 }
+
+[[add]]
+name = "Canada"
+years = [1914]
+article = "Canada"
+qid = "Q16"
+from = 1867
+ruler = "United Kingdom"
+like = { name = "Canada", year = 1938 }
+
+[[add]]
+name = "Union of South Africa"
+years = [1914]
+article = "Union of South Africa"
+qid = "Q193619"
+from = 1910
+to = 1961
+ruler = "United Kingdom"
+places = ["ZAF"]
+
+[[add]]
+name = "Dominion of New Zealand"
+years = [1914]
+article = "Dominion of New Zealand"
+qid = "Q2594990"
+from = 1907
+to = 1948
+ruler = "United Kingdom"
+places = ["COK", "NIU", "NZL"]
+
+[[add]]
+name = "Dominion of New Zealand"
+years = [1938]
+article = "Dominion of New Zealand"
+qid = "Q2594990"
+from = 1907
+to = 1948
+places = ["COK", "NIU", "NZL", "TKL", "WSM"]
+
+[[add]]
+name = "San Marino"
+years = [1914, 1938]
+article = "San Marino"
+qid = "Q238"
+from = 301
+places = ["SMR"]
+
+[[add]]
+name = "Liechtenstein"
+years = [1914, 1938]
+article = "Liechtenstein"
+qid = "Q347"
+from = 1719
+places = ["LIE"]
+
+[[add]]
+name = "Vatican City"
+years = [1938]
+article = "Vatican City"
+qid = "Q237"
+from = 1929
+places = ["VAT"]
+
+# 1815
+
+[[change]]
+name = "Portuguese Colonies"
+rename = "Portuguese Empire"
+
+[[change]]
+name = "Danish Gold Coast"
+ruler = "Denmark"
+
+[[change]]
+name = "Danish India"
+ruler = "Denmark"
+
+[[change]]
+name = "Dutch Gold Coast"
+ruler = "Netherlands"
+
+[[change]]
+name = "French India"
+ruler = "Bourbon Kingdom of France"
+
+[[change]]
+name = "Omani Slave Coast"
+ruler = "Sultanate of Oman"
+
+[[change]] # British protection came later.
+name = "House of Khalifa"
+ruler = ""
+
+[[change]] # All that the source shows of Prussia in this year.
+name = "Kingdom of Prussia"
+rename = "Principality of Neuchâtel"
+article = "Principality of Neuchâtel"
+qid = "Q3137802"
+from = 1707
+to = 1848

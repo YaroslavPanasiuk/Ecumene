@@ -31,9 +31,19 @@ type Rings = Vec<Vec<[f64; 2]>>;
 
 #[derive(Deserialize)]
 #[serde(tag = "type", content = "coordinates")]
-enum Geometry {
+pub enum Geometry {
     Polygon(Rings),
     MultiPolygon(Vec<Rings>),
+}
+
+impl From<Geometry> for MultiPolygon<f64> {
+    fn from(geometry: Geometry) -> Self {
+        let polygons = match geometry {
+            Geometry::Polygon(p) => vec![p],
+            Geometry::MultiPolygon(m) => m,
+        };
+        polygons.into_iter().map(polygon).collect()
+    }
 }
 
 /// Keyed by `ADM0_A3`.
@@ -60,17 +70,13 @@ fn parse(json: &[u8], key: &str, name: &str) -> Result<Vec<RawArea>> {
                 let v = f.properties.get(k).and_then(|v| v.as_str()).unwrap_or_default();
                 v.trim_matches(['\u{feff}', ' ', '\0']).to_string()
             };
-            let polygons = match f.geometry {
-                Geometry::Polygon(p) => vec![p],
-                Geometry::MultiPolygon(m) => m,
-            };
             let area = RawArea {
                 key: text(key),
                 qid: text("WIKIDATAID"),
                 name: text(name),
                 formal: text("FORMAL_EN"),
                 sovereign_key: text("SOV_A3"),
-                geom: polygons.into_iter().map(polygon).collect(),
+                geom: f.geometry.into(),
             };
             anyhow::ensure!(!area.key.is_empty(), "an area has no {key}");
             Ok(area)

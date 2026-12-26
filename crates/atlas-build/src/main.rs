@@ -5,6 +5,7 @@ mod conflicts;
 mod corrections;
 mod flags;
 mod geography;
+mod history;
 mod http;
 mod leaders;
 mod modules;
@@ -46,6 +47,7 @@ struct Sources {
     rivers: Source,
     regions: Source,
     peaks: Source,
+    history: Source,
 }
 
 fn repo() -> &'static Path {
@@ -69,8 +71,10 @@ const USAGE: &str = "usage:
   atlas-build build --out <file> [--previous <file>] [--approve <id>]...
   atlas-build monthly --out-dir <dir> --previous <file> [--approve <id>]...
   atlas-build geography --into <file>
+  atlas-build history --out <file>
 
 `geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
+`history` writes the maps of earlier years.
 `monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
 although some conflicts kept their earlier state, and 1 not to publish.";
 
@@ -145,6 +149,10 @@ fn main() -> Result<ExitCode> {
         }
         (Some("geography"), None, None, None) if option("--into").is_some() => {
             replace_geography(option("--into").context(USAGE)?)?
+        }
+        (Some("history"), Some(out), None, None) => {
+            std::fs::write(out, atlas_core::history::encode(&history::build()?))?;
+            0
         }
         _ => {
             eprintln!("{USAGE}");
