@@ -84,12 +84,12 @@ impl Window {
     fn show_game(&self, on: bool) {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
-        self.legend.root.set_visible(!on);
+        self.show_layers();
         // The pane stays closed, even when the window becomes wide or is swiped.
         self.split.set_pin_sidebar(on);
         self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "check-updates"] {
+        for name in ["search", "advanced", "check-updates"] {
             let action = self.window.lookup_action(name);
             if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
                 action.set_enabled(!on);

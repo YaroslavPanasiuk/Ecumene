@@ -7,7 +7,10 @@ use atlas_core::geography::{Fact, Feature, Kind, Layer};
 use atlas_core::model::*;
 use atlas_core::project::{Projection, project};
 use atlas_core::search::{Found, SearchIndex};
-use atlas_core::spatial::{Hit, SpatialIndex};
+use atlas_core::spatial::{Areas, Hit, SpatialIndex};
+
+/// Without conflicts.
+const BORDERS: Areas = Areas { conflicts: false, disputes: true };
 
 fn world() -> World {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
@@ -34,7 +37,7 @@ fn everything_has_a_shape_at_every_level_and_can_be_clicked() {
     for p in &w.places {
         assert!(p.shape.lods.iter().all(|l| !l.is_empty()), "{} has no shape", p.name);
         let id = Some(p.id);
-        let ok = match index.hit(&w, p.shape.label_at, 0.0, true) {
+        let ok = match index.hit(&w, p.shape.label_at, 0.0, Areas::ALL) {
             Some(Hit::Place(hit)) => hit == p.id,
             Some(Hit::Dispute { under, .. } | Hit::Control { under, .. }) => under == id,
             None => false,
@@ -43,7 +46,7 @@ fn everything_has_a_shape_at_every_level_and_can_be_clicked() {
     }
     for d in &w.disputes {
         assert!(d.shape.lods.iter().all(|l| !l.is_empty()), "{} has no shape", d.name);
-        let ok = match index.hit(&w, d.shape.label_at, 0.0, false) {
+        let ok = match index.hit(&w, d.shape.label_at, 0.0, BORDERS) {
             Some(Hit::Dispute { id, .. }) => id == d.id,
             Some(Hit::Place(hit)) => d.covers == Some(hit),
             _ => false,
@@ -57,7 +60,7 @@ fn contested_cities_are_where_the_design_says() {
     let w = world();
     let index = SpatialIndex::new(&w);
     let place_at = |lon, lat| {
-        let under = match index.hit(&w, project(lon, lat), 0.0, false) {
+        let under = match index.hit(&w, project(lon, lat), 0.0, BORDERS) {
             Some(Hit::Place(id)) => Some(id),
             Some(Hit::Dispute { under, .. }) => under,
             _ => None,
@@ -130,7 +133,7 @@ fn small_disputes_can_be_clicked_from_afar() {
         let pixel = 1.0 / (215.0 * zoom); // 215 fits the world into a window.
         let slop = 6.0 * pixel;
         let at = [d.shape.label_at[0] + 3.0 * pixel, d.shape.label_at[1]];
-        let hit = |at| index.hit(&w, at, slop, true);
+        let hit = |at| index.hit(&w, at, slop, Areas::ALL);
         let is_it = |hit| matches!(hit, Some(Hit::Dispute { id, .. }) if id == d.id);
         is_it(hit(d.shape.label_at)) && is_it(hit(at))
     };
@@ -229,7 +232,7 @@ fn well_known_features_are_there() {
 fn features_are_in_the_right_country() {
     let w = world();
     let index = SpatialIndex::new(&w);
-    let under = |at| match index.hit(&w, at, 0.0, false) {
+    let under = |at| match index.hit(&w, at, 0.0, BORDERS) {
         Some(Hit::Place(id)) => Some(id),
         Some(Hit::Dispute { under, .. }) => under,
         _ => None,

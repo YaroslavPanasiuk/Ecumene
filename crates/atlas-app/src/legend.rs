@@ -1,12 +1,14 @@
 //! What red and grey mean.
 
+use atlas_core::spatial::Areas;
 use gtk::prelude::*;
 
 use crate::i18n::tr;
 
 pub struct Legend {
     pub root: gtk::Box,
-    pub conflict: gtk::Box,
+    conflict: gtk::Box,
+    disputed: gtk::Box,
 }
 
 impl Legend {
@@ -23,8 +25,16 @@ impl Legend {
             .css_classes(["legend"])
             .build();
         root.append(&conflict);
-        root.append(&entry("disputed", &tr("Disputed")));
-        Self { root, conflict }
+        let disputed = entry("disputed", &tr("Disputed"));
+        root.append(&disputed);
+        Self { root, conflict, disputed }
+    }
+
+    /// Explains the areas that are on the map, or disappears.
+    pub fn explain(&self, areas: Areas) {
+        self.conflict.set_visible(areas.conflicts);
+        self.disputed.set_visible(areas.disputes);
+        self.root.set_visible(areas.conflicts || areas.disputes);
     }
 }
 

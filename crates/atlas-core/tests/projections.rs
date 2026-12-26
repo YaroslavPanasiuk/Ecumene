@@ -3,7 +3,7 @@
 use atlas_core::format::decode;
 use atlas_core::model::*;
 use atlas_core::project::Projection;
-use atlas_core::spatial::{Hit, SpatialIndex};
+use atlas_core::spatial::{Areas, Hit, SpatialIndex};
 
 fn check(to: Projection) {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu");
@@ -15,7 +15,7 @@ fn check(to: Projection) {
         assert!(left >= -x && right <= x && bottom >= -y && top <= y, "{to:?}: off the globe");
     }
     let index = SpatialIndex::new(&w);
-    let under = |at: Pt| match index.hit(&w, at, 0.0, true) {
+    let under = |at: Pt| match index.hit(&w, at, 0.0, Areas::ALL) {
         Some(Hit::Place(id)) => Some(id),
         Some(Hit::Dispute { under, .. } | Hit::Control { under, .. }) => under,
         None => None,

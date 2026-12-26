@@ -11,6 +11,7 @@ use gtk::{graphene, gsk, pango, prelude::*};
 use super::camera::Camera;
 use super::labels::{LabelCand, Rect, beside, clear_of, place_labels};
 use super::{Look, colors};
+use crate::layers::Layers;
 use crate::store::Atlas;
 
 const DOT_RADIUS: f32 = 3.0;
@@ -39,6 +40,7 @@ pub struct Scene<'a> {
     pub selected: Option<Hit>,
     /// How a game shows the map, if one is on.
     pub look: Option<&'a Look>,
+    pub layers: Layers,
     pub widget: &'a gtk::Widget,
 }
 
@@ -51,7 +53,8 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) {
     let is_dot = |p: &Place| atlas.index.is_dot(p.id, slop);
 
     snapshot.push_clip(&graphene::Rect::new(0.0, 0.0, size.0, size.1));
-    let disputes = if scene.look.is_none() { &world.disputes[..] } else { &[] };
+    let disputes =
+        if scene.look.is_none() && scene.layers.areas.disputes { &world.disputes[..] } else { &[] };
     let disputes = disputes.iter().filter(|d| atlas.index.is_dispute_dot(d, slop));
     for d in disputes.filter(|d| in_view(&d.shape, &camera, size)) {
         let at = camera.to_screen(d.shape.label_at, size);
@@ -143,6 +146,9 @@ fn draw_labels(
     let mut own_name: Option<Rect> = None;
     let mut found = Vec::new();
     for p in shown {
+        if !scene.layers.names && scene.selected != Some(Hit::Place(p.id)) {
+            continue;
+        }
         let width = {
             let b = p.shape.main_part();
             (b[2] - b[0]) * scene.camera.scale

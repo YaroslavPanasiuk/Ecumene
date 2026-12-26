@@ -14,6 +14,17 @@ pub enum Hit {
     Control { conflict: ConflictId, area: usize, under: Option<PlaceId> },
 }
 
+/// Which areas are shown over the places, and so can be hit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Areas {
+    pub conflicts: bool,
+    pub disputes: bool,
+}
+
+impl Areas {
+    pub const ALL: Self = Self { conflicts: true, disputes: true };
+}
+
 /// Places smaller than this on screen are drawn as dots.
 pub const DOT_THRESHOLD_PX: f32 = 6.0;
 
@@ -94,11 +105,11 @@ impl SpatialIndex {
 
     /// `slop` is the pointer tolerance in projected units. Places and disputes no larger than it win over
     /// everything else, because they are shown as dots and would otherwise be unreachable.
-    pub fn hit(&self, w: &World, p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
+    pub fn hit(&self, w: &World, p: Pt, slop: f32, areas: Areas) -> Option<Hit> {
         if !p[0].is_finite() || !p[1].is_finite() {
             return None;
         }
-        let dot = self.nearest_dot(w, p, slop);
+        let dot = self.nearest_dot(w, p, slop, areas.disputes);
         if let Some(Owner::Place(id)) = dot {
             return Some(Hit::Place(id));
         }
@@ -107,7 +118,8 @@ impl SpatialIndex {
             .locate_all_at_point(p)
             .map(|part| part.data)
             .filter(|(owner, i)| {
-                (conflicts || !matches!(owner, Owner::Control(..)))
+                (areas.conflicts || !matches!(owner, Owner::Control(..)))
+                    && (areas.disputes || !matches!(owner, Owner::Dispute(_)))
                     && polygon_of(w, *owner, *i).contains(p)
             })
             .map(|(owner, _)| owner)
@@ -172,11 +184,11 @@ impl SpatialIndex {
         Click { on, reach }
     }
 
-    fn nearest_dot(&self, w: &World, p: Pt, slop: f32) -> Option<Owner> {
+    fn nearest_dot(&self, w: &World, p: Pt, slop: f32, disputes: bool) -> Option<Owner> {
         let near = AABB::from_corners([p[0] - slop, p[1] - slop], [p[0] + slop, p[1] + slop]);
         let is_dot = |owner: &Owner| match owner {
             Owner::Place(id) => self.is_dot(*id, slop),
-            Owner::Dispute(id) => self.is_dispute_dot(&w.disputes[id.index()], slop),
+            Owner::Dispute(id) => disputes && self.is_dispute_dot(&w.disputes[id.index()], slop),
             Owner::Control(..) => false,
         };
         let by_part = self
@@ -242,7 +254,7 @@ mod tests {
 
     fn hit(p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
         let w = tiny_world();
-        SpatialIndex::new(&w).hit(&w, p, slop, conflicts)
+        SpatialIndex::new(&w).hit(&w, p, slop, Areas { conflicts, disputes: true })
     }
 
     #[test]
@@ -265,7 +277,7 @@ mod tests {
     fn dispute_over_a_whole_place_yields_the_place() {
         let mut w = tiny_world();
         w.disputes[0].covers = Some(PlaceId(0));
-        let hit = SpatialIndex::new(&w).hit(&w, [0.1, 0.5], 0.0, true);
+        let hit = SpatialIndex::new(&w).hit(&w, [0.1, 0.5], 0.0, Areas::ALL);
         assert_eq!(hit, Some(Hit::Place(PlaceId(0))));
     }
 
@@ -299,7 +311,7 @@ mod tests {
         let mut w = tiny_world();
         let outline = square(0.5, -0.8, 0.5001, -0.7999);
         w.disputes[0].shape = shape(vec![Polygon { rings: vec![outline] }]);
-        let find = |w: &World, slop| SpatialIndex::new(w).hit(w, [0.505, -0.8], slop, true);
+        let find = |w: &World, slop| SpatialIndex::new(w).hit(w, [0.505, -0.8], slop, Areas::ALL);
         let dispute = Some(Hit::Dispute { id: DisputeId(0), under: None });
         assert_eq!(find(&w, 0.01), dispute);
         assert_eq!(find(&w, 0.001), None);
@@ -356,5 +368,18 @@ mod tests {
         assert_eq!(outline_distance(&triangle, [0.2, 0.2]), 0.0);
         assert!((outline_distance(&triangle, [1.0, 1.0]) - 0.5f32.sqrt()).abs() < 1e-6);
         assert!((outline_distance(&triangle, [-3.0, -4.0]) - 5.0).abs() < 1e-6, "a corner");
+    }
+
+    #[test]
+    fn hidden_disputes_are_not_hit() {
+        let mut w = tiny_world();
+        let hidden = Areas { conflicts: false, disputes: false };
+        let bigland = Some(Hit::Place(PlaceId(0)));
+        assert_eq!(SpatialIndex::new(&w).hit(&w, [0.1, 0.5], 0.0, hidden), bigland);
+        w.disputes[0].shape =
+            shape(vec![Polygon { rings: vec![square(1.5, 0.5, 1.5001, 0.5001)] }]);
+        let index = SpatialIndex::new(&w);
+        assert!(index.hit(&w, [1.505, 0.5], 0.01, Areas::ALL).is_some(), "shown as a dot");
+        assert_eq!(index.hit(&w, [1.505, 0.5], 0.01, hidden), None);
     }
 }

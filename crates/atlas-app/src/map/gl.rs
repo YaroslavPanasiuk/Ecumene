@@ -324,7 +324,9 @@ impl Renderer {
                 self.fill_marked(&level.places, f);
             }
             if f.conflicts {
-                self.disputes_beside_conflicts(level, f);
+                if f.disputes {
+                    self.disputes_beside_conflicts(level, f);
+                }
                 self.fill(&level.control, f, f.reds, 0.0);
                 self.fill(&level.contested, f, f.reds, 9.0);
             } else if f.disputes {

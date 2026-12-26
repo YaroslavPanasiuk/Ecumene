@@ -23,6 +23,7 @@ use atlas_core::spatial::{Click, Hit};
 use gtk::{gio, glib, glib::subclass::Signal};
 
 use crate::i18n::tr;
+use crate::layers::Layers;
 use crate::store::Atlas;
 use camera::Camera;
 
@@ -64,7 +65,7 @@ mod imp {
         pub renderer: RefCell<Option<gl::Renderer>>,
         /// Distinguishes the current world from ones still being prepared.
         pub generation: Cell<u32>,
-        pub show_conflicts: Cell<bool>,
+        pub layers: Cell<Layers>,
         pub hovered: Cell<Option<Hit>>,
         pub activated: Cell<Option<Hit>>,
         pub look: RefCell<Option<Look>>,
@@ -105,7 +106,6 @@ mod imp {
             map.set_vexpand(true);
             map.set_focusable(true);
             map.set_overflow(gtk::Overflow::Hidden);
-            self.show_conflicts.set(true);
             map.set_up_drawing();
             map.set_up_input();
             let style = adw::StyleManager::default();
@@ -173,6 +173,7 @@ mod imp {
                 theme: colors::Theme::of(&*map),
                 selected: map.outlined(),
                 look: look.as_ref(),
+                layers: self.layers.get(),
                 widget: map.upcast_ref(),
             };
             render::draw(&scene, &self.cache, snapshot);
@@ -255,6 +256,7 @@ impl MapView {
         let theme = colors::Theme::of(self);
         let dark = theme.dark;
         let size = self.size();
+        let layers = imp.layers.get();
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         let look = imp.look.borrow();
         let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
@@ -276,8 +278,8 @@ impl MapView {
                 slot => red(slot as u8).alpha(1.0),
             }),
             selected: self.outlined(),
-            conflicts: imp.show_conflicts.get() && look.is_none(),
-            disputes: look.is_none(),
+            conflicts: layers.areas.conflicts && look.is_none(),
+            disputes: layers.areas.disputes && look.is_none(),
             marks: &marks,
         });
     }
@@ -429,8 +431,8 @@ impl MapView {
         self.imp().pointer.get()
     }
 
-    pub fn set_show_conflicts(&self, on: bool) {
-        self.imp().show_conflicts.set(on);
+    pub fn set_layers(&self, layers: Layers) {
+        self.imp().layers.set(layers);
         self.update_hover();
         self.redraw();
     }

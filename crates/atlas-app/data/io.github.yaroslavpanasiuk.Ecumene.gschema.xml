@@ -1,9 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="io.github.yaroslavpanasiuk.Ecumene" path="/io/github/yaroslavpanasiuk/Ecumene/">
+    <key name="show-country-names" type="b">
+      <default>true</default>
+      <summary>Show the names of countries on the map</summary>
+    </key>
+    <key name="show-disputes" type="b">
+      <default>true</default>
+      <summary>Show disputed areas on the map</summary>
+    </key>
     <key name="show-conflicts" type="b">
       <default>true</default>
       <summary>Show conflict areas on the map</summary>
+    </key>
+    <key name="show-seas" type="b">
+      <default>false</default>
+      <summary>Show the names of seas and oceans</summary>
+    </key>
+    <key name="show-lakes" type="b">
+      <default>false</default>
+      <summary>Show lakes</summary>
+    </key>
+    <key name="show-rivers" type="b">
+      <default>false</default>
+      <summary>Show rivers</summary>
+    </key>
+    <key name="show-mountains" type="b">
+      <default>false</default>
+      <summary>Show peaks and mountain ranges</summary>
+    </key>
+    <key name="show-famous-places" type="b">
+      <default>false</default>
+      <summary>Show famous natural places</summary>
     </key>
     <key name="projection" type="s">
       <choices>

@@ -204,8 +204,8 @@ impl MapView {
         let atlas = atlas.as_deref()?;
         let camera = self.camera();
         let slop = DOT_THRESHOLD_PX / camera.scale;
-        let conflicts = self.imp().show_conflicts.get();
-        atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, conflicts)
+        let areas = self.imp().layers.get().areas;
+        atlas.index.hit(&atlas.world, camera.to_world(at, self.size()), slop, areas)
     }
 
     fn click(&self, at: (f32, f32)) {

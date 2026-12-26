@@ -8,12 +8,13 @@ use std::sync::Arc;
 
 use adw::prelude::*;
 use atlas_core::project::Projection;
-use atlas_core::spatial::Hit;
+use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
+use crate::layers::Layers;
 use crate::legend::Legend;
 use crate::map::gl::Level;
 use crate::map::{self, MapView};
@@ -21,7 +22,7 @@ use crate::pane_view::Pane;
 use crate::search_ui::Search;
 use crate::store::{self, Atlas};
 use crate::updater::{Https, Outcome};
-use crate::{about, settings, updater};
+use crate::{about, advanced, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -91,7 +92,7 @@ impl Window {
     fn build(app: &adw::Application, search: Rc<Search>) -> Self {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
-        options.append(Some(&tr("Show _Conflict Areas")), Some("win.show-conflicts"));
+        options.append(Some(&tr("_Advanced…")), Some("win.advanced"));
         let projections = gio::Menu::new();
         for p in Projection::ALL {
             let action = format!("win.projection::{}", p.id());
@@ -198,18 +199,22 @@ impl Window {
         };
         action("search", |this| this.search.button.popup());
         action("about", |this| about::present(&this.window, this.atlas.borrow().as_deref()));
+        action("advanced", |this| advanced::present(&this.window, &this.settings));
         action("check-updates", |this| this.check(true));
         self.window.add_action(&self.settings.create_action("auto-update"));
-        self.window.add_action(&self.settings.create_action("show-conflicts"));
         self.settings.connect_changed(
-            Some("show-conflicts"),
+            None,
             glib::clone!(
                 #[weak(rename_to = this)]
                 self,
-                move |_, _| this.show_conflicts()
+                move |_, key| {
+                    if key.starts_with("show-") {
+                        this.show_layers();
+                    }
+                }
             ),
         );
-        self.show_conflicts();
+        self.show_layers();
         self.window.add_action(&self.settings.create_action("projection"));
         self.settings.connect_changed(
             Some("projection"),
@@ -255,11 +260,15 @@ impl Window {
         ));
     }
 
-    fn show_conflicts(&self) {
-        let on = self.settings.boolean("show-conflicts");
-        self.map.set_show_conflicts(on);
+    fn show_layers(&self) {
+        let layers = Layers::read(&self.settings);
+        self.map.set_layers(layers);
         let any = self.atlas.borrow().as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
-        self.legend.conflict.set_visible(on && any);
+        let game = self.is_playing();
+        self.legend.explain(Areas {
+            conflicts: layers.areas.conflicts && any && !game,
+            disputes: layers.areas.disputes && !game,
+        });
     }
 
     /// Selects something and tells about it.
@@ -362,7 +371,7 @@ impl Window {
         // world until now.
         self.map.set_atlas(atlas.clone(), None);
         self.search.set_atlas(atlas);
-        self.show_conflicts();
+        self.show_layers();
         if let Some(hit) = selected {
             self.select(hit);
         }
