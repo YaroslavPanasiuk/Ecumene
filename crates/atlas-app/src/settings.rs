@@ -3,10 +3,13 @@
 use std::collections::BTreeMap;
 
 use atlas_core::continents::Continent;
+use atlas_core::history::YEARS;
 use atlas_core::project::Projection;
 use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
+
+pub const YEAR: &str = "history-year";
 
 /// Uses the installed schema, or the one compiled with the program when run from the repository.
 pub fn open() -> gio::Settings {
@@ -21,6 +24,21 @@ pub fn open() -> gio::Settings {
 
 pub fn projection(settings: &gio::Settings) -> Projection {
     Projection::from_id(&settings.string("projection"))
+}
+
+/// The year of the map, or nothing for today's.
+pub fn year(settings: &gio::Settings) -> Option<i32> {
+    known_year(settings.int(YEAR))
+}
+
+/// Anything but a year with a map means today.
+pub fn known_year(year: i32) -> Option<i32> {
+    YEARS.contains(&year).then_some(year)
+}
+
+/// Goes back to today's map.
+pub fn forget_year(settings: &gio::Settings) {
+    warn(settings.set_int(YEAR, 0));
 }
 
 /// The continents chosen for the last game.
@@ -81,6 +99,13 @@ mod tests {
             .filter_map(|l| l.trim().strip_prefix("<choice value=\"")?.strip_suffix("\"/>"))
             .collect();
         assert_eq!(choices, Projection::ALL.map(Projection::id));
+    }
+
+    #[test]
+    fn an_unknown_year_is_today() {
+        assert_eq!(known_year(0), None);
+        assert_eq!(known_year(1700), None);
+        assert_eq!(known_year(-1250), Some(-1250));
     }
 
     #[test]

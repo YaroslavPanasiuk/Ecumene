@@ -20,6 +20,11 @@
   color: var(--popover-fg-color);
 }
 
+.year {
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
 .swatch {
   border-radius: 3px;
 }

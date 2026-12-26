@@ -2,10 +2,13 @@
 
 use adw::prelude::*;
 use atlas_core::geography::Layer;
+use atlas_core::history::YEARS;
 use gtk::gio;
 
+use crate::hover::year;
 use crate::i18n::tr;
 use crate::layers::{self, key};
+use crate::{settings as saved, store};
 
 pub fn present(parent: &impl IsA<gtk::Widget>, settings: &gio::Settings) {
     let row = |key: &str, title: String, subtitle: String| {
@@ -13,6 +16,16 @@ pub fn present(parent: &impl IsA<gtk::Widget>, settings: &gio::Settings) {
         settings.bind(key, &row, "active").no_sensitivity().get().set().build();
         row
     };
+    let history = history(settings);
+    let borders =
+        row(layers::TODAYS_BORDERS, tr("Today's Borders"), tr("Faint lines over an old map"));
+    settings
+        .bind(saved::YEAR, &borders, "sensitive")
+        .get()
+        .no_sensitivity()
+        .mapping(|year, _| Some(saved::known_year(year.get()?).is_some().to_value()))
+        .build();
+    history.add(&borders);
     // Translators: heading for countries, disputes and conflicts.
     let political = adw::PreferencesGroup::builder().title(tr("Political")).build();
     political.add(&row(
@@ -43,9 +56,37 @@ pub fn present(parent: &impl IsA<gtk::Widget>, settings: &gio::Settings) {
         geography.add(&row(key(layer), title, subtitle));
     }
     let page = adw::PreferencesPage::new();
+    page.add(&history);
     page.add(&political);
     page.add(&geography);
     let dialog = adw::PreferencesDialog::builder().title(tr("Show on Map")).build();
     dialog.add(&page);
     dialog.present(Some(parent));
+}
+
+/// The choice between today's map and those of earlier years.
+fn history(settings: &gio::Settings) -> adw::PreferencesGroup {
+    let mut names = vec![tr("Today")];
+    names.extend(YEARS.map(year));
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let map =
+        adw::ComboRow::builder().title(tr("Map")).model(&gtk::StringList::new(&names)).build();
+    settings
+        .bind(saved::YEAR, &map, "selected")
+        .no_sensitivity()
+        .mapping(|year, _| {
+            let year: i32 = year.get()?;
+            let row = YEARS.iter().position(|y| *y == year).map_or(0, |i| i + 1);
+            Some((row as u32).to_value())
+        })
+        .set_mapping(|row, _| {
+            let row = row.get::<u32>().ok()? as usize;
+            let year = row.checked_sub(1).and_then(|i| YEARS.get(i)).copied();
+            Some(year.unwrap_or(0).to_variant())
+        })
+        .build();
+    let group = adw::PreferencesGroup::builder().title(tr("History")).build();
+    group.set_sensitive(store::has_history());
+    group.add(&map);
+    group
 }

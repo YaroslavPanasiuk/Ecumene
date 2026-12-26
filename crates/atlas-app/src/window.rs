@@ -13,6 +13,7 @@ use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
+use crate::hover::year;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
@@ -35,6 +36,8 @@ pub struct Window {
     search: Rc<Search>,
     legend: Legend,
     card: HoverCard,
+    /// Names the year of an old map.
+    year: gtk::Label,
     toasts: adw::ToastOverlay,
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
@@ -133,6 +136,15 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
+        let year = gtk::Label::builder()
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Start)
+            .margin_top(12)
+            .can_target(false)
+            .visible(false)
+            .css_classes(["osd", "year", "heading"])
+            .build();
+        overlay.add_overlay(&year);
         overlay.add_overlay(&card.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
@@ -176,6 +188,7 @@ impl Window {
             search,
             legend,
             card,
+            year,
             toasts,
             atlas,
             updating: Default::default(),
@@ -218,16 +231,18 @@ impl Window {
         );
         self.show_layers();
         self.window.add_action(&self.settings.create_action("projection"));
-        self.settings.connect_changed(
-            Some("projection"),
-            glib::clone!(
-                #[weak(rename_to = this)]
-                self,
-                move |_, _| {
-                    glib::spawn_future_local(async move { this.load().await });
-                }
-            ),
-        );
+        for key in ["projection", settings::YEAR] {
+            self.settings.connect_changed(
+                Some(key),
+                glib::clone!(
+                    #[weak(rename_to = this)]
+                    self,
+                    move |_, _| {
+                        glib::spawn_future_local(async move { this.load().await });
+                    }
+                ),
+            );
+        }
 
         self.pane.close.connect_clicked(glib::clone!(
             #[weak(rename_to = this)]
@@ -265,11 +280,15 @@ impl Window {
     fn show_layers(&self) {
         let layers = Layers::read(&self.settings);
         self.map.set_layers(layers);
-        let any = self.atlas.borrow().as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
+        let atlas = self.atlas.borrow();
+        let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
+        let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
+        self.year.set_visible(shown.is_some() && !game);
+        self.year.set_label(&shown.map(year).unwrap_or_default());
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
-            disputes: layers.areas.disputes && !game,
+            disputes: layers.areas.disputes && !game && shown.is_none(),
         });
     }
 
@@ -398,6 +417,8 @@ impl Window {
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.split.shows_sidebar());
+        // States of another year are others, even if some have the same names.
+        let old = old.filter(|old| old.year() == atlas.year());
         let selected = selected.and_then(|hit| store::same_in(hit, &old?.world, &atlas.world));
         self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
@@ -430,13 +451,18 @@ impl Window {
         let number = self.loads.get().wrapping_add(1);
         self.loads.set(number);
         let projection = settings::projection(&self.settings);
-        let shown = self.atlas.borrow().as_ref().map(|a| a.world.data_version.clone());
+        let year = settings::year(&self.settings);
+        let what = |atlas: &Atlas| (atlas.world.data_version.clone(), atlas.year());
+        let shown = self.atlas.borrow().as_deref().map(what);
         // The old map stays until there is something to put in its place.
         let lod = shown.is_some().then(|| self.map.camera_in(projection).lod());
         let work = move || {
-            let atlas = store::load(projection)?;
+            let (atlas, problem) = match store::load(projection, year) {
+                Err(error) if year.is_some() => (store::load(projection, None)?, Some(error)),
+                atlas => (atlas?, None),
+            };
             let first = lod.map(|lod| (lod, Level::build(&atlas.world, lod, map::now())));
-            anyhow::Ok((atlas, first))
+            anyhow::Ok((atlas, first, problem))
         };
         let result = gio::spawn_blocking(work).await;
         if self.loads.get() != number {
@@ -447,10 +473,18 @@ impl Window {
             return;
         }
         match result {
-            Ok(Ok((atlas, first))) if shown.as_ref() == Some(&atlas.world.data_version) => {
-                self.show_projected(Arc::new(atlas), first);
+            Ok(Ok((atlas, first, problem))) => {
+                if shown == Some(what(&atlas)) {
+                    self.show_projected(Arc::new(atlas), first);
+                } else {
+                    self.show(Arc::new(atlas));
+                }
+                if let Some(error) = problem {
+                    glib::g_warning!("ecumene", "cannot open an old map: {error:#}");
+                    self.toasts.add_toast(adw::Toast::new(&tr("This map could not be opened")));
+                    settings::forget_year(&self.settings);
+                }
             }
-            Ok(Ok((atlas, _))) => self.show(Arc::new(atlas)),
             Ok(Err(error)) => glib::g_critical!("ecumene", "cannot load the world: {error:#}"),
             Err(_) => glib::g_critical!("ecumene", "loading the world failed unexpectedly"),
         }
@@ -525,11 +559,13 @@ impl Window {
             Ok(atlas) => {
                 if self.is_playing() {
                     self.reload_waits.set(true); // The new data is on disk by now.
-                } else if atlas.projection == settings::projection(&self.settings) {
+                } else if atlas.projection == settings::projection(&self.settings)
+                    && settings::year(&self.settings).is_none()
+                {
                     self.loads.set(self.loads.get().wrapping_add(1)); // Any other load is out of date.
                     self.show(Arc::new(atlas));
                 } else {
-                    // Another projection was chosen meanwhile. The new data is on disk by now.
+                    // Another projection or an old map is chosen. The new data is on disk by now.
                     glib::spawn_future_local(glib::clone!(
                         #[strong(rename_to = this)]
                         self,

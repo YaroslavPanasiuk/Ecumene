@@ -41,6 +41,10 @@
       <default>false</default>
       <summary>Show famous natural places</summary>
     </key>
+    <key name="history-year" type="i">
+      <default>0</default>
+      <summary>The year of the map, negative for BC, or 0 for today</summary>
+    </key>
     <key name="projection" type="s">
       <choices>
         <choice value="equal-earth"/>

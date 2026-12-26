@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
+use atlas_core::history;
 use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
@@ -26,27 +27,48 @@ impl Atlas {
         let search = SearchIndex::new(&world);
         Self { world, projection, index, search }
     }
+
+    /// The year that it shows, or nothing for today.
+    pub fn year(&self) -> Option<i32> {
+        self.world.old.as_ref().map(|old| old.year)
+    }
 }
 
-/// Where the packaged data lives, or the repository's copy when run from there.
-fn bundled_path() -> PathBuf {
-    match option_env!("ECUMENE_DATADIR") {
-        Some(dir) => PathBuf::from(dir).join("world.ecu"),
-        None => PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu")),
-    }
+const WORLD: &str = "world.ecu";
+const HISTORY: &str = "history.ecu";
+
+/// Where a packaged file lives, or the repository's copy when run from there.
+fn bundled_path(name: &str) -> PathBuf {
+    let dir = option_env!("ECUMENE_DATADIR");
+    PathBuf::from(dir.unwrap_or(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"))).join(name)
+}
+
+/// Whether there are maps of earlier years.
+pub fn has_history() -> bool {
+    bundled_path(HISTORY).is_file()
 }
 
 /// The data that came with the app, or nothing if the file is missing.
 pub fn bundled() -> Vec<u8> {
-    std::fs::read(bundled_path()).unwrap_or_default()
+    std::fs::read(bundled_path(WORLD)).unwrap_or_default()
 }
 
-/// The newest data on this computer.
-pub fn load(projection: Projection) -> Result<Atlas> {
+/// The newest data on this computer, or an earlier year on the land of that data.
+pub fn load(projection: Projection, year: Option<i32>) -> Result<Atlas> {
     // Downloaded data still works if the packaged file is missing.
-    let world =
-        load_best(&data_dir(), &bundled()).with_context(|| bundled_path().display().to_string())?;
+    let mut world = load_best(&data_dir(), &bundled())
+        .with_context(|| bundled_path(WORLD).display().to_string())?;
+    if let Some(year) = year {
+        let path = bundled_path(HISTORY);
+        let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
+        world = old_world(&bytes, year, world).with_context(|| path.display().to_string())?;
+    }
     Ok(Atlas::new(world, projection))
+}
+
+/// Turns today's world into that of an earlier year.
+fn old_world(bytes: &[u8], year: i32, today: World) -> Result<World> {
+    Ok(history::decode(bytes, year)?.into_world(today))
 }
 
 /// Finds what was selected in a newer world, where everything may be numbered differently.
@@ -78,8 +100,27 @@ pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{tiny_era, tiny_world};
+    use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId};
+
+    #[test]
+    fn an_old_atlas_keeps_the_version_of_its_land() {
+        let world = old_world(&encode(&[tiny_era()]), 1914, tiny_world()).unwrap();
+        let atlas = Atlas::new(world, Projection::Mercator);
+        assert_eq!(atlas.world.data_version, tiny_world().data_version);
+        assert_eq!((atlas.year(), atlas.world.places.len()), (Some(1914), 2));
+        assert_eq!(Atlas::new(tiny_world(), Projection::Mercator).year(), None);
+    }
+
+    #[test]
+    fn a_damaged_history_file_is_an_error_and_not_a_panic() {
+        let bytes = encode(&[tiny_era()]);
+        for damaged in [&bytes[..0], &bytes[..bytes.len() / 2], b"something else"] {
+            assert!(old_world(damaged, 1914, tiny_world()).is_err());
+        }
+        assert!(old_world(&bytes, 800, tiny_world()).is_err(), "a year that is not there");
+    }
 
     #[test]
     fn a_selection_is_found_again_by_key() {

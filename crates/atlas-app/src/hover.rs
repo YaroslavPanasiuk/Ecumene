@@ -70,6 +70,17 @@ pub fn status(world: &World, p: &Place) -> String {
     }
 }
 
+/// 1250 BC, AD 117 or 1914.
+pub fn year(year: i32) -> String {
+    match year {
+        // Translators: a year before Christ.
+        ..0 => trf("{} BC", &[&year.unsigned_abs().to_string()]),
+        // Translators: a year after Christ that could be mistaken for another number.
+        0..1000 => trf("AD {}", &[&year.to_string()]),
+        _ => year.to_string(),
+    }
+}
+
 pub fn population(n: u64) -> String {
     let short = |v: f64, digits: usize| {
         let text = format!("{v:.digits$}");
@@ -206,6 +217,20 @@ mod tests {
         assert_eq!(fact(Fact::HeightM(-430)), "−430 m");
         assert_eq!(fact(Fact::LengthKm(6400)), "6,400 km");
         assert_eq!(fact(Fact::AreaKm2(59947)), "59,947 km²");
+    }
+
+    #[test]
+    fn years_are_written_as_people_do() {
+        for (n, text) in [
+            (-1250, "1250 BC"),
+            (-1, "1 BC"),
+            (117, "AD 117"),
+            (999, "AD 999"),
+            (1000, "1000"),
+            (1914, "1914"),
+        ] {
+            assert_eq!(year(n), text);
+        }
     }
 
     #[test]
