@@ -9,6 +9,10 @@
       <default>true</default>
       <summary>Show the names of countries on the map</summary>
     </key>
+    <key name="show-todays-borders" type="b">
+      <default>false</default>
+      <summary>Show today's borders faintly on maps of earlier years</summary>
+    </key>
     <key name="show-disputes" type="b">
       <default>true</default>
       <summary>Show disputed areas on the map</summary>

@@ -85,6 +85,11 @@ impl Theme {
         if borders { self.fills } else { [self.fills[2]; 6] }
     }
 
+    /// Land without a state on the map of an earlier year.
+    pub fn empty_land(&self) -> Rgb {
+        oklch(if self.dark { 0.32 } else { 0.85 }, 0.0, 0.0)
+    }
+
     /// The colour of a place in a game, unless it keeps its own.
     pub fn mark(&self, mark: Mark) -> Option<Rgb> {
         let mix = |a: Rgb, b: Rgb, t: f32| {
@@ -277,6 +282,18 @@ mod tests {
             assert_eq!(theme.land(true), theme.fills, "{name}");
             let land = theme.land(false);
             assert!(land.iter().all(|c| *c == land[0]), "{name}");
+        }
+    }
+
+    #[test]
+    fn empty_land_differs_from_sea_and_fills() {
+        for (name, theme) in themes() {
+            let empty = theme.empty_land();
+            assert!(to_oklch(empty).1 < 0.02, "{name}: neutral");
+            for other in theme.fills.iter().chain([&theme.ocean]) {
+                let d = distance(empty, *other);
+                assert!(d >= 0.04, "{name}: {d} from {other:?}");
+            }
         }
     }
 

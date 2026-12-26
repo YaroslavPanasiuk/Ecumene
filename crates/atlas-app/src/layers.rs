@@ -5,6 +5,7 @@ use atlas_core::spatial::Areas;
 use gtk::{gio, prelude::*};
 
 pub const BORDERS: &str = "show-borders";
+pub const TODAYS_BORDERS: &str = "show-todays-borders";
 pub const NAMES: &str = "show-country-names";
 pub const DISPUTES: &str = "show-disputes";
 pub const CONFLICTS: &str = "show-conflicts";
@@ -25,6 +26,8 @@ pub struct Layers {
     /// Without them all land has one colour, and neither disputes nor conflicts are shown.
     pub borders: bool,
     pub names: bool,
+    /// Faintly, and only on maps of earlier years.
+    pub todays_borders: bool,
     pub areas: Areas,
     /// In the order of `Layer::ALL`.
     pub geography: [bool; 5],
@@ -32,7 +35,13 @@ pub struct Layers {
 
 impl Default for Layers {
     fn default() -> Self {
-        Self { borders: true, names: true, areas: Areas::ALL, geography: [false; 5] }
+        Self {
+            borders: true,
+            names: true,
+            todays_borders: false,
+            areas: Areas::ALL,
+            geography: [false; 5],
+        }
     }
 }
 
@@ -44,7 +53,13 @@ impl Layers {
             disputes: borders && settings.boolean(DISPUTES),
         };
         let geography = Layer::ALL.map(|layer| settings.boolean(key(layer)));
-        Self { borders, names: settings.boolean(NAMES), areas, geography }
+        Self {
+            borders,
+            names: settings.boolean(NAMES),
+            todays_borders: settings.boolean(TODAYS_BORDERS),
+            areas,
+            geography,
+        }
     }
 
     /// Whether a feature is on the map at a zoom relative to the whole world.
@@ -82,6 +97,7 @@ mod tests {
         for key in [BORDERS, NAMES, DISPUTES, CONFLICTS] {
             assert_eq!(default(key), Some(true), "{key}");
         }
+        assert_eq!(default(TODAYS_BORDERS), Some(false));
         for layer in Layer::ALL {
             assert_eq!(default(key(layer)), Some(false), "{layer:?}");
         }

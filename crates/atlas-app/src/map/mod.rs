@@ -281,6 +281,9 @@ impl MapView {
             marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
         let atlas = imp.atlas.borrow();
         let atlas = atlas.as_deref().filter(|_| look.is_none());
+        let old = atlas.is_some_and(|a| a.world.old.is_some());
+        // Without borders, nothing sets states apart from the land around them.
+        let land = if borders { theme.empty_land() } else { theme.land(false)[0] };
         let zoom = self.camera().zoom(size);
         let spotlight = imp.spotlight.get();
         let shows = |id, f: &Feature| spotlight == Some(id) || layers.shows(f, zoom);
@@ -303,6 +306,8 @@ impl MapView {
             accent: theme.accent.alpha(1.0),
             disputed: colors::disputed(dark).alpha(0.55),
             borders,
+            land: old.then(|| land.alpha(1.0)),
+            todays_borders: layers.todays_borders.then(|| theme.border.alpha(0.35)),
             fills: &theme.land(borders).map(|fill| fill.alpha(1.0)),
             reds: &std::array::from_fn::<_, 8, _>(|slot| red(slot as u8).alpha(0.34)),
             dots: &std::array::from_fn::<_, 10, _>(|slot| match slot as u32 {

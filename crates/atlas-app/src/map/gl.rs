@@ -111,6 +111,8 @@ void main() {
 /// Everything drawn at one level of detail.
 pub struct Level {
     places: Mesh,
+    /// Today's places under the states of an earlier year. Empty for today's world.
+    land: Mesh,
     disputes: Mesh,
     control: Mesh,
     contested: Mesh,
@@ -147,6 +149,7 @@ impl Level {
         };
         Self {
             places: Mesh::build(world.places.iter().map(|p| (&p.shape, p.color)), lod),
+            land: Mesh::build(world.old.iter().flat_map(|old| &old.land).map(|s| (s, 0)), lod),
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
             control: Mesh::build(bands(false), lod),
             contested: Mesh::build(bands(true), lod),
@@ -171,6 +174,7 @@ struct GpuMesh {
 
 struct GpuLevel {
     places: GpuMesh,
+    land: GpuMesh,
     disputes: GpuMesh,
     control: GpuMesh,
     contested: GpuMesh,
@@ -205,6 +209,10 @@ pub struct Frame<'a> {
     pub disputed: RGBA,
     /// Whether places have lines around them. If not, all `fills` are the same.
     pub borders: bool,
+    /// Set for the map of an earlier year: the colour of land without a state.
+    pub land: Option<RGBA>,
+    /// Set to show today's borders on such a map.
+    pub todays_borders: Option<RGBA>,
     pub fills: &'a [RGBA],
     /// Four shades, then the same four for outdated conflicts.
     pub reds: &'a [RGBA],
@@ -264,6 +272,7 @@ impl Renderer {
         self.clear_level(lod);
         self.levels[lod] = Some(GpuLevel {
             places: upload(&self.gl, level.places)?,
+            land: upload(&self.gl, level.land)?,
             disputes: upload(&self.gl, level.disputes)?,
             control: upload(&self.gl, level.control)?,
             contested: upload(&self.gl, level.contested)?,
@@ -306,6 +315,7 @@ impl Renderer {
         if let Some(level) = self.levels[lod].take() {
             for mesh in [
                 level.places,
+                level.land,
                 level.disputes,
                 level.control,
                 level.contested,
@@ -360,7 +370,9 @@ impl Renderer {
         // Uses the best level that is ready while finer ones are still being prepared.
         let wanted = f.camera.lod();
         let ready = (0..=wanted).rev().chain(wanted + 1..3).find_map(|l| self.levels[l].as_ref());
-        if let Some(level) = ready {
+        if let (Some(level), Some(land)) = (ready, f.land) {
+            self.old_map(level, f, land);
+        } else if let Some(level) = ready {
             if f.marks.is_empty() {
                 self.fill(&level.places, f, f.fills, 0.0);
             } else {
@@ -400,6 +412,68 @@ impl Renderer {
         unsafe {
             gl.bind_vertex_array(None);
             gl.use_program(None);
+        }
+    }
+
+    /// Draws states of an earlier year on today's land. They reach a little past the coast and are cut
+    /// there with the stencil.
+    fn old_map(&self, level: &GpuLevel, f: &Frame, land: RGBA) {
+        const LAND: u32 = 1;
+        const SELECTED: u32 = 2;
+        let gl = &self.gl;
+        // What is drawn next also marks the pixels that it covers.
+        let mark = |bit: u32| unsafe {
+            gl.stencil_mask(bit);
+            gl.stencil_func(glow::ALWAYS, bit as i32, 0xff);
+            gl.stencil_op(glow::KEEP, glow::KEEP, glow::REPLACE);
+        };
+        // What is drawn next appears only on pixels with exactly these marks.
+        let only = |bits: u32, among: u32| unsafe {
+            gl.stencil_func(glow::EQUAL, bits as i32, among);
+            gl.stencil_op(glow::KEEP, glow::KEEP, glow::KEEP);
+        };
+        unsafe {
+            gl.stencil_mask(0xff);
+            gl.clear_stencil(0);
+            gl.clear(glow::STENCIL_BUFFER_BIT);
+            gl.enable(glow::STENCIL_TEST);
+        }
+        mark(LAND);
+        self.fill(&level.land, f, &[land; 6], 0.0);
+        only(LAND, LAND);
+        self.fill(&level.places, f, f.fills, 0.0);
+        if f.borders {
+            self.outline(&level.places, f, f.border, 1.1, None);
+        }
+        let selected = match f.selected {
+            Some(Hit::Place(id)) => Some(id.index()),
+            _ => None,
+        };
+        if selected.is_some() {
+            self.outline(&level.places, f, f.accent, 2.6, selected);
+        }
+        unsafe { gl.disable(glow::STENCIL_TEST) };
+        self.waters(level, f);
+        unsafe { gl.enable(glow::STENCIL_TEST) };
+        if let Some(ink) = f.todays_borders {
+            only(LAND, LAND);
+            self.outline(&level.land, f, ink, 0.8, None);
+        }
+        // Coasts are the outlines of land, without the borders inside it.
+        only(0, LAND);
+        let coast = if f.borders { f.border } else { land };
+        self.outline(&level.land, f, coast, 1.1, None);
+        if let Some(item) = selected.and_then(|i| level.places.items.get(i)) {
+            unsafe { gl.color_mask(false, false, false, false) };
+            mark(SELECTED);
+            self.triangles(&level.places, f, f.fills, 0.0, vec![item.triangles.clone()]);
+            unsafe { gl.color_mask(true, true, true, true) };
+            only(SELECTED, SELECTED | LAND);
+            self.outline(&level.land, f, f.accent, 3.6, None);
+        }
+        unsafe {
+            gl.stencil_mask(0xff);
+            gl.disable(glow::STENCIL_TEST);
         }
     }
 
@@ -707,7 +781,7 @@ fn gl_function(name: &str) -> *const std::ffi::c_void {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::tiny_world;
+    use atlas_core::fixtures::{tiny_era, tiny_world};
 
     #[test]
     fn contested_land_and_old_sources_are_drawn_differently() {
@@ -725,6 +799,14 @@ mod tests {
         assert_eq!((level.control.items.len(), level.contested.items.len()), (3, 3), "bands");
         assert_eq!(slots(edited), (2, 0));
         assert_eq!(slots(edited + 200 * 86_400), (6, 4));
+    }
+
+    #[test]
+    fn an_old_world_has_land_and_todays_has_none() {
+        let old = tiny_era().into_world(tiny_world());
+        let level = Level::build(&old, 1, 0);
+        assert_eq!((level.places.items.len(), level.land.items.len()), (2, 4));
+        assert_eq!(Level::build(&tiny_world(), 1, 0).land.items.len(), 0);
     }
 
     #[test]
