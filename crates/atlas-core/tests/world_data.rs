@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use atlas_core::format::decode;
-use atlas_core::geography::{Fact, Feature, Kind, Layer};
+use atlas_core::geography::{Fact, Feature, Form, Kind, Layer};
 use atlas_core::model::*;
 use atlas_core::project::{Projection, project};
 use atlas_core::search::{Found, SearchIndex};
@@ -226,6 +226,16 @@ fn well_known_features_are_there() {
         assert!(feature(&w, kind, name).rank <= 2, "{name}");
     }
     assert_eq!(feature(&w, Peak, "Mount Everest").fact, Some(Fact::HeightM(8849)));
+}
+
+#[test]
+fn what_the_whole_world_shows_is_large() {
+    for f in world().features.iter().filter(|f| f.rank == 0) {
+        let [left, bottom, right, top] = f.bbox;
+        let point = matches!(f.form, Form::Point);
+        assert!(point || (right - left).hypot(top - bottom) > 0.02, "{}", f.name);
+        assert_ne!(f.name, "McLeod Bay", "a part of the Great Slave Lake");
+    }
 }
 
 #[test]

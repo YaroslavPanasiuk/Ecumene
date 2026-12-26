@@ -262,6 +262,19 @@ impl MapView {
         let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
         let marks: Vec<_> =
             marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
+        let atlas = imp.atlas.borrow();
+        let atlas = atlas.as_deref().filter(|_| look.is_none());
+        let zoom = self.camera().zoom(size);
+        let lakes = atlas.iter().flat_map(|a| gl::lakes(&a.world));
+        let lakes: Vec<bool> = lakes.map(|f| layers.shows(f, zoom)).collect();
+        let rivers = atlas.iter().flat_map(|a| gl::rivers(&a.world));
+        let width = |rank: u8| match rank {
+            0..=1 => 1.6,
+            2..=3 => 1.2,
+            _ => 0.9,
+        };
+        let rivers = rivers.map(|f| if layers.shows(f, zoom) { width(f.rank) } else { 0.0 });
+        let rivers: Vec<f32> = rivers.collect();
         renderer.draw(&gl::Frame {
             camera: self.camera(),
             size: (size.0 * pixel_ratio, size.1 * pixel_ratio),
@@ -281,6 +294,9 @@ impl MapView {
             conflicts: layers.areas.conflicts && look.is_none(),
             disputes: layers.areas.disputes && look.is_none(),
             marks: &marks,
+            river: theme.river.alpha(1.0),
+            lakes: &lakes,
+            rivers: &rivers,
         });
     }
 

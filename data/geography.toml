@@ -651,6 +651,16 @@ kind = "range"
 near = [-100, -85]
 drop = true
 
+[[change]]
+name = "Tongariro"
+kind = "river"
+rank = 6
+
+[[change]]
+name = "McLeod Bay"
+kind = "lake"
+rank = 3
+
 # Places that Natural Earth lacks, or has only as names.
 
 [[place]]

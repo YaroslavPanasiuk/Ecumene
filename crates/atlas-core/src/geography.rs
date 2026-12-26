@@ -106,6 +106,12 @@ pub struct Feature {
 
 pub const MAX_RANK: u8 = 6;
 
+/// The zoom, relative to the whole world, from which features of a rank are shown.
+pub fn min_zoom(rank: u8) -> f32 {
+    const ZOOMS: [f32; MAX_RANK as usize + 1] = [1.0, 1.5, 2.5, 4.5, 8.0, 14.0, 24.0];
+    ZOOMS[usize::from(rank.min(MAX_RANK))]
+}
+
 impl Feature {
     /// Whether the rank exists, every number is one, and every line and ring has enough points.
     pub fn is_sound(&self) -> bool {
@@ -120,5 +126,16 @@ impl Feature {
         };
         let place = self.label_at.iter().chain(&self.bbox).all(|x| x.is_finite());
         form && place && self.rank <= MAX_RANK
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn important_features_appear_first() {
+        let zooms = [0, 1, 2, 3, 4, 5, 6].map(min_zoom);
+        assert_eq!(zooms, [1.0, 1.5, 2.5, 4.5, 8.0, 14.0, 24.0]);
     }
 }

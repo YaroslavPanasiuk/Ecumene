@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use atlas_core::model::{Pt, Shape};
+use atlas_core::model::{Polygon, Pt, Shape};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,12 +33,35 @@ pub struct Mesh {
 impl Mesh {
     /// One item per shape. `style` picks a palette entry when drawing.
     pub fn build<'a>(shapes: impl Iterator<Item = (&'a Shape, u8)>, lod: usize) -> Self {
+        Self::areas(shapes.map(|(shape, style)| (&shape.lods[lod][..], shape.bbox, style)))
+    }
+
+    /// One item per set of lines, for drawing as an outline.
+    pub fn lines<'a>(lines: impl Iterator<Item = (&'a [Vec<Pt>], [f32; 4])>) -> Self {
+        let mut mesh = Self::default();
+        for (lines, bbox) in lines {
+            let first = mesh.outline.len() as u32;
+            for line in lines {
+                mesh.outline.extend(line);
+                mesh.outline.push([BREAK, BREAK]);
+            }
+            mesh.items.push(Item {
+                bbox,
+                triangles: 0..0,
+                outline: first..mesh.outline.len() as u32,
+            });
+        }
+        mesh
+    }
+
+    /// One item per set of polygons, with its box and style.
+    pub fn areas<'a>(areas: impl Iterator<Item = (&'a [Polygon], [f32; 4], u8)>) -> Self {
         let mut mesh = Self::default();
         let mut earcut = earcut::Earcut::new();
         let (mut corners, mut triangles) = (Vec::new(), Vec::new());
-        for (shape, style) in shapes {
+        for (polygons, bbox, style) in areas {
             let first = (mesh.indices.len() as u32, mesh.outline.len() as u32);
-            for polygon in &shape.lods[lod] {
+            for polygon in polygons {
                 corners.clear();
                 let mut holes: Vec<u32> = Vec::new();
                 for (i, ring) in polygon.rings.iter().enumerate() {
@@ -62,7 +85,7 @@ impl Mesh {
                 mesh.indices.extend(triangles.iter().map(|i| base + i));
             }
             mesh.items.push(Item {
-                bbox: shape.bbox,
+                bbox,
                 triangles: first.0..mesh.indices.len() as u32,
                 outline: first.1..mesh.outline.len() as u32,
             });
@@ -98,6 +121,16 @@ mod tests {
         assert!((area(&m, 0) - 0.96).abs() < 1e-4, "a unit square with a hole");
         assert!((area(&m, 1) - 0.04).abs() < 1e-4);
         assert!((area(&m, 3) - 0.02).abs() < 1e-4, "both parts of a split country");
+    }
+
+    #[test]
+    fn lines_are_open_and_separated() {
+        let lines = [vec![[0.0, 0.0], [1.0, 0.0], [2.0, 1.0]], vec![[5.0, 5.0], [6.0, 5.0]]];
+        let m = Mesh::lines([(&lines[..], [0.0, 0.0, 6.0, 5.0])].into_iter());
+        assert_eq!(m.items[0].outline, 0..7);
+        assert_eq!(m.outline[2..4], [[2.0, 1.0], [BREAK, BREAK]]);
+        assert_eq!(m.outline[5..], [[6.0, 5.0], [BREAK, BREAK]]);
+        assert!(m.items[0].triangles.is_empty());
     }
 
     #[test]

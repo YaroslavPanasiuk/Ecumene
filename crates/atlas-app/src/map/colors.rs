@@ -46,6 +46,8 @@ pub struct Theme {
     /// Also drawn behind text to keep it readable.
     pub border: Rgb,
     pub text: Rgb,
+    /// Rivers and the names of waters.
+    pub river: Rgb,
     pub fills: [Rgb; 6],
 }
 
@@ -112,6 +114,7 @@ impl Theme {
             ocean: tint(if dark { light.clamp(0.18, 0.27) } else { light.clamp(0.95, 0.97) }),
             border: if dark { tint((light - 0.09).clamp(0.10, 0.18)) } else { Rgb(1.0, 1.0, 1.0) },
             text: over(foreground),
+            river: if dark { oklch(0.76, 0.10, 245.0) } else { oklch(0.50, 0.13, 255.0) },
             fills: FILLS.map(|(turn, day, night)| {
                 oklch(if dark { night } else { day }, strength, middle + turn)
             }),
@@ -259,6 +262,15 @@ mod tests {
                     let d = distance(a, b);
                     assert!(d >= 0.04, "{name}: {a:?} and {b:?}, {d}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn rivers_stand_out_from_every_country() {
+        for (name, t) in themes() {
+            for fill in t.fills.iter().chain([&t.ocean]) {
+                assert!(distance(t.river, *fill) > 0.12, "{name}: {fill:?}");
             }
         }
     }

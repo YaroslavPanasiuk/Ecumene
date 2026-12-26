@@ -1,6 +1,6 @@
 //! What the map shows, as chosen in the "Advanced" window.
 
-use atlas_core::geography::Layer;
+use atlas_core::geography::{Feature, Layer, min_zoom};
 use atlas_core::spatial::Areas;
 use gtk::{gio, prelude::*};
 
@@ -23,11 +23,13 @@ pub fn key(layer: Layer) -> &'static str {
 pub struct Layers {
     pub names: bool,
     pub areas: Areas,
+    /// In the order of `Layer::ALL`.
+    pub geography: [bool; 5],
 }
 
 impl Default for Layers {
     fn default() -> Self {
-        Self { names: true, areas: Areas::ALL }
+        Self { names: true, areas: Areas::ALL, geography: [false; 5] }
     }
 }
 
@@ -35,13 +37,34 @@ impl Layers {
     pub fn read(settings: &gio::Settings) -> Self {
         let areas =
             Areas { conflicts: settings.boolean(CONFLICTS), disputes: settings.boolean(DISPUTES) };
-        Self { names: settings.boolean(NAMES), areas }
+        let geography = Layer::ALL.map(|layer| settings.boolean(key(layer)));
+        Self { names: settings.boolean(NAMES), areas, geography }
+    }
+
+    /// Whether a feature is on the map at a zoom relative to the whole world.
+    pub fn shows(&self, feature: &Feature, zoom: f32) -> bool {
+        // The little more makes up for rounding when the whole world is in view.
+        self.geography[feature.kind.layer() as usize] && zoom * 1.001 >= min_zoom(feature.rank)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use atlas_core::fixtures::tiny_world;
+
+    #[test]
+    fn a_feature_needs_its_layer_and_enough_zoom() {
+        let mut layers = Layers::default();
+        let mut lake = tiny_world().features.remove(0);
+        assert!(!layers.shows(&lake, 400.0), "off");
+        layers.geography[Layer::Lakes as usize] = true;
+        assert!(layers.shows(&lake, 0.9999), "the whole world, give or take rounding");
+        lake.rank = 2;
+        assert!(!layers.shows(&lake, 2.4) && layers.shows(&lake, 2.6));
+        lake.kind = atlas_core::geography::Kind::River;
+        assert!(!layers.shows(&lake, 400.0), "another layer");
+    }
 
     #[test]
     fn every_switch_has_a_setting_and_geography_starts_off() {

@@ -3,6 +3,7 @@
 use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
+use atlas_core::geography::{Feature, Form};
 use atlas_core::model::World;
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
@@ -113,6 +114,18 @@ pub struct Level {
     disputes: Mesh,
     control: Mesh,
     contested: Mesh,
+    lakes: Mesh,
+    rivers: Mesh,
+}
+
+/// The features that `Level::lakes` has an item for, in order.
+pub fn lakes(world: &World) -> impl Iterator<Item = &Feature> {
+    world.features.iter().filter(|f| matches!(f.form, Form::Area(_)))
+}
+
+/// The features that `Level::rivers` has an item for, in order.
+pub fn rivers(world: &World) -> impl Iterator<Item = &Feature> {
+    world.features.iter().filter(|f| matches!(f.form, Form::Line(_)))
 }
 
 impl Level {
@@ -133,6 +146,14 @@ impl Level {
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
             control: Mesh::build(bands(false), lod),
             contested: Mesh::build(bands(true), lod),
+            lakes: Mesh::areas(world.features.iter().filter_map(|f| match &f.form {
+                Form::Area(lods) => Some((&lods[lod][..], f.bbox, 0)),
+                _ => None,
+            })),
+            rivers: Mesh::lines(world.features.iter().filter_map(|f| match &f.form {
+                Form::Line(lods) => Some((&lods[lod][..], f.bbox)),
+                _ => None,
+            })),
         }
     }
 }
@@ -149,6 +170,8 @@ struct GpuLevel {
     disputes: GpuMesh,
     control: GpuMesh,
     contested: GpuMesh,
+    lakes: GpuMesh,
+    rivers: GpuMesh,
 }
 
 struct GpuDots {
@@ -186,6 +209,11 @@ pub struct Frame<'a> {
     pub disputes: bool,
     /// By place number, the colours of places that do not have their usual one. Empty if all do.
     pub marks: &'a [Option<RGBA>],
+    pub river: RGBA,
+    /// Whether each lake is shown, in the order of `lakes`.
+    pub lakes: &'a [bool],
+    /// How wide each river is, or 0 if it is not shown, in the order of `rivers`.
+    pub rivers: &'a [f32],
 }
 
 fn bytes<T>(data: &[T]) -> &[u8] {
@@ -233,6 +261,8 @@ impl Renderer {
             disputes: upload(&self.gl, level.disputes)?,
             control: upload(&self.gl, level.control)?,
             contested: upload(&self.gl, level.contested)?,
+            lakes: upload(&self.gl, level.lakes)?,
+            rivers: upload(&self.gl, level.rivers)?,
         });
         Ok(())
     }
@@ -268,7 +298,14 @@ impl Renderer {
 
     pub fn clear_level(&mut self, lod: usize) {
         if let Some(level) = self.levels[lod].take() {
-            for mesh in [level.places, level.disputes, level.control, level.contested] {
+            for mesh in [
+                level.places,
+                level.disputes,
+                level.control,
+                level.contested,
+                level.lakes,
+                level.rivers,
+            ] {
                 self.delete(mesh);
             }
         }
@@ -323,6 +360,7 @@ impl Renderer {
             } else {
                 self.fill_marked(&level.places, f);
             }
+            self.waters(level, f);
             if f.conflicts {
                 if f.disputes {
                     self.disputes_beside_conflicts(level, f);
@@ -376,6 +414,26 @@ impl Renderer {
         unsafe { gl.disable(glow::STENCIL_TEST) };
     }
 
+    /// Rivers, then the lakes that they run through.
+    fn waters(&self, level: &GpuLevel, f: &Frame) {
+        let shown = in_view(f);
+        let mut widths: Vec<f32> = f.rivers.iter().copied().filter(|w| *w > 0.0).collect();
+        widths.sort_by(f32::total_cmp);
+        widths.dedup();
+        for width in widths {
+            let rivers = level.rivers.items.iter().zip(f.rivers);
+            let rivers = rivers.filter(|(item, w)| **w == width && shown(item));
+            let ranges = join(rivers.map(|(item, _)| item.outline.clone()));
+            self.lines(&level.rivers, f, f.river, width, ranges);
+        }
+        let lakes = level.lakes.items.iter().zip(f.lakes);
+        let lakes = lakes.filter(|(item, on)| **on && shown(item));
+        let ranges = join(lakes.map(|(item, _)| item.triangles.clone()));
+        if !ranges.is_empty() {
+            self.triangles(&level.lakes, f, &[f.ocean], 0.0, ranges);
+        }
+    }
+
     fn towns(&self, f: &Frame) {
         let Some(dots) = &self.dots else { return };
         let size = (f.size.0 / f.pixel_ratio, f.size.1 / f.pixel_ratio);
@@ -403,6 +461,17 @@ impl Renderer {
     }
 
     fn fill(&self, mesh: &GpuMesh, f: &Frame, palette: &[RGBA], hatch: f32) {
+        self.triangles(mesh, f, palette, hatch, visible(&mesh.items, f, |i| i.triangles.clone()));
+    }
+
+    fn triangles(
+        &self,
+        mesh: &GpuMesh,
+        f: &Frame,
+        palette: &[RGBA],
+        hatch: f32,
+        ranges: Vec<Range<u32>>,
+    ) {
         let gl = &self.gl;
         let palette: Vec<f32> = palette.iter().flat_map(premultiplied).collect();
         let hatch = hatch * f.pixel_ratio;
@@ -420,7 +489,7 @@ impl Renderer {
                 gl.uniform_1_f32(self.uniform(self.fill, "drift").as_ref(), drift as f32);
             }
             gl.bind_vertex_array(Some(mesh.fill));
-            for r in visible(&mesh.items, f, |i| i.triangles.clone()) {
+            for r in ranges {
                 let count = (r.end - r.start) as i32;
                 gl.draw_elements(glow::TRIANGLES, count, glow::UNSIGNED_INT, r.start as i32 * 4);
             }
@@ -453,11 +522,15 @@ impl Renderer {
 
     /// Outlines every visible item, or just one.
     fn outline(&self, mesh: &GpuMesh, f: &Frame, ink: RGBA, width: f32, only: Option<usize>) {
-        let gl = &self.gl;
         let ranges = match only {
             Some(i) => mesh.items.get(i).map(|i| i.outline.clone()).into_iter().collect(),
             None => visible(&mesh.items, f, |i| i.outline.clone()),
         };
+        self.lines(mesh, f, ink, width, ranges);
+    }
+
+    fn lines(&self, mesh: &GpuMesh, f: &Frame, ink: RGBA, width: f32, ranges: Vec<Range<u32>>) {
+        let gl = &self.gl;
         unsafe {
             gl.use_program(Some(self.line));
             self.place_camera(self.line, f);
@@ -529,9 +602,13 @@ fn runs(
 /// Ranges of the items on screen, with adjoining ones joined to save draw calls.
 fn visible(items: &[Item], f: &Frame, range: impl Fn(&Item) -> Range<u32>) -> Vec<Range<u32>> {
     let shown = in_view(f);
+    join(items.iter().filter(|item| shown(item)).map(range))
+}
+
+/// Joins ranges that follow each other.
+fn join(ranges: impl Iterator<Item = Range<u32>>) -> Vec<Range<u32>> {
     let mut out: Vec<Range<u32>> = Vec::new();
-    for item in items.iter().filter(|item| shown(item)) {
-        let r = range(item);
+    for r in ranges {
         match out.last_mut() {
             Some(last) if last.end == r.start => last.end = r.end,
             _ => out.push(r),
