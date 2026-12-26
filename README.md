@@ -12,7 +12,7 @@ offline, and refreshes its data once a month.
   short description. Borders before 1815 are estimates.
 - Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the ten earlier years, for 1815, 1914 and 1938 also by flag or capital. Every combination has its own best score.
+  the ten earlier years, from 1492 on also by capital and for 1815, 1914 and 1938 by flag. Every combination has its own best score.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

@@ -120,7 +120,17 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 3] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 4] = [
+    (
+        1492,
+        &[
+            ("Ottoman Empire", "Constantinople"),
+            ("Ming Dynasty", "Beijing"),
+            ("Kingdom of France", "Paris"),
+            ("Inca Empire", "Cusco"),
+            ("Joseon", "Hanseong"),
+        ],
+    ),
     (
         1815,
         &[
