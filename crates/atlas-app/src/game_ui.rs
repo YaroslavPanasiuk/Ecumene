@@ -52,7 +52,14 @@ pub struct Bar {
     question: gtk::Label,
     /// Instead of the question, if that is a flag.
     flag: gtk::Picture,
-    title: gtk::Box,
+    /// Holds `clicked` and `asked`. In narrow windows everything in these three is below each other.
+    pub title: gtk::Box,
+    /// The place that was clicked by mistake and its flag, if both flags are shown.
+    pub clicked: gtk::Box,
+    /// The question or its answer, and its flag.
+    pub asked: gtk::Box,
+    clicked_text: gtk::Label,
+    clicked_flag: gtk::Picture,
     /// How much of the question's time is left. A top bar of its own, under the question.
     pub time_left: gtk::ProgressBar,
     /// Lives, count and stopwatch, which are below each other in narrow windows.
@@ -70,13 +77,16 @@ impl Bar {
             .valign(gtk::Align::Center)
             .build();
         // Wraps, because a name that is cut off cannot be looked for.
-        let question = gtk::Label::builder()
-            .wrap(true)
-            .wrap_mode(pango::WrapMode::WordChar)
-            .natural_wrap_mode(gtk::NaturalWrapMode::None)
-            .justify(gtk::Justification::Center)
-            .css_classes(["heading"])
-            .build();
+        let text = || {
+            gtk::Label::builder()
+                .wrap(true)
+                .wrap_mode(pango::WrapMode::WordChar)
+                .natural_wrap_mode(gtk::NaturalWrapMode::None)
+                .justify(gtk::Justification::Center)
+                .css_classes(["heading"])
+                .build()
+        };
+        let (question, clicked_text) = (text(), text());
         let number = || gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
         let (lives, count, stopwatch) = (number(), number(), number());
 
@@ -89,23 +99,53 @@ impl Bar {
             gtk::ProgressBar::builder().css_classes(["time-left"]).visible(false).build();
         // Translators: said of the bar that shows how much time there is for a question.
         time_left.update_property(&[gtk::accessible::Property::Label(&tr("Time left"))]);
-        let flag = gtk::Picture::builder()
-            .can_shrink(false)
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Center)
-            // Translators: said instead of a flag, whose country the player has to find.
-            .alternative_text(tr("Flag"))
-            .css_classes(["question-flag"])
-            .visible(false)
-            .build();
-        let title = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
-        for child in [question.upcast_ref::<gtk::Widget>(), flag.upcast_ref()] {
-            title.append(child);
-        }
+        let picture = || {
+            gtk::Picture::builder()
+                .can_shrink(false)
+                .halign(gtk::Align::Center)
+                .valign(gtk::Align::Center)
+                // Translators: said instead of a flag, whose country the player has to find.
+                .alternative_text(tr("Flag"))
+                .css_classes(["question-flag"])
+                .build()
+        };
+        let (flag, clicked_flag) = (picture(), picture());
+        flag.set_visible(false);
+        let pair = |text: &gtk::Label, flag: &gtk::Picture| {
+            let pair = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
+            pair.append(text);
+            // A picture asks for more height than it needs if it can have more width, but not in here.
+            let frame = gtk::Box::builder().halign(gtk::Align::Center).build();
+            frame.append(flag);
+            flag.bind_property("visible", &frame, "visible").sync_create().build();
+            pair.append(&frame);
+            pair
+        };
+        let clicked = pair(&clicked_text, &clicked_flag);
+        clicked.set_visible(false);
+        let title = gtk::Box::builder().spacing(24).halign(gtk::Align::Center).build();
+        title.append(&clicked);
+        let asked = pair(&question, &flag);
+        title.append(&asked);
         let root = adw::HeaderBar::builder().title_widget(&title).visible(false).build();
         root.pack_start(&quit);
         root.pack_end(&status);
-        Self { root, quit, question, flag, title, time_left, status, lives, count, stopwatch }
+        Self {
+            root,
+            quit,
+            question,
+            flag,
+            title,
+            clicked,
+            asked,
+            clicked_text,
+            clicked_flag,
+            time_left,
+            status,
+            lives,
+            count,
+            stopwatch,
+        }
     }
 
     /// Makes room for flags and for the time from the start, so that the map does not move later.
@@ -121,6 +161,7 @@ impl Bar {
             Prompt::Flag(png) => flag(png, FLAG_HEIGHT, 2.0 * FLAG_HEIGHT),
             _ => None,
         };
+        self.clicked.set_visible(false);
         self.flag.set_paintable(picture.as_ref());
         self.flag.set_visible(picture.is_some());
         self.question.set_visible(picture.is_none());
@@ -145,22 +186,33 @@ impl Bar {
 
     /// Explains a mistake instead of asking.
     pub fn teach(&self, mistake: &Mistake) {
-        self.tell(&lesson_text(mistake), mistake.flag.as_ref());
+        let Some((clicked, answer)) = lesson_parts(mistake) else {
+            return self.tell(&lesson_text(mistake), mistake.flag.as_ref());
+        };
+        self.tell(&answer, mistake.flag.as_ref());
+        self.clicked_text.set_label(&clicked);
+        self.clicked_flag.set_paintable(mistake.clicked_flag.as_ref());
+        self.clicked.set_visible(true);
     }
 
     /// Shows a text instead of the question, and a flag if the text is about one.
     fn tell(&self, text: &str, flag: Option<&gdk::Paintable>) {
+        self.clicked.set_visible(false);
         self.flag.set_paintable(flag);
         self.flag.set_visible(flag.is_some());
         self.question.set_visible(true);
         self.question.set_label(text);
     }
 
-    pub fn lives(&self, left: u32) {
-        let left = left.to_string();
-        self.lives.set_label(&format!("♥ {left}"));
-        // Translators: how many lives the player has left, for screen readers.
-        let spoken = trf("Lives: {}", &[&left]);
+    /// Nothing is left if lives are unlimited.
+    pub fn lives(&self, left: Option<u32>) {
+        let left = left.map(|left| left.to_string());
+        self.lives.set_label(&format!("♥ {}", left.as_deref().unwrap_or("∞")));
+        let spoken = match left {
+            // Translators: how many lives the player has left, for screen readers.
+            Some(left) => trf("Lives: {}", &[&left]),
+            None => tr("Unlimited lives"),
+        };
         self.lives.update_property(&[gtk::accessible::Property::Label(&spoken)]);
     }
 
@@ -229,6 +281,12 @@ fn lesson_text(mistake: &Mistake) -> String {
     }
 }
 
+/// The same in two texts, one for each flag. Nothing unless there are both.
+fn lesson_parts(mistake: &Mistake) -> Option<(String, String)> {
+    mistake.clicked_flag.as_ref().and(mistake.flag.as_ref())?;
+    Some((mistake_text(mistake.clicked.as_deref()), answer_text(mistake)))
+}
+
 /// What a place is called in the explanation of a mistake: with its capital if that was asked for.
 pub fn lesson_name(name: &str, capital: Option<&str>) -> String {
     match capital {
@@ -242,18 +300,24 @@ pub fn lesson_name(name: &str, capital: Option<&str>) -> String {
 pub struct Mistake {
     /// Nothing if time ran out.
     clicked: Option<String>,
+    /// That of the clicked place, if there is also the right one and it can be shown.
+    clicked_flag: Option<gdk::Paintable>,
     answer: String,
     /// The right one, if a flag was asked for and can be shown.
     flag: Option<gdk::Paintable>,
 }
 
 impl Mistake {
-    pub fn new(clicked: Option<String>, answer: String, prompt: &Prompt) -> Self {
+    /// Takes the name and the PNG flag of what was clicked. The flag only matters if one was asked for.
+    pub fn new(clicked: Option<(String, Option<&[u8]>)>, answer: String, prompt: &Prompt) -> Self {
+        let picture = |png: &[u8]| flag(png, LESSON_FLAG.0, LESSON_FLAG.1);
         let flag = match prompt {
-            Prompt::Flag(png) => flag(png, LESSON_FLAG.0, LESSON_FLAG.1),
+            Prompt::Flag(png) => picture(png),
             _ => None,
         };
-        Self { clicked, answer, flag }
+        let (clicked, clicked_png) = clicked.unzip();
+        let clicked_flag = flag.as_ref().and(clicked_png.flatten()).and_then(picture);
+        Self { clicked, clicked_flag, answer, flag }
     }
 }
 
@@ -267,6 +331,8 @@ pub struct Ending {
     pub total: usize,
     /// Nothing for games without a best score.
     pub best_before: Option<Score>,
+    /// How many questions were never missed, for games that repeat those that were.
+    pub first_time: Option<usize>,
 }
 
 /// What was asked for. If this speaks of a flag, that is shown below.
@@ -290,7 +356,11 @@ fn result_lines(ending: &Ending) -> Vec<String> {
         lines.push(answer_text(mistake));
     }
     let total = ending.total.to_string();
-    let mut line = trf("Score: {} of {}", &[&score.points.to_string(), &total]);
+    let mut line = match ending.first_time {
+        // Translators: how many questions the player answered without a mistake, and how many there were.
+        Some(right) => trf("{} of {} right first time", &[&right.to_string(), &total]),
+        None => trf("Score: {} of {}", &[&score.points.to_string(), &total]),
+    };
     if score.points == 0 {
         lines.push(line);
         return lines;
@@ -316,10 +386,9 @@ pub struct Panel {
     pub again: gtk::Button,
     pub change: gtk::Button,
     pub close: gtk::Button,
-    /// The right one, below the line that speaks of it.
-    flag: gtk::Picture,
-    /// Keeps the flag from growing as wide as the text.
-    flag_size: adw::Clamp,
+    /// That of the clicked place and the right one, each below the line that speaks of it. The clamps keep
+    /// them from growing as wide as the text.
+    flags: [(gtk::Picture, adw::Clamp); 2],
     lines: RefCell<Vec<gtk::Label>>,
     text: gtk::Box,
 }
@@ -348,13 +417,17 @@ impl Panel {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let flag = gtk::Picture::builder()
-            .can_shrink(false)
-            .alternative_text(tr("Flag"))
-            .css_classes(["question-flag"])
-            .build();
-        let flag_size = adw::Clamp::builder().child(&flag).visible(false).build();
-        text.append(&flag_size);
+        let flags = [(); 2].map(|()| {
+            let flag = gtk::Picture::builder()
+                .can_shrink(false)
+                .alternative_text(tr("Flag"))
+                .css_classes(["question-flag"])
+                .build();
+            // Closer to its own line than to the next one.
+            let size = adw::Clamp::builder().child(&flag).margin_bottom(10).visible(false).build();
+            text.append(&size);
+            (flag, size)
+        });
         inside.append(&text);
         inside.append(&buttons);
         let root = gtk::Box::builder()
@@ -367,23 +440,28 @@ impl Panel {
             .css_classes(["result"])
             .build();
         root.append(&inside);
-        Self { root, again, change, close, flag, flag_size, lines: Default::default(), text }
+        Self { root, again, change, close, flags, lines: Default::default(), text }
     }
 
     pub fn show(&self, ending: &Ending) {
-        let flag = ending.mistake.as_ref().and_then(|mistake| mistake.flag.as_ref());
-        self.flag.set_paintable(flag);
-        self.flag_size.set_visible(flag.is_some());
-        if let Some(flag) = flag {
-            self.flag_size.set_maximum_size(flag.intrinsic_width());
-            self.flag_size.set_tightening_threshold(flag.intrinsic_width());
+        let mistake = ending.mistake.as_ref();
+        let clicked = mistake
+            .and_then(|m| Some((m.clicked_flag.as_ref()?, mistake_text(m.clicked.as_deref()))));
+        let right = mistake.and_then(|m| Some((m.flag.as_ref()?, answer_text(m))));
+        let about_flags = [clicked, right].map(|about| about.unzip());
+        for ((picture, size), (flag, _)) in self.flags.iter().zip(&about_flags) {
+            picture.set_paintable(*flag);
+            size.set_visible(flag.is_some());
+            if let Some(flag) = flag {
+                size.set_maximum_size(flag.intrinsic_width());
+                size.set_tightening_threshold(flag.intrinsic_width());
+            }
         }
-        let about_flag = ending.mistake.as_ref().filter(|_| flag.is_some()).map(answer_text);
         for old in self.lines.take() {
             self.text.remove(&old);
         }
         let lines = result_lines(ending).into_iter().enumerate().map(|(i, line)| {
-            let has_flag = about_flag.as_ref() == Some(&line);
+            let about = about_flags.iter().position(|(_, about)| about.as_ref() == Some(&line));
             let class = if i == 0 { "title-4" } else { "body" };
             let label = gtk::Label::builder()
                 .label(line)
@@ -392,8 +470,8 @@ impl Panel {
                 .css_classes([class])
                 .build();
             self.text.append(&label);
-            if has_flag {
-                self.text.reorder_child_after(&self.flag_size, Some(&label));
+            if let Some(at) = about {
+                self.text.reorder_child_after(&self.flags[at].1, Some(&label));
             }
             label
         });
@@ -423,7 +501,14 @@ mod tests {
     /// Nobody has played before.
     fn ending(score: Score) -> Ending {
         let best_before = Some(Score::default());
-        Ending { mistake: None, reached_end: false, score, total: 57, best_before }
+        Ending {
+            mistake: None,
+            reached_end: false,
+            score,
+            total: 57,
+            best_before,
+            first_time: None,
+        }
     }
 
     fn after(clicked: Option<&str>, score: Score) -> Ending {
@@ -431,7 +516,12 @@ mod tests {
     }
 
     fn mistake(clicked: Option<&str>, answer: &str) -> Mistake {
-        Mistake { clicked: clicked.map(String::from), answer: answer.into(), flag: None }
+        Mistake {
+            clicked: clicked.map(String::from),
+            clicked_flag: None,
+            answer: answer.into(),
+            flag: None,
+        }
     }
 
     fn with_flag(mistake: Mistake) -> Mistake {
@@ -481,6 +571,17 @@ mod tests {
         let shown = Some(with_flag(mistake(Some("Laos"), "Mongolia")));
         let lines = result_lines(&Ending { mistake: shown, ..ending(of(0, 0)) });
         assert_eq!(lines, ["That was Laos", "Mongolia has this flag", "Score: 0 of 57"]);
+    }
+
+    #[test]
+    fn a_lesson_can_show_both_flags() {
+        let one = with_flag(mistake(Some("Laos"), "Mongolia"));
+        assert_eq!(lesson_parts(&one), None);
+        assert_eq!(lesson_parts(&with_flag(mistake(None, "Mongolia"))), None);
+        assert_eq!(lesson_parts(&mistake(Some("Laos"), "Mongolia")), None);
+        let both = Mistake { clicked_flag: Some(gdk::Paintable::new_empty(3, 2)), ..one };
+        let parts = lesson_parts(&both).unwrap();
+        assert_eq!(parts, ("That was Laos".into(), "Mongolia has this flag".into()));
     }
 
     #[test]
@@ -541,10 +642,15 @@ mod tests {
     }
 
     #[test]
-    fn practice_has_no_best_score() {
-        let ending = Ending { reached_end: true, best_before: None, ..ending(of(57, 222_000)) };
-        let expected = ["You answered everything!", "Score: 57 of 57 · 3:42"];
-        assert_eq!(result_lines(&ending), expected);
+    fn a_game_that_repeats_tells_what_was_known() {
+        let practice = Ending {
+            reached_end: true,
+            best_before: None,
+            first_time: Some(42),
+            ..ending(of(57, 222_000))
+        };
+        let expected = ["You answered everything!", "42 of 57 right first time · 3:42"];
+        assert_eq!(result_lines(&practice), expected);
     }
 
     #[test]

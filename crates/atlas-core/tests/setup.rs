@@ -27,7 +27,8 @@ fn setup(topics: &[Topic], list: CountryList, continents: &[Continent]) -> Setup
         famous: true,
         year: None,
         seconds: None,
-        lives: 1,
+        lives: Some(1),
+        repeat: false,
         pick: Pick::Random,
     }
 }

@@ -126,7 +126,12 @@ fn mistake(world: &World, missed: &Question, clicked: Option<Thing>) -> Mistake 
         };
         lesson_name(name(world, thing), capital)
     };
-    Mistake::new(clicked.map(call), call(missed.thing), &missed.prompt)
+    let flag = |thing: Thing| match thing {
+        Thing::Place(id) => world.places[id.index()].flag(),
+        Thing::Feature(_) => None,
+    };
+    let clicked = clicked.map(|thing| (call(thing), flag(thing)));
+    Mistake::new(clicked, call(missed.thing), &missed.prompt)
 }
 
 /// What to show of something, in projected units.
@@ -294,8 +299,7 @@ impl Window {
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
-        let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
-        self.game_bar.begin(has_flags, setup.seconds.is_some(), has_lives);
+        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.has_lives());
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());
         let missed_at = Duration::ZERO;
@@ -467,10 +471,7 @@ impl Window {
                 if let Some(missed) = game.missed() {
                     self.game_bar.teach(&mistake(world, missed, clicked));
                 }
-                let part = main_box(world, answer);
-                if !self.map.is_in_view(part) {
-                    self.map.fly_to(with_surroundings(part));
-                }
+                self.bring_into_view(main_box(world, answer));
                 return self.go_on_later();
             }
             Verdict::Lost { clicked, answer } => {
@@ -486,7 +487,33 @@ impl Window {
             score: Score { points: round.game.found() as u32, millis: Some(round.millis) },
             total: round.game.total(),
             best_before: round.setup.has_score().then_some(round.best_before),
+            first_time: round.setup.repeats().then(|| round.game.right_first_time()),
         });
+    }
+
+    /// Moves the map if it does not show the middle of a box, unless the game goes on before that is known.
+    fn bring_into_view(self: &Rc<Self>, part: [f32; 4]) {
+        let step = self.game_steps.get();
+        // The explanation may take room from the map, which has its new size only after the next frame.
+        let is_laid_out = Cell::new(false);
+        self.map.add_tick_callback(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::ControlFlow::Break,
+            move |map, _| {
+                if this.game_steps.get() != step {
+                    return glib::ControlFlow::Break;
+                }
+                if !is_laid_out.replace(true) {
+                    return glib::ControlFlow::Continue;
+                }
+                if !map.is_in_view(part) {
+                    map.fly_to(with_surroundings(part));
+                }
+                glib::ControlFlow::Break
+            }
+        ));
     }
 
     /// Asks the next question once the player has had time to understand the mistake, unless they went on
@@ -653,7 +680,7 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        w.start_game(Setup { lives: 9, ..settings::game(&w.settings) });
+        w.start_game(Setup { lives: Some(9), ..settings::game(&w.settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let is_paused = || w.round.borrow().as_ref().unwrap().game.is_paused();
         let miss = || {
@@ -678,7 +705,7 @@ mod tests {
         wait(|| false, Duration::from_millis(600));
         w.click_in_game();
         assert!(!is_paused(), "a click goes on");
-        assert_eq!(w.round.borrow().as_ref().unwrap().game.lives(), 8, "it is no answer");
+        assert_eq!(w.round.borrow().as_ref().unwrap().game.lives(), Some(8), "it is no answer");
         assert_eq!(press_space(), 0, "Space means nothing during a question");
 
         wait(|| false, s(1));
@@ -693,6 +720,152 @@ mod tests {
         wait(|| false, Duration::from_millis(600));
         assert_eq!(press_space(), 1);
         assert!(!is_paused(), "Space goes on");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Pictures and labels that are not hidden, by their number and text.
+    fn shown_in(of: &gtk::Widget) -> (usize, Vec<String>) {
+        let mut found = (0, vec![]);
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        for child in children.filter(|child| child.is_visible()) {
+            if let Some(label) = child.downcast_ref::<gtk::Label>() {
+                found.1.push(label.label().into());
+            }
+            found.0 += usize::from(child.is::<gtk::Picture>());
+            let (pictures, texts) = shown_in(&child);
+            found.0 += pictures;
+            found.1.extend(texts);
+        }
+        found
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_wrong_flag_is_shown() {
+        let w = open("Flags");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        // Returns the texts that name the clicked and the right place.
+        let miss = || {
+            let world = w.atlas.borrow().as_ref().unwrap().world.clone();
+            let (verdict, texts) = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().clone();
+                let is_wrong = |thing: &Thing| {
+                    game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
+                };
+                let with_flags = world.places.iter().filter(|p| p.flag().is_some());
+                let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
+                let click = atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] };
+                let right = format!("{} has this flag", name(&world, asked.thing));
+                let texts = [format!("That was {}", name(&world, clicked)), right];
+                (game.judge(&click), texts)
+            };
+            w.follow(verdict);
+            (verdict, texts)
+        };
+        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
+        w.start_game(Setup { lives: None, ..flags.clone() });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        let bar = || shown_in(w.game_bar.root.upcast_ref());
+        assert_eq!(bar().0, 1, "that of the question");
+        assert!(bar().1.contains(&"♥ ∞".to_string()));
+
+        let (verdict, texts) = miss();
+        let (pictures, shown) = bar();
+        assert_eq!(pictures, 2);
+        assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
+        // The same with a place that has no flag.
+        let Verdict::Missed { clicked, .. } = verdict else { panic!("lives are left") };
+        let mut world = w.atlas.borrow().as_ref().unwrap().world.clone();
+        let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
+        world.places[id.index()].flag_png = None;
+        let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
+        w.game_bar.teach(&mistake(&world, &missed, clicked));
+        assert_eq!(bar().0, 1);
+        assert!(bar().1.contains(&format!("{}. {}", texts[0], texts[1])));
+        w.go_on();
+        assert_eq!(bar().0, 1);
+
+        w.start_game(Setup { lives: Some(1), ..flags });
+        let (_, texts) = miss();
+        let (pictures, shown) = shown_in(w.result.root.upcast_ref());
+        assert_eq!((pictures, &shown[..2]), (2, &texts[..]));
+        assert_eq!(bar().0, 0);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn both_flags_fit_a_narrow_window() {
+        let w = open("NarrowFlags");
+        w.window.set_default_size(360, 640);
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
+        let miss = || {
+            let verdict = {
+                let atlas = w.atlas.borrow();
+                let world = &atlas.as_ref().unwrap().world;
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().clone();
+                let is_wrong = |thing: &Thing| {
+                    game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
+                };
+                let with_flags = world.places.iter().filter(|p| p.flag().is_some());
+                let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
+                game.judge(&atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] })
+            };
+            w.follow(verdict);
+        };
+        // A flag is clearly closer to its own text above it than to the next one.
+        let is_grouped = |text: &gtk::Widget, flag: &gtk::Widget, next: &gtk::Widget| {
+            let bounds = |of: &gtk::Widget| of.compute_bounds(&w.window).unwrap();
+            let (text, flag, next) = (bounds(text), bounds(flag), bounds(next));
+            let own = flag.y() - text.y() - text.height();
+            let other = next.y() - flag.y() - flag.height();
+            assert!(own >= 0.0 && other > 2.0 * own, "{own} above and {other} below");
+        };
+        // The middle of the map, where nothing stops it from moving.
+        let part = loop {
+            w.start_game(Setup { lives: None, ..flags.clone() });
+            assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+            let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+            let part = main_box(&w.atlas.borrow().as_ref().unwrap().world, asked);
+            if (part[1] + part[3]).abs() < 0.5 && (part[0] + part[2]).abs() < 3.0 {
+                break part;
+            }
+        };
+        wait(|| false, s(1));
+        // Just below the bar, which is about to grow.
+        let (mut camera, size) = (w.map.camera(), w.map.size());
+        camera.frame(with_surroundings(part), size);
+        camera.center[1] = (part[1] + part[3]) / 2.0 - (size.1 / 2.0 - 30.0) / camera.scale;
+        w.map.set_camera(camera);
+        assert!(w.map.is_in_view(part));
+        miss();
+        wait(|| false, Duration::from_millis(1500));
+        assert!(w.map.size().1 < size.1 - 60.0, "the bar has grown");
+        assert!(w.map.is_in_view(part), "the answer is still on the map");
+        let bar = &w.game_bar.clicked;
+        let (text, flag) = (bar.first_child().unwrap(), bar.last_child().unwrap());
+        is_grouped(&text, &flag, &w.game_bar.asked.first_child().unwrap());
+
+        w.start_game(Setup { lives: Some(1), ..flags });
+        miss();
+        wait(|| false, Duration::from_millis(500));
+        let text: gtk::Label = find(w.result.root.upcast_ref()).unwrap();
+        let flag = text.next_sibling().unwrap();
+        let picture: gtk::Picture = find(&flag).unwrap();
+        is_grouped(text.upcast_ref(), picture.upcast_ref(), &flag.next_sibling().unwrap());
         w.leave_game();
         w.window.destroy();
     }
@@ -940,7 +1113,7 @@ mod tests {
         assert!(wait(is_in_view, Duration::from_secs(5)), "it stays there");
         let scroll = scroll.downcast_ref::<gtk::ScrolledWindow>().unwrap().vadjustment();
         scroll.set_value(0.0);
-        titled::<adw::SpinRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
+        titled::<adw::ComboRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
         wait(|| false, Duration::from_millis(300));
         assert_eq!(scroll.value(), 0.0, "the player has scrolled back");
         w.window.destroy();
@@ -957,7 +1130,7 @@ mod tests {
         let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
         assert!(!rules.is_expanded());
         assert_eq!(rules.subtitle(), "Usual rules");
-        let lives: adw::SpinRow = titled(dialog.upcast_ref(), "Lives").unwrap();
+        let lives: adw::ComboRow = titled(dialog.upcast_ref(), "Lives").unwrap();
         let limit: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
         let number: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
         for row in [lives.upcast_ref::<gtk::Widget>(), limit.upcast_ref(), number.upcast_ref()] {
@@ -966,7 +1139,7 @@ mod tests {
         let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
         assert!(!pick.is_ancestor(&rules));
 
-        lives.set_value(3.0);
+        lives.set_selected(1);
         assert_eq!(rules.subtitle(), "3 lives");
         limit.set_selected(2);
         assert_eq!(rules.subtitle(), "20 questions · 3 lives");
@@ -980,6 +1153,27 @@ mod tests {
         rules.set_expanded(false);
         assert!(!rules.is_expanded());
         assert_eq!(rules.subtitle(), "7 questions · 3 lives");
+
+        let own: adw::EntryRow = titled(dialog.upcast_ref(), "Number of Lives").unwrap();
+        let repeat: adw::SwitchRow = titled(dialog.upcast_ref(), "Repeat Mistakes").unwrap();
+        assert!(!own.is_visible() && !repeat.is_active());
+        lives.set_selected(5);
+        own.set_text("");
+        assert!(own.is_visible() && rules.is_expanded());
+        assert_eq!(rules.subtitle(), "Enter a number of lives");
+        // Lives that mean nothing do not have to make sense.
+        repeat.set_active(true);
+        assert!(!lives.is_visible() && !own.is_visible());
+        assert_eq!(rules.subtitle(), "7 questions · Mistakes are repeated");
+        pick.set_selected(2);
+        assert!(!repeat.is_visible() && !lives.is_visible());
+        assert_eq!(rules.subtitle(), "7 questions");
+        pick.set_selected(0);
+        repeat.set_active(false);
+        assert!(lives.is_visible() && own.is_visible());
+        assert_eq!(lives.selected(), 5);
+        lives.set_selected(4);
+        assert_eq!(rules.subtitle(), "7 questions · Unlimited lives");
         w.window.destroy();
     }
 

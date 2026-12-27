@@ -128,7 +128,9 @@ struct SavedGame {
     year: i32,
     /// 0 is no limit.
     seconds: u32,
+    /// 0 is unlimited.
     lives: u32,
+    repeat: bool,
     pick: String,
 }
 
@@ -144,7 +146,8 @@ impl SavedGame {
             famous: self.famous,
             year: known_year(self.year),
             seconds: (self.seconds > 0).then_some(self.seconds.min(MAX_SECONDS)),
-            lives: self.lives.clamp(1, MAX_LIVES),
+            lives: (self.lives > 0).then_some(self.lives.min(MAX_LIVES)),
+            repeat: self.repeat,
             pick: Pick::from_id(&self.pick),
         }
     }
@@ -161,7 +164,8 @@ impl From<&Setup> for SavedGame {
             famous: setup.famous,
             year: setup.year.unwrap_or(0),
             seconds: setup.seconds.unwrap_or(0),
-            lives: setup.lives,
+            lives: setup.lives.unwrap_or(0),
+            repeat: setup.repeat,
             pick: setup.pick.id().into(),
         }
     }
@@ -185,6 +189,7 @@ pub fn game(settings: &gio::Settings) -> Setup {
         year: settings.int("game-year"),
         seconds: settings.uint("game-seconds"),
         lives: settings.uint("game-lives"),
+        repeat: settings.boolean("game-repeat"),
         pick: settings.string("game-pick").into(),
     };
     saved.setup()
@@ -201,6 +206,7 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_int("game-year", saved.year));
     warn(settings.set_uint("game-seconds", saved.seconds));
     warn(settings.set_uint("game-lives", saved.lives));
+    warn(settings.set_boolean("game-repeat", saved.repeat));
     warn(settings.set_string("game-pick", &saved.pick));
 }
 
@@ -354,13 +360,16 @@ mod tests {
             famous: false,
             year: Some(-500),
             seconds: None,
-            lives: 3,
+            lives: Some(3),
+            repeat: false,
             pick: Pick::WeakFirst,
         };
         for (limit, seconds) in [(None, Some(10)), (Some(25), None)] {
             let setup = Setup { limit, seconds, ..setup.clone() };
             assert_eq!(SavedGame::from(&setup).setup(), setup);
         }
+        let endless = Setup { lives: None, repeat: true, ..setup.clone() };
+        assert_eq!(SavedGame::from(&endless).setup(), endless);
         assert_eq!(SavedGame::from(&setup).limit, 0);
         let mut saved = SavedGame::from(&setup);
         saved.topics.push("anthem".into());
@@ -368,7 +377,7 @@ mod tests {
         assert_eq!(saved.setup(), setup, "what is not known is left out");
         saved.year = 1900;
         assert_eq!(saved.setup().year, None, "there is no such map");
-        for (lives, expected) in [(0, 1), (500, 99)] {
+        for (lives, expected) in [(0, None), (1, Some(1)), (99, Some(99)), (500, Some(99))] {
             saved.lives = lives;
             assert_eq!(saved.setup().lives, expected);
         }
@@ -395,6 +404,7 @@ mod tests {
             year: default("game-year").parse().unwrap(),
             seconds: default("game-seconds").parse().unwrap(),
             lives: default("game-lives").parse().unwrap(),
+            repeat: default("game-repeat").parse().unwrap(),
             pick: default("game-pick"),
         };
         let expected = Setup {
@@ -406,7 +416,8 @@ mod tests {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         };
         assert_eq!(first.setup(), expected);

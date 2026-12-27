@@ -84,17 +84,24 @@ pub fn rules(setup: &Setup) -> Option<String> {
         1 => tr("1 question"),
         _ => trf("{} questions", &[&count(limit)]),
     });
-    // Lives mean nothing while mistakes are practised.
-    let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
-    let lives = has_lives.then(|| trf("{} lives", &[&count(setup.lives)]));
+    let lives = setup.has_lives().then(|| match setup.lives {
+        Some(lives) => trf("{} lives", &[&count(lives)]),
+        // Translators: a rule of a game, in which no number of mistakes ends it.
+        None => tr("Unlimited lives"),
+    });
     let seconds = setup.seconds.map(|seconds| match seconds {
         // Translators: how long each question of a game may take.
         1 => tr("1 second"),
         _ => trf("{} seconds", &[&count(seconds)]),
     });
+    // The choice of questions says so for those that were missed before.
+    let is_told = setup.repeat && setup.pick != Pick::Mistakes;
+    // Translators: a rule of a game, in which missed questions come back until each is answered.
+    let repeated = is_told.then(|| tr("Mistakes are repeated"));
     // Translators: a rule of a game, in which places do not turn gray once they are guessed.
     let coloured = (!setup.gray_out).then(|| tr("Places stay coloured"));
-    let parts: Vec<String> = [questions, lives, seconds, coloured].into_iter().flatten().collect();
+    let parts = [questions, lives, seconds, repeated, coloured];
+    let parts: Vec<String> = parts.into_iter().flatten().collect();
     (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
@@ -104,6 +111,10 @@ const LIMITS: [u32; 4] = [10, 20, 50, 100];
 const MAX_QUESTIONS: u32 = 99_999;
 /// The times per question to choose from, between "No Limit" and "Custom".
 const SECONDS: [u32; 5] = [5, 10, 20, 30, 60];
+/// The numbers of lives to choose from, before "Unlimited" and "Custom".
+const LIVES: [u32; 4] = [1, 3, 5, 10];
+const UNLIMITED_ROW: u32 = LIVES.len() as u32;
+const CUSTOM_LIVES_ROW: u32 = UNLIMITED_ROW + 1;
 
 /// Of the dialog, in pixels.
 const WIDTH: i32 = 460;
@@ -125,6 +136,21 @@ fn chosen(choices: &[u32], row: u32, typed: &str, max: u32) -> Option<Option<u32
         0 => Some(None),
         row if row == custom_row(choices) => parse_number(typed, max).map(Some),
         row => Some(choices.get(row as usize - 1).copied()),
+    }
+}
+
+/// The row for a number of lives, or for unlimited ones.
+fn lives_row(lives: Option<u32>) -> u32 {
+    let Some(lives) = lives else { return UNLIMITED_ROW };
+    LIVES.iter().position(|l| *l == lives).map_or(CUSTOM_LIVES_ROW, |i| i as u32)
+}
+
+/// What a row means, which can be unlimited lives. Nothing if a number has to be typed and makes no sense.
+fn chosen_lives(row: u32, typed: &str) -> Option<Option<u32>> {
+    match row {
+        UNLIMITED_ROW => Some(None),
+        CUSTOM_LIVES_ROW => parse_number(typed, MAX_LIVES).map(Some),
+        row => LIVES.get(row as usize).map(|lives| Some(*lives)),
     }
 }
 
@@ -272,7 +298,9 @@ struct Form {
     number: adw::EntryRow,
     time: adw::ComboRow,
     seconds: adw::EntryRow,
-    lives: adw::SpinRow,
+    lives: adw::ComboRow,
+    life_count: adw::EntryRow,
+    repeat: adw::SwitchRow,
     gray_out: adw::SwitchRow,
 }
 
@@ -313,11 +341,13 @@ impl Form {
                 .activates_default(true)
                 .build()
         };
-        let lives = adw::SpinRow::with_range(1.0, f64::from(MAX_LIVES), 1.0);
+        let mut lives = LIVES.map(|n| n.to_string()).to_vec();
+        // Translators: a number of lives that never runs out.
+        lives.extend([tr("Unlimited"), tr("Custom")]);
         // Translators: how many mistakes a player can make in a game.
-        lives.set_title(&tr("Lives"));
+        let lives = combo(tr("Lives"), lives, lives_row(last.lives));
         lives.set_subtitle(&tr("How many mistakes end the game"));
-        lives.set_value(f64::from(last.lives));
+        let own_lives = last.lives.filter(|lives| !LIVES.contains(lives));
         let topic = |t: Topic| (t, choice(topic_name(t), last.topics.contains(&t)));
         let topics = Topic::COUNTRIES.map(topic);
         let nature = Group::ALL.map(|group| topic(Topic::Nature(group)));
@@ -364,6 +394,13 @@ impl Form {
             time: combo(tr("Time per Question"), times, choice_row(&SECONDS, last.seconds)),
             seconds: entry(tr("Seconds per Question"), last.seconds.unwrap_or(15)),
             lives,
+            // Translators: a number of lives that is not among those to choose from.
+            life_count: entry(tr("Number of Lives"), own_lives.unwrap_or(2)),
+            repeat: adw::SwitchRow::builder()
+                .title(tr("Repeat Mistakes"))
+                .subtitle(tr("Missed questions come back until each is right"))
+                .active(last.repeat)
+                .build(),
             gray_out: adw::SwitchRow::builder()
                 .title(tr("Gray Out Guessed Places"))
                 .subtitle(tr("Without it, clicking one again is a mistake"))
@@ -381,12 +418,14 @@ impl Form {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let folded: [&gtk::Widget; 6] = [
+        let folded: [&gtk::Widget; 8] = [
             self.limit.upcast_ref(),
             self.number.upcast_ref(),
             self.time.upcast_ref(),
             self.seconds.upcast_ref(),
             self.lives.upcast_ref(),
+            self.life_count.upcast_ref(),
+            self.repeat.upcast_ref(),
             self.gray_out.upcast_ref(),
         ];
         folded.into_iter().for_each(|row| self.rules.add_row(row));
@@ -413,6 +452,11 @@ impl Form {
 
     fn pick(&self) -> Pick {
         Pick::ALL.get(self.pick.selected() as usize).copied().unwrap_or_default()
+    }
+
+    /// Whether missed questions come back, so that lives mean nothing.
+    fn repeats(&self) -> bool {
+        self.repeat.is_active() || self.pick() == Pick::Mistakes
     }
 
     /// What the player ticked, also if that is hidden.
@@ -451,6 +495,10 @@ impl Form {
         let (row, typed) = (self.time.selected(), self.seconds.text());
         let seconds = chosen(&SECONDS, row, &typed, MAX_SECONDS)
             .ok_or_else(|| tr("Enter a number of seconds"))?;
+        let lives = chosen_lives(self.lives.selected(), &self.life_count.text())
+            // It is hidden, so nobody could correct it.
+            .or(self.repeats().then_some(Some(1)))
+            .ok_or_else(|| tr("Enter a number of lives"))?;
         Ok(Setup {
             topics: self.ticked(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
@@ -460,7 +508,8 @@ impl Form {
             famous: self.which.selected() == 0,
             year: self.year(),
             seconds,
-            lives: self.lives.value() as u32,
+            lives,
+            repeat: self.repeat.is_active(),
             pick: self.pick(),
         })
     }
@@ -485,7 +534,10 @@ impl Form {
         self.which_frame.set_visible(parts.which_ones);
         self.places_section.set_visible(parts.continents);
         self.pick.set_subtitle(&pick_text(self.pick()));
-        self.lives.set_visible(self.pick() != Pick::Mistakes);
+        self.lives.set_visible(!self.repeats());
+        let has_own_lives = self.lives.selected() == CUSTOM_LIVES_ROW;
+        self.life_count.set_visible(has_own_lives && !self.repeats());
+        self.repeat.set_visible(self.pick() != Pick::Mistakes);
         self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
         self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
         match self.setup() {
@@ -542,15 +594,17 @@ impl Form {
                 changed();
             }
         ));
-        for row in [&self.map, &self.list, &self.which, &self.pick, &self.limit, &self.time] {
+        let rows =
+            [&self.map, &self.list, &self.which, &self.pick, &self.limit, &self.time, &self.lives];
+        for row in rows {
             let changed = changed.clone();
             row.connect_selected_notify(move |_| changed());
         }
-        for entry in [&self.number, &self.seconds] {
+        for entry in [&self.number, &self.seconds, &self.life_count] {
             let changed = changed.clone();
             entry.connect_changed(move |_| changed());
         }
-        self.lives.connect_value_notify(glib::clone!(
+        self.repeat.connect_active_notify(glib::clone!(
             #[strong]
             changed,
             move |_| changed()
@@ -653,6 +707,7 @@ pub fn present(
     let custom = [
         (&form.limit, &form.number, custom_row(&LIMITS)),
         (&form.time, &form.seconds, custom_row(&SECONDS)),
+        (&form.lives, &form.life_count, CUSTOM_LIVES_ROW),
     ];
     for (row, entry, custom) in custom {
         row.connect_selected_notify(glib::clone!(
@@ -711,7 +766,6 @@ pub fn present(
         #[strong]
         form,
         move |_| {
-            form.lives.update(); // A number that is still being typed counts too.
             let Ok(setup) = form.setup() else { return };
             settings::set_game(&settings, &setup);
             dialog.close();
@@ -757,7 +811,8 @@ mod tests {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         }
     }
@@ -765,12 +820,29 @@ mod tests {
     #[test]
     fn rules_say_what_is_unusual() {
         assert_eq!(rules(&setup()), None);
-        let hard = Setup { lives: 3, seconds: Some(10), ..setup() };
+        let hard = Setup { lives: Some(3), seconds: Some(10), ..setup() };
         assert_eq!(rules(&hard).as_deref(), Some("3 lives · 10 seconds"));
         let short = Setup { limit: Some(20), gray_out: false, ..setup() };
         assert_eq!(rules(&short).as_deref(), Some("20 questions · Places stay coloured"));
-        let mistakes = Setup { pick: Pick::Mistakes, lives: 3, ..setup() };
+        let mistakes = Setup { pick: Pick::Mistakes, lives: Some(3), ..setup() };
         assert_eq!(rules(&mistakes), None, "lives mean nothing");
+        let endless = Setup { lives: None, ..setup() };
+        assert_eq!(rules(&endless).as_deref(), Some("Unlimited lives"));
+        let repeat = Setup { lives: Some(3), repeat: true, ..setup() };
+        assert_eq!(rules(&repeat).as_deref(), Some("Mistakes are repeated"));
+        let both = Setup { repeat: true, ..mistakes };
+        assert_eq!(rules(&both), None, "the choice of questions says so");
+    }
+
+    #[test]
+    fn lives_are_a_choice_or_a_number() {
+        let saved = [Some(1), Some(3), Some(5), Some(10), None, Some(99)];
+        assert_eq!(saved.map(lives_row), [0, 1, 2, 3, 4, 5]);
+        for (row, lives) in (0..).zip(saved) {
+            assert_eq!(chosen_lives(row, "99"), Some(lives));
+        }
+        assert_eq!(chosen_lives(5, "500"), Some(Some(99)));
+        assert_eq!(["", "0"].map(|typed| chosen_lives(5, typed)), [None, None]);
     }
 
     fn parse_questions(text: &str) -> Option<u32> {

@@ -1,6 +1,6 @@
 //! The rules of the game: what is asked, whether a click answers it, and the score.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::geography::{Feature, FeatureId, Group, Kind};
 use crate::model::{Place, PlaceId, World};
@@ -82,14 +82,16 @@ pub struct Game {
     /// How many questions there still are about each.
     left: HashMap<Thing, usize>,
     gray_out: bool,
-    /// How many more mistakes end the game.
-    lives: u32,
+    /// How many more mistakes end the game, or nothing if none do.
+    lives: Option<u32>,
     /// Set while a mistake is shown before the next question.
     paused: bool,
     /// Set by the mistake that ended the game.
     lost: bool,
     /// Whether missed questions come back and cost no life.
-    practice: bool,
+    repeats: bool,
+    /// The `id` of every question that was missed at least once.
+    stumbled: HashSet<String>,
     /// The question that was answered last, and whether rightly.
     answered: Option<(String, bool)>,
 }
@@ -98,7 +100,7 @@ pub struct Game {
 const BEFORE_AGAIN: usize = 3;
 
 impl Game {
-    /// Asks each question once, or mistakes until they are answered rightly. The world must be of the chosen
+    /// Asks each question once, or until it is answered rightly if the game repeats. The world must be of the chosen
     /// year, or today's with the places of the chosen list. The same seed and progress give the same order.
     /// `None` without questions.
     pub fn new(world: &World, setup: &Setup, progress: &Progress, seed: u64) -> Option<Self> {
@@ -126,10 +128,11 @@ impl Game {
             marks,
             left,
             gray_out: setup.gray_out,
-            lives: setup.lives.max(1),
+            lives: setup.lives.map(|lives| lives.max(1)),
             paused: false,
             lost: false,
-            practice: setup.pick == Pick::Mistakes,
+            repeats: setup.repeats(),
+            stumbled: HashSet::new(),
             answered: None,
         })
     }
@@ -194,7 +197,7 @@ impl Game {
                 *mark = Mark::Open;
             }
         }
-        if self.practice {
+        if self.repeats {
             return self.ask_again();
         }
         self.finish_question(self.questions[self.asked].thing);
@@ -216,13 +219,15 @@ impl Game {
 
     fn miss(&mut self, clicked: Option<Thing>, answer: Thing) -> Verdict {
         self.marks.insert(answer, Mark::Answer);
-        self.answered = Some((self.questions[self.asked].id.clone(), false));
-        if self.practice {
+        let id = self.questions[self.asked].id.clone();
+        self.stumbled.insert(id.clone());
+        self.answered = Some((id, false));
+        if self.repeats {
             self.paused = true;
             return Verdict::Missed { clicked, answer };
         }
-        self.lives -= 1;
-        if self.lives == 0 || self.asked + 1 == self.questions.len() {
+        self.lives = self.lives.map(|lives| lives - 1);
+        if self.lives == Some(0) || self.asked + 1 == self.questions.len() {
             self.lost = true;
             return Verdict::Lost { clicked, answer };
         }
@@ -245,19 +250,24 @@ impl Game {
         self.paused
     }
 
-    /// How many are left.
-    pub fn lives(&self) -> u32 {
+    /// How many are left, or nothing if they are unlimited.
+    pub fn lives(&self) -> Option<u32> {
         self.lives
     }
 
     /// Whether the game is over because every question was asked, and not because the last life was lost.
     pub fn reached_end(&self) -> bool {
-        self.question().is_none() && self.lives > 0
+        self.question().is_none() && self.lives != Some(0)
     }
 
     /// The score.
     pub fn found(&self) -> usize {
         self.found
+    }
+
+    /// How many of those that were answered rightly were never missed in this game.
+    pub fn right_first_time(&self) -> usize {
+        self.questions[..self.asked].iter().filter(|q| !self.stumbled.contains(&q.id)).count()
     }
 
     pub fn total(&self) -> usize {
@@ -462,7 +472,8 @@ mod tests {
             famous: false,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         }
     }
@@ -516,7 +527,7 @@ mod tests {
     }
 
     fn with(lives: u32) -> Game {
-        let setup = Setup { lives, ..setup(&[Topic::Location]) };
+        let setup = Setup { lives: Some(lives), ..setup(&[Topic::Location]) };
         Game::new(&world(), &setup, &Progress::default(), 1).unwrap()
     }
 
@@ -527,7 +538,7 @@ mod tests {
         let verdict = Verdict::Missed { clicked: Some(clicked), answer: missed };
         assert_eq!(g.judge(&on(clicked)), verdict);
         assert_eq!((g.mark(clicked), g.mark(missed)), (Mark::Wrong, Mark::Answer));
-        assert_eq!((g.lives(), g.is_paused(), answer(&g)), (1, true, missed));
+        assert_eq!((g.lives(), g.is_paused(), answer(&g)), (Some(1), true, missed));
         assert_eq!(g.judge(&on(missed)), Verdict::Ignored);
         g.go_on();
         assert_eq!((g.mark(clicked), g.mark(missed)), (Mark::Open, Mark::Found));
@@ -535,7 +546,7 @@ mod tests {
         assert_eq!((g.found(), g.is_paused()), (0, false));
         let (answer, clicked) = (answer(&g), others(&g)[0]);
         assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
-        assert_eq!((g.lives(), g.question(), g.reached_end()), (0, None, false));
+        assert_eq!((g.lives(), g.question(), g.reached_end()), (Some(0), None, false));
         g.go_on();
         assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer), "it is over");
     }
@@ -559,12 +570,12 @@ mod tests {
         let mut g = with(2);
         let asked = answer(&g);
         g.go_on();
-        assert_eq!((answer(&g), g.mark(asked), g.lives()), (asked, Mark::Open, 2));
+        assert_eq!((answer(&g), g.mark(asked), g.lives()), (asked, Mark::Open, Some(2)));
     }
 
     #[test]
     fn a_missed_place_stays_open_without_graying_out() {
-        let plain = Setup { gray_out: false, lives: 2, ..setup(&[Topic::Location]) };
+        let plain = Setup { gray_out: false, lives: Some(2), ..setup(&[Topic::Location]) };
         let mut g = Game::new(&world(), &plain, &Progress::default(), 1).unwrap();
         let missed = answer(&g);
         g.judge(&on(others(&g)[0]));
@@ -596,7 +607,7 @@ mod tests {
         let mut g = with(2);
         assert_eq!(g.run_out(), Verdict::Missed { clicked: None, answer: asked });
         assert_eq!(g.run_out(), Verdict::Ignored);
-        assert_eq!(g.lives(), 1);
+        assert_eq!(g.lives(), Some(1));
         assert!(nothing_is_wrong(&g));
     }
 
@@ -611,11 +622,11 @@ mod tests {
             // Gray places cannot be clicked by mistake, so the time runs out.
             let answer = answer(&g);
             assert_eq!(g.run_out(), Verdict::Lost { clicked: None, answer });
-            assert_eq!((g.lives(), g.is_paused()), (lives - 1, false));
+            assert_eq!((g.lives(), g.is_paused()), (Some(lives - 1), false));
             assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Found, Mark::Answer));
             assert_eq!(g.reached_end(), reached_end, "losing the last life is no end");
         }
-        let plain = Setup { gray_out: false, lives: 3, ..setup(&[Topic::Location]) };
+        let plain = Setup { gray_out: false, lives: Some(3), ..setup(&[Topic::Location]) };
         let mut g = Game::new(&world(), &plain, &Progress::default(), 1).unwrap();
         let clicked = answer(&g);
         for _ in 0..3 {
@@ -624,7 +635,7 @@ mod tests {
         let answer = answer(&g);
         assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
         assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer));
-        assert_eq!((g.lives(), g.reached_end(), g.is_paused()), (2, true, false));
+        assert_eq!((g.lives(), g.reached_end(), g.is_paused()), (Some(2), true, false));
     }
 
     #[test]
@@ -692,6 +703,41 @@ mod tests {
     }
 
     #[test]
+    fn unlimited_lives_last_until_every_question_was_asked() {
+        let setup = Setup { lives: None, ..setup(&[Topic::Location]) };
+        let mut g = Game::new(&world(), &setup, &Progress::default(), 1).unwrap();
+        for _ in 1..g.total() {
+            assert!(matches!(g.run_out(), Verdict::Missed { .. }));
+            g.go_on();
+        }
+        assert!(matches!(g.run_out(), Verdict::Lost { .. }));
+        assert!(g.reached_end() && g.found() == 0 && g.lives().is_none());
+    }
+
+    #[test]
+    fn any_game_can_repeat_mistakes_until_all_is_right() {
+        for pick in [Pick::Random, Pick::WeakFirst] {
+            let setup = Setup { repeat: true, pick, ..setup(&[Topic::Location]) };
+            let mut g = Game::new(&world(), &setup, &Progress::default(), 1).unwrap();
+            let missed = answer(&g);
+            g.run_out();
+            g.go_on();
+            assert_ne!(answer(&g), missed, "others come first");
+            while g.found() + 1 < g.total() {
+                let asked = answer(&g);
+                assert!(matches!(g.judge(&on(asked)), Verdict::Found(_)));
+            }
+            assert_eq!(answer(&g), missed);
+            for _ in 0..3 {
+                assert!(matches!(g.run_out(), Verdict::Missed { .. }));
+                g.go_on();
+            }
+            assert_eq!(g.judge(&on(missed)), Verdict::Won);
+            assert_eq!((g.found(), g.total(), g.right_first_time()), (4, 4, 3));
+        }
+    }
+
+    #[test]
     fn without_mistakes_there_is_nothing_to_practise() {
         let mistakes = Setup { pick: Pick::Mistakes, ..setup(&[Topic::Location]) };
         assert!(Game::new(&world(), &mistakes, &Progress::default(), 1).is_none());
@@ -715,8 +761,11 @@ mod tests {
 
     #[test]
     fn a_missed_topic_leaves_the_others() {
-        let europe =
-            Setup { continents: vec![Continent::Europe], lives: 2, ..setup(&Topic::COUNTRIES) };
+        let europe = Setup {
+            continents: vec![Continent::Europe],
+            lives: Some(2),
+            ..setup(&Topic::COUNTRIES)
+        };
         let mut g = Game::new(&world(), &europe, &Progress::default(), 3).unwrap();
         let france = at(2);
         g.run_out();
