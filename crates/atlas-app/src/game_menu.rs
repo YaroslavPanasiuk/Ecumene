@@ -13,10 +13,10 @@ use atlas_core::setup::{Catalog, Pick, Setup, Topic};
 use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
-use crate::advanced::{list_name, map_choices};
 use crate::choice::{self, Choice};
 use crate::game_ui::score_text;
 use crate::i18n::{tr, trf};
+use crate::layers_ui::{list_name, map_choices};
 use crate::settings::{self, MAX_LIVES, MAX_SECONDS};
 use crate::store::Catalogs;
 

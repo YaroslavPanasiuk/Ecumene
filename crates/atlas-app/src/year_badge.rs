@@ -24,7 +24,7 @@ impl YearBadge {
                 .build()
         };
         let (year, note, estimated) =
-            (label(&["heading"]), label(&["caption"]), label(&["caption", "dimmed"]));
+            (label(&["heading"]), label(&["caption"]), label(&["caption"]));
         estimated.set_label(&tr("Borders are estimates"));
         let root = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -32,8 +32,8 @@ impl YearBadge {
             .valign(gtk::Align::Start)
             .margin_top(12)
             // Clear of the button beside it in narrow windows.
-            .margin_start(60)
-            .margin_end(60)
+            .margin_start(102)
+            .margin_end(102)
             .can_target(false)
             .visible(false)
             .css_classes(["osd", "year"])

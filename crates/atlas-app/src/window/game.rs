@@ -313,6 +313,8 @@ impl Window {
     fn show_game(&self, on: bool) {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
+        self.layers.popdown();
+        self.layers.set_visible(!on);
         if !on {
             self.game_bar.time_left.set_visible(false);
         }
@@ -321,7 +323,7 @@ impl Window {
         self.split.set_pin_sidebar(on);
         self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "advanced", "check-updates", "reset-practice"] {
+        for name in ["search", "layers", "check-updates", "reset-practice"] {
             let action = self.window.lookup_action(name);
             if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
                 action.set_enabled(!on);
@@ -720,6 +722,36 @@ mod tests {
         let later = "1914\nBefore the First World War";
         assert!(wait(|| w.year.text() == later, s(20)), "{}", w.year.text());
         w.settings.set_int(settings::YEAR, 0).unwrap();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn layers_are_out_of_reach_in_a_game() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Layers");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let is_open = || w.layers.popover().unwrap().is_visible();
+        let is_enabled = || w.window.lookup_action("layers").unwrap().is_enabled();
+        assert!(w.layers.is_visible() && is_enabled() && !is_open());
+        WidgetExt::activate_action(&w.window, "win.layers", None).unwrap();
+        assert!(wait(is_open, s(5)), "the action opens it");
+
+        // Everything can be reached, however low the window is.
+        let content = w.layers.popover().unwrap().child();
+        let content = content.and_downcast::<gtk::ScrolledWindow>().unwrap();
+        assert!(content.max_content_height() < w.map.height());
+        assert_eq!(content.vscrollbar_policy(), gtk::PolicyType::Automatic);
+
+        w.start_game(settings::game(&w.settings));
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert!(wait(|| !is_open(), s(5)), "it closes");
+        assert!(!w.layers.is_visible() && !is_enabled());
+        w.leave_game();
+        assert!(w.layers.is_visible() && is_enabled());
         w.window.destroy();
     }
 

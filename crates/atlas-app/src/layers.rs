@@ -1,4 +1,4 @@
-//! What the map shows, as chosen in the "Advanced" window.
+//! What the map shows, as chosen in the popover on the map.
 
 use atlas_core::geography::{Feature, Layer, min_zoom};
 use atlas_core::spatial::Areas;

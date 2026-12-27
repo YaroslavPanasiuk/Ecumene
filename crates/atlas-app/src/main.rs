@@ -1,5 +1,4 @@
 mod about;
-mod advanced;
 mod bench;
 mod choice;
 mod game_menu;
@@ -8,6 +7,7 @@ mod hover;
 mod hover_card;
 mod i18n;
 mod layers;
+mod layers_ui;
 mod legend;
 mod map;
 mod pane;

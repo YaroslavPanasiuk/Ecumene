@@ -24,6 +24,9 @@ impl From<String> for Choice {
 /// Below this many letters in a line, notes in the open list wrap.
 const NOTE_WIDTH: i32 = 48;
 
+/// What is chosen wraps in the closed row if it has more letters, to leave room for the title.
+const CLOSED_WIDTH: i32 = 18;
+
 /// A row to choose one of these. If any has a note, the row also shows that of the one that is chosen.
 pub fn combo(title: String, choices: Vec<Choice>) -> adw::ComboRow {
     let names: Vec<&str> = choices.iter().map(|choice| choice.name.as_str()).collect();
@@ -68,7 +71,12 @@ fn closed() -> gtk::SignalListItemFactory {
     factory.connect_bind(|_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         if let Some(name) = item.child().and_downcast::<gtk::Label>() {
-            name.set_label(&name_of(item));
+            let text = name_of(item);
+            // A little more, as some letters are wider than others.
+            let width = (text.chars().count() as i32 + 2).min(CLOSED_WIDTH);
+            name.set_width_chars(width);
+            name.set_max_width_chars(width);
+            name.set_label(&text);
         }
     });
     factory
@@ -187,6 +195,19 @@ mod tests {
         pass_time();
         check(2, LONG);
         check(1, NOTE);
+
+        // The narrowest row there is, next to an explanation.
+        gtk::Settings::default().unwrap().set_gtk_font_name(Some("Sans 11"));
+        let row = combo("Countries".into(), vec![LONG.to_string().into()]);
+        row.set_subtitle("Territories that are not listed join their country");
+        let list = gtk::ListBox::new();
+        list.append(&row);
+        window.set_child(Some(&adw::Clamp::builder().maximum_size(312).child(&list).build()));
+        pass_time();
+        let mut all = vec![];
+        labels(row.upcast_ref(), &mut all);
+        let title = all.iter().find(|label| label.label() == "Countries").unwrap();
+        assert_eq!(title.layout().line_count(), 1, "what is chosen leaves room for the title");
         window.destroy();
     }
 }
