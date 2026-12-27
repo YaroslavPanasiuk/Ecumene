@@ -15,11 +15,12 @@ offline, and refreshes its data once a month.
   choose everything yourself: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
   the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Set a time limit
-  for each question and a number of lives if you like. After a mistake the answer is shown for five seconds; click
-  the map or press Space to go on sooner. Every combination has its own best score and best time. Sounds can be
-  turned off in the menu.
+  for each question and a number of lives if you like, or unlimited ones. After a mistake the answer is shown for
+  five seconds, and for flags also the flag of the place that you clicked; click the map or press Space to go on
+  sooner. Every combination has its own best score and best time. Sounds can be turned off in the menu.
 - Practise: the game remembers which questions you got right and wrong. It can ask what you know less sooner, or
-  only your mistakes until you have learnt them.
+  only your mistakes until you have learnt them. With Repeat Mistakes, any game asks what you missed again and ends
+  once you got everything right.
 - See what you know: under Learn, the map shows in green how well you know each country by location, flag or capital.
   Click one to play a game about its continent.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
