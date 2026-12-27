@@ -11,7 +11,7 @@ use crate::format::{
 use crate::model::{FILL_COLORS, Facts, Old, Past, Place, PlaceId, Shape, Status, World};
 
 const MAGIC: &[u8] = b"ECUHIST\0";
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 
 /// The years that have a map. Years BC are negative; there is no year 0.
 pub const YEARS: [i32; 15] =
@@ -29,9 +29,10 @@ pub struct Index {
     pub credits: Vec<String>,
 }
 
-/// What is known of a state: its continents, and what can be asked besides where it is.
+/// What is known of a state: its name, its continents, and what can be asked besides where it is.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Known {
+    pub name: String,
     pub continents: Vec<Continent>,
     pub capital: bool,
     /// Not if its ruler has the same.
@@ -122,6 +123,7 @@ impl Era {
             s.flag_png.is_some() && ruler.is_none_or(|ruler| ruler.flag_png != s.flag_png)
         };
         let known = |s: &State| Known {
+            name: s.name.clone(),
             continents: s.continents.clone(),
             capital: s.capital.is_some(),
             flag: has_own_flag(s),
@@ -210,10 +212,16 @@ mod tests {
     #[test]
     fn the_index_needs_no_maps() {
         let mut bytes = file();
-        let old = Known { continents: vec![Continent::Europe], capital: true, flag: true };
+        let old = Known {
+            name: "Oldland".into(),
+            continents: vec![Continent::Europe],
+            capital: true,
+            flag: true,
+        };
         let homes = vec![Continent::Africa, Continent::Asia];
         // It has the flag of its ruler.
-        let colony = Known { continents: homes, capital: false, flag: false };
+        let name = "Oldland Colony".into();
+        let colony = Known { name, continents: homes, capital: false, flag: false };
         let expected = Index {
             years: vec![(800, vec![old.clone()]), (1914, vec![old, colony])],
             credits: vec!["Flag of Oldland, 1914: Ann, CC BY 4.0".into()],
@@ -228,7 +236,7 @@ mod tests {
 
     #[test]
     fn a_file_of_an_earlier_version_is_refused() {
-        for version in [1, 2] {
+        for version in [1, 2, 3] {
             let mut earlier = file();
             earlier[8] = version;
             let is_refused = |error| matches!(error, FormatError::Unsupported { found } if found == u32::from(version));
@@ -246,8 +254,8 @@ mod tests {
     fn other_files_and_versions_are_refused() {
         assert!(matches!(decode(b"not a file", 1914), Err(FormatError::NotEcumene)));
         let mut newer = file();
-        newer[8] = 4;
-        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 4 })));
+        newer[8] = 5;
+        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 5 })));
     }
 
     #[test]

@@ -6,7 +6,8 @@ use atlas_core::game::Game;
 use atlas_core::geography::{Feature, FeatureId, Form, Group};
 use atlas_core::lists::CountryList;
 use atlas_core::model::{Pt, World};
-use atlas_core::setup::{ALIKE, Catalog, Setup, Topic};
+use atlas_core::progress::Progress;
+use atlas_core::setup::{ALIKE, Catalog, Pick, Setup, Topic};
 use atlas_core::thing::{Thing, click_feature};
 
 fn world() -> World {
@@ -26,6 +27,7 @@ fn setup(topics: &[Topic], list: CountryList, continents: &[Continent]) -> Setup
         year: None,
         seconds: None,
         lives: 1,
+        pick: Pick::Random,
     }
 }
 
@@ -88,7 +90,8 @@ fn the_white_nile_is_right_for_the_nile_but_not_the_reverse() {
     };
     let setup = setup(&[Topic::Nature(Group::Rivers)], CountryList::Iso, &[Continent::Africa]);
     let answers = |name: &str| {
-        let mut games = (0..).map(|seed| Game::new(&w, &setup, seed).unwrap());
+        let mut games =
+            (0..).map(|seed| Game::new(&w, &setup, &Progress::default(), seed).unwrap());
         let game = games.find(|game| game.question().unwrap().thing == river(name)).unwrap();
         game.question().unwrap().answers.clone()
     };

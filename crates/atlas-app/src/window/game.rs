@@ -11,7 +11,7 @@ use atlas_core::game::{Game, Mark, Question, Verdict};
 use atlas_core::geography::FeatureId;
 use atlas_core::lists::CountryList;
 use atlas_core::model::World;
-use atlas_core::setup::{Setup, Topic};
+use atlas_core::setup::{Pick, Setup, Topic};
 use atlas_core::thing::Thing;
 use atlas_core::timing::{Clock, Score};
 use gtk::{gdk, gio, glib};
@@ -184,7 +184,8 @@ impl Window {
             self,
             move |setup| this.start_game(setup)
         );
-        game_menu::present(&self.window, atlas.catalogs.clone(), &self.settings, start);
+        let progress = self.notebook.progress().clone();
+        game_menu::present(&self.window, atlas.catalogs.clone(), &self.settings, progress, start);
     }
 
     /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
@@ -237,7 +238,14 @@ impl Window {
         let Some(shown) = self.atlas.borrow().clone() else { return };
         let atlas = other.as_ref().map_or(&shown, |(atlas, _)| atlas).clone();
         let seed = glib::real_time() as u64;
-        let Some(game) = Game::new(&atlas.world, &setup, seed) else { return };
+        let game = Game::new(&atlas.world, &setup, &self.notebook.progress(), seed);
+        let Some(game) = game else {
+            // "Play Again" after the last mistake was learnt.
+            if setup.pick == Pick::Mistakes {
+                self.toasts.add_toast(adw::Toast::new(&tr("No mistakes to practise here")));
+            }
+            return;
+        };
         let earlier = self.round.take().map(|round| round.before);
         let before = earlier.unwrap_or_else(|| {
             let selected = self.map.selected().map(|hit| Known::new(hit, &shown.world));
@@ -252,7 +260,8 @@ impl Window {
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
-        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.lives > 1);
+        let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
+        self.game_bar.begin(has_flags, setup.seconds.is_some(), has_lives);
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());
         let missed_at = Duration::ZERO;
@@ -312,7 +321,7 @@ impl Window {
         self.split.set_pin_sidebar(on);
         self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "advanced", "check-updates"] {
+        for name in ["search", "advanced", "check-updates", "reset-practice"] {
             let action = self.window.lookup_action(name);
             if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
                 action.set_enabled(!on);
@@ -390,7 +399,9 @@ impl Window {
                 round.millis = round.clock.elapsed(now).as_millis() as u32;
                 let points = round.game.found() as u32;
                 let score = Score { points, millis: Some(round.millis) };
-                settings::record(&self.settings, &round.key, score);
+                if round.setup.has_score() {
+                    settings::record(&self.settings, &round.key, score);
+                }
                 if verdict == Verdict::Won {
                     round.clock.pause(now);
                 } else {
@@ -401,6 +412,11 @@ impl Window {
                 round.clock.pause(now);
                 round.missed_at = now;
             }
+        }
+        if let Some(round) = self.round.borrow().as_ref()
+            && let Some((id, is_right)) = round.game.answered()
+        {
+            self.notebook.note(id, is_right);
         }
         self.refresh_game(match verdict {
             Verdict::Found(thing) => Some(thing),
@@ -438,7 +454,7 @@ impl Window {
             reached_end: round.game.reached_end(),
             score: Score { points: round.game.found() as u32, millis: Some(round.millis) },
             total: round.game.total(),
-            best_before: round.best_before,
+            best_before: round.setup.has_score().then_some(round.best_before),
         });
     }
 
@@ -578,16 +594,22 @@ mod tests {
         until()
     }
 
+    /// Each test needs a name of its own, as they share a process.
+    fn open(test: &str) -> Rc<Window> {
+        adw::init().unwrap();
+        let id = format!("{}.{test}", crate::APP_ID);
+        let flags = gio::ApplicationFlags::NON_UNIQUE;
+        let app = adw::Application::builder().application_id(id).flags(flags).build();
+        app.register(gio::Cancellable::NONE).unwrap();
+        Window::new(&app, true)
+    }
+
     /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
     #[gtk::test]
     #[ignore = "needs a display and takes ten seconds"]
     fn lessons_wait_or_are_skipped() {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
-        adw::init().unwrap();
-        let flags = gio::ApplicationFlags::NON_UNIQUE;
-        let app = adw::Application::builder().application_id(crate::APP_ID).flags(flags).build();
-        app.register(gio::Cancellable::NONE).unwrap();
-        let w = Window::new(&app, true);
+        let w = open("Lessons");
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
@@ -631,6 +653,47 @@ mod tests {
         wait(|| false, Duration::from_millis(600));
         assert_eq!(press_space(), 1);
         assert!(!is_paused(), "Space goes on");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn mistakes_can_be_practised() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Mistakes");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let judge = |is_right: bool| {
+            let verdict = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().thing;
+                let click = atlas_core::spatial::Click { on: Some(asked), reach: vec![asked] };
+                if is_right { game.judge(&click) } else { game.run_out() }
+            };
+            w.follow(verdict);
+        };
+        w.start_game(settings::game(&w.settings));
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        let missed = w.round.borrow().as_ref().unwrap().game.question().unwrap().id.clone();
+        judge(false);
+        assert!(!w.is_asking() && w.notebook.progress().is_mistake(&missed));
+
+        let mistakes = Setup { pick: Pick::Mistakes, ..settings::game(&w.settings) };
+        for _ in 0..3 {
+            w.start_game(mistakes.clone());
+            assert!(w.is_asking(), "it is still to be learnt");
+            assert_eq!(w.round.borrow().as_ref().unwrap().game.total(), 1);
+            judge(true);
+        }
+        let key = w.round.borrow().as_ref().unwrap().key.clone();
+        assert_eq!(settings::best(&w.settings, &key).points, 0, "there is no best score");
+        w.start_game(mistakes);
+        assert!(!w.is_asking(), "nothing is left, so the last result stays");
+        assert!(w.result.root.is_visible());
         w.leave_game();
         w.window.destroy();
     }

@@ -8,7 +8,8 @@ use atlas_core::continents::Continent;
 use atlas_core::geography::Group;
 use atlas_core::history::YEARS_WITH_CONTINENTS;
 use atlas_core::lists::CountryList;
-use atlas_core::setup::{Catalog, Setup, Topic};
+use atlas_core::progress::Progress;
+use atlas_core::setup::{Catalog, Pick, Setup, Topic};
 use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
@@ -52,6 +53,26 @@ fn group_name(group: Group) -> String {
         Group::Ranges => tr("Ranges"),
         Group::Deserts => tr("Deserts"),
         Group::FamousPlaces => tr("Famous Places"),
+    }
+}
+
+fn pick_name(pick: Pick) -> String {
+    match pick {
+        // Translators: a game that asks questions in any order.
+        Pick::Random => tr("Random"),
+        // Translators: a game in which places that the player does not know well tend to come first.
+        Pick::WeakFirst => tr("Weak Spots First"),
+        // Translators: a game that only asks what the player got wrong before.
+        Pick::Mistakes => tr("My Mistakes"),
+    }
+}
+
+/// Explains what the name does not say.
+fn pick_text(pick: Pick) -> String {
+    match pick {
+        Pick::Random => String::new(),
+        Pick::WeakFirst => tr("What you know less tends to come sooner"),
+        Pick::Mistakes => tr("Until you get each one right three times in a row"),
     }
 }
 
@@ -132,7 +153,12 @@ fn visible(year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
 
 /// How many questions the game will have or what is missing, and whether it can start. Instead of a setup
 /// there can be a text that says what is missing for one.
-fn summary(catalog: &Catalog, setup: Result<&Setup, String>, best: Score) -> (String, bool) {
+fn summary(
+    catalog: &Catalog,
+    setup: Result<&Setup, String>,
+    progress: &Progress,
+    best: Score,
+) -> (String, bool) {
     let missing = |text: String| (text, false);
     let setup = match setup {
         Ok(setup) => setup,
@@ -144,15 +170,19 @@ fn summary(catalog: &Catalog, setup: Result<&Setup, String>, best: Score) -> (St
     if setup.has_continents() && setup.continents.is_empty() {
         return missing(tr("Choose where to play"));
     }
-    let (total, available) = (catalog.total(setup), catalog.available(setup));
+    let available = catalog.asked(setup, progress).len();
+    let total = setup.limited(available);
     let mut text = match (total, available) {
+        (0, _) if catalog.available(setup) > 0 => {
+            return missing(tr("No mistakes to practise here"));
+        }
         (0, _) => return missing(tr("There is nothing to ask here")),
         (1, 1) => tr("1 question"),
         _ if total == available => trf("{} questions", &[&total.to_string()]),
         // Translators: such as "50 of 170 questions", if the player wants fewer than there are.
         _ => trf("{} of {} questions", &[&total.to_string(), &available.to_string()]),
     };
-    if best.points > 0 {
+    if best.points > 0 && setup.has_score() {
         text = format!("{text} · {}", trf("Best: {}", &[&score_text(best)]));
     }
     (text, true)
@@ -213,6 +243,7 @@ struct Form {
     list_frame: gtk::ListBox,
     world: gtk::ToggleButton,
     continents: [(Continent, gtk::ToggleButton); 7],
+    pick: adw::ComboRow,
     limit: adw::ComboRow,
     number: adw::EntryRow,
     time: adw::ComboRow,
@@ -291,6 +322,12 @@ impl Form {
             list,
             world,
             continents,
+            pick: combo(
+                // Translators: whether a game asks at random or, for example, only about mistakes.
+                tr("Which Questions"),
+                Pick::ALL.map(pick_name).to_vec(),
+                Pick::ALL.iter().position(|p| *p == last.pick).unwrap_or(0) as u32,
+            ),
             limit: combo(tr("Questions"), limits, choice_row(&LIMITS, last.limit)),
             number: entry(tr("Number of Questions"), last.limit.unwrap_or(25)),
             time: combo(tr("Time per Question"), times, choice_row(&SECONDS, last.seconds)),
@@ -314,6 +351,7 @@ impl Form {
             .margin_end(18)
             .build();
         let game = rows(&[
+            self.pick.upcast_ref(),
             self.limit.upcast_ref(),
             self.number.upcast_ref(),
             self.time.upcast_ref(),
@@ -339,6 +377,10 @@ impl Form {
     /// The year of the chosen map, or nothing for today's.
     fn year(&self) -> Option<i32> {
         self.years.get((self.map.selected() as usize).checked_sub(1)?).copied()
+    }
+
+    fn pick(&self) -> Pick {
+        Pick::ALL.get(self.pick.selected() as usize).copied().unwrap_or_default()
     }
 
     /// What the player ticked, also if that is hidden.
@@ -387,6 +429,7 @@ impl Form {
             year: self.year(),
             seconds,
             lives: self.lives.value() as u32,
+            pick: self.pick(),
         })
     }
 
@@ -409,6 +452,8 @@ impl Form {
         self.nature_section.set_visible(parts.nature);
         self.which_frame.set_visible(parts.which_ones);
         self.places_section.set_visible(parts.continents);
+        self.pick.set_subtitle(&pick_text(self.pick()));
+        self.lives.set_visible(self.pick() != Pick::Mistakes);
         self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
         self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
     }
@@ -455,7 +500,7 @@ impl Form {
                 changed();
             }
         ));
-        for row in [&self.map, &self.list, &self.which, &self.limit, &self.time] {
+        for row in [&self.map, &self.list, &self.which, &self.pick, &self.limit, &self.time] {
             let changed = changed.clone();
             row.connect_selected_notify(move |_| changed());
         }
@@ -477,6 +522,7 @@ pub fn present(
     parent: &impl IsA<gtk::Widget>,
     catalogs: Catalogs,
     settings: &gio::Settings,
+    progress: Progress,
     start: impl Fn(Setup) + 'static,
 ) {
     let form = Rc::new(Form::new(&settings::game(settings), catalogs.years()));
@@ -502,8 +548,8 @@ pub fn present(
             form.tidy(&catalog.topics());
             let setup = form.setup();
             let best = setup.as_ref().map(|s| settings::best(&settings, &catalog.key(s)));
-            let (line, can_start) =
-                summary(catalog, setup.as_ref().map_err(Clone::clone), best.unwrap_or_default());
+            let setup = setup.as_ref().map_err(Clone::clone);
+            let (line, can_start) = summary(catalog, setup, &progress, best.unwrap_or_default());
             text.set_label(&line);
             button.set_sensitive(can_start);
         }
@@ -583,6 +629,11 @@ mod tests {
     use atlas_core::fixtures::playable_world;
     use atlas_core::history::Known;
 
+    /// Of a player who has not played yet, unless they have to know something.
+    fn summary(catalog: &Catalog, setup: Result<&Setup, String>, best: Score) -> (String, bool) {
+        super::summary(catalog, setup, &Progress::default(), best)
+    }
+
     /// No score yet.
     const NONE: Score = Score { points: 0, millis: None };
 
@@ -609,6 +660,7 @@ mod tests {
             year: None,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         }
     }
 
@@ -644,6 +696,26 @@ mod tests {
         let one =
             Setup { topics: vec![Topic::Capital], continents: vec![Continent::Europe], ..setup() };
         assert_eq!(summary(&catalog(), Ok(&one), NONE), ("1 question".into(), true));
+    }
+
+    #[test]
+    fn the_summary_counts_mistakes() {
+        let mut progress = Progress::default();
+        let of = |progress: &Progress, continents: &[Continent], limit| {
+            let continents = continents.to_vec();
+            let setup = Setup { pick: Pick::Mistakes, continents, limit, ..setup() };
+            super::summary(&catalog(), Ok(&setup), progress, Score { points: 9, millis: None })
+        };
+        let none = ("No mistakes to practise here".to_string(), false);
+        assert_eq!(of(&progress, &Continent::ALL, None), none);
+        for id in ["find-places:KEN", "find-places:TZA"] {
+            progress.note(id, false, 0);
+        }
+        assert_eq!(of(&progress, &Continent::ALL, None), ("2 questions".into(), true));
+        assert_eq!(of(&progress, &Continent::ALL, Some(1)), ("1 of 2 questions".into(), true));
+        assert_eq!(of(&progress, &[Continent::Europe], None), none);
+        let empty = of(&progress, &[Continent::Antarctica], None);
+        assert_eq!(empty, ("There is nothing to ask here".into(), false));
     }
 
     #[test]
@@ -709,7 +781,7 @@ mod tests {
     }
 
     fn states(count: usize, capital: bool) -> Vec<Known> {
-        vec![Known { continents: vec![], capital, flag: false }; count]
+        vec![Known { name: "Rome".into(), continents: vec![], capital, flag: false }; count]
     }
 
     #[test]

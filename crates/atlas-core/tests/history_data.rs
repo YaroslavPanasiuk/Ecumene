@@ -7,7 +7,8 @@ use atlas_core::format;
 use atlas_core::game::Game;
 use atlas_core::history::{YEARS, YEARS_WITH_CONTINENTS, decode, index};
 use atlas_core::lists::CountryList;
-use atlas_core::setup::{ALIKE_OLD, Catalog, Setup, Topic};
+use atlas_core::progress::Progress;
+use atlas_core::setup::{ALIKE_OLD, Catalog, Pick, Setup, Topic};
 use atlas_core::spatial::{Areas, Hit, SpatialIndex};
 
 const ALL: Areas = Areas { conflicts: true, disputes: true };
@@ -278,10 +279,12 @@ fn the_menu_counts_what_a_game_on_an_old_map_asks() {
                 famous: true,
                 seconds: None,
                 lives: 1,
+                pick: Pick::Random,
             };
             assert_eq!(menu.available(&setup), game.available(&setup), "{setup:?}");
             assert_eq!(menu.things(&setup).len(), game.things(&setup).len(), "{setup:?}");
-            let asked = Game::new(&world, &setup, 0).map_or(0, |game| game.total());
+            let asked =
+                Game::new(&world, &setup, &Progress::default(), 0).map_or(0, |game| game.total());
             assert_eq!(menu.available(&setup), asked, "{setup:?}");
         }
     }

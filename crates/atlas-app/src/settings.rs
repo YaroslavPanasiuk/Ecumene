@@ -6,7 +6,7 @@ use atlas_core::continents::Continent;
 use atlas_core::history::YEARS;
 use atlas_core::lists::CountryList;
 use atlas_core::project::Projection;
-use atlas_core::setup::{Setup, Topic};
+use atlas_core::setup::{Pick, Setup, Topic};
 use atlas_core::timing::Score;
 use gtk::{gio, glib, prelude::*};
 
@@ -75,6 +75,7 @@ struct SavedGame {
     /// 0 is no limit.
     seconds: u32,
     lives: u32,
+    pick: String,
 }
 
 impl SavedGame {
@@ -90,6 +91,7 @@ impl SavedGame {
             year: known_year(self.year),
             seconds: (self.seconds > 0).then_some(self.seconds.min(MAX_SECONDS)),
             lives: self.lives.clamp(1, MAX_LIVES),
+            pick: Pick::from_id(&self.pick),
         }
     }
 }
@@ -106,6 +108,7 @@ impl From<&Setup> for SavedGame {
             year: setup.year.unwrap_or(0),
             seconds: setup.seconds.unwrap_or(0),
             lives: setup.lives,
+            pick: setup.pick.id().into(),
         }
     }
 }
@@ -123,6 +126,7 @@ pub fn game(settings: &gio::Settings) -> Setup {
         year: settings.int("game-year"),
         seconds: settings.uint("game-seconds"),
         lives: settings.uint("game-lives"),
+        pick: settings.string("game-pick").into(),
     };
     saved.setup()
 }
@@ -138,6 +142,7 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_int("game-year", saved.year));
     warn(settings.set_uint("game-seconds", saved.seconds));
     warn(settings.set_uint("game-lives", saved.lives));
+    warn(settings.set_string("game-pick", &saved.pick));
 }
 
 /// The best score under a key from a `Catalog`, or 0 points.
@@ -271,6 +276,7 @@ mod tests {
             year: Some(-500),
             seconds: None,
             lives: 3,
+            pick: Pick::WeakFirst,
         };
         for (limit, seconds) in [(None, Some(10)), (Some(25), None)] {
             let setup = Setup { limit, seconds, ..setup.clone() };
@@ -310,6 +316,7 @@ mod tests {
             year: default("game-year").parse().unwrap(),
             seconds: default("game-seconds").parse().unwrap(),
             lives: default("game-lives").parse().unwrap(),
+            pick: default("game-pick"),
         };
         let expected = Setup {
             topics: vec![Topic::Location],
@@ -321,6 +328,7 @@ mod tests {
             year: None,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         };
         assert_eq!(first.setup(), expected);
     }

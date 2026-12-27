@@ -9,6 +9,7 @@ pub mod geography;
 pub mod history;
 pub mod lists;
 pub mod model;
+pub mod progress;
 pub mod project;
 mod reproject;
 pub mod search;
