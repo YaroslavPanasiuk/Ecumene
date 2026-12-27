@@ -228,8 +228,10 @@ impl MapView {
         named.or_else(|| feature_at(world, camera.to_world(at, size), camera.scale, shown))
     }
 
-    fn click(&self, at: (f32, f32)) {
+    pub(super) fn click(&self, at: (f32, f32)) {
         let imp = self.imp();
+        // It is not known during a drag, which any press may become.
+        imp.pointer.set(Some(at));
         if imp.look.borrow().is_some() {
             let mut clicks = imp.clicks.get();
             // Clicks are compared by where they are in the window.

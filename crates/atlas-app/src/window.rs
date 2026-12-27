@@ -8,6 +8,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
+use atlas_core::model::PlaceId;
+use atlas_core::progress::steps;
 use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
@@ -23,6 +25,7 @@ use crate::map::gl::Level;
 use crate::map::{self, MapView};
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
+use crate::progress_ui::offers;
 use crate::search_ui::Search;
 use crate::settings::Mode;
 use crate::sound::Player;
@@ -30,7 +33,7 @@ use crate::store::{self, Atlas};
 use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
 use crate::year_badge::YearBadge;
-use crate::{about, layers_ui, mode_ui, settings, updater};
+use crate::{about, layers_ui, mode_ui, progress_ui, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -45,6 +48,10 @@ pub struct Window {
     games_button: gtk::Button,
     search: Rc<Search>,
     legend: Legend,
+    /// Explains the colours of the map in Learn.
+    progress: progress_ui::Panel,
+    /// Offers games about a country that was clicked there.
+    offer: progress_ui::Popover,
     /// Opens the choice of what the map shows.
     layers: gtk::MenuButton,
     card: HoverCard,
@@ -84,7 +91,8 @@ const MIN_POPOVER: i32 = 120;
 impl Window {
     pub fn new(app: &adw::Application, bench: bool) -> Rc<Self> {
         let this = Rc::new_cyclic(|this: &std::rc::Weak<Self>| {
-            let (this, this_again) = (this.clone(), this.clone());
+            let (this, this_again, learner) = (this.clone(), this.clone(), this.clone());
+            let player = this.clone();
             let search = Search::new(move |found| {
                 if let Some(this) = this.upgrade() {
                     this.go_to(found);
@@ -96,7 +104,18 @@ impl Window {
                     this.play(choice);
                 }
             });
-            Self::build(app, search, games)
+            let progress = progress_ui::Panel::new(move || {
+                if let Some(this) = learner.upgrade() {
+                    this.show_progress();
+                }
+            });
+            let overlay = gtk::Overlay::new();
+            let offer = progress_ui::Popover::new(&overlay, move |setup| {
+                if let Some(this) = player.upgrade() {
+                    this.play_setup(setup, true);
+                }
+            });
+            Self::build(app, search, games, progress, (overlay, offer))
         });
         this.add_actions();
         this.connect_map();
@@ -114,7 +133,13 @@ impl Window {
         this
     }
 
-    fn build(app: &adw::Application, search: Rc<Search>, games: Games) -> Self {
+    fn build(
+        app: &adw::Application,
+        search: Rc<Search>,
+        games: Games,
+        progress: progress_ui::Panel,
+        (overlay, offer): (gtk::Overlay, progress_ui::Popover),
+    ) -> Self {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
         let sounds = format!("win.{}", settings::SOUNDS);
@@ -145,8 +170,9 @@ impl Window {
         let map = MapView::default();
         let card = HoverCard::new();
         let legend = Legend::new();
-        let overlay = gtk::Overlay::builder().child(&map).build();
+        overlay.set_child(Some(&map));
         overlay.add_overlay(&legend.root);
+        overlay.add_overlay(&progress.root);
         // Translators: what the map shows, such as borders, names and rivers.
         let layers = gtk::MenuButton::builder()
             .label(tr("Layers"))
@@ -241,6 +267,8 @@ impl Window {
             games_button,
             search,
             legend,
+            progress,
+            offer,
             layers,
             card,
             year,
@@ -474,6 +502,7 @@ impl Window {
 
     fn show_layers(&self) {
         let layers = Layers::read(&self.settings);
+        let layers = if self.is_learning() { layers.learning() } else { layers };
         self.map.set_layers(layers);
         let atlas = self.atlas.borrow();
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
@@ -514,6 +543,20 @@ impl Window {
         if let Some(atlas) = self.atlas.borrow().as_deref().filter(|_| is_learning) {
             self.games.update(&atlas.catalogs, &self.settings, &self.notebook.progress());
         }
+        self.show_progress();
+    }
+
+    /// Colours the map in Learn by what the player knows. An earlier map may still be there for a moment.
+    fn show_progress(&self) {
+        let atlas = self.atlas.borrow();
+        let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.year().is_none());
+        let topic = self.progress.topic();
+        let steps = atlas.map(|a| steps(&a.world, topic, &self.notebook.progress()));
+        self.progress.show(steps.as_deref());
+        if *self.map.progress() != steps {
+            self.map.set_progress(steps);
+            self.card.reset();
+        }
     }
 
     fn enable(&self, actions: &[&str], is_enabled: bool) {
@@ -528,8 +571,10 @@ impl Window {
     /// Shows the games in Learn, and nothing beside the map elsewhere until something is selected.
     fn show_side(&self) {
         self.map.select(None);
+        self.offer.root.popdown();
         if self.is_learning() {
             self.side.set_visible_child(&self.games.root);
+            self.map.set_spotlight(None); // No natural places there.
         }
         self.split.set_show_sidebar(self.is_learning());
     }
@@ -614,9 +659,22 @@ impl Window {
         }
     }
 
+    /// Offers games about the continents of a country, on the topic of the colours.
+    fn offer_games(&self, id: PlaceId) {
+        let atlas = self.atlas.borrow();
+        let (Some(atlas), Some(steps)) = (atlas.as_deref(), &*self.map.progress()) else { return };
+        let (width, height) = self.map.size();
+        let at = self.map.pointer().unwrap_or((width / 2.0, height / 2.0));
+        let (place, topic) = (&atlas.world.places[id.index()], self.progress.topic());
+        let offers = offers(atlas.catalogs.of(None), &place.key, topic, atlas.list);
+        self.card.reset();
+        self.offer.present(at, &place.name, topic, steps[id.index()], offers);
+    }
+
     /// Tells about what was clicked. In Learn the games have the place of the details.
     fn click(self: &Rc<Self>, hit: Option<Hit>) {
         match hit {
+            Some(Hit::Place(id)) if self.is_learning() => self.offer_games(id),
             _ if self.is_learning() => {}
             Some(hit) => self.select(hit),
             None => self.close(),
@@ -624,6 +682,17 @@ impl Window {
     }
 
     fn connect_map(self: &Rc<Self>) {
+        // GTK would give the focus to the first game, which Enter would then start.
+        self.offer.root.connect_closed(glib::clone!(
+            #[weak(rename_to = map)]
+            self.map,
+            move |_| {
+                // Only once GTK has moved the focus itself.
+                glib::idle_add_local_once(move || {
+                    map.grab_focus();
+                });
+            }
+        ));
         self.map.connect_local(
             "hovered",
             false,
@@ -633,7 +702,10 @@ impl Window {
                 #[upgrade_or]
                 None,
                 move |_| {
-                    if let Some(atlas) = this.atlas.borrow().as_deref() {
+                    // The offer already tells about what was clicked.
+                    let atlas = this.atlas.borrow();
+                    if let Some(atlas) = atlas.as_deref().filter(|_| !this.offer.root.is_visible())
+                    {
                         this.card.follow(&this.map, &atlas.world);
                     }
                     None
@@ -677,6 +749,7 @@ impl Window {
     fn show(self: &Rc<Self>, atlas: Arc<Atlas>, first: Option<(usize, Level)>) {
         self.games.set_ready(true);
         self.card.reset();
+        self.offer.root.popdown();
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.split.shows_sidebar());
@@ -703,11 +776,15 @@ impl Window {
     /// Shows the world that is already open in another projection.
     fn show_projected(self: &Rc<Self>, atlas: Arc<Atlas>, first: Option<(usize, Level)>) {
         self.card.reset();
-        self.atlas.replace(Some(atlas.clone()));
+        let old = self.atlas.replace(Some(atlas.clone()));
+        if old.is_none_or(|old| old.projection != atlas.projection) {
+            self.offer.root.popdown(); // What it points at has moved.
+        }
         let selected = self.map.selected();
         self.map.set_atlas(atlas.clone(), first);
         self.map.select(selected);
         self.search.set_atlas(atlas);
+        self.show_progress();
     }
 
     /// Reads the world on a worker thread, so that the window appears at once. The file is read again for

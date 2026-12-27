@@ -4,6 +4,7 @@
 
 use adw::prelude::*;
 use atlas_core::game::Mark;
+use atlas_core::progress::Step;
 use gtk::gdk::RGBA;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +126,26 @@ impl Theme {
                 Some(oklch(if self.dark { 0.75 } else { 0.55 }, 0.14, hue))
             }
         }
+    }
+
+    /// The colour of a country by how well the player knows it, from pale to strong. Always green, as blue
+    /// would look like water.
+    pub fn step(&self, step: Step) -> Rgb {
+        let green = |day: (f32, f32), night: (f32, f32)| {
+            let (light, chroma) = if self.dark { night } else { day };
+            oklch(light, chroma, 150.0)
+        };
+        match step {
+            Step::NotAsked => self.empty_land(),
+            Step::Practise => green((0.79, 0.08), (0.40, 0.05)),
+            Step::Learning => green((0.70, 0.12), (0.49, 0.09)),
+            Step::Known => green((0.60, 0.13), (0.58, 0.13)),
+        }
+    }
+
+    /// The same for a place that may have no question. It looks as if it was never asked.
+    pub fn progress(&self, step: Option<Step>) -> Rgb {
+        self.step(step.unwrap_or(Step::NotAsked))
     }
 
     /// The same for a natural place, which may be blue.
@@ -455,6 +476,36 @@ mod tests {
                     assert!(d >= 0.04, "{name}: {d} between {water:?} and {mark:?}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn steps_can_be_told_apart() {
+        let bright = |c| ((lightness(c) + 16.0) / 116.0).powi(3) + 0.05;
+        for (name, theme) in themes() {
+            let steps = Step::ALL.map(|step| theme.step(step));
+            for (i, a) in steps.iter().enumerate() {
+                for b in steps[i + 1..].iter().chain([&theme.ocean]) {
+                    let d = distance(*a, *b);
+                    assert!(d >= 0.06, "{name}: {d} between {a:?} and {b:?}");
+                }
+                // The first is land without a state, which is on every map beside conflicts.
+                for (shade, old) in (0..4).flat_map(|s| [(s, false), (s, true)]).filter(|_| i > 0) {
+                    let d = distance(*a, conflict(shade, old, theme.dark));
+                    assert!(d >= 0.1, "{name}: {a:?} is like a conflict");
+                }
+                let (text, ground) = (bright(theme.text), bright(*a));
+                let contrast = text.max(ground) / text.min(ground);
+                assert!(contrast >= 3.0, "{name}: {contrast} on {a:?}");
+            }
+            let lch = steps.map(to_oklch);
+            for pair in lch.windows(2) {
+                let grows = pair[1].0 - pair[0].0;
+                let stronger = if theme.dark { grows } else { -grows };
+                assert!(stronger >= 0.05, "{name}: {stronger}");
+            }
+            assert!(lch[0].1 < 0.02, "{name}: no hue");
+            assert!(lch[1..].iter().all(|(_, _, hue)| (130.0..170.0).contains(hue)), "{name}");
         }
     }
 }

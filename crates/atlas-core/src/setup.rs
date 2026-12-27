@@ -364,7 +364,8 @@ pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
         || lists.iter().any(alike)
 }
 
-fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
+/// Whether there is a question about a place of today or of an earlier year.
+pub(crate) fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
     match topic {
         Topic::Nature(_) => false,
         Topic::Location => true,

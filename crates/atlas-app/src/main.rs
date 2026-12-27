@@ -15,6 +15,7 @@ mod mode_ui;
 mod pane;
 mod pane_view;
 mod practice;
+mod progress_ui;
 mod search_ui;
 mod settings;
 mod sound;

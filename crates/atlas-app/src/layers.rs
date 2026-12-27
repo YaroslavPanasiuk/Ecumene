@@ -62,6 +62,17 @@ impl Layers {
         }
     }
 
+    /// What Learn shows of it: only countries, as their colours tell what the player knows.
+    pub fn learning(self) -> Self {
+        Self {
+            borders: true,
+            names: self.names,
+            todays_borders: false,
+            areas: Areas { conflicts: false, disputes: false },
+            geography: [false; 5],
+        }
+    }
+
     /// Whether a feature is on the map at a zoom relative to the whole world.
     pub fn shows(&self, feature: &Feature, zoom: f32) -> bool {
         // The little more makes up for rounding when the whole world is in view.
@@ -101,5 +112,20 @@ mod tests {
         for layer in Layer::ALL {
             assert_eq!(default(key(layer)), Some(false), "{layer:?}");
         }
+    }
+
+    #[test]
+    fn learn_shows_only_countries() {
+        let all = Layers {
+            names: false,
+            todays_borders: true,
+            geography: [true; 5],
+            ..Layers::default()
+        };
+        let areas = Areas { conflicts: false, disputes: false };
+        let expected = Layers { names: false, areas, ..Layers::default() };
+        assert_eq!(all.learning(), expected);
+        let few = Layers { borders: false, names: true, ..all };
+        assert_eq!(few.learning(), Layers { names: true, ..expected }, "borders are needed");
     }
 }

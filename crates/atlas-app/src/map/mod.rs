@@ -12,7 +12,7 @@ mod press;
 mod render;
 mod shapes;
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::sync::{Arc, OnceLock};
 
 use adw::prelude::*;
@@ -20,6 +20,7 @@ use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, Group, Layer};
 use atlas_core::model::{Place, PlaceId};
+use atlas_core::progress::Step;
 use atlas_core::project::Projection;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::Thing;
@@ -99,6 +100,9 @@ mod imp {
         pub hovered_feature: Cell<Option<FeatureId>>,
         pub activated: Cell<Option<Hit>>,
         pub look: RefCell<Option<Look>>,
+        /// How well the player knows each place, by its number, while the map shows that. Nothing for places
+        /// without a question.
+        pub progress: RefCell<Option<Vec<Option<Step>>>>,
         /// What was last clicked in a game.
         pub clicked: RefCell<Click>,
         pub clicks: Cell<press::Clicks>,
@@ -199,6 +203,7 @@ mod imp {
             let (atlas, Some(camera)) = (self.atlas.borrow(), self.camera.get()) else { return };
             let Some(atlas) = atlas.as_deref() else { return };
             let look = self.look.borrow();
+            let progress = self.progress.borrow();
             let (selected, bright) = map.outlined();
             let scene = render::Scene {
                 atlas,
@@ -207,6 +212,7 @@ mod imp {
                 theme: colors::Theme::of(&*map),
                 selected,
                 look: look.as_ref(),
+                progress: progress.as_deref(),
                 bright,
                 layers: self.layers.get(),
                 spotlight: self.spotlight.get(),
@@ -239,7 +245,7 @@ impl Default for MapView {
 }
 
 impl MapView {
-    fn size(&self) -> (f32, f32) {
+    pub fn size(&self) -> (f32, f32) {
         (self.width() as f32, self.height() as f32)
     }
 
@@ -306,9 +312,14 @@ impl MapView {
         let look = imp.look.borrow();
         // A game always shows countries, as they are asked or help to find the way.
         let borders = layers.borders || look.is_some();
-        let marks: Vec<_> = look.iter().flat_map(|look| &look.marks).collect();
-        let marks: Vec<_> =
-            marks.into_iter().map(|m| theme.mark(*m).map(|c| c.alpha(1.0))).collect();
+        let progress = imp.progress.borrow();
+        // The colours that places have now instead of their usual ones, by their number.
+        let own: Vec<Option<colors::Rgb>> = match (&*look, &*progress) {
+            (Some(look), _) => look.marks.iter().map(|mark| theme.mark(*mark)).collect(),
+            (None, Some(steps)) => steps.iter().map(|step| Some(theme.progress(*step))).collect(),
+            (None, None) => vec![],
+        };
+        let marks: Vec<_> = own.iter().map(|color| color.map(|c| c.alpha(1.0))).collect();
         let atlas = imp.atlas.borrow();
         let old = atlas.as_ref().is_some_and(|a| a.world.old.is_some());
         let world = atlas.as_ref().map(|a| &a.world);
@@ -359,7 +370,8 @@ impl MapView {
         // The coast of each place, and the band around it.
         let edge = |(a, p): (&Arc<Atlas>, &Place)| {
             let mark = look.as_ref().map(|look| look.mark(Thing::Place(p.id)));
-            let fill = mark.and_then(|m| theme.mark(m)).unwrap_or(usual[p.color as usize % 6]);
+            let fill = own.get(p.id.index()).copied().flatten();
+            let fill = fill.unwrap_or(usual[p.color as usize % 6]);
             let takes_part = mark != Some(Mark::Outside);
             let coast = if takes_part { theme.coast(fill) } else { theme.faint_coast(fill) };
             let scale = self.camera().scale;
@@ -432,6 +444,7 @@ impl MapView {
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
+        self.imp().progress.take();
         self.clear_outlines();
         let shown = (atlas.year(), atlas.list);
         let old = self.imp().atlas.replace(Some(atlas));
@@ -614,6 +627,43 @@ impl MapView {
         // In a game that says nothing, but the card has to go.
         self.emit_by_name::<()>("hovered", &[]);
         self.redraw();
+    }
+
+    /// Colours places by how well the player knows them, or as usual again. A game goes before it.
+    pub fn set_progress(&self, steps: Option<Vec<Option<Step>>>) {
+        if *self.imp().progress.borrow() != steps {
+            self.imp().progress.replace(steps);
+            self.redraw();
+        }
+    }
+
+    /// What `set_progress` was given for this world.
+    pub fn progress(&self) -> Ref<'_, Option<Vec<Option<Step>>>> {
+        self.imp().progress.borrow()
+    }
+
+    #[cfg(test)]
+    pub fn layers(&self) -> Layers {
+        self.imp().layers.get()
+    }
+
+    #[cfg(test)]
+    pub fn spotlight(&self) -> Option<FeatureId> {
+        self.imp().spotlight.get()
+    }
+
+    #[cfg(test)]
+    pub fn click_on(&self, at: (f32, f32)) {
+        self.click(at);
+    }
+
+    /// As if the pointer was over something.
+    #[cfg(test)]
+    pub fn point_at(&self, hit: Hit) {
+        self.imp().pointer.set(Some((200.0, 100.0)));
+        self.imp().hovered.set(Some(hit));
+        self.imp().hovered_feature.set(None);
+        self.emit_by_name::<()>("hovered", &[]);
     }
 
     /// What was last clicked in a game; announced by "activated".
@@ -806,5 +856,21 @@ mod tests {
         });
         map.set_look(Some(Look { playing: true, ..Look::default() }));
         assert!(told.get());
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn another_world_has_other_progress() {
+        let map = MapView::default();
+        let atlas =
+            || Arc::new(Atlas::of_today(tiny_world(), Projection::default(), Default::default()));
+        map.set_atlas(atlas(), None);
+        let steps = Some(vec![Some(Step::Known), None]);
+        map.set_progress(steps.clone());
+        map.set_look(Some(Look::default()));
+        map.set_look(None);
+        assert_eq!(*map.progress(), steps, "a game only covers it");
+        map.set_atlas(atlas(), None);
+        assert_eq!(*map.progress(), None, "places may have other numbers");
     }
 }

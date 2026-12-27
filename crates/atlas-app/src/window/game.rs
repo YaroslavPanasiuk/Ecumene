@@ -185,9 +185,16 @@ impl Window {
             Choice::Ready(ready) => Some(ready.setup()),
             Choice::Last => settings::last_game(&self.settings),
         };
-        // Another game may be loading.
-        let Some(setup) = setup.filter(|_| self.games.root.is_sensitive()) else { return };
-        if choice != Choice::Ready(Ready::Mistakes) {
+        let Some(setup) = setup else { return };
+        self.play_setup(setup, choice != Choice::Ready(Ready::Mistakes));
+    }
+
+    /// Starts a game that needs no more choices, unless another one is loading. It may count as the last game.
+    pub(super) fn play_setup(self: &Rc<Self>, setup: Setup, is_last: bool) {
+        if !self.games.root.is_sensitive() {
+            return;
+        }
+        if is_last {
             settings::set_game(&self.settings, &setup);
         }
         self.start_game(setup);
@@ -294,6 +301,7 @@ impl Window {
         let missed_at = Duration::ZERO;
         let round = Round { game, setup, key, best_before, clock, millis: 0, missed_at, before };
         self.round.replace(Some(round));
+        self.offer.root.popdown();
         self.close();
         self.card.reset();
         self.show_game(true);
@@ -576,7 +584,9 @@ mod tests {
 
     use gtk::glib::translate::IntoGlib;
 
+    use crate::layers::Layers;
     use crate::settings::Mode;
+    use atlas_core::progress::Step;
     use atlas_core::spatial::Hit;
 
     use super::*;
@@ -1007,7 +1017,9 @@ mod tests {
     /// The one at the bottom and, in wide windows, the one in the top bar.
     fn switchers(w: &Window) -> Vec<adw::ToggleGroup> {
         fn collect(of: &gtk::Widget, found: &mut Vec<adw::ToggleGroup>) {
-            found.extend(of.downcast_ref().cloned());
+            let group = of.downcast_ref::<adw::ToggleGroup>();
+            // Learn has another one, for the topic.
+            found.extend(group.filter(|g| g.toggle_by_name("explore").is_some()).cloned());
             let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
             children.for_each(|child| collect(&child, found));
         }
@@ -1262,7 +1274,7 @@ mod tests {
         assert!(!group.get_visible(), "its frame would be seen");
         let atlas = w.atlas.borrow().clone().unwrap();
         w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
-        assert!(w.map.selected().is_none() && has_games(&w), "a click on the map does nothing");
+        assert!(w.map.selected().is_none() && has_games(&w), "a click on the map selects nothing");
 
         set_mode(&w, "history");
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
@@ -1392,6 +1404,291 @@ mod tests {
         assert!(row.is_visible());
         w.forget_practice();
         assert!(!row.is_visible());
+        w.window.destroy();
+    }
+
+    /// The step of a place on the map, or nothing if the map shows no progress.
+    fn step_of(w: &Window, key: &str) -> Option<Option<Step>> {
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let i = atlas.world.places.iter().position(|p| p.key == key).unwrap();
+        w.map.progress().as_ref().map(|steps| {
+            assert_eq!(steps.len(), atlas.world.places.len());
+            steps[i]
+        })
+    }
+
+    fn know_france(w: &Window) {
+        (0..3).for_each(|_| w.notebook.note("find-places:FRA", true));
+        w.notebook.note("flag:FRA", false);
+        w.show_layers();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn learn_shows_progress() {
+        let w = open_learn("Progress");
+        know_france(&w);
+        w.settings.set_boolean("show-rivers", true).unwrap();
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        assert_eq!(step_of(&w, "DEU"), Some(Some(Step::NotAsked)));
+        let places = w.atlas.borrow().as_ref().unwrap().world.places.len();
+        assert_eq!(w.progress.counts(), [places - 1, 0, 0, 1]);
+        assert!(w.progress.root.is_mapped() && !w.legend.root.is_visible());
+        let saved = Layers::read(&w.settings);
+        assert!(saved.areas.conflicts && saved.geography[2]);
+        assert_eq!(w.map.layers(), saved.learning());
+
+        w.progress.choose(Topic::Flag);
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Practise)));
+        let asked = w.map.progress().as_ref().unwrap().iter().flatten().count();
+        assert!(asked < places, "some have no flag of their own");
+        assert_eq!(w.progress.counts(), [asked - 1, 1, 0, 0]);
+
+        set_mode(&w, "explore");
+        assert_eq!(*w.map.progress(), None);
+        assert!(!w.progress.root.is_visible() && w.legend.root.is_visible());
+        assert_eq!(w.map.layers(), saved);
+        let river = w
+            .atlas
+            .borrow()
+            .as_ref()
+            .unwrap()
+            .world
+            .features
+            .iter()
+            .position(|f| f.kind.group() == atlas_core::geography::Group::Rivers);
+        w.go_to(atlas_core::search::Found::Feature(FeatureId(river.unwrap() as u16)));
+        assert!(w.map.spotlight().is_some());
+        set_mode(&w, "learn");
+        assert_eq!(w.map.spotlight(), None, "nothing but countries");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn an_old_map_has_no_progress() {
+        let w = open_learn("OldProgress");
+        set_mode(&w, "history");
+        assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
+        assert_eq!(*w.map.progress(), None);
+        set_mode(&w, "learn");
+        assert!(is_shown(&w, 1914), "today's map is not there yet");
+        assert_eq!(*w.map.progress(), None);
+        assert!(!w.progress.root.is_visible());
+        let is_right = || {
+            let is_old = w.atlas.borrow().as_ref().unwrap().year().is_some();
+            assert!(!is_old || w.map.progress().is_none());
+            !is_old && w.map.progress().is_some()
+        };
+        assert!(wait(is_right, Duration::from_secs(20)));
+        assert!(w.progress.root.is_visible());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn progress_follows_the_map() {
+        let w = open_learn("ProgressMap");
+        know_france(&w);
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let list = || w.atlas.borrow().as_ref().unwrap().list;
+        assert!(wait(|| list() == CountryList::UnMembers, Duration::from_secs(20)));
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
+        let projection = || w.atlas.borrow().as_ref().unwrap().projection;
+        let mercator = atlas_core::project::Projection::from_id("mercator");
+        assert!(wait(|| projection() == mercator, Duration::from_secs(20)));
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn progress_follows_the_player() {
+        let w = open_learn("ProgressPlay");
+        w.start_game(Ready::Europe.setup());
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        assert!(!w.progress.root.is_visible());
+        let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+        let Thing::Place(id) = asked else { panic!("a country") };
+        let key = w.atlas.borrow().as_ref().unwrap().world.places[id.index()].key.clone();
+        let click = atlas_core::spatial::Click { on: Some(asked), ..Default::default() };
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.judge(&click);
+        w.follow(verdict);
+        assert_eq!(*w.map.progress(), None, "not in a game");
+        w.leave_game();
+        assert_eq!(step_of(&w, &key), Some(Some(Step::Learning)));
+        assert!(w.progress.root.is_visible());
+        w.forget_practice();
+        assert_eq!(step_of(&w, &key), Some(Some(Step::NotAsked)));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_card_tells_the_step() {
+        let w = open_learn("Card");
+        know_france(&w);
+        let place = |key: &str| {
+            let atlas = w.atlas.borrow().clone().unwrap();
+            atlas.world.places.iter().find(|p| p.key == key).unwrap().id
+        };
+        w.map.point_at(Hit::Place(place("FRA")));
+        assert_eq!(w.card.text(), ("France".into(), "Known".into(), false));
+        w.progress.choose(Topic::Flag);
+        assert!(!w.card.root.is_visible(), "it was about another topic");
+        let bare = {
+            let steps = w.map.progress();
+            let i = steps.as_ref().unwrap().iter().position(|step| step.is_none()).unwrap();
+            atlas_core::model::PlaceId(i as u16)
+        };
+        w.map.point_at(Hit::Place(bare));
+        let (_, line, has_flag) = w.card.text();
+        assert_eq!((line.as_str(), has_flag), ("No question", false));
+        set_mode(&w, "explore");
+        w.map.point_at(Hit::Place(place("FRA")));
+        let (_, line, has_flag) = w.card.text();
+        assert!(line.contains("Paris") && has_flag, "{line}");
+        w.window.destroy();
+    }
+
+    /// Run with `SIZE=360x300`, too.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_panel_fits_a_narrow_window() {
+        let w = open_learn("NarrowPanel");
+        w.window.unfullscreen();
+        w.window.set_default_size(360, 300);
+        w.split.set_collapsed(true);
+        w.games.close.emit_clicked();
+        let is_laid_out = || w.games_button.is_mapped() && w.games_button.width() > 0;
+        assert!(wait(is_laid_out, Duration::from_secs(10)));
+        wait(|| false, Duration::from_millis(500));
+        let within = |inner: &gtk::Widget| inner.compute_bounds(&w.map).unwrap();
+        let (panel, button) =
+            (within(w.progress.root.upcast_ref()), within(w.games_button.upcast_ref()));
+        let map = gtk::graphene::Rect::new(0.0, 0.0, w.map.width() as f32, w.map.height() as f32);
+        assert!(map.contains_rect(&panel) && map.contains_rect(&button), "{panel:?} {button:?}");
+        assert!(panel.width() <= 336.0 && panel.height() <= 130.0, "{panel:?}");
+        assert!(panel.intersection(&button).is_none());
+        fn labels(of: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+            found.extend(of.downcast_ref().cloned());
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            children.for_each(|child| labels(&child, found));
+        }
+        let mut found = vec![];
+        labels(w.progress.root.upcast_ref(), &mut found);
+        assert!(found.len() >= 7);
+        for label in found {
+            assert!(!label.layout().is_ellipsized(), "{} is cut off", label.label());
+        }
+        w.window.destroy();
+    }
+
+    /// Clicks on the map where the name of a country is.
+    fn click_country(w: &Window, key: &str) {
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let place = atlas.world.places.iter().find(|p| p.key == key).unwrap();
+        w.map.click_on(w.map.camera().to_screen(place.shape.label_at, w.map.size()));
+        wait(|| w.offer.root.is_mapped(), Duration::from_secs(2));
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_click_in_learn_offers_a_game() {
+        let s = Duration::from_secs;
+        let w = open_learn("Offer");
+        click_country(&w, "MLT");
+        assert!(w.offer.root.is_mapped(), "a dot can be clicked, too");
+        assert_eq!(w.offer.text(), ["Malta", "Location: Not asked", "Play Europe"]);
+        let malta = w.map.activated().unwrap();
+        w.map.point_at(malta);
+        assert!(!w.card.root.is_visible(), "it would say the same behind the popover");
+        w.offer.root.popdown();
+        wait(|| w.map.is_focus(), Duration::from_secs(2));
+        assert!(w.map.is_focus(), "Enter must not start a game");
+        w.map.point_at(malta);
+        assert!(w.card.root.is_visible());
+        click_country(&w, "RUS");
+        let russia = ["Russia", "Location: Not asked", "Play Asia", "Play Europe"];
+        assert_eq!(w.offer.text(), russia);
+        click_country(&w, "FRA");
+        assert!(w.offer.root.is_mapped());
+        assert_eq!(w.offer.text(), ["France", "Location: Not asked", "Play Europe"]);
+        assert!(w.map.selected().is_none() && has_games(&w));
+
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Europe.setup());
+        assert_eq!(settings::last_game(&w.settings), Some(Ready::Europe.setup()));
+        assert!(wait(|| !w.offer.root.is_mapped(), s(5)));
+        w.leave_game();
+        assert!(wait(|| has_games(&w), s(5)));
+
+        w.progress.choose(Topic::Flag);
+        click_country(&w, "FRA");
+        assert_eq!(w.offer.text(), ["France", "Flag: Not asked", "Play Europe"]);
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup.topics, [Topic::Flag]);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_click_beside_countries_offers_nothing() {
+        let w = open_learn("NoOffer");
+        w.map.click_on((2.0, 2.0));
+        wait(|| false, Duration::from_millis(400));
+        assert!(!w.offer.root.is_mapped() && has_games(&w));
+        w.progress.choose(Topic::Capital);
+        click_country(&w, "ATA");
+        assert_eq!(w.offer.text(), ["Antarctica", "Capital: No question", "Play Antarctica"]);
+        set_mode(&w, "explore");
+        assert!(wait(|| !w.offer.root.is_mapped(), Duration::from_secs(5)));
+        click_country(&w, "FRA");
+        assert!(!w.offer.root.is_mapped() && w.pane.root.is_mapped());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_offer_goes_with_its_map() {
+        use crate::learn_ui::Choice::Ready as One;
+        let s = Duration::from_secs;
+        let w = open_learn("OfferGoes");
+        let is_gone = || !w.offer.root.is_mapped();
+        click_country(&w, "FRA");
+        assert!(!is_gone());
+        let before = w.loads.get();
+        let shown = w.atlas.borrow().clone();
+        glib::spawn_future_local(glib::clone!(
+            #[strong]
+            w,
+            async move { w.load().await }
+        ));
+        let is_new = || !Arc::ptr_eq(shown.as_ref().unwrap(), w.atlas.borrow().as_ref().unwrap());
+        assert!(wait(is_new, s(20)) && w.loads.get() > before);
+        wait(|| false, Duration::from_millis(300));
+        assert!(!is_gone(), "the same map was only read again, as when Learn opens");
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::NotAsked)));
+        w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
+        assert!(wait(is_gone, s(20)), "another projection");
+        click_country(&w, "FRA");
+        assert!(!is_gone());
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        assert!(wait(is_gone, s(20)), "other places");
+        click_country(&w, "FRA");
+        // This one has another list, so that it has to load.
+        w.games.row(One(Ready::Flags)).emit_by_name::<()>("activated", &[]);
+        assert!(!w.games.root.is_sensitive(), "it loads");
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Flags.setup());
+        assert_eq!(settings::last_game(&w.settings), Some(Ready::Flags.setup()));
+        assert!(wait(is_gone, s(5)));
+        w.leave_game();
         w.window.destroy();
     }
 
