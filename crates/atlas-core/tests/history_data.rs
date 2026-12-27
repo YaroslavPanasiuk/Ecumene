@@ -34,6 +34,18 @@ fn the_file_is_complete() {
 /// On a map from before the year in which their description lets them begin.
 const EARLY: [&str; 3] = ["Khmer Empire", "Sunda Kingdom", "Tangier International Zone"];
 
+/// The app follows a state from year to year by both.
+#[test]
+fn no_two_states_of_a_year_have_the_same_name_and_article() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    for era in YEARS.map(|year| decode(&bytes, year).unwrap()) {
+        let mut seen = std::collections::HashSet::new();
+        for state in &era.states {
+            assert!(seen.insert((&state.name, &state.article)), "{} {}", era.year, state.name);
+        }
+    }
+}
+
 #[test]
 fn dates_agree_with_the_descriptions() {
     let bytes = std::fs::read(HISTORY).unwrap();

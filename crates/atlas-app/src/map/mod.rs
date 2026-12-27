@@ -159,7 +159,8 @@ mod imp {
         fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
             match orientation {
                 gtk::Orientation::Horizontal => (300, 1000, -1, -1),
-                _ => (220, 520, -1, -1),
+                // Leaves room for the bars in the lowest window.
+                _ => (200, 520, -1, -1),
             }
         }
 

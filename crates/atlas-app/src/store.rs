@@ -8,7 +8,7 @@ use atlas_core::format::decode;
 use atlas_core::geography::FeatureId;
 use atlas_core::history::{self, Index};
 use atlas_core::lists::CountryList;
-use atlas_core::model::{Conflict, ControlArea, PlaceId, World};
+use atlas_core::model::{Conflict, ControlArea, Place, PlaceId, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
 use atlas_core::setup::{Catalog, Setup};
@@ -224,6 +224,17 @@ impl Known {
     }
 }
 
+/// Finds a state in the map of another year. States with the same name can be different ones, which then
+/// have different articles.
+pub fn same_state(id: PlaceId, old: &World, new: &World) -> Option<PlaceId> {
+    let known = &old.places[id.index()];
+    let article = &known.past.as_ref()?.article;
+    let is_same = |place: &Place| {
+        place.name == known.name && place.past.as_ref().is_some_and(|past| past.article == *article)
+    };
+    new.places.iter().position(is_same).map(|at| PlaceId(at as u16))
+}
+
 /// Finds what was selected in a newer world.
 pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
     Known::new(hit, old).find(new)
@@ -253,6 +264,27 @@ mod tests {
         assert!(atlas.search.find("bigland", 5).is_empty(), "and no countries of today");
         let today = Atlas::of_today(tiny_world(), Projection::Mercator, CountryList::Iso);
         assert_eq!(today.year(), None);
+    }
+
+    #[test]
+    fn a_state_goes_on_with_its_name_and_article() {
+        let old = old_world(&encode(&[tiny_era()], &[]), 1914, tiny_world()).unwrap();
+        let id = PlaceId(1);
+        let renamed = |name: &str, article: &str| {
+            let mut new = old.clone();
+            new.places.reverse(); // Another year has another order.
+            new.places[0].name = name.into();
+            new.places[0].past.as_mut().unwrap().article = article.into();
+            new
+        };
+        let name = old.places[id.index()].name.clone();
+        let article = old.places[id.index()].past.as_ref().unwrap().article.clone();
+        assert_eq!(same_state(id, &old, &renamed(&name, &article)), Some(PlaceId(0)));
+        assert_eq!(same_state(id, &old, &renamed(&name, "Another")), None);
+        assert_eq!(same_state(id, &old, &renamed("Another", &article)), None);
+        let today = tiny_world();
+        assert_eq!(same_state(id, &old, &today), None);
+        assert_eq!(same_state(id, &today, &today), None);
     }
 
     #[test]

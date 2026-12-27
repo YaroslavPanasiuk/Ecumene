@@ -10,6 +10,7 @@ mod layers;
 mod layers_ui;
 mod legend;
 mod map;
+mod mode_ui;
 mod pane;
 mod pane_view;
 mod practice;
@@ -17,6 +18,7 @@ mod search_ui;
 mod settings;
 mod sound;
 mod store;
+mod timeline;
 mod updater;
 mod window;
 mod year_badge;
@@ -36,15 +38,10 @@ fn main() -> glib::ExitCode {
     let bench = game.is_some() || std::env::args().any(|a| a == "--bench-pan");
     let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
     let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
-    app.connect_startup(|_| {
-        let css = gtk::CssProvider::new();
-        css.load_from_string(include_str!("style.css"));
-        if let Some(display) = gtk::gdk::Display::default() {
-            let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
-            gtk::style_context_add_provider_for_display(&display, &css, priority);
-        }
-    });
+    app.connect_startup(|_| load_style());
     app.set_accels_for_action("win.search", &["<Control>f"]);
+    app.set_accels_for_action("win.mode::explore", &["<Control>1"]);
+    app.set_accels_for_action("win.mode::history", &["<Control>2"]);
     app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
@@ -63,4 +60,13 @@ fn main() -> glib::ExitCode {
         });
     });
     app.run_with_args::<&str>(&[])
+}
+
+fn load_style() {
+    let css = gtk::CssProvider::new();
+    css.load_from_string(include_str!("style.css"));
+    if let Some(display) = gtk::gdk::Display::default() {
+        let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
+        gtk::style_context_add_provider_for_display(&display, &css, priority);
+    }
 }

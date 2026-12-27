@@ -41,9 +41,13 @@
       <default>false</default>
       <summary>Show famous natural places</summary>
     </key>
+    <key name="mode" type="s">
+      <default>''</default>
+      <summary>What the window is used for: explore or history; empty until it is chosen</summary>
+    </key>
     <key name="history-year" type="i">
       <default>0</default>
-      <summary>The year of the map, negative for BC, or 0 for today</summary>
+      <summary>The last year chosen in History, negative for BC, or 0 for none</summary>
     </key>
     <key name="country-list" type="s">
       <choices>

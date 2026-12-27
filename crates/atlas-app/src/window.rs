@@ -5,6 +5,7 @@ mod game;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::search::Found;
@@ -22,11 +23,13 @@ use crate::map::{self, MapView};
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
 use crate::search_ui::Search;
+use crate::settings::Mode;
 use crate::sound::Player;
 use crate::store::{self, Atlas};
+use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
 use crate::year_badge::YearBadge;
-use crate::{about, layers_ui, settings, updater};
+use crate::{about, layers_ui, mode_ui, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -40,12 +43,17 @@ pub struct Window {
     layers: gtk::MenuButton,
     card: HoverCard,
     year: YearBadge,
+    /// Chooses the year in History.
+    timeline: Rc<Timeline>,
+    /// Counts changes of the year, so that only the last of several is loaded.
+    year_steps: Cell<u32>,
     toasts: adw::ToastOverlay,
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
     updating: Cell<bool>,
     /// Counts loads, so that only the latest one is shown.
     loads: Cell<u32>,
+    view: adw::ToolbarView,
     /// The top bar, except in a game.
     explore_bar: adw::HeaderBar,
     play: gtk::Button,
@@ -60,6 +68,9 @@ pub struct Window {
     /// Set when the world has to be loaded again once the game is over.
     reload_waits: Cell<bool>,
 }
+
+/// How long a year has to stay chosen before its map is loaded.
+const YEAR_WAIT: Duration = Duration::from_millis(80);
 
 /// What the popover on the map leaves of its height, in pixels.
 const POPOVER_MARGIN: i32 = 48;
@@ -113,7 +124,10 @@ impl Window {
             .primary(true)
             .menu_model(&menu)
             .build();
-        let header = adw::HeaderBar::new();
+        let settings = settings::open();
+        // In the top bar, and at the bottom of narrow windows.
+        let switchers = [(); 2].map(|()| mode_ui::switcher(&settings));
+        let header = adw::HeaderBar::builder().title_widget(&switchers[0]).build();
         header.pack_start(&search.button);
         // Until there is a world to play with.
         let play = gtk::Button::builder()
@@ -130,7 +144,6 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
-        let settings = settings::open();
         // Translators: what the map shows, such as borders, names and rivers.
         let layers = gtk::MenuButton::builder()
             .label(tr("Layers"))
@@ -145,6 +158,11 @@ impl Window {
         overlay.add_overlay(&layers);
         let year = YearBadge::new();
         overlay.add_overlay(&year.root);
+        let timeline = Timeline::new(&settings);
+        timeline.root.set_margin_start(12);
+        timeline.root.set_margin_end(12);
+        timeline.root.set_margin_bottom(12);
+        overlay.add_overlay(&timeline.root);
         overlay.add_overlay(&card.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
@@ -162,6 +180,15 @@ impl Window {
         let game_bar = game_ui::Bar::new();
         view.add_top_bar(&game_bar.root);
         view.add_top_bar(&game_bar.time_left);
+        let bottom = gtk::Box::builder()
+            .halign(gtk::Align::Fill)
+            .visible(false)
+            .css_classes(["toolbar"])
+            .build();
+        switchers[1].set_hexpand(true);
+        switchers[1].set_halign(gtk::Align::Center);
+        bottom.append(&switchers[1]);
+        view.add_bottom_bar(&bottom);
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&view));
         let window = adw::ApplicationWindow::builder()
@@ -179,6 +206,9 @@ impl Window {
         let stacked = gtk::Orientation::Vertical.to_value();
         narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
         narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
+        // There the title is shown instead.
+        narrow.add_setter(&header, "title-widget", Some(&None::<gtk::Widget>.to_value()));
+        narrow.add_setter(&bottom, "visible", Some(&true.to_value()));
         window.add_breakpoint(narrow);
         map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
@@ -193,10 +223,13 @@ impl Window {
             layers,
             card,
             year,
+            timeline,
+            year_steps: Default::default(),
             toasts,
             atlas,
             updating: Default::default(),
             loads: Default::default(),
+            view,
             explore_bar: header,
             play,
             game_bar,
@@ -225,6 +258,16 @@ impl Window {
         action("layers", |this| this.layers.popup());
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
+        let mode = gio::SimpleAction::new("mode", Some(glib::VariantTy::STRING));
+        let settings = self.settings.clone();
+        mode.connect_activate(move |_, id| {
+            let mode = id.and_then(|id| Mode::from_id(id.str()?));
+            let is_there = |mode: &Mode| *mode != Mode::History || store::has_history();
+            if let Some(mode) = mode.filter(is_there) {
+                settings::set_mode(&settings, mode);
+            }
+        });
+        self.window.add_action(&mode);
         self.window.add_action(&self.settings.create_action("auto-update"));
         self.window.add_action(&self.settings.create_action(settings::SOUNDS));
         self.settings.connect_changed(
@@ -240,13 +283,22 @@ impl Window {
             ),
         );
         self.show_layers();
-        for key in [settings::PROJECTION, settings::YEAR, settings::LIST] {
+        self.settings.connect_changed(
+            Some(settings::YEAR),
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| this.load_year_soon()
+            ),
+        );
+        for key in [settings::PROJECTION, settings::MODE, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
                     #[weak(rename_to = this)]
                     self,
                     move |_, _| {
+                        this.show_layers(); // What surrounds the map changes at once.
                         glib::spawn_future_local(async move { this.load().await });
                     }
                 ),
@@ -266,7 +318,10 @@ impl Window {
         self.pane.close.connect_clicked(glib::clone!(
             #[weak(rename_to = this)]
             self,
-            move |_| this.close()
+            move |_| {
+                this.close();
+                this.map.grab_focus();
+            }
         ));
         let keys = gtk::EventControllerKey::new();
         keys.connect_key_pressed(glib::clone!(
@@ -279,6 +334,7 @@ impl Window {
                     return glib::Propagation::Proceed;
                 }
                 this.close();
+                this.map.grab_focus();
                 glib::Propagation::Stop
             }
         ));
@@ -290,13 +346,34 @@ impl Window {
             move |split| {
                 if !split.shows_sidebar() {
                     this.map.select(None);
-                    // Another map also closes the pane, while the popover that chose it stays in use.
-                    if !this.layers.popover().is_some_and(|layers| layers.is_visible()) {
+                    // Another map also closes the pane, while what chose it stays in use.
+                    let focus = gtk::prelude::GtkWindowExt::focus(&this.window);
+                    if focus.is_none_or(|focus| focus.is_ancestor(&this.pane.root)) {
                         this.map.grab_focus();
                     }
                 }
             }
         ));
+    }
+
+    /// Loads the chosen year unless another one is chosen right after it, as when a key is held down.
+    fn load_year_soon(self: &Rc<Self>) {
+        let step = self.year_steps.get().wrapping_add(1);
+        self.year_steps.set(step);
+        glib::timeout_add_local_once(
+            YEAR_WAIT,
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    // Also if the map shows this year, as another one can still be on its way.
+                    let is_history = settings::mode(&this.settings) == Mode::History;
+                    if this.year_steps.get() == step && is_history {
+                        glib::spawn_future_local(async move { this.load().await });
+                    }
+                }
+            ),
+        );
     }
 
     /// Forgets what the player knows, if they are sure.
@@ -326,6 +403,8 @@ impl Window {
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
         self.year.show(shown, game);
+        let is_history = settings::mode(&self.settings) == Mode::History;
+        self.timeline.root.set_visible(is_history && !game);
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
             disputes: layers.areas.disputes && !game && shown.is_none(),
@@ -457,9 +536,15 @@ impl Window {
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.split.shows_sidebar());
-        // States of another year are others, even if some have the same names.
-        let old = old.filter(|old| old.year() == atlas.year());
-        let selected = selected.and_then(|hit| store::same_in(hit, &old?.world, &atlas.world));
+        let selected = selected.and_then(|hit| {
+            let old = old?;
+            if old.year() == atlas.year() {
+                return store::same_in(hit, &old.world, &atlas.world);
+            }
+            // Between two years only states go on, and nothing does between today and another year.
+            let Hit::Place(id) = hit else { return None };
+            store::same_state(id, &old.world, &atlas.world).map(Hit::Place)
+        });
         self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
         // world until now.
@@ -523,7 +608,7 @@ impl Window {
                 if let Some(error) = problem {
                     glib::g_warning!("ecumene", "cannot open an old map: {error:#}");
                     self.toasts.add_toast(adw::Toast::new(&tr("This map could not be opened")));
-                    settings::forget_year(&self.settings);
+                    settings::set_mode(&self.settings, Mode::Explore);
                 }
             }
             Ok(Err(error)) => glib::g_critical!("ecumene", "cannot load the world: {error:#}"),

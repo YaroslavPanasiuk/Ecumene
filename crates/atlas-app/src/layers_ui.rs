@@ -2,7 +2,6 @@
 
 use adw::prelude::*;
 use atlas_core::geography::Layer;
-use atlas_core::history::YEARS;
 use atlas_core::lists::CountryList;
 use atlas_core::project::Projection;
 use gtk::{gio, glib};
@@ -11,7 +10,7 @@ use crate::choice::{self, Choice};
 use crate::hover::{year, year_note};
 use crate::i18n::tr;
 use crate::layers::{self, key};
-use crate::{settings as saved, store};
+use crate::settings::{self as saved, Mode};
 
 /// Of the popover's content, in pixels. It has to fit into the narrowest window.
 const WIDTH: i32 = 336;
@@ -19,7 +18,6 @@ const WIDTH: i32 = 336;
 /// Which of the rows that do not always mean something are there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rows {
-    pub year: bool,
     pub todays_borders: bool,
     /// What counts as a country.
     pub list: bool,
@@ -27,10 +25,9 @@ pub struct Rows {
     pub areas: bool,
 }
 
-/// By the year of the map, or nothing for today's.
-pub fn rows(year: Option<i32>, has_history: bool) -> Rows {
-    let is_old = year.is_some();
-    Rows { year: has_history, todays_borders: is_old, list: !is_old, areas: !is_old }
+pub fn rows(mode: Mode) -> Rows {
+    let is_old = mode == Mode::History;
+    Rows { todays_borders: is_old, list: !is_old, areas: !is_old }
 }
 
 pub fn popover(settings: &gio::Settings) -> gtk::Popover {
@@ -39,11 +36,9 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
         settings.bind(key, &row, "active").no_sensitivity().get().set().build();
         row
     };
-    let year = years(settings);
     let borders =
         row(layers::TODAYS_BORDERS, tr("Today's Borders"), tr("Faint lines over an old map"));
     let map = adw::PreferencesGroup::builder().title(tr("Map")).build();
-    map.add(&year);
     map.add(&borders);
     let projection = projections(settings);
     map.add(&projection);
@@ -78,8 +73,8 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
         };
         geography.add(&row(key(layer), title, subtitle));
     }
-    [&year, &projection, &countries].into_iter().for_each(choice::keep_focus);
-    show_rows(settings, &year, &borders, &countries, [&disputes, &conflicts]);
+    [&projection, &countries].into_iter().for_each(choice::keep_focus);
+    show_rows(settings, &borders, &countries, [&disputes, &conflicts]);
     let groups = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(18)
@@ -98,18 +93,15 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
     gtk::Popover::builder().child(&content).build()
 }
 
-/// Shows the rows that mean something, now and whenever another map is chosen.
+/// Shows the rows that mean something, now and whenever the mode changes.
 fn show_rows(
     settings: &gio::Settings,
-    year: &adw::ComboRow,
     borders: &adw::SwitchRow,
     countries: &adw::ComboRow,
     areas: [&adw::SwitchRow; 2],
 ) {
     let [disputes, conflicts] = areas;
     let update = glib::clone!(
-        #[weak]
-        year,
         #[weak]
         borders,
         #[weak]
@@ -119,8 +111,7 @@ fn show_rows(
         #[weak]
         conflicts,
         move |settings: &gio::Settings| {
-            let shown = rows(saved::year(settings), store::has_history());
-            year.set_visible(shown.year);
+            let shown = rows(saved::mode(settings));
             borders.set_visible(shown.todays_borders);
             countries.set_visible(shown.list);
             disputes.set_visible(shown.areas);
@@ -128,7 +119,7 @@ fn show_rows(
         }
     );
     update(settings);
-    settings.connect_changed(Some(saved::YEAR), move |settings, _| update(settings));
+    settings.connect_changed(Some(saved::MODE), move |settings, _| update(settings));
 }
 
 pub fn list_name(list: CountryList) -> String {
@@ -171,27 +162,6 @@ pub fn map_choices(years: &[i32]) -> Vec<Choice> {
     std::iter::once(tr("Today").into()).chain(old).collect()
 }
 
-/// The choice between today's map and those of earlier years.
-fn years(settings: &gio::Settings) -> adw::ComboRow {
-    // Translators: the year of the map.
-    let map = choice::combo(tr("Year"), map_choices(&YEARS));
-    settings
-        .bind(saved::YEAR, &map, "selected")
-        .no_sensitivity()
-        .mapping(|year, _| {
-            let year: i32 = year.get()?;
-            let row = YEARS.iter().position(|y| *y == year).map_or(0, |i| i + 1);
-            Some((row as u32).to_value())
-        })
-        .set_mapping(|row, _| {
-            let row = row.get::<u32>().ok()? as usize;
-            let year = row.checked_sub(1).and_then(|i| YEARS.get(i)).copied();
-            Some(year.unwrap_or(0).to_variant())
-        })
-        .build();
-    map
-}
-
 fn projection_name(projection: Projection) -> String {
     match projection {
         Projection::EqualEarth => tr("Equal Earth"),
@@ -231,10 +201,9 @@ mod tests {
 
     #[test]
     fn only_rows_that_mean_something_are_there() {
-        let today = Rows { year: true, todays_borders: false, list: true, areas: true };
-        assert_eq!(rows(None, true), today);
-        let old = Rows { year: true, todays_borders: true, list: false, areas: false };
-        assert_eq!(rows(Some(1914), true), old);
-        assert_eq!(rows(None, false), Rows { year: false, ..today });
+        let today = Rows { todays_borders: false, list: true, areas: true };
+        assert_eq!(rows(Mode::Explore), today);
+        let old = Rows { todays_borders: true, list: false, areas: false };
+        assert_eq!(rows(Mode::History), old);
     }
 }
