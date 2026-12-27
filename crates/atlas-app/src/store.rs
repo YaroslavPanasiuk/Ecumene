@@ -99,9 +99,10 @@ impl Atlas {
 const WORLD: &str = "world.ecu";
 const HISTORY: &str = "history.ecu";
 
-/// Where a packaged file lives, or the repository's copy when run from there.
+/// Where a packaged file lives, or the repository's copy when run from there. Tests always take the latter,
+/// because packages run them before anything is installed.
 fn bundled_path(name: &str) -> PathBuf {
-    let dir = option_env!("ECUMENE_DATADIR");
+    let dir = if cfg!(test) { None } else { option_env!("ECUMENE_DATADIR") };
     PathBuf::from(dir.unwrap_or(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"))).join(name)
 }
 
