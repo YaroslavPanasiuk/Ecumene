@@ -20,7 +20,7 @@ use crate::layers_ui::{list_name, map_choices};
 use crate::settings::{self, MAX_LIVES, MAX_SECONDS};
 use crate::store::Catalogs;
 
-fn name(continent: Continent) -> String {
+pub fn continent_name(continent: Continent) -> String {
     match continent {
         Continent::Africa => tr("Africa"),
         Continent::Antarctica => tr("Antarctica"),
@@ -32,7 +32,7 @@ fn name(continent: Continent) -> String {
     }
 }
 
-fn topic_name(topic: Topic) -> String {
+pub fn topic_name(topic: Topic) -> String {
     match topic {
         // Translators: a game about where countries are.
         Topic::Location => tr("Location"),
@@ -57,7 +57,7 @@ fn group_name(group: Group) -> String {
     }
 }
 
-fn pick_name(pick: Pick) -> String {
+pub fn pick_name(pick: Pick) -> String {
     match pick {
         // Translators: a game that asks questions in any order.
         Pick::Random => tr("Random"),
@@ -75,6 +75,27 @@ fn pick_text(pick: Pick) -> String {
         Pick::WeakFirst => tr("What you know less tends to come sooner"),
         Pick::Mistakes => tr("Until you get each one right three times in a row"),
     }
+}
+
+/// The rules that differ from those of most games, such as "3 lives · 10 seconds".
+pub fn rules(setup: &Setup) -> Option<String> {
+    let count = |number: u32| number.to_string();
+    let questions = setup.limit.map(|limit| match limit {
+        1 => tr("1 question"),
+        _ => trf("{} questions", &[&count(limit)]),
+    });
+    // Lives mean nothing while mistakes are practised.
+    let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
+    let lives = has_lives.then(|| trf("{} lives", &[&count(setup.lives)]));
+    let seconds = setup.seconds.map(|seconds| match seconds {
+        // Translators: how long each question of a game may take.
+        1 => tr("1 second"),
+        _ => trf("{} seconds", &[&count(seconds)]),
+    });
+    // Translators: a rule of a game, in which places do not turn gray once they are guessed.
+    let coloured = (!setup.gray_out).then(|| tr("Places stay coloured"));
+    let parts: Vec<String> = [questions, lives, seconds, coloured].into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 /// The numbers of questions to choose from, between "All" and "Custom".
@@ -245,6 +266,8 @@ struct Form {
     world: gtk::ToggleButton,
     continents: [(Continent, gtk::ToggleButton); 7],
     pick: adw::ComboRow,
+    /// Holds the rules, which are those of most games unless its subtitle says otherwise.
+    rules: adw::ExpanderRow,
     limit: adw::ComboRow,
     number: adw::EntryRow,
     time: adw::ComboRow,
@@ -306,7 +329,8 @@ impl Form {
         );
         // Translators: all continents.
         let world = choice(tr("World"), Continent::ALL.iter().all(|c| last.continents.contains(c)));
-        let continents = Continent::ALL.map(|c| (c, choice(name(c), last.continents.contains(&c))));
+        let continents =
+            Continent::ALL.map(|c| (c, choice(continent_name(c), last.continents.contains(&c))));
         let places = choices(std::iter::once(&world).chain(continents.iter().map(|(_, b)| b)));
         // Translators: heading for the choice of continents.
         let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
@@ -326,6 +350,8 @@ impl Form {
             list,
             world,
             continents,
+            // Translators: heading for the number of questions, the time, the lives and so on of a game.
+            rules: adw::ExpanderRow::builder().title(tr("Rules")).build(),
             pick: combo(
                 // Translators: whether a game asks at random or, for example, only about mistakes.
                 tr("Which Questions"),
@@ -355,15 +381,16 @@ impl Form {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let game = rows(&[
-            self.pick.upcast_ref(),
+        let folded: [&gtk::Widget; 6] = [
             self.limit.upcast_ref(),
             self.number.upcast_ref(),
             self.time.upcast_ref(),
             self.seconds.upcast_ref(),
             self.lives.upcast_ref(),
             self.gray_out.upcast_ref(),
-        ]);
+        ];
+        folded.into_iter().for_each(|row| self.rules.add_row(row));
+        let game = rows(&[self.pick.upcast_ref(), self.rules.upcast_ref()]);
         if !self.years.is_empty() {
             page.append(&rows(&[self.map.upcast_ref()]));
         }
@@ -374,7 +401,7 @@ impl Form {
         ));
         page.append(&self.nature_section);
         page.append(&self.places_section);
-        // Translators: heading for the rules of a game.
+        // Translators: heading for which questions a game asks, and its rules.
         page.append(&section(&heading(tr("Game")), &[game.upcast_ref()]));
         page
     }
@@ -461,6 +488,16 @@ impl Form {
         self.lives.set_visible(self.pick() != Pick::Mistakes);
         self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
         self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
+        match self.setup() {
+            // Translators: a game without a time limit, with one life and so on.
+            Ok(setup) => {
+                self.rules.set_subtitle(&rules(&setup).unwrap_or_else(|| tr("Usual rules")))
+            }
+            Err(missing) => {
+                self.rules.set_subtitle(&missing);
+                self.rules.set_expanded(true); // Where it can be entered.
+            }
+        }
     }
 
     /// Calls back after every change. "World" and the continents follow each other.
@@ -518,19 +555,73 @@ impl Form {
             changed,
             move |_| changed()
         ));
+        self.rules.connect_expanded_notify(glib::clone!(
+            #[strong]
+            changed,
+            move |_| changed()
+        ));
         self.gray_out.connect_active_notify(move |_| changed());
     }
 }
 
-/// Asks what to play, starting from the last game.
+/// Scrolls along while a row on a page unfolds, as far as the row itself stays in view, until the player
+/// scrolls back.
+fn show_unfolded(row: &adw::ExpanderRow, page: &gtk::Box, scroll: &gtk::Adjustment) {
+    let follows = Rc::new(Cell::new(false));
+    row.connect_expanded_notify(glib::clone!(
+        #[strong]
+        follows,
+        move |row| follows.set(row.is_expanded())
+    ));
+    let (weak_row, weak_page) = (row.downgrade(), page.downgrade());
+    let goal = Rc::new(move |scroll: &gtk::Adjustment| {
+        let top = weak_row.upgrade()?.compute_bounds(&weak_page.upgrade()?)?.y();
+        Some((scroll.upper() - scroll.page_size()).min(top.into()))
+    });
+    scroll.connect_value_changed(glib::clone!(
+        #[strong]
+        follows,
+        #[strong]
+        goal,
+        move |scroll| {
+            // Another size of the window also changes it, but never to less than this.
+            if goal(scroll).is_some_and(|goal| scroll.value() < goal - 1.0) {
+                follows.set(false);
+            }
+        }
+    ));
+    scroll.connect_changed(move |scroll| {
+        if !follows.get() {
+            return;
+        }
+        // The page is being laid out, and would not be again for a change now.
+        glib::idle_add_local_once(glib::clone!(
+            #[weak]
+            scroll,
+            #[strong]
+            follows,
+            #[strong]
+            goal,
+            move || {
+                let goal = goal(&scroll).filter(|_| follows.get());
+                if let Some(goal) = goal.filter(|goal| scroll.value() < *goal) {
+                    scroll.set_value(goal);
+                }
+            }
+        ));
+    });
+}
+
+/// Asks what to play, starting from the `last` game.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
+    last: &Setup,
     catalogs: Catalogs,
     settings: &gio::Settings,
     progress: Progress,
     start: impl Fn(Setup) + 'static,
 ) {
-    let form = Rc::new(Form::new(&settings::game(settings), catalogs.years()));
+    let form = Rc::new(Form::new(last, catalogs.years()));
     let text =
         gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).css_classes(["numeric"]).build();
     let button = gtk::Button::builder()
@@ -578,11 +669,13 @@ pub fn present(
         ));
     }
 
+    let page = form.page();
     let scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .propagate_natural_height(true)
-        .child(&form.page())
+        .child(&page)
         .build();
+    show_unfolded(&form.rules, &page, &scroll.vadjustment());
     let bottom = gtk::Box::builder()
         .spacing(12)
         .margin_top(12)
@@ -603,7 +696,7 @@ pub fn present(
     update();
     form.connect_changed(update);
     let dialog = adw::Dialog::builder()
-        .title(tr("Play"))
+        .title(tr("Custom Game"))
         .content_width(WIDTH)
         .content_height(height)
         .child(&view)
@@ -667,6 +760,17 @@ mod tests {
             lives: 1,
             pick: Pick::Random,
         }
+    }
+
+    #[test]
+    fn rules_say_what_is_unusual() {
+        assert_eq!(rules(&setup()), None);
+        let hard = Setup { lives: 3, seconds: Some(10), ..setup() };
+        assert_eq!(rules(&hard).as_deref(), Some("3 lives · 10 seconds"));
+        let short = Setup { limit: Some(20), gray_out: false, ..setup() };
+        assert_eq!(rules(&short).as_deref(), Some("20 questions · Places stay coloured"));
+        let mistakes = Setup { pick: Pick::Mistakes, lives: 3, ..setup() };
+        assert_eq!(rules(&mistakes), None, "lives mean nothing");
     }
 
     fn parse_questions(text: &str) -> Option<u32> {

@@ -16,6 +16,7 @@ use crate::game_ui;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
+use crate::learn_ui::Games;
 use crate::legend::Legend;
 use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
@@ -37,6 +38,11 @@ pub struct Window {
     settings: gio::Settings,
     split: adw::OverlaySplitView,
     pane: Pane,
+    games: Games,
+    /// Holds the details and the games, of which one is shown.
+    side: gtk::Stack,
+    /// Opens the games again where they cover the map.
+    games_button: gtk::Button,
     search: Rc<Search>,
     legend: Legend,
     /// Opens the choice of what the map shows.
@@ -56,7 +62,6 @@ pub struct Window {
     view: adw::ToolbarView,
     /// The top bar, except in a game.
     explore_bar: adw::HeaderBar,
-    play: gtk::Button,
     game_bar: game_ui::Bar,
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
@@ -79,13 +84,19 @@ const MIN_POPOVER: i32 = 120;
 impl Window {
     pub fn new(app: &adw::Application, bench: bool) -> Rc<Self> {
         let this = Rc::new_cyclic(|this: &std::rc::Weak<Self>| {
-            let this = this.clone();
+            let (this, this_again) = (this.clone(), this.clone());
             let search = Search::new(move |found| {
                 if let Some(this) = this.upgrade() {
                     this.go_to(found);
                 }
             });
-            Self::build(app, search)
+            let this = this_again;
+            let games = Games::new(move |choice| {
+                if let Some(this) = this.upgrade() {
+                    this.play(choice);
+                }
+            });
+            Self::build(app, search, games)
         });
         this.add_actions();
         this.connect_map();
@@ -103,7 +114,7 @@ impl Window {
         this
     }
 
-    fn build(app: &adw::Application, search: Rc<Search>) -> Self {
+    fn build(app: &adw::Application, search: Rc<Search>, games: Games) -> Self {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
         let sounds = format!("win.{}", settings::SOUNDS);
@@ -129,14 +140,6 @@ impl Window {
         let switchers = [(); 2].map(|()| mode_ui::switcher(&settings));
         let header = adw::HeaderBar::builder().title_widget(&switchers[0]).build();
         header.pack_start(&search.button);
-        // Until there is a world to play with.
-        let play = gtk::Button::builder()
-            .label(tr("_Play"))
-            .use_underline(true)
-            .tooltip_text(tr("Guess Places on the Map"))
-            .sensitive(false)
-            .build();
-        header.pack_start(&play);
         header.pack_end(&menu);
 
         let map = MapView::default();
@@ -167,9 +170,24 @@ impl Window {
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
         let pane = Pane::new();
+        let side = gtk::Stack::builder().vhomogeneous(false).hhomogeneous(false).build();
+        side.add_child(&pane.root);
+        side.add_child(&games.root);
+        let games_button = gtk::Button::builder()
+            .label(tr("Games"))
+            .halign(gtk::Align::End)
+            .valign(gtk::Align::Start)
+            .margin_top(12)
+            .margin_end(12)
+            .visible(false)
+            .css_classes(["over-map"])
+            .build();
+        overlay.add_overlay(&games_button);
         let split = adw::OverlaySplitView::builder()
             .content(&overlay)
-            .sidebar(&pane.root)
+            .sidebar(&side)
+            // The window decides alone whether it is there.
+            .pin_sidebar(true)
             .sidebar_position(gtk::PackType::End)
             .show_sidebar(false)
             .min_sidebar_width(300.0)
@@ -218,6 +236,9 @@ impl Window {
             settings,
             split,
             pane,
+            games,
+            side,
+            games_button,
             search,
             legend,
             layers,
@@ -231,7 +252,6 @@ impl Window {
             loads: Default::default(),
             view,
             explore_bar: header,
-            play,
             game_bar,
             result,
             round: Default::default(),
@@ -283,6 +303,18 @@ impl Window {
             ),
         );
         self.show_layers();
+        self.show_side();
+        self.settings.connect_changed(
+            Some(settings::MODE),
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| {
+                    this.call_off_game();
+                    this.show_side();
+                }
+            ),
+        );
         self.settings.connect_changed(
             Some(settings::YEAR),
             glib::clone!(
@@ -339,16 +371,56 @@ impl Window {
             }
         ));
         self.pane.root.add_controller(keys);
+        self.games.close.connect_clicked(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |_| this.hide_games()
+        ));
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, _| {
+                if key != gdk::Key::Escape || !this.split.is_collapsed() || !this.is_learning() {
+                    return glib::Propagation::Proceed;
+                }
+                this.hide_games();
+                glib::Propagation::Stop
+            }
+        ));
+        self.games.root.add_controller(keys);
+        self.games_button.connect_clicked(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |_| {
+                this.split.set_show_sidebar(true);
+                this.games.focus();
+            }
+        ));
+        self.split.connect_collapsed_notify(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |split| {
+                // Where there is room, the games are always there.
+                if this.is_learning() && !split.is_collapsed() {
+                    split.set_show_sidebar(true);
+                }
+                this.arrange();
+            }
+        ));
         // In narrow windows a click beside the pane also closes it.
         self.split.connect_show_sidebar_notify(glib::clone!(
             #[weak(rename_to = this)]
             self,
             move |split| {
+                this.arrange();
                 if !split.shows_sidebar() {
                     this.map.select(None);
                     // Another map also closes the pane, while what chose it stays in use.
                     let focus = gtk::prelude::GtkWindowExt::focus(&this.window);
-                    if focus.is_none_or(|focus| focus.is_ancestor(&this.pane.root)) {
+                    if focus.is_none_or(|focus| focus.is_ancestor(&this.side)) {
                         this.map.grab_focus();
                     }
                 }
@@ -389,10 +461,15 @@ impl Window {
             glib::clone!(
                 #[weak(rename_to = this)]
                 self,
-                move |_, _| this.notebook.reset()
+                move |_, _| this.forget_practice()
             ),
         );
         dialog.present(Some(&self.window));
+    }
+
+    fn forget_practice(&self) {
+        self.notebook.reset();
+        self.arrange();
     }
 
     fn show_layers(&self) {
@@ -409,6 +486,58 @@ impl Window {
             conflicts: layers.areas.conflicts && any && !game,
             disputes: layers.areas.disputes && !game && shown.is_none(),
         });
+        drop(atlas);
+        self.arrange();
+    }
+
+    /// Whether the games are offered, which they are not during one.
+    fn is_learning(&self) -> bool {
+        settings::mode(&self.settings) == Mode::Learn && !self.is_playing()
+    }
+
+    /// Shows only what means something in this mode, and what there is to play.
+    fn arrange(&self) {
+        let is_learning = self.is_learning();
+        let has_tools = !is_learning && !self.is_playing();
+        if !has_tools {
+            self.layers.popdown();
+            self.search.button.popdown();
+        }
+        self.layers.set_visible(has_tools);
+        self.search.button.set_visible(has_tools);
+        self.enable(&["layers", "search"], has_tools);
+        self.games_button.set_visible(is_learning && !self.split.shows_sidebar());
+        self.games.close.set_visible(self.split.is_collapsed());
+        // Otherwise a swipe would open an empty pane, or close the games where nothing opens them again.
+        self.split.set_enable_show_gesture(is_learning);
+        self.split.set_enable_hide_gesture(!is_learning || self.split.is_collapsed());
+        if let Some(atlas) = self.atlas.borrow().as_deref().filter(|_| is_learning) {
+            self.games.update(&atlas.catalogs, &self.settings, &self.notebook.progress());
+        }
+    }
+
+    fn enable(&self, actions: &[&str], is_enabled: bool) {
+        for name in actions {
+            let action = self.window.lookup_action(name);
+            if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+                action.set_enabled(is_enabled);
+            }
+        }
+    }
+
+    /// Shows the games in Learn, and nothing beside the map elsewhere until something is selected.
+    fn show_side(&self) {
+        self.map.select(None);
+        if self.is_learning() {
+            self.side.set_visible_child(&self.games.root);
+        }
+        self.split.set_show_sidebar(self.is_learning());
+    }
+
+    /// Shows the map that the games cover in narrow windows.
+    fn hide_games(&self) {
+        self.split.set_show_sidebar(false);
+        self.games_button.grab_focus();
     }
 
     /// Selects something and tells about it.
@@ -422,7 +551,13 @@ impl Window {
         });
         self.map.select(Some(hit));
         self.pane.show(&atlas.world, &hit, follow);
+        self.side.set_visible_child(&self.pane.root);
         self.split.set_show_sidebar(true);
+        // Over the map, the side gives the focus back to what had it there last, even to a hidden game.
+        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
+        if focus.is_some_and(|focus| focus.is_ancestor(&self.games.root)) {
+            self.pane.close.grab_focus();
+        }
     }
 
     /// Brings a search result into view.
@@ -472,8 +607,20 @@ impl Window {
         }
     }
 
+    /// Closes the details. The games stay.
     fn close(&self) {
-        self.split.set_show_sidebar(false);
+        if !self.is_learning() {
+            self.split.set_show_sidebar(false);
+        }
+    }
+
+    /// Tells about what was clicked. In Learn the games have the place of the details.
+    fn click(self: &Rc<Self>, hit: Option<Hit>) {
+        match hit {
+            _ if self.is_learning() => {}
+            Some(hit) => self.select(hit),
+            None => self.close(),
+        }
     }
 
     fn connect_map(self: &Rc<Self>) {
@@ -506,10 +653,7 @@ impl Window {
                         this.click_in_game();
                         return None;
                     }
-                    match this.map.activated() {
-                        Some(hit) => this.select(hit),
-                        None => this.close(),
-                    }
+                    this.click(this.map.activated());
                     None
                 }
             ),
@@ -531,7 +675,7 @@ impl Window {
     }
 
     fn show(self: &Rc<Self>, atlas: Arc<Atlas>, first: Option<(usize, Level)>) {
-        self.play.set_sensitive(true);
+        self.games.set_ready(true);
         self.card.reset();
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));

@@ -11,6 +11,7 @@ use atlas_core::game::{Game, Mark, Question, Verdict};
 use atlas_core::geography::FeatureId;
 use atlas_core::lists::CountryList;
 use atlas_core::model::World;
+use atlas_core::ready::Ready;
 use atlas_core::setup::{Pick, Setup, Topic};
 use atlas_core::thing::Thing;
 use atlas_core::timing::{Clock, Score};
@@ -20,6 +21,7 @@ use super::Window;
 use crate::game_menu;
 use crate::game_ui::{Ending, Mistake, lesson_name, millis_time};
 use crate::i18n::tr;
+use crate::learn_ui::Choice;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
@@ -144,7 +146,6 @@ impl Window {
                 move |_| run(&this)
             ));
         };
-        on_click(&self.play, Self::choose_game);
         on_click(&self.game_bar.quit, |this| this.leave_game());
         on_click(&self.result.again, |this| {
             let setup = this.round.borrow().as_ref().map(|r| r.setup.clone());
@@ -177,6 +178,29 @@ impl Window {
         self.round.borrow().is_some()
     }
 
+    /// Starts what was chosen in Learn.
+    pub(super) fn play(self: &Rc<Self>, choice: Choice) {
+        let setup = match choice {
+            Choice::Custom => return self.choose_game(),
+            Choice::Ready(ready) => Some(ready.setup()),
+            Choice::Last => settings::last_game(&self.settings),
+        };
+        // Another game may be loading.
+        let Some(setup) = setup.filter(|_| self.games.root.is_sensitive()) else { return };
+        if choice != Choice::Ready(Ready::Mistakes) {
+            settings::set_game(&self.settings, &setup);
+        }
+        self.start_game(setup);
+    }
+
+    /// Does not start a game that is still loading.
+    pub(super) fn call_off_game(&self) {
+        if !self.is_playing() {
+            self.game_starts.cancel();
+        }
+    }
+
+    /// Asks what to play, beginning with what is played now or was last.
     fn choose_game(self: &Rc<Self>) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let start = glib::clone!(
@@ -185,7 +209,10 @@ impl Window {
             move |setup| this.start_game(setup)
         );
         let progress = self.notebook.progress().clone();
-        game_menu::present(&self.window, atlas.catalogs.clone(), &self.settings, progress, start);
+        let played = self.round.borrow().as_ref().map(|round| round.setup.clone());
+        let last = played.unwrap_or_else(|| settings::game(&self.settings));
+        let catalogs = atlas.catalogs.clone();
+        game_menu::present(&self.window, &last, catalogs, &self.settings, progress, start);
     }
 
     /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
@@ -201,7 +228,7 @@ impl Window {
         let projection = settings::projection(&self.settings);
         let (list, year) = (setup.list, setup.year);
         let lod = self.map.camera_in(projection).lod();
-        self.play.set_sensitive(false);
+        self.games.set_ready(false);
         self.result.root.set_sensitive(false);
         glib::spawn_future_local(glib::clone!(
             #[strong(rename_to = this)]
@@ -213,7 +240,7 @@ impl Window {
                     anyhow::Ok((Arc::new(atlas), Some((lod, first))))
                 });
                 let world = world.await;
-                this.play.set_sensitive(true);
+                this.games.set_ready(true);
                 this.result.root.set_sensitive(true);
                 if !this.game_starts.is_wanted(start) {
                     return;
@@ -314,21 +341,14 @@ impl Window {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
         self.view.set_reveal_bottom_bars(!on);
-        self.layers.popdown();
-        self.layers.set_visible(!on);
         if !on {
             self.game_bar.time_left.set_visible(false);
         }
         self.show_layers();
-        // The pane stays closed, even when the window becomes wide or is swiped.
-        self.split.set_pin_sidebar(on);
-        self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "layers", "mode", "check-updates", "reset-practice"] {
-            let action = self.window.lookup_action(name);
-            if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
-                action.set_enabled(!on);
-            }
+        self.enable(&["mode", "check-updates", "reset-practice"], !on);
+        if !on {
+            self.show_side();
         }
     }
 
@@ -521,7 +541,11 @@ impl Window {
             self.select(hit);
         }
         self.map.return_to(camera);
-        self.map.grab_focus();
+        if self.is_learning() {
+            self.games.focus();
+        } else {
+            self.map.grab_focus();
+        }
         // Games have a year and a list of their own.
         let fits = shown.is_some_and(|a| !needs_reload((a.year(), a.list), (year, list)));
         if self.reload_waits.replace(false) || !fits {
@@ -799,6 +823,9 @@ mod tests {
         assert!(wait(|| dialog.is_mapped(), s(5)));
         let row: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
         let entry: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        rules.set_expanded(true);
+        assert!(wait(|| row.is_mapped(), s(5)));
         row.grab_focus();
         choose(&row, 5);
         let focus = || gtk::prelude::GtkWindowExt::focus(&w.window);
@@ -807,6 +834,142 @@ mod tests {
         assert!(wait(is_there, s(5)), "{:?}", focus());
         wait(|| false, Duration::from_millis(500));
         assert!(is_there(), "it stays there");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn details_take_the_focus_from_hidden_games() {
+        let w = open_learn("HiddenGames");
+        w.split.set_collapsed(true);
+        w.games.focus();
+        let settle = || wait(|| false, Duration::from_millis(600));
+        settle();
+        for mode in ["explore", "history"] {
+            set_mode(&w, mode);
+            let is_old = || w.atlas.borrow().as_ref().unwrap().year().is_some();
+            assert!(wait(|| is_old() == (mode == "history"), Duration::from_secs(20)));
+            settle();
+            w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
+            settle();
+            let focus = gtk::prelude::GtkWindowExt::focus(&w.window).unwrap();
+            assert!(focus.is_mapped() && focus.is_ancestor(&w.pane.root), "{mode}: {focus:?}");
+            w.close();
+            set_mode(&w, "learn");
+            assert!(wait(|| !is_old() && has_games(&w), Duration::from_secs(20)));
+            w.games.focus();
+            settle();
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn leaving_learn_calls_a_game_off() {
+        use crate::learn_ui::Choice::Ready as One;
+        let w = open_learn("CallOff");
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let list = || w.atlas.borrow().as_ref().unwrap().list;
+        assert!(wait(|| list() == CountryList::UnMembers, Duration::from_secs(20)));
+        w.games.row(One(Ready::Flags)).emit_by_name::<()>("activated", &[]);
+        set_mode(&w, "explore");
+        assert!(!wait(|| w.is_playing(), Duration::from_secs(4)), "the player went elsewhere");
+        assert_eq!(list(), CountryList::UnMembers);
+        assert!(w.games.root.is_sensitive());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_change_begins_with_the_game_that_was_played() {
+        let w = open_learn("Change");
+        settings::set_game(&w.settings, &Ready::Flags.setup());
+        w.notebook.note("find-places:FRA", false);
+        w.play(Choice::Ready(Ready::Mistakes));
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
+        assert_eq!(Pick::ALL[pick.selected() as usize], Pick::Mistakes);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn unfolded_rules_come_into_view() {
+        rules_come_into_view("Unfold", true);
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn unfolded_rules_come_into_view_at_once() {
+        rules_come_into_view("UnfoldAtOnce", false);
+    }
+
+    fn rules_come_into_view(app: &str, is_animated: bool) {
+        let w = open_learn(app);
+        gtk::Settings::default().unwrap().set_gtk_enable_animations(is_animated);
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), Duration::from_secs(5)));
+        wait(|| false, Duration::from_millis(600));
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        rules.set_expanded(true);
+        let last: adw::SwitchRow = titled(dialog.upcast_ref(), "Gray Out Guessed Places").unwrap();
+        let scroll = rules.ancestor(gtk::ScrolledWindow::static_type()).unwrap();
+        let is_in_view = || {
+            let (top, end) = (rules.compute_bounds(&scroll), last.compute_bounds(&scroll));
+            let (Some(top), Some(end)) = (top, end) else { return false };
+            top.y() >= 0.0 && end.y() + end.height() <= scroll.height() as f32
+        };
+        // Before that, what is folded has a place in view.
+        let folded = rules.height();
+        assert!(wait(|| rules.height() > folded + 4 * last.height(), Duration::from_secs(5)));
+        assert!(wait(is_in_view, Duration::from_secs(5)));
+        wait(|| false, Duration::from_millis(600));
+        assert!(wait(is_in_view, Duration::from_secs(5)), "it stays there");
+        let scroll = scroll.downcast_ref::<gtk::ScrolledWindow>().unwrap().vadjustment();
+        scroll.set_value(0.0);
+        titled::<adw::SpinRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
+        wait(|| false, Duration::from_millis(300));
+        assert_eq!(scroll.value(), 0.0, "the player has scrolled back");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_rules_are_folded() {
+        let w = open_learn("Rules");
+        let s = Duration::from_secs;
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), s(5)));
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        assert!(!rules.is_expanded());
+        assert_eq!(rules.subtitle(), "Usual rules");
+        let lives: adw::SpinRow = titled(dialog.upcast_ref(), "Lives").unwrap();
+        let limit: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
+        let number: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        for row in [lives.upcast_ref::<gtk::Widget>(), limit.upcast_ref(), number.upcast_ref()] {
+            assert!(row.is_ancestor(&rules));
+        }
+        let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
+        assert!(!pick.is_ancestor(&rules));
+
+        lives.set_value(3.0);
+        assert_eq!(rules.subtitle(), "3 lives");
+        limit.set_selected(2);
+        assert_eq!(rules.subtitle(), "20 questions · 3 lives");
+        // What is missing cannot be folded away.
+        limit.set_selected(5);
+        number.set_text("");
+        assert!(rules.is_expanded());
+        rules.set_expanded(false);
+        assert!(rules.is_expanded());
+        number.set_text("7");
+        rules.set_expanded(false);
+        assert!(!rules.is_expanded());
+        assert_eq!(rules.subtitle(), "7 questions · 3 lives");
         w.window.destroy();
     }
 
@@ -1064,6 +1227,171 @@ mod tests {
             assert!(is_shown(&w, 1914), "after {gap} ms");
             assert!(w.year.text().starts_with("1914"), "after {gap} ms: {}", w.year.text());
         }
+        w.window.destroy();
+    }
+
+    /// Opens a window in Learn, and waits for its world.
+    fn open_learn(app: &str) -> Rc<Window> {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open(app);
+        w.window.present();
+        assert!(wait(|| w.atlas.borrow().is_some(), Duration::from_secs(20)), "the world loads");
+        set_mode(&w, "learn");
+        wait(|| false, Duration::from_millis(800));
+        w
+    }
+
+    /// Whether the games are beside the map or over it.
+    fn has_games(w: &Window) -> bool {
+        w.split.shows_sidebar() && w.games.root.is_mapped()
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn learn_shows_the_games() {
+        let w = open_learn("Learn");
+        let is_enabled = |name: &str| w.window.lookup_action(name).unwrap().is_enabled();
+        assert!(has_games(&w));
+        assert!(!w.layers.is_visible() && !w.search.button.is_visible());
+        assert!(!is_enabled("layers") && !is_enabled("search") && is_enabled("mode"));
+        use crate::learn_ui::Choice::{Last, Ready as One};
+        assert!(!w.games.row(One(Ready::Mistakes)).is_visible(), "there are none");
+        assert!(!w.games.row(Last).is_visible(), "nothing was played");
+        assert!(w.games.row(One(Ready::Europe)).is_visible());
+        let group = w.games.row(Last).ancestor(adw::PreferencesGroup::static_type()).unwrap();
+        assert!(!group.get_visible(), "its frame would be seen");
+        let atlas = w.atlas.borrow().clone().unwrap();
+        w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
+        assert!(w.map.selected().is_none() && has_games(&w), "a click on the map does nothing");
+
+        set_mode(&w, "history");
+        assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
+        assert!(!w.split.shows_sidebar() && w.layers.is_visible());
+        set_mode(&w, "learn");
+        assert!(!w.timeline.root.is_visible());
+        let is_today = || w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.year().is_none());
+        assert!(wait(is_today, Duration::from_secs(20)));
+        assert!(wait(|| has_games(&w), Duration::from_secs(5)));
+
+        set_mode(&w, "explore");
+        assert!(!w.split.shows_sidebar());
+        assert!(is_enabled("layers") && is_enabled("search") && w.search.button.is_visible());
+        w.click(Some(Hit::Place(atlas.world.places[0].id)));
+        assert!(wait(|| w.pane.root.is_mapped(), Duration::from_secs(5)), "its details");
+        set_mode(&w, "learn");
+        assert!(wait(|| has_games(&w), Duration::from_secs(5)), "instead of the details");
+        assert!(w.map.selected().is_none());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_games_stay_open() {
+        let w = open_learn("StayOpen");
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let is_loaded = || w.atlas.borrow().as_ref().unwrap().list == CountryList::UnMembers;
+        assert!(wait(is_loaded, Duration::from_secs(20)));
+        wait(|| false, Duration::from_millis(500));
+        assert!(has_games(&w));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_side_follows_the_width() {
+        let w = open_learn("Side");
+        let settle = || wait(|| false, Duration::from_millis(600));
+        assert!(!w.games.close.is_visible() && !w.games_button.is_visible());
+        w.split.set_collapsed(true);
+        settle();
+        assert!(has_games(&w) && w.games.close.is_visible(), "over the map");
+        w.games.close.emit_clicked();
+        settle();
+        assert!(!w.split.shows_sidebar() && w.games_button.is_visible());
+        assert!(w.games_button.is_focus());
+        w.games_button.emit_clicked();
+        settle();
+        assert!(has_games(&w) && !w.games_button.is_visible());
+        w.games.close.emit_clicked();
+        settle();
+        w.split.set_collapsed(false);
+        settle();
+        assert!(has_games(&w) && !w.games_button.is_visible(), "there is room again");
+        set_mode(&w, "explore");
+        for is_narrow in [true, false] {
+            w.split.set_collapsed(is_narrow);
+            settle();
+            assert!(!w.split.shows_sidebar(), "nothing is selected");
+            assert!(!w.games_button.is_visible());
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_ready_game_starts_and_comes_back() {
+        use crate::learn_ui::Choice::{Last, Ready as One};
+        let s = Duration::from_secs;
+        let w = open_learn("Ready");
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let list = || w.atlas.borrow().as_ref().unwrap().list;
+        assert!(wait(|| list() == CountryList::UnMembers, s(20)));
+        w.games.row(One(Ready::Flags)).emit_by_name::<()>("activated", &[]);
+        w.games.row(One(Ready::World)).emit_by_name::<()>("activated", &[]);
+        assert!(!w.games.root.is_sensitive(), "while it loads");
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        let setup = Ready::Flags.setup();
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, setup, "the first click counts");
+        assert_eq!(settings::last_game(&w.settings), Some(setup));
+        assert!(!has_games(&w) && !w.games_button.is_visible());
+        w.leave_game();
+        assert_eq!(settings::mode(&w.settings), Mode::Learn);
+        assert!(wait(|| list() == CountryList::UnMembers, s(20)));
+        assert!(wait(|| has_games(&w), s(5)));
+        assert!(w.games.root.is_sensitive());
+        assert!(w.games.row(Last).is_visible());
+        assert_eq!(w.games.row(Last).subtitle().as_deref(), Some("Flag · World"));
+
+        // One about an old map leads back to today's.
+        settings::set_game(&w.settings, &Setup { year: Some(1914), ..Ready::World.setup() });
+        w.show_layers();
+        w.games.row(Last).emit_by_name::<()>("activated", &[]);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert!(is_shown(&w, 1914));
+        w.leave_game();
+        let is_today = || w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.year().is_none());
+        assert!(wait(is_today, s(20)));
+        assert!(wait(|| has_games(&w), s(5)));
+        assert_eq!(settings::mode(&w.settings), Mode::Learn);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn mistakes_are_practised_from_learn() {
+        use crate::learn_ui::Choice::Ready as One;
+        let w = open_learn("Mistakes");
+        let sea = {
+            let atlas = w.atlas.borrow();
+            let features = &atlas.as_ref().unwrap().world.features;
+            let is_asked = |f: &&atlas_core::geography::Feature| {
+                f.kind.group() == atlas_core::geography::Group::Seas && f.play.is_some()
+            };
+            features.iter().find(is_asked).unwrap().key.clone()
+        };
+        w.notebook.note("find-places:FRA", false);
+        w.notebook.note(&format!("seas:{sea}"), false);
+        w.show_layers();
+        let row = w.games.row(One(Ready::Mistakes));
+        assert_eq!(row.subtitle().as_deref(), Some("2 questions"));
+        row.emit_by_name::<()>("activated", &[]);
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().game.total(), 2);
+        assert_eq!(settings::last_game(&w.settings), None);
+        w.leave_game();
+        assert!(row.is_visible());
+        w.forget_practice();
+        assert!(!row.is_visible());
         w.window.destroy();
     }
 

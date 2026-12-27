@@ -11,6 +11,7 @@ pub mod lists;
 pub mod model;
 pub mod progress;
 pub mod project;
+pub mod ready;
 mod reproject;
 pub mod search;
 pub mod setup;

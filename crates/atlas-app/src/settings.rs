@@ -33,13 +33,17 @@ type Times = BTreeMap<String, (u32, u32)>;
 
 /// Uses the installed schema, or the one compiled with the program when run from the repository.
 pub fn open() -> gio::Settings {
+    open_in(None)
+}
+
+fn open_in(backend: Option<&gio::SettingsBackend>) -> gio::Settings {
     let installed = gio::SettingsSchemaSource::default().and_then(|s| s.lookup(APP_ID, true));
     let schema = installed.or_else(|| {
         let source = gio::SettingsSchemaSource::from_directory(env!("ECUMENE_SCHEMAS"), None, true);
         source.ok()?.lookup(APP_ID, false)
     });
     let schema = schema.expect("the settings schema is installed or was compiled with the program");
-    gio::Settings::new_full(&schema, None::<&gio::SettingsBackend>, None)
+    gio::Settings::new_full(&schema, backend, None)
 }
 
 pub fn projection(settings: &gio::Settings) -> Projection {
@@ -58,16 +62,19 @@ pub enum Mode {
     Explore,
     /// The maps of earlier years.
     History,
+    /// Games, beside today's map.
+    Learn,
 }
 
 impl Mode {
-    pub const ALL: [Self; 2] = [Self::Explore, Self::History];
+    pub const ALL: [Self; 3] = [Self::Explore, Self::History, Self::Learn];
 
     /// The name used in settings and actions.
     pub fn id(self) -> &'static str {
         match self {
             Self::Explore => "explore",
             Self::History => "history",
+            Self::Learn => "learn",
         }
     }
 
@@ -160,7 +167,12 @@ impl From<&Setup> for SavedGame {
     }
 }
 
-/// What was chosen for the last game.
+/// What was chosen for the last game, if there was one.
+pub fn last_game(settings: &gio::Settings) -> Option<Setup> {
+    settings.user_value("game-topics").map(|_| game(settings))
+}
+
+/// What was chosen for the last game, or what is chosen at first.
 pub fn game(settings: &gio::Settings) -> Setup {
     let ids = |key| settings.strv(key).iter().map(|id| id.to_string()).collect();
     let saved = SavedGame {
@@ -266,7 +278,8 @@ mod tests {
         assert_eq!(decide("", 1700), Mode::Explore, "there is no such map");
         assert_eq!(decide("explore", 1914), Mode::Explore, "the year is only remembered");
         assert_eq!(decide("history", 0), Mode::History);
-        assert_eq!(decide("learn", 0), Mode::Explore, "of a later version");
+        assert_eq!([decide("learn", 0), decide("learn", 1914)], [Mode::Learn; 2]);
+        assert_eq!(decide("nonsense", 0), Mode::Explore, "of another version");
     }
 
     #[test]
@@ -319,6 +332,15 @@ mod tests {
         assert_eq!(known(&scores, &times, "flag:asia"), points(7, None));
         assert!(raise(&mut scores, &mut times, "flag:asia", points(7, Some(60000))));
         assert_eq!(known(&scores, &times, "flag:asia"), points(7, Some(60000)));
+    }
+
+    #[test]
+    fn the_last_game_is_known_once_there_was_one() {
+        let settings = open_in(Some(&gio::memory_settings_backend_new()));
+        assert_eq!(last_game(&settings), None);
+        let usual = game(&settings);
+        set_game(&settings, &usual);
+        assert_eq!(last_game(&settings), Some(usual), "also if it was the usual one");
     }
 
     #[test]

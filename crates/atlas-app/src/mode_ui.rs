@@ -1,4 +1,4 @@
-//! The switcher between today's map and those of earlier years.
+//! The switcher between today's map, those of earlier years, and games.
 
 use adw::prelude::*;
 use gtk::gio;
@@ -13,6 +13,8 @@ fn name(mode: Mode) -> String {
         Mode::Explore => tr("Explore"),
         // Translators: the part of the app with maps of earlier years.
         Mode::History => tr("History"),
+        // Translators: the part of the app with games.
+        Mode::Learn => tr("Learn"),
     }
 }
 

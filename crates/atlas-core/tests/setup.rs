@@ -7,6 +7,7 @@ use atlas_core::geography::{Feature, FeatureId, Form, Group};
 use atlas_core::lists::CountryList;
 use atlas_core::model::{Pt, World};
 use atlas_core::progress::Progress;
+use atlas_core::ready::Ready;
 use atlas_core::setup::{ALIKE, Catalog, Pick, Setup, Topic};
 use atlas_core::thing::{Thing, click_feature};
 
@@ -127,6 +128,23 @@ fn old_records_about_the_whole_world_are_found() {
     let whole = setup(&[Topic::Location], CountryList::UnMembers, &Continent::ALL);
     let expected = "find-places:africa+asia+europe+north-america+oceania+south-america:un-members";
     assert_eq!(Catalog::new(&world()).key(&whole), expected);
+}
+
+#[test]
+fn ready_games_have_the_scores_of_earlier_ones() {
+    let world = world();
+    let catalog = Catalog::new(&world);
+    // What the form chooses before anything was changed there.
+    let first = setup(&[Topic::Location], CountryList::Iso, &Continent::ALL);
+    assert_eq!(catalog.key(&Ready::World.setup()), catalog.key(&first));
+    assert_eq!(catalog.key(&Ready::Europe.setup()), "find-places:europe:iso-3166");
+    let shown = world.clone().showing(CountryList::Iso);
+    for ready in [Ready::Europe, Ready::World, Ready::Flags, Ready::Capitals] {
+        let setup = ready.setup();
+        let game = Game::new(&shown, &setup, &Progress::default(), 1).unwrap();
+        assert!(catalog.available(&setup) > 40, "{ready:?}");
+        assert_eq!(game.total(), catalog.available(&setup), "{ready:?}");
+    }
 }
 
 #[test]
