@@ -122,6 +122,11 @@ impl Game {
         self.questions.get(self.asked).filter(|_| !self.lost)
     }
 
+    /// The question that was not answered, while its mistake is shown or after it ended the game.
+    pub fn missed(&self) -> Option<&Question> {
+        self.questions.get(self.asked).filter(|_| self.paused || self.lost)
+    }
+
     pub fn judge(&mut self, click: &Click) -> Verdict {
         if self.paused {
             return Verdict::Ignored;
@@ -456,6 +461,20 @@ mod tests {
         assert_eq!((g.lives(), g.question(), g.reached_end()), (0, None, false));
         g.go_on();
         assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer), "it is over");
+    }
+
+    #[test]
+    fn the_missed_question_is_known_while_its_mistake_is_shown() {
+        let mut g = with(2);
+        assert_eq!(g.missed(), None);
+        let first = g.question().cloned();
+        g.run_out();
+        assert_eq!(g.missed(), first.as_ref());
+        g.go_on();
+        assert_eq!(g.missed(), None);
+        let second = g.question().cloned();
+        g.run_out();
+        assert_eq!((g.question(), g.missed()), (None, second.as_ref()), "it ended the game");
     }
 
     #[test]

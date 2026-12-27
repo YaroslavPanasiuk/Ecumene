@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::continents::view_box;
-use atlas_core::game::{Game, Mark, Verdict};
+use atlas_core::game::{Game, Mark, Question, Verdict};
 use atlas_core::geography::FeatureId;
 use atlas_core::lists::CountryList;
 use atlas_core::model::World;
@@ -18,7 +18,7 @@ use gtk::{gdk, gio, glib};
 
 use super::Window;
 use crate::game_menu;
-use crate::game_ui::{Ending, lesson_text, millis_time};
+use crate::game_ui::{Ending, Mistake, lesson_name, millis_time};
 use crate::i18n::tr;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
@@ -111,6 +111,20 @@ fn name(world: &World, thing: Thing) -> &str {
         Thing::Place(id) => &world.places[id.index()].name,
         Thing::Feature(id) => &world.features[id.index()].name,
     }
+}
+
+/// Explains a mistake in terms of what was asked for: the capital, the flag or the name.
+fn mistake(world: &World, missed: &Question, clicked: Option<Thing>) -> Mistake {
+    let call = |thing: Thing| {
+        let capital = match thing {
+            Thing::Place(id) if missed.topic == Topic::Capital => {
+                world.places[id.index()].facts.capital.as_deref()
+            }
+            _ => None,
+        };
+        lesson_name(name(world, thing), capital)
+    };
+    Mistake::new(clicked.map(call), call(missed.thing), &missed.prompt)
 }
 
 /// What to show of something, in projected units.
@@ -402,8 +416,9 @@ impl Window {
             Verdict::Ignored | Verdict::Found(_) => return,
             Verdict::Won => None,
             Verdict::Missed { clicked, answer } => {
-                let clicked = clicked.map(|clicked| name(world, clicked));
-                self.game_bar.tell(&lesson_text(clicked, name(world, answer)));
+                if let Some(missed) = game.missed() {
+                    self.game_bar.teach(&mistake(world, missed, clicked));
+                }
                 let part = main_box(world, answer);
                 if !self.map.is_in_view(part) {
                     self.map.fly_to(with_surroundings(part));
@@ -412,8 +427,7 @@ impl Window {
             }
             Verdict::Lost { clicked, answer } => {
                 self.map.fly_to(with_surroundings(main_box(world, answer)));
-                let clicked = clicked.map(|clicked| name(world, clicked).to_string());
-                Some((clicked, name(world, answer).into()))
+                game.missed().map(|missed| mistake(world, missed, clicked))
             }
         };
         // What counts, without the time since the last right answer.
