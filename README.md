@@ -8,8 +8,9 @@ offline, and refreshes its data once a month.
 - Turn off country borders there to see all land in one colour.
 - Choose which countries it shows there: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections there, from Equal Earth to Mercator.
-- Go back in time under Layers: see the states of fifteen years from 1250 BC to 1989. Each year says what it
-  stands for, such as "Before the First World War", and each state has a short description. Borders before 1815 are estimates.
+- Go back in time: switch from Explore to History and choose one of fifteen years from 1250 BC to 1989 on the
+  timeline. Each year says what it stands for, such as "Before the First World War", and each state has a short
+  description. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
 - Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
   the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Set a time limit
