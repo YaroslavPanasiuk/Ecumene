@@ -682,6 +682,17 @@ impl Window {
     }
 
     fn connect_map(self: &Rc<Self>) {
+        // GTK would give the focus to the first game, which Enter would then start.
+        self.offer.root.connect_closed(glib::clone!(
+            #[weak(rename_to = map)]
+            self.map,
+            move |_| {
+                // Only once GTK has moved the focus itself.
+                glib::idle_add_local_once(move || {
+                    map.grab_focus();
+                });
+            }
+        ));
         self.map.connect_local(
             "hovered",
             false,
@@ -691,7 +702,10 @@ impl Window {
                 #[upgrade_or]
                 None,
                 move |_| {
-                    if let Some(atlas) = this.atlas.borrow().as_deref() {
+                    // The offer already tells about what was clicked.
+                    let atlas = this.atlas.borrow();
+                    if let Some(atlas) = atlas.as_deref().filter(|_| !this.offer.root.is_visible())
+                    {
                         this.card.follow(&this.map, &atlas.world);
                     }
                     None

@@ -1561,7 +1561,9 @@ mod tests {
         w.window.set_default_size(360, 300);
         w.split.set_collapsed(true);
         w.games.close.emit_clicked();
-        wait(|| false, Duration::from_millis(800));
+        let is_laid_out = || w.games_button.is_mapped() && w.games_button.width() > 0;
+        assert!(wait(is_laid_out, Duration::from_secs(10)));
+        wait(|| false, Duration::from_millis(500));
         let within = |inner: &gtk::Widget| inner.compute_bounds(&w.map).unwrap();
         let (panel, button) =
             (within(w.progress.root.upcast_ref()), within(w.games_button.upcast_ref()));
@@ -1599,7 +1601,14 @@ mod tests {
         click_country(&w, "MLT");
         assert!(w.offer.root.is_mapped(), "a dot can be clicked, too");
         assert_eq!(w.offer.text(), ["Malta", "Location: Not asked", "Play Europe"]);
+        let malta = w.map.activated().unwrap();
+        w.map.point_at(malta);
+        assert!(!w.card.root.is_visible(), "it would say the same behind the popover");
         w.offer.root.popdown();
+        wait(|| w.map.is_focus(), Duration::from_secs(2));
+        assert!(w.map.is_focus(), "Enter must not start a game");
+        w.map.point_at(malta);
+        assert!(w.card.root.is_visible());
         click_country(&w, "RUS");
         let russia = ["Russia", "Location: Not asked", "Play Asia", "Play Europe"];
         assert_eq!(w.offer.text(), russia);
