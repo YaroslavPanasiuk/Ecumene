@@ -8,6 +8,8 @@ use atlas_core::geography::{FeatureId, Form};
 use atlas_core::model::{Place, PlaceId, Shape};
 use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::Thing;
+use gtk::cairo::{FontOptions, HintMetrics};
+use gtk::glib::translate::{ToGlibPtr, from_glib_none};
 use gtk::{graphene, gsk, pango, prelude::*};
 
 use super::camera::Camera;
@@ -258,10 +260,31 @@ fn label(
 }
 
 fn layout(widget: &gtk::Widget, text: &str, scale: f64) -> pango::Layout {
-    let layout = widget.create_pango_layout(Some(text));
     let attrs = pango::AttrList::new();
     attrs.insert(pango::AttrFloat::new_scale(scale));
-    layout.set_attributes(Some(&attrs));
+    text_layout(widget, text, &attrs)
+}
+
+/// Text that is drawn whole. GTK cuts each letter to its measured size, and unless that is rounded to whole
+/// pixels like the letter itself, the tops of letters are lost in some font sizes.
+pub(super) fn text_layout(
+    widget: &gtk::Widget,
+    text: &str,
+    attrs: &pango::AttrList,
+) -> pango::Layout {
+    let context = widget.create_pango_context();
+    // SAFETY: the context is valid, and its options are copied.
+    let options: Option<FontOptions> = unsafe {
+        let context = context.to_glib_none().0;
+        from_glib_none(pangocairo::ffi::pango_cairo_context_get_font_options(context))
+    };
+    if let Some(mut options) = options.or_else(|| FontOptions::new().ok()) {
+        options.set_hint_metrics(HintMetrics::On);
+        pangocairo::functions::context_set_font_options(&context, Some(&options));
+    }
+    let layout = pango::Layout::new(&context);
+    layout.set_text(text);
+    layout.set_attributes(Some(attrs));
     layout
 }
 
@@ -285,4 +308,49 @@ pub(super) fn dot(snapshot: &gtk::Snapshot, at: (f32, f32), radius: f32, color: 
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(bounds, radius));
     snapshot.append_color(&color, &bounds);
     snapshot.pop();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WIDTH: usize = 420;
+    const HEIGHT: usize = 40;
+
+    /// How dark each row of pixels is.
+    fn rows(renderer: &gsk::Renderer, layout: &pango::Layout, top: f32) -> Vec<i64> {
+        let bounds = graphene::Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
+        let snapshot = gtk::Snapshot::new();
+        snapshot.append_color(&gtk::gdk::RGBA::WHITE, &bounds);
+        snapshot.translate(&graphene::Point::new(5.0, top));
+        snapshot.append_layout(layout, &gtk::gdk::RGBA::BLACK);
+        let texture = renderer.render_texture(snapshot.to_node().unwrap(), Some(&bounds));
+        let mut data = vec![0; WIDTH * HEIGHT * 4];
+        texture.download(&mut data, WIDTH * 4);
+        let dark = |row: &[u8]| row.chunks(4).map(|pixel| 255 - i64::from(pixel[1])).sum();
+        data.chunks(WIDTH * 4).map(dark).collect()
+    }
+
+    /// In the sizes of the map. Cairo never cuts letters, so the renderer of the window has to draw the same.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn letters_are_drawn_whole() {
+        let window = gtk::Window::new();
+        window.present();
+        let (renderer, surface) = (window.renderer().unwrap(), window.surface().unwrap());
+        let cairo = gsk::CairoRenderer::new();
+        cairo.realize(Some(&surface)).unwrap();
+        for scale in [0.85, 0.92] {
+            let layout = layout(window.upcast_ref(), "Österreich EflthOSCG ÉÅ Україна Їжґф", scale);
+            let drawn = rows(&renderer, &layout, 5.0);
+            // Only Cairo draws between whole pixels, so one of these is at the same height.
+            let difference = |i| {
+                let whole = rows(cairo.upcast_ref(), &layout, 4.5 + i as f32 / 16.0);
+                drawn.iter().zip(whole).map(|(a, b)| (a - b).abs()).sum::<i64>()
+            };
+            let least = (0..16).map(difference).min().unwrap();
+            assert!(least < 100, "{least} is missing at {scale}");
+        }
+        cairo.unrealize();
+    }
 }
