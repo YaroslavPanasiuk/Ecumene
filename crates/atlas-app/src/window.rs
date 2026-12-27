@@ -250,6 +250,10 @@ impl Window {
         let stacked = gtk::Orientation::Vertical.to_value();
         narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
         narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
+        for part in [&game_bar.title, &game_bar.clicked, &game_bar.asked] {
+            narrow.add_setter(part, "orientation", Some(&stacked));
+            narrow.add_setter(part, "spacing", Some(&6.to_value()));
+        }
         // There the title is shown instead.
         narrow.add_setter(&header, "title-widget", Some(&None::<gtk::Widget>.to_value()));
         narrow.add_setter(&bottom, "visible", Some(&true.to_value()));

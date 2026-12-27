@@ -126,7 +126,12 @@ fn mistake(world: &World, missed: &Question, clicked: Option<Thing>) -> Mistake 
         };
         lesson_name(name(world, thing), capital)
     };
-    Mistake::new(clicked.map(call), call(missed.thing), &missed.prompt)
+    let flag = |thing: Thing| match thing {
+        Thing::Place(id) => world.places[id.index()].flag(),
+        Thing::Feature(_) => None,
+    };
+    let clicked = clicked.map(|thing| (call(thing), flag(thing)));
+    Mistake::new(clicked, call(missed.thing), &missed.prompt)
 }
 
 /// What to show of something, in projected units.
@@ -375,7 +380,7 @@ impl Window {
             None => self.game_bar.over(),
         }
         self.game_bar.count(game.found(), game.total());
-        self.game_bar.lives(game.lives().unwrap_or(1));
+        self.game_bar.lives(game.lives());
         let world = &atlas.world;
         let mut marks: Vec<Mark> =
             world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
@@ -485,6 +490,7 @@ impl Window {
             score: Score { points: round.game.found() as u32, millis: Some(round.millis) },
             total: round.game.total(),
             best_before: round.setup.has_score().then_some(round.best_before),
+            first_time: round.setup.repeats().then(|| round.game.right_first_time()),
         });
     }
 
@@ -692,6 +698,82 @@ mod tests {
         wait(|| false, Duration::from_millis(600));
         assert_eq!(press_space(), 1);
         assert!(!is_paused(), "Space goes on");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Pictures and labels that are not hidden, by their number and text.
+    fn shown_in(of: &gtk::Widget) -> (usize, Vec<String>) {
+        let mut found = (0, vec![]);
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        for child in children.filter(|child| child.is_visible()) {
+            if let Some(label) = child.downcast_ref::<gtk::Label>() {
+                found.1.push(label.label().into());
+            }
+            found.0 += usize::from(child.is::<gtk::Picture>());
+            let (pictures, texts) = shown_in(&child);
+            found.0 += pictures;
+            found.1.extend(texts);
+        }
+        found
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_wrong_flag_is_shown() {
+        let w = open("Flags");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        // Returns the texts that name the clicked and the right place.
+        let miss = || {
+            let world = w.atlas.borrow().as_ref().unwrap().world.clone();
+            let (verdict, texts) = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().clone();
+                let is_wrong = |thing: &Thing| {
+                    game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
+                };
+                let with_flags = world.places.iter().filter(|p| p.flag().is_some());
+                let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
+                let click = atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] };
+                let right = format!("{} has this flag", name(&world, asked.thing));
+                let texts = [format!("That was {}", name(&world, clicked)), right];
+                (game.judge(&click), texts)
+            };
+            w.follow(verdict);
+            (verdict, texts)
+        };
+        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
+        w.start_game(Setup { lives: None, ..flags.clone() });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        let bar = || shown_in(w.game_bar.root.upcast_ref());
+        assert_eq!(bar().0, 1, "that of the question");
+        assert!(bar().1.contains(&"♥ ∞".to_string()));
+
+        let (verdict, texts) = miss();
+        let (pictures, shown) = bar();
+        assert_eq!(pictures, 2);
+        assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
+        // The same with a place that has no flag.
+        let Verdict::Missed { clicked, .. } = verdict else { panic!("lives are left") };
+        let mut world = w.atlas.borrow().as_ref().unwrap().world.clone();
+        let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
+        world.places[id.index()].flag_png = None;
+        let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
+        w.game_bar.teach(&mistake(&world, &missed, clicked));
+        assert_eq!(bar().0, 1);
+        assert!(bar().1.contains(&format!("{}. {}", texts[0], texts[1])));
+        w.go_on();
+        assert_eq!(bar().0, 1);
+
+        w.start_game(Setup { lives: Some(1), ..flags });
+        let (_, texts) = miss();
+        let (pictures, shown) = shown_in(w.result.root.upcast_ref());
+        assert_eq!((pictures, &shown[..2]), (2, &texts[..]));
+        assert_eq!(bar().0, 0);
         w.leave_game();
         w.window.destroy();
     }
