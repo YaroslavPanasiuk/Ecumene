@@ -421,7 +421,8 @@ pub fn present(
             form.tidy();
             let setup = form.setup();
             let catalog = catalogs.of(form.year());
-            let best = setup.as_ref().map_or(0, |s| settings::best(&settings, &catalog.key(s)));
+            let best =
+                setup.as_ref().map_or(0, |s| settings::best(&settings, &catalog.key(s)).points);
             let (line, can_start) = summary(catalog, setup.as_ref(), best);
             text.set_label(&line);
             button.set_sensitive(can_start);

@@ -7,12 +7,22 @@ use atlas_core::history::YEARS;
 use atlas_core::lists::CountryList;
 use atlas_core::project::Projection;
 use atlas_core::setup::{Setup, Topic};
+use atlas_core::timing::Score;
 use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
 
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
+
+/// The most that a game can have.
+pub const MAX_SECONDS: u32 = 3600;
+pub const MAX_LIVES: u32 = 99;
+
+/// The best scores by the key of their game.
+type Scores = BTreeMap<String, u32>;
+/// Scores and how many milliseconds they took, by the key of their game.
+type Times = BTreeMap<String, (u32, u32)>;
 
 /// Uses the installed schema, or the one compiled with the program when run from the repository.
 pub fn open() -> gio::Settings {
@@ -61,6 +71,9 @@ struct SavedGame {
     famous: bool,
     /// 0 is today.
     year: i32,
+    /// 0 is no limit.
+    seconds: u32,
+    lives: u32,
 }
 
 impl SavedGame {
@@ -74,8 +87,8 @@ impl SavedGame {
             gray_out: self.gray_out,
             famous: self.famous,
             year: known_year(self.year),
-            seconds: None,
-            lives: 1,
+            seconds: (self.seconds > 0).then_some(self.seconds.min(MAX_SECONDS)),
+            lives: self.lives.clamp(1, MAX_LIVES),
         }
     }
 }
@@ -90,6 +103,8 @@ impl From<&Setup> for SavedGame {
             gray_out: setup.gray_out,
             famous: setup.famous,
             year: setup.year.unwrap_or(0),
+            seconds: setup.seconds.unwrap_or(0),
+            lives: setup.lives,
         }
     }
 }
@@ -105,6 +120,8 @@ pub fn game(settings: &gio::Settings) -> Setup {
         gray_out: settings.boolean("game-gray-out"),
         famous: settings.boolean("game-famous"),
         year: settings.int("game-year"),
+        seconds: settings.uint("game-seconds"),
+        lives: settings.uint("game-lives"),
     };
     saved.setup()
 }
@@ -118,31 +135,50 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_boolean("game-gray-out", saved.gray_out));
     warn(settings.set_boolean("game-famous", saved.famous));
     warn(settings.set_int("game-year", saved.year));
+    warn(settings.set_uint("game-seconds", saved.seconds));
+    warn(settings.set_uint("game-lives", saved.lives));
 }
 
-/// The best score under a key from a `Catalog`, or 0.
-pub fn best(settings: &gio::Settings, key: &str) -> u32 {
-    scores(settings).get(key).copied().unwrap_or(0)
+/// The best score under a key from a `Catalog`, or 0 points.
+pub fn best(settings: &gio::Settings, key: &str) -> Score {
+    known(&scores(settings), &times(settings), key)
 }
 
 /// Remembers a score if it is the best so far.
-pub fn record(settings: &gio::Settings, key: &str, score: u32) {
-    let mut scores = scores(settings);
-    if raise(&mut scores, key, score) {
+pub fn record(settings: &gio::Settings, key: &str, score: Score) {
+    let (mut scores, mut times) = (scores(settings), times(settings));
+    if raise(&mut scores, &mut times, key, score) {
         warn(settings.set_value("best-scores", &scores.to_variant()));
+        warn(settings.set_value("best-times", &times.to_variant()));
     }
 }
 
-fn scores(settings: &gio::Settings) -> BTreeMap<String, u32> {
+fn scores(settings: &gio::Settings) -> Scores {
     settings.value("best-scores").get().unwrap_or_default()
 }
 
-fn raise(scores: &mut BTreeMap<String, u32>, key: &str, score: u32) -> bool {
-    let higher = score > scores.get(key).copied().unwrap_or(0);
-    if higher {
-        scores.insert(key.into(), score);
+fn times(settings: &gio::Settings) -> Times {
+    settings.value("best-times").get().unwrap_or_default()
+}
+
+/// A time only counts with the score that it was made with, as versions of the app from before there were
+/// times raise only the score.
+fn known(scores: &Scores, times: &Times, key: &str) -> Score {
+    let points = scores.get(key).copied().unwrap_or(0);
+    let time = times.get(key).filter(|(made_with, _)| *made_with == points);
+    Score { points, millis: time.map(|(_, millis)| *millis) }
+}
+
+fn raise(scores: &mut Scores, times: &mut Times, key: &str, score: Score) -> bool {
+    let is_better = score.beats(known(scores, times, key));
+    if is_better {
+        scores.insert(key.into(), score.points);
+        match score.millis {
+            Some(millis) => times.insert(key.into(), (score.points, millis)),
+            None => times.remove(key),
+        };
     }
-    higher
+    is_better
 }
 
 fn warn(result: Result<(), glib::BoolError>) {
@@ -177,17 +213,49 @@ mod tests {
         assert_eq!(known_year(-1250), Some(-1250));
     }
 
+    fn points(points: u32, millis: Option<u32>) -> Score {
+        Score { points, millis }
+    }
+
     #[test]
     fn scores_only_ever_rise() {
-        let mut scores = BTreeMap::new();
-        assert!(raise(&mut scores, "find-places:asia", 5));
-        assert!(!raise(&mut scores, "find-places:asia", 5));
-        assert!(!raise(&mut scores, "find-places:asia", 3));
-        assert!(raise(&mut scores, "find-places:europe", 1));
-        assert!(raise(&mut scores, "find-places:asia", 6));
+        let (mut scores, mut times) = (BTreeMap::new(), BTreeMap::new());
+        let mut raise = |key, score| raise(&mut scores, &mut times, key, points(score, None));
+        assert!(raise("find-places:asia", 5));
+        assert!(!raise("find-places:asia", 5));
+        assert!(!raise("find-places:asia", 3));
+        assert!(raise("find-places:europe", 1));
+        assert!(raise("find-places:asia", 6));
+        assert!(!raise("find-places:africa", 0), "nothing to remember");
         let expected = [("find-places:asia".to_string(), 6), ("find-places:europe".into(), 1)];
         assert_eq!(scores, BTreeMap::from(expected));
-        assert!(!raise(&mut scores, "find-places:africa", 0), "nothing to remember");
+        assert!(times.is_empty());
+    }
+
+    #[test]
+    fn a_shorter_time_is_a_better_record() {
+        let (mut scores, mut times) = (BTreeMap::new(), BTreeMap::new());
+        for (score, is_better) in [
+            (points(5, None), true),
+            (points(5, Some(9000)), true),
+            (points(5, Some(9500)), false),
+            (points(5, Some(8000)), true),
+            (points(6, Some(20000)), true),
+        ] {
+            assert_eq!(raise(&mut scores, &mut times, "flag:asia", score), is_better, "{score:?}");
+        }
+        assert_eq!(known(&scores, &times, "flag:asia"), points(6, Some(20000)));
+        assert_eq!(known(&scores, &times, "flag:africa"), Score::default());
+    }
+
+    #[test]
+    fn a_time_counts_only_with_its_score() {
+        // An older version of the app has raised the score.
+        let mut scores = BTreeMap::from([("flag:asia".to_string(), 7)]);
+        let mut times = BTreeMap::from([("flag:asia".to_string(), (5, 8000))]);
+        assert_eq!(known(&scores, &times, "flag:asia"), points(7, None));
+        assert!(raise(&mut scores, &mut times, "flag:asia", points(7, Some(60000))));
+        assert_eq!(known(&scores, &times, "flag:asia"), points(7, Some(60000)));
     }
 
     #[test]
@@ -201,10 +269,10 @@ mod tests {
             famous: false,
             year: Some(-500),
             seconds: None,
-            lives: 1,
+            lives: 3,
         };
-        for limit in [None, Some(25)] {
-            let setup = Setup { limit, ..setup.clone() };
+        for (limit, seconds) in [(None, Some(10)), (Some(25), None)] {
+            let setup = Setup { limit, seconds, ..setup.clone() };
             assert_eq!(SavedGame::from(&setup).setup(), setup);
         }
         assert_eq!(SavedGame::from(&setup).limit, 0);
@@ -214,6 +282,12 @@ mod tests {
         assert_eq!(saved.setup(), setup, "what is not known is left out");
         saved.year = 1900;
         assert_eq!(saved.setup().year, None, "there is no such map");
+        for (lives, expected) in [(0, 1), (500, 99)] {
+            saved.lives = lives;
+            assert_eq!(saved.setup().lives, expected);
+        }
+        saved.seconds = 9999;
+        assert_eq!(saved.setup().seconds, Some(3600));
     }
 
     #[test]
@@ -233,6 +307,8 @@ mod tests {
             gray_out: default("game-gray-out").parse().unwrap(),
             famous: default("game-famous").parse().unwrap(),
             year: default("game-year").parse().unwrap(),
+            seconds: default("game-seconds").parse().unwrap(),
+            lives: default("game-lives").parse().unwrap(),
         };
         let expected = Setup {
             topics: vec![Topic::Location],

@@ -13,6 +13,7 @@ use atlas_core::lists::CountryList;
 use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
 use atlas_core::thing::Thing;
+use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
 use super::Window;
@@ -172,7 +173,7 @@ impl Window {
             self.show(atlas, first);
         }
         let key = atlas.catalogs.of(setup.year).key(&setup);
-        let best_before = settings::best(&self.settings, &key);
+        let best_before = settings::best(&self.settings, &key).points;
         let asked = setup.effective();
         let view = view_box(&atlas.world, &asked.continents);
         self.game_bar.begin(asked.topics.contains(&Topic::Flag));
@@ -267,7 +268,8 @@ impl Window {
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
         let score = round.game.found();
-        settings::record(&self.settings, &round.key, score as u32);
+        let so_far = Score { points: score as u32, millis: None };
+        settings::record(&self.settings, &round.key, so_far);
         let world = &atlas.world;
         let mistake = match verdict {
             Verdict::Ignored | Verdict::Found(_) | Verdict::Missed { .. } => return,
