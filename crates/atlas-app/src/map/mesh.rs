@@ -1,5 +1,6 @@
 //! Turns shapes into triangles and outlines for the graphics card.
 
+use std::collections::HashMap;
 use std::ops::Range;
 
 use atlas_core::model::{Polygon, Pt, Shape};
@@ -30,6 +31,10 @@ pub struct Mesh {
     pub items: Vec<Item>,
 }
 
+/// The largest `Shape::land_size` of a small country: about 30,000 square kilometres, such as the Solomon
+/// Islands.
+pub const SMALL: f32 = 0.027;
+
 impl Mesh {
     /// One item per shape. `style` picks a palette entry when drawing.
     pub fn build<'a>(shapes: impl Iterator<Item = (&'a Shape, u8)>, lod: usize) -> Self {
@@ -52,6 +57,59 @@ impl Mesh {
             });
         }
         mesh
+    }
+
+    /// The coasts of shapes, the borders between them, and islands that are in one small shape alone, each with one
+    /// item per shape. Shapes that adjoin have the same points there. A border belongs to the first of the two.
+    pub fn edges<'a>(shapes: impl Iterator<Item = &'a Shape> + Clone, lod: usize) -> [Self; 3] {
+        let rings = |shape: &'a Shape| shape.lods[lod].iter().flat_map(|p| &p.rings);
+        // How often each line is there, and whether it has been drawn.
+        let mut lines: HashMap<[u32; 4], (u32, bool)> = HashMap::new();
+        for (a, b) in shapes.clone().flat_map(rings).flat_map(|ring| segments(ring)) {
+            lines.entry(either_way(a, b)).or_default().0 += 1;
+        }
+        let mut all: [Self; 3] = Default::default();
+        for shape in shapes {
+            let first = all.each_ref().map(|mesh| mesh.outline.len() as u32);
+            let is_small = shape.land_size() <= SMALL;
+            let islands = shape.lods[lod].iter().filter(|_| is_small);
+            for ring in islands.filter_map(|p| p.rings.first()) {
+                if segments(ring).all(|(a, b)| lines[&either_way(a, b)].0 == 1) {
+                    all[2].outline.extend(ring);
+                    all[2].outline.extend(ring.first());
+                    all[2].outline.push([BREAK, BREAK]);
+                }
+            }
+            for ring in rings(shape) {
+                // Which of the two the last line went to.
+                let mut last = None;
+                for (a, b) in segments(ring) {
+                    let (count, is_drawn) = lines.entry(either_way(a, b)).or_default();
+                    let to =
+                        (!std::mem::replace(is_drawn, true)).then_some(usize::from(*count > 1));
+                    if to != last {
+                        if let Some(last) = last {
+                            all[last].outline.push([BREAK, BREAK]);
+                        }
+                        if let Some(to) = to {
+                            all[to].outline.push(a);
+                        }
+                    }
+                    if let Some(to) = to {
+                        all[to].outline.push(b);
+                    }
+                    last = to;
+                }
+                if let Some(last) = last {
+                    all[last].outline.push([BREAK, BREAK]);
+                }
+            }
+            for (mesh, first) in all.iter_mut().zip(first) {
+                let outline = first..mesh.outline.len() as u32;
+                mesh.items.push(Item { bbox: shape.bbox, triangles: 0..0, outline });
+            }
+        }
+        all
     }
 
     /// One item per set of polygons, with its box and style.
@@ -94,6 +152,20 @@ impl Mesh {
     }
 }
 
+/// The lines of a closed ring.
+fn segments(ring: &[Pt]) -> impl Iterator<Item = (Pt, Pt)> {
+    let next = ring.iter().cycle().skip(1);
+    ring.iter().copied().zip(next.copied()).filter(|(a, b)| a != b)
+}
+
+/// The same for a line in both directions.
+fn either_way(a: Pt, b: Pt) -> [u32; 4] {
+    // Adding 0 makes one of the two zeros.
+    let [a, b] = [a, b].map(|p| p.map(|x| (x + 0.0).to_bits()));
+    let [[x, y], [z, w]] = if a <= b { [a, b] } else { [b, a] };
+    [x, y, z, w]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,6 +203,32 @@ mod tests {
         assert_eq!(m.outline[2..4], [[2.0, 1.0], [BREAK, BREAK]]);
         assert_eq!(m.outline[5..], [[6.0, 5.0], [BREAK, BREAK]]);
         assert!(m.items[0].triangles.is_empty());
+    }
+
+    #[test]
+    fn a_line_between_two_countries_is_a_border_and_others_are_coasts() {
+        let w = tiny_world();
+        let square = |left: f32| {
+            let mut shape = w.places[0].shape.clone();
+            let (right, top) = (left + 0.02, 0.02);
+            let ring = |r: Vec<Pt>| Polygon { rings: vec![r] };
+            let ring = ring(vec![[left, 0.0], [right, 0.0], [right, top], [left, top]]);
+            shape.lods = std::array::from_fn(|_| vec![ring.clone()]);
+            shape
+        };
+        let shapes = [square(0.0), square(0.02), square(5.0)];
+        let [coasts, borders, islands] = Mesh::edges(shapes.iter(), 0);
+        let lines = |m: &Mesh| -> Vec<usize> {
+            let of = |i: &Item| &m.outline[i.outline.start as usize..i.outline.end as usize];
+            let is_line = |p: &&[Pt]| p[0][0] != BREAK && p[1][0] != BREAK;
+            m.items.iter().map(|i| of(i).windows(2).filter(is_line).count()).collect()
+        };
+        assert_eq!(lines(&coasts), [3, 3, 4]);
+        assert_eq!(lines(&borders), [1, 0, 0], "drawn once");
+        assert_eq!(lines(&islands), [0, 0, 4]);
+        let of_first = borders.items[0].outline.clone();
+        assert_eq!(of_first, 0..3);
+        assert_eq!(borders.outline[..2], [[0.02, 0.0], [0.02, 0.02]]);
     }
 
     #[test]

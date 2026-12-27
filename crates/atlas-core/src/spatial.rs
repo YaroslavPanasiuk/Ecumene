@@ -57,6 +57,7 @@ type LandPart = GeomWithData<Rectangle<Pt>, (usize, usize)>;
 pub struct SpatialIndex {
     parts: RTree<Part>,
     place_sizes: Vec<f32>,
+    land_sizes: Vec<f32>,
     dispute_sizes: Vec<f32>,
     /// For a world of an earlier year, the parts of its land: which shape, and which polygon of it.
     land: RTree<LandPart>,
@@ -92,6 +93,7 @@ impl SpatialIndex {
             land: RTree::bulk_load(land.collect()),
             parts: RTree::bulk_load(parts),
             place_sizes: w.places.iter().map(|p| p.shape.main_part_size()).collect(),
+            land_sizes: w.places.iter().map(|p| p.shape.land_size()).collect(),
             dispute_sizes: w.disputes.iter().map(|d| d.shape.main_part_size()).collect(),
         }
     }
@@ -106,6 +108,11 @@ impl SpatialIndex {
     /// The longer side of the place's largest part, in projected units.
     pub fn size(&self, id: PlaceId) -> f32 {
         self.place_sizes[id.index()]
+    }
+
+    /// The side of a square as large as all land of the place together, in projected units.
+    pub fn land_size(&self, id: PlaceId) -> f32 {
+        self.land_sizes[id.index()]
     }
 
     /// Whether a place is so small that it is shown as a dot. `slop` is as for `hit`.
@@ -281,6 +288,17 @@ mod tests {
     fn hit(p: Pt, slop: f32, conflicts: bool) -> Option<Hit> {
         let w = tiny_world();
         SpatialIndex::new(&w).hit(&w, p, slop, Areas { conflicts, disputes: true })
+    }
+
+    #[test]
+    fn all_land_counts_for_the_size_of_a_country() {
+        let w = tiny_world();
+        let index = SpatialIndex::new(&w);
+        let sizes = [0, 1, 3].map(|i| index.land_size(PlaceId(i)));
+        // A square with a hole, a small one, and a country in two parts.
+        for (size, area) in sizes.into_iter().zip([0.96f32, 0.04, 0.02]) {
+            assert!((size - area.sqrt()).abs() < 1e-3, "{size} for {area}");
+        }
     }
 
     #[test]
