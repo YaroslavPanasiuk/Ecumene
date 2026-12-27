@@ -11,7 +11,7 @@ use gtk::{gdk, gsk, pango, prelude::*};
 use super::Look;
 use super::colors::Rgb;
 use super::labels::{LabelCand, Rect, overlap};
-use super::render::{Scene, dot};
+use super::render::{Scene, dot, text_layout};
 use crate::hover::fact;
 use crate::layers::Layers;
 
@@ -198,9 +198,7 @@ fn layout(widget: &gtk::Widget, feature: &Feature) -> pango::Layout {
         _ if matches!(feature.form, Form::Point) => {}
         _ => attrs.insert(pango::AttrInt::new_style(pango::Style::Italic)),
     }
-    let layout = widget.create_pango_layout(Some(&text));
-    layout.set_attributes(Some(&attrs));
-    layout
+    text_layout(widget, &text, &attrs)
 }
 
 /// A triangle for a peak and a diamond for any other point.
