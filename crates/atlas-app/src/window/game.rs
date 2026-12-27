@@ -937,6 +937,117 @@ mod tests {
         w.window.destroy();
     }
 
+    fn press(w: &gtk::Box, key: gdk::Key) -> bool {
+        let controllers = w.observe_controllers();
+        let mut keys =
+            (0..controllers.n_items()).filter_map(|i| controllers.item(i)?.downcast().ok());
+        let args = (key.into_glib(), 0_u32, gdk::ModifierType::empty());
+        keys.any(|keys: gtk::EventControllerKey| {
+            keys.emit_by_name::<bool>("key-pressed", &[&args.0, &args.1, &args.2])
+        })
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_timeline_chooses_the_year() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Timeline");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        assert!(!w.timeline.root.is_visible());
+        set_mode(&w, "history");
+        assert!(w.timeline.root.is_visible(), "at once");
+        assert_eq!(w.timeline.active(), Some(1914));
+        assert!(wait(|| w.year.text().starts_with("1914"), s(20)));
+
+        // Nothing on the map is in the way of a click.
+        assert!(wait(|| w.timeline.stop(1989).width() > 0, s(5)));
+        wait(|| false, Duration::from_millis(300));
+        for year in atlas_core::history::YEARS {
+            let stop = w.timeline.stop(year);
+            let middle =
+                gtk::graphene::Point::new(stop.width() as f32 / 2.0, stop.height() as f32 / 2.0);
+            let at = stop.compute_point(&w.window, &middle).unwrap();
+            let hit = w.window.pick(at.x().into(), at.y().into(), gtk::PickFlags::DEFAULT).unwrap();
+            assert!(hit == *stop || hit.is_ancestor(stop), "{hit:?} is above {year}");
+        }
+        let pointer = |year| {
+            let controllers = w.timeline.stop(year).observe_controllers();
+            let mut all =
+                (0..controllers.n_items()).filter_map(|i| controllers.item(i)?.downcast().ok());
+            all.next().unwrap()
+        };
+        let motion: gtk::EventControllerMotion = pointer(1938);
+        motion.emit_by_name::<()>("enter", &[&1.0, &1.0]);
+        assert_eq!(w.timeline.explained(), "1938 · Before the Second World War");
+        motion.emit_by_name::<()>("leave", &[]);
+        assert_eq!(w.timeline.explained(), "");
+        let motion: gtk::EventControllerMotion = pointer(1914);
+        motion.emit_by_name::<()>("enter", &[&1.0, &1.0]);
+        assert_eq!(w.timeline.explained(), "", "the badge says it already");
+        w.timeline.stop(1938).emit_clicked();
+        assert_eq!(settings::history_year(&w.settings), 1938);
+        assert!(wait(|| w.year.text().starts_with("1938"), s(20)));
+        w.settings.set_int(settings::YEAR, 800).unwrap();
+        assert_eq!(w.timeline.active(), Some(800));
+        // Tab goes from the map to the timeline, where only the chosen year is a stop of it.
+        w.map.grab_focus();
+        let focus = || gtk::prelude::GtkWindowExt::focus(&w.window);
+        let mut reached = vec![];
+        for _ in 0..30 {
+            w.window.child_focus(gtk::DirectionType::TabForward);
+            reached.extend(
+                atlas_core::history::YEARS
+                    .into_iter()
+                    .filter(|year| focus().is_some_and(|focus| focus == *w.timeline.stop(*year))),
+            );
+        }
+        reached.dedup();
+        assert_eq!(reached, [800]);
+        w.timeline.stop(800).grab_focus();
+        for (key, year) in [
+            (gdk::Key::Left, 565),
+            (gdk::Key::Right, 800),
+            (gdk::Key::End, 1989),
+            (gdk::Key::Right, 1989),
+            (gdk::Key::Home, -1250),
+        ] {
+            assert!(press(&w.timeline.stops, key), "it does not reach the map");
+            assert_eq!(w.timeline.active(), Some(year));
+            assert!(w.timeline.stop(year).is_focus());
+        }
+
+        w.start_game(settings::game(&w.settings));
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert!(!w.timeline.root.is_visible());
+        w.leave_game();
+        assert!(w.timeline.root.is_visible());
+        set_mode(&w, "explore");
+        assert!(!w.timeline.root.is_visible());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn only_the_last_year_is_loaded() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Steps");
+        w.settings.set_int(settings::YEAR, -1250).unwrap();
+        settings::set_mode(&w.settings, Mode::History);
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.year.text().starts_with("1250 BC"), s(20)), "the world loads");
+        let before = w.loads.get();
+        for _ in 0..14 {
+            press(&w.timeline.stops, gdk::Key::Right);
+            wait(|| false, Duration::from_millis(10));
+        }
+        assert!(wait(|| w.year.text().starts_with("1989"), s(20)), "{}", w.year.text());
+        assert!(w.loads.get() - before <= 3, "{} loads", w.loads.get() - before);
+        w.window.destroy();
+    }
+
     #[test]
     fn the_map_is_only_loaded_again_if_another_is_wanted() {
         let (iso, un) = (CountryList::Iso, CountryList::UnMembers);

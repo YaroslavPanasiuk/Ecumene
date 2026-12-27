@@ -64,6 +64,59 @@
   border-radius: 14px;
 }
 
+.timeline {
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: alpha(var(--popover-bg-color), 0.85);
+  color: var(--popover-fg-color);
+}
+
+/* The line behind the dots. */
+.timeline .stops {
+  background: linear-gradient(alpha(currentColor, 0.35)) no-repeat 0 11px / 100% 2px;
+}
+
+.timeline stop {
+  padding: 6px 0;
+  border-radius: 6px;
+  outline: 0 solid transparent;
+}
+
+.timeline stop:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+/* Themes may give buttons colours that do not suit this background. */
+.timeline label,
+.timeline image {
+  color: var(--popover-fg-color);
+}
+
+.timeline stop:hover {
+  background: alpha(currentColor, 0.1);
+}
+
+.timeline .dot {
+  min-width: 8px;
+  min-height: 8px;
+  margin: 2px;
+  border-radius: 999px;
+  background: var(--popover-fg-color);
+}
+
+.timeline stop:checked .dot {
+  margin: 0;
+  min-width: 12px;
+  min-height: 12px;
+  background: var(--accent-bg-color);
+}
+
+.timeline stop:checked label,
+.timeline .chosen {
+  font-weight: bold;
+}
+
 .swatch {
   border-radius: 3px;
 }

@@ -1,0 +1,337 @@
+//! The timeline on the map, which chooses the year of an old map.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use atlas_core::history::YEARS;
+use gtk::{gdk, gio, glib};
+
+use crate::hover::{year, year_note};
+use crate::i18n::tr;
+use crate::settings;
+
+/// Where the timeline itself is not wider than this, not every stop has its year below it.
+const NARROW: &str = "max-width: 860sp";
+/// The least that it needs, in pixels.
+const LEAST: (i32, i32) = (300, 40);
+
+/// The year that many stops away, at most the first or last.
+pub fn step(year: i32, by: i32) -> i32 {
+    let at = YEARS.iter().position(|y| *y == year).unwrap_or(0) as i32;
+    YEARS[(at + by).clamp(0, YEARS.len() as i32 - 1) as usize]
+}
+
+/// A year and what it stands for, on one line.
+fn spoken(shown: i32) -> String {
+    format!("{} · {}", year(shown), year_note(shown))
+}
+
+pub struct Timeline {
+    pub root: adw::BreakpointBin,
+    /// Holds the buttons.
+    pub stops: gtk::Box,
+    buttons: Vec<(i32, gtk::ToggleButton)>,
+    previous: gtk::Button,
+    next: gtk::Button,
+    /// Between the first and the last year where there is little room.
+    chosen: gtk::Label,
+    /// Tells about another year than the chosen one while the pointer is on it.
+    caption: gtk::Label,
+    settings: gio::Settings,
+}
+
+impl Timeline {
+    pub fn new(settings: &gio::Settings) -> Rc<Self> {
+        let stops = gtk::Box::builder().homogeneous(true).hexpand(true).build();
+        stops.add_css_class("stops");
+        let label = |year: i32| {
+            let text = crate::hover::year(year);
+            gtk::Label::builder().label(text).css_classes(["caption", "numeric"]).build()
+        };
+        let years: Vec<gtk::Label> = YEARS.iter().map(|year| label(*year)).collect();
+        let mut buttons: Vec<(i32, gtk::ToggleButton)> = vec![];
+        for (year, label) in YEARS.iter().zip(&years) {
+            let dot = gtk::Box::builder().halign(gtk::Align::Center).css_classes(["dot"]).build();
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+            content.append(&dot);
+            content.append(label);
+            let button = gtk::ToggleButton::builder()
+                .child(&content)
+                // Not "button", whose padding in some themes leaves no room for all stops.
+                .css_name("stop")
+                .accessible_role(gtk::AccessibleRole::Radio)
+                .build();
+            button.update_property(&[gtk::accessible::Property::Label(&spoken(*year))]);
+            button.set_group(buttons.first().map(|(_, first)| first));
+            stops.append(&button);
+            buttons.push((*year, button));
+        }
+        let arrow = |icon: &str, text: String| {
+            gtk::Button::builder()
+                .icon_name(icon)
+                .tooltip_text(text)
+                .valign(gtk::Align::Center)
+                .visible(false)
+                .css_classes(["flat", "circular"])
+                .build()
+        };
+        let previous = arrow("go-previous-symbolic", tr("Previous Year"));
+        let next = arrow("go-next-symbolic", tr("Next Year"));
+        let chosen = label(YEARS[0]);
+        chosen.add_css_class("chosen");
+        let few = gtk::CenterBox::builder().visible(false).build();
+        few.set_start_widget(Some(&label(YEARS[0])));
+        few.set_center_widget(Some(&chosen));
+        few.set_end_widget(Some(&label(YEARS[YEARS.len() - 1])));
+        let middle = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        middle.append(&stops);
+        middle.append(&few);
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        line.append(&previous);
+        line.append(&middle);
+        line.append(&next);
+        let caption = gtk::Label::builder()
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .visible(false)
+            .css_classes(["caption"])
+            .build();
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        content.add_css_class("timeline");
+        content.append(&caption);
+        content.append(&line);
+
+        let (width, height) = LEAST;
+        let root = adw::BreakpointBin::builder()
+            .child(&content)
+            .width_request(width)
+            .height_request(height)
+            .valign(gtk::Align::End)
+            .build();
+        let narrow = adw::BreakpointCondition::parse(NARROW).expect("valid condition");
+        let narrow = adw::Breakpoint::new(narrow);
+        for label in &years {
+            narrow.add_setter(label, "visible", Some(&false.to_value()));
+        }
+        for widget in [previous.upcast_ref::<gtk::Widget>(), next.upcast_ref(), few.upcast_ref()] {
+            narrow.add_setter(widget, "visible", Some(&true.to_value()));
+        }
+        root.add_breakpoint(narrow);
+        ltr(root.upcast_ref());
+
+        let settings = settings.clone();
+        let this =
+            Rc::new(Self { root, stops, buttons, previous, next, chosen, caption, settings });
+        this.connect();
+        this.update();
+        this
+    }
+
+    fn connect(self: &Rc<Self>) {
+        for (year, button) in &self.buttons {
+            let year = *year;
+            button.connect_toggled(glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |button| {
+                    if button.is_active() {
+                        this.choose(year);
+                    }
+                }
+            ));
+            let pointer = gtk::EventControllerMotion::new();
+            pointer.connect_enter(glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _, _| this.explain(Some(year))
+            ));
+            pointer.connect_leave(glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| this.explain(None)
+            ));
+            button.add_controller(pointer);
+        }
+        for (button, by) in [(&self.previous, -1), (&self.next, 1)] {
+            button.connect_clicked(glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| this.choose(step(settings::history_year(&this.settings), by))
+            ));
+        }
+        let keys = gtk::EventControllerKey::new();
+        keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+        keys.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, _| {
+                let year = settings::history_year(&this.settings);
+                this.choose(match key {
+                    gdk::Key::Left | gdk::Key::KP_Left => step(year, -1),
+                    gdk::Key::Right | gdk::Key::KP_Right => step(year, 1),
+                    gdk::Key::Home | gdk::Key::KP_Home => YEARS[0],
+                    gdk::Key::End | gdk::Key::KP_End => YEARS[YEARS.len() - 1],
+                    _ => return glib::Propagation::Proceed,
+                });
+                glib::Propagation::Stop
+            }
+        ));
+        self.stops.add_controller(keys);
+        self.settings.connect_changed(
+            Some(settings::YEAR),
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| this.update()
+            ),
+        );
+    }
+
+    fn choose(&self, year: i32) {
+        // What is shown at first is not saved yet.
+        if year == settings::history_year(&self.settings) {
+            return;
+        }
+        if let Err(error) = self.settings.set_int(settings::YEAR, year) {
+            glib::g_warning!("ecumene", "cannot save the year: {error}");
+        }
+    }
+
+    /// Shows which year is chosen. Only that stop can be reached with Tab, and it takes over the focus.
+    fn update(&self) {
+        let year = settings::history_year(&self.settings);
+        let has_focus = self.stops.focus_child().is_some();
+        for (stop, button) in &self.buttons {
+            if *stop == year {
+                button.set_focusable(true);
+                button.set_active(true);
+                if has_focus {
+                    button.grab_focus();
+                }
+            }
+        }
+        for (stop, button) in &self.buttons {
+            button.set_focusable(*stop == year);
+        }
+        self.previous.set_sensitive(year != YEARS[0]);
+        self.next.set_sensitive(year != YEARS[YEARS.len() - 1]);
+        self.chosen.set_label(&crate::hover::year(year));
+        self.chosen.set_visible(self.previous.is_sensitive() && self.next.is_sensitive());
+        self.explain(None);
+    }
+
+    fn explain(&self, year: Option<i32>) {
+        let year = year.filter(|year| *year != settings::history_year(&self.settings));
+        self.caption.set_visible(year.is_some());
+        self.caption.set_label(&year.map(spoken).unwrap_or_default());
+    }
+
+    #[cfg(test)]
+    pub fn explained(&self) -> String {
+        if self.caption.is_visible() { self.caption.label().into() } else { String::new() }
+    }
+
+    #[cfg(test)]
+    pub fn active(&self) -> Option<i32> {
+        self.buttons.iter().find(|(_, button)| button.is_active()).map(|(year, _)| *year)
+    }
+
+    #[cfg(test)]
+    pub fn stop(&self, year: i32) -> &gtk::ToggleButton {
+        &self.buttons.iter().find(|(stop, _)| *stop == year).unwrap().1
+    }
+}
+
+/// Time runs from left to right in every language.
+fn ltr(widget: &gtk::Widget) {
+    widget.set_direction(gtk::TextDirection::Ltr);
+    std::iter::successors(widget.first_child(), |child| child.next_sibling())
+        .for_each(|child| ltr(&child));
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    #[test]
+    fn steps_stop_at_the_ends() {
+        assert_eq!([step(1914, 1), step(1914, -1)], [1938, 1880]);
+        assert_eq!([step(1989, 1), step(-1250, -1)], [1989, -1250]);
+        assert_eq!([step(1914, -99), step(1914, 99)], [-1250, 1989]);
+    }
+
+    #[test]
+    fn a_stop_is_read_out_with_its_note() {
+        assert_eq!(spoken(1938), "1938 · Before the Second World War");
+    }
+
+    fn labels(of: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+        found.extend(of.downcast_ref::<gtk::Label>().filter(|label| label.is_mapped()).cloned());
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        children.for_each(|child| labels(&child, found));
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_timeline_fits_its_room() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        adw::init().unwrap();
+        crate::load_style();
+        // As a theme may do, which goes before the app's own style.
+        let theme = gtk::CssProvider::new();
+        theme.load_from_string("button { padding: 6px 12px; min-width: 24px; }");
+        let display = gdk::Display::default().unwrap();
+        let priority = gtk::STYLE_PROVIDER_PRIORITY_USER;
+        gtk::style_context_add_provider_for_display(&display, &theme, priority);
+        let settings = settings::open();
+        let timeline = Timeline::new(&settings);
+        let window = gtk::Window::builder().default_width(1200).build();
+        window.present();
+        let all = YEARS.map(crate::hover::year).to_vec();
+        for (width, year, shown) in [
+            (1176, 1914, all.clone()),
+            (880, 565, all.clone()),
+            (436, 1914, vec!["1250 BC".into(), "1914".into(), "1989".into()]),
+            (336, 1989, vec!["1250 BC".into(), "1989".into()]),
+        ] {
+            settings.set_int(settings::YEAR, year).unwrap();
+            let clamp = adw::Clamp::builder().maximum_size(width).tightening_threshold(width);
+            window.set_child(gtk::Widget::NONE);
+            let clamp = clamp.child(&timeline.root).build();
+            window.set_child(Some(&clamp));
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_millis(500) {
+                gtk::glib::MainContext::default().iteration(false);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            assert_eq!(timeline.root.width(), width);
+            for (year, stop) in &timeline.buttons {
+                let bounds = stop.compute_bounds(&timeline.root).unwrap();
+                let is_inside = bounds.x() >= 0.0 && bounds.x() + bounds.width() <= width as f32;
+                assert!(is_inside, "{year} at {width}: {bounds:?}");
+            }
+            let bounds = timeline.next.compute_bounds(&timeline.root).unwrap();
+            assert!(bounds.x() + bounds.width() <= width as f32, "at {width}: {bounds:?}");
+            let mut found = vec![];
+            labels(timeline.root.upcast_ref(), &mut found);
+            let texts: Vec<String> = found.iter().map(|label| label.label().into()).collect();
+            assert_eq!(texts, shown, "at {width}");
+            let ends = |label: &gtk::Label| {
+                let bounds = label.compute_bounds(&timeline.root).unwrap();
+                let text = label.layout().pixel_size().0 as f32;
+                assert!(text <= bounds.width() + 0.5, "{} is cut off", label.label());
+                (bounds.x() + (bounds.width() - text) / 2.0, text)
+            };
+            for pair in found.windows(2) {
+                let ((x, text), (next, _)) = (ends(&pair[0]), ends(&pair[1]));
+                assert!(x + text < next, "{} meets {}", pair[0].label(), pair[1].label());
+            }
+            clamp.set_child(gtk::Widget::NONE);
+        }
+        window.destroy();
+    }
+}

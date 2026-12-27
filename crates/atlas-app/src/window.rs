@@ -5,6 +5,7 @@ mod game;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::search::Found;
@@ -25,6 +26,7 @@ use crate::search_ui::Search;
 use crate::settings::Mode;
 use crate::sound::Player;
 use crate::store::{self, Atlas};
+use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
 use crate::year_badge::YearBadge;
 use crate::{about, layers_ui, mode_ui, settings, updater};
@@ -41,6 +43,10 @@ pub struct Window {
     layers: gtk::MenuButton,
     card: HoverCard,
     year: YearBadge,
+    /// Chooses the year in History.
+    timeline: Rc<Timeline>,
+    /// Counts changes of the year, so that only the last of several is loaded.
+    year_steps: Cell<u32>,
     toasts: adw::ToastOverlay,
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
@@ -62,6 +68,9 @@ pub struct Window {
     /// Set when the world has to be loaded again once the game is over.
     reload_waits: Cell<bool>,
 }
+
+/// How long a year has to stay chosen before its map is loaded.
+const YEAR_WAIT: Duration = Duration::from_millis(80);
 
 /// What the popover on the map leaves of its height, in pixels.
 const POPOVER_MARGIN: i32 = 48;
@@ -149,6 +158,11 @@ impl Window {
         overlay.add_overlay(&layers);
         let year = YearBadge::new();
         overlay.add_overlay(&year.root);
+        let timeline = Timeline::new(&settings);
+        timeline.root.set_margin_start(12);
+        timeline.root.set_margin_end(12);
+        timeline.root.set_margin_bottom(12);
+        overlay.add_overlay(&timeline.root);
         overlay.add_overlay(&card.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
@@ -209,6 +223,8 @@ impl Window {
             layers,
             card,
             year,
+            timeline,
+            year_steps: Default::default(),
             toasts,
             atlas,
             updating: Default::default(),
@@ -267,13 +283,22 @@ impl Window {
             ),
         );
         self.show_layers();
-        for key in [settings::PROJECTION, settings::MODE, settings::YEAR, settings::LIST] {
+        self.settings.connect_changed(
+            Some(settings::YEAR),
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_, _| this.load_year_soon()
+            ),
+        );
+        for key in [settings::PROJECTION, settings::MODE, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
                     #[weak(rename_to = this)]
                     self,
                     move |_, _| {
+                        this.show_layers(); // What surrounds the map changes at once.
                         glib::spawn_future_local(async move { this.load().await });
                     }
                 ),
@@ -326,6 +351,27 @@ impl Window {
         ));
     }
 
+    /// Loads the chosen year unless another one is chosen right after it, as when a key is held down.
+    fn load_year_soon(self: &Rc<Self>) {
+        let step = self.year_steps.get().wrapping_add(1);
+        self.year_steps.set(step);
+        glib::timeout_add_local_once(
+            YEAR_WAIT,
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    // A change of the mode has loaded it already.
+                    let is_shown = this.atlas.borrow().as_ref().map(|atlas| atlas.year())
+                        == Some(settings::year(&this.settings));
+                    if this.year_steps.get() == step && !is_shown {
+                        glib::spawn_future_local(async move { this.load().await });
+                    }
+                }
+            ),
+        );
+    }
+
     /// Forgets what the player knows, if they are sure.
     fn reset_practice(self: &Rc<Self>) {
         let dialog = adw::AlertDialog::new(
@@ -353,6 +399,8 @@ impl Window {
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
         self.year.show(shown, game);
+        let is_history = settings::mode(&self.settings) == Mode::History;
+        self.timeline.root.set_visible(is_history && !game);
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
             disputes: layers.areas.disputes && !game && shown.is_none(),
