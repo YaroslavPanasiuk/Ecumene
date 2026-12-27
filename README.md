@@ -12,8 +12,9 @@ offline, and refreshes its data once a month.
   short description. Borders before 1815 are estimates.
 - Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the ten earlier years. Set a time limit for each question and a number of lives if you like. Every combination
-  has its own best score and best time.
+  the ten earlier years. Set a time limit for each question and a number of lives if you like. After a mistake
+  the answer is shown for five seconds; click the map or press Space to go on sooner. Every combination has its own
+  best score and best time. Sounds can be turned off in the menu.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.
@@ -39,7 +40,8 @@ nix develop
 cargo run --release -p atlas-app
 cargo test --workspace --all-features
 cargo test --release -p atlas-build -- --ignored        # needs the network
-cargo test -p atlas-app -- --ignored                    # needs a display
+# needs a display and an audio device
+GSETTINGS_BACKEND=memory cargo test -p atlas-app -- --ignored
 cargo run --release -p atlas-build -- build --out assets/world.ecu
 cargo run --release -p atlas-build -- history --out assets/history.ecu
 cargo run --release -p atlas-build -- descriptions      # fetches the texts about old states that are missing

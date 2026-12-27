@@ -13,6 +13,7 @@ mod pane;
 mod pane_view;
 mod search_ui;
 mod settings;
+mod sound;
 mod store;
 mod updater;
 mod window;

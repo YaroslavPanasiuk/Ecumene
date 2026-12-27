@@ -200,10 +200,19 @@ pub fn millis_time(millis: u32) -> Duration {
 }
 
 /// What went wrong, by what was clicked, if anything was.
-pub fn mistake_text(clicked: Option<&str>) -> String {
+fn mistake_text(clicked: Option<&str>) -> String {
     match clicked {
         Some(clicked) => trf("That was {}", &[clicked]),
         None => tr("Time's up"),
+    }
+}
+
+/// What went wrong and what was asked for, while the map shows both.
+pub fn lesson_text(clicked: Option<&str>, answer: &str) -> String {
+    match clicked {
+        // Translators: the place that was clicked by mistake, then the right one.
+        Some(clicked) => trf("That was {}. {} is marked on the map", &[clicked, answer]),
+        None => trf("Time's up. {} is marked on the map", &[answer]),
     }
 }
 
@@ -372,6 +381,14 @@ mod tests {
             "Best: 31 in 4:02",
         ];
         assert_eq!(result_lines(&ending), expected);
+    }
+
+    #[test]
+    fn a_lesson_names_both_places() {
+        let text = lesson_text(Some("Mongolia"), "Kazakhstan");
+        assert_eq!(text, "That was Mongolia. Kazakhstan is marked on the map");
+        let text = lesson_text(None, "Kazakhstan");
+        assert_eq!(text, "Time's up. Kazakhstan is marked on the map");
     }
 
     #[test]

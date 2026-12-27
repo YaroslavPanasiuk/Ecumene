@@ -786,10 +786,9 @@ mod tests {
         assert_eq!(answer(open, right), Some(Thing::Feature(FeatureId(1))));
     }
 
-    #[test]
+    #[gtk::test]
     #[ignore = "needs a display"]
     fn a_game_announces_that_nothing_is_hovered() {
-        gtk::init().unwrap();
         let map = MapView::default();
         map.set_atlas(
             Arc::new(Atlas::of_today(tiny_world(), Projection::default(), Default::default())),
