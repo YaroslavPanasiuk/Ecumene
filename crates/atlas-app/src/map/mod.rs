@@ -245,7 +245,7 @@ impl Default for MapView {
 }
 
 impl MapView {
-    fn size(&self) -> (f32, f32) {
+    pub fn size(&self) -> (f32, f32) {
         (self.width() as f32, self.height() as f32)
     }
 
@@ -650,6 +650,11 @@ impl MapView {
     #[cfg(test)]
     pub fn spotlight(&self) -> Option<FeatureId> {
         self.imp().spotlight.get()
+    }
+
+    #[cfg(test)]
+    pub fn click_on(&self, at: (f32, f32)) {
+        self.click(at);
     }
 
     /// As if the pointer was over something.

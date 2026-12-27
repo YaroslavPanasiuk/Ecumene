@@ -185,9 +185,16 @@ impl Window {
             Choice::Ready(ready) => Some(ready.setup()),
             Choice::Last => settings::last_game(&self.settings),
         };
-        // Another game may be loading.
-        let Some(setup) = setup.filter(|_| self.games.root.is_sensitive()) else { return };
-        if choice != Choice::Ready(Ready::Mistakes) {
+        let Some(setup) = setup else { return };
+        self.play_setup(setup, choice != Choice::Ready(Ready::Mistakes));
+    }
+
+    /// Starts a game that needs no more choices, unless another one is loading. It may count as the last game.
+    pub(super) fn play_setup(self: &Rc<Self>, setup: Setup, is_last: bool) {
+        if !self.games.root.is_sensitive() {
+            return;
+        }
+        if is_last {
             settings::set_game(&self.settings, &setup);
         }
         self.start_game(setup);
@@ -294,6 +301,7 @@ impl Window {
         let missed_at = Duration::ZERO;
         let round = Round { game, setup, key, best_before, clock, millis: 0, missed_at, before };
         self.round.replace(Some(round));
+        self.offer.root.popdown();
         self.close();
         self.card.reset();
         self.show_game(true);
@@ -1266,7 +1274,7 @@ mod tests {
         assert!(!group.get_visible(), "its frame would be seen");
         let atlas = w.atlas.borrow().clone().unwrap();
         w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
-        assert!(w.map.selected().is_none() && has_games(&w), "a click on the map does nothing");
+        assert!(w.map.selected().is_none() && has_games(&w), "a click on the map selects nothing");
 
         set_mode(&w, "history");
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
@@ -1572,6 +1580,106 @@ mod tests {
         for label in found {
             assert!(!label.layout().is_ellipsized(), "{} is cut off", label.label());
         }
+        w.window.destroy();
+    }
+
+    /// Clicks on the map where the name of a country is.
+    fn click_country(w: &Window, key: &str) {
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let place = atlas.world.places.iter().find(|p| p.key == key).unwrap();
+        w.map.click_on(w.map.camera().to_screen(place.shape.label_at, w.map.size()));
+        wait(|| w.offer.root.is_mapped(), Duration::from_secs(2));
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_click_in_learn_offers_a_game() {
+        let s = Duration::from_secs;
+        let w = open_learn("Offer");
+        click_country(&w, "MLT");
+        assert!(w.offer.root.is_mapped(), "a dot can be clicked, too");
+        assert_eq!(w.offer.text(), ["Malta", "Location: Not asked", "Play Europe"]);
+        w.offer.root.popdown();
+        click_country(&w, "RUS");
+        let russia = ["Russia", "Location: Not asked", "Play Asia", "Play Europe"];
+        assert_eq!(w.offer.text(), russia);
+        click_country(&w, "FRA");
+        assert!(w.offer.root.is_mapped());
+        assert_eq!(w.offer.text(), ["France", "Location: Not asked", "Play Europe"]);
+        assert!(w.map.selected().is_none() && has_games(&w));
+
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Europe.setup());
+        assert_eq!(settings::last_game(&w.settings), Some(Ready::Europe.setup()));
+        assert!(wait(|| !w.offer.root.is_mapped(), s(5)));
+        w.leave_game();
+        assert!(wait(|| has_games(&w), s(5)));
+
+        w.progress.choose(Topic::Flag);
+        click_country(&w, "FRA");
+        assert_eq!(w.offer.text(), ["France", "Flag: Not asked", "Play Europe"]);
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup.topics, [Topic::Flag]);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_click_beside_countries_offers_nothing() {
+        let w = open_learn("NoOffer");
+        w.map.click_on((2.0, 2.0));
+        wait(|| false, Duration::from_millis(400));
+        assert!(!w.offer.root.is_mapped() && has_games(&w));
+        w.progress.choose(Topic::Capital);
+        click_country(&w, "ATA");
+        assert_eq!(w.offer.text(), ["Antarctica", "Capital: No question", "Play Antarctica"]);
+        set_mode(&w, "explore");
+        assert!(wait(|| !w.offer.root.is_mapped(), Duration::from_secs(5)));
+        click_country(&w, "FRA");
+        assert!(!w.offer.root.is_mapped() && w.pane.root.is_mapped());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_offer_goes_with_its_map() {
+        use crate::learn_ui::Choice::Ready as One;
+        let s = Duration::from_secs;
+        let w = open_learn("OfferGoes");
+        let is_gone = || !w.offer.root.is_mapped();
+        click_country(&w, "FRA");
+        assert!(!is_gone());
+        let before = w.loads.get();
+        let shown = w.atlas.borrow().clone();
+        glib::spawn_future_local(glib::clone!(
+            #[strong]
+            w,
+            async move { w.load().await }
+        ));
+        let is_new = || !Arc::ptr_eq(shown.as_ref().unwrap(), w.atlas.borrow().as_ref().unwrap());
+        assert!(wait(is_new, s(20)) && w.loads.get() > before);
+        wait(|| false, Duration::from_millis(300));
+        assert!(!is_gone(), "the same map was only read again, as when Learn opens");
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::NotAsked)));
+        w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
+        assert!(wait(is_gone, s(20)), "another projection");
+        click_country(&w, "FRA");
+        assert!(!is_gone());
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        assert!(wait(is_gone, s(20)), "other places");
+        click_country(&w, "FRA");
+        // This one has another list, so that it has to load.
+        w.games.row(One(Ready::Flags)).emit_by_name::<()>("activated", &[]);
+        assert!(!w.games.root.is_sensitive(), "it loads");
+        w.offer.play(0);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Flags.setup());
+        assert_eq!(settings::last_game(&w.settings), Some(Ready::Flags.setup()));
+        assert!(wait(is_gone, s(5)));
+        w.leave_game();
         w.window.destroy();
     }
 

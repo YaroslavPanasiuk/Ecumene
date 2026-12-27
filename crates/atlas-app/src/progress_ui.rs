@@ -1,12 +1,17 @@
 //! What the player knows, beside the map in Learn.
 
-use adw::prelude::*;
-use atlas_core::progress::Step;
-use atlas_core::setup::Topic;
-use gtk::glib;
+use std::rc::Rc;
 
-use crate::game_menu::topic_name;
-use crate::i18n::tr;
+use adw::prelude::*;
+use atlas_core::continents::Continent;
+use atlas_core::lists::CountryList;
+use atlas_core::progress::Step;
+use atlas_core::ready::Ready;
+use atlas_core::setup::{Catalog, Setup, Topic};
+use gtk::{gdk, glib};
+
+use crate::game_menu::{continent_name, topic_name};
+use crate::i18n::{tr, trf};
 use crate::map::colors::Theme;
 
 /// Nothing stands for a country that has no question.
@@ -126,4 +131,125 @@ fn swatch(step: Step) -> gtk::DrawingArea {
     );
     adw::StyleManager::default().connect_dark_notify(redraw);
     swatch
+}
+
+/// The games about the continents of a country, by its key, that have anything to ask.
+pub fn offers(
+    catalog: &Catalog,
+    key: &str,
+    topic: Topic,
+    list: CountryList,
+) -> Vec<(Continent, Setup)> {
+    let game = |continent| {
+        let continents = vec![continent];
+        (continent, Setup { topics: vec![topic], list, continents, ..Ready::World.setup() })
+    };
+    let continents = Continent::ALL.into_iter().filter(|continent| continent.has(key));
+    continents.map(game).filter(|(_, setup)| catalog.available(setup) > 0).collect()
+}
+
+/// Tells about a country that was clicked and offers games about its continents.
+pub struct Popover {
+    pub root: gtk::Popover,
+    name: gtk::Label,
+    line: gtk::Label,
+    buttons: gtk::Box,
+    chosen: Rc<dyn Fn(Setup)>,
+}
+
+impl Popover {
+    /// `parent` is what the map lies in.
+    pub fn new(parent: &gtk::Overlay, chosen: impl Fn(Setup) + 'static) -> Self {
+        let name = gtk::Label::builder().wrap(true).css_classes(["heading"]).build();
+        let line = gtk::Label::builder().wrap(true).css_classes(["caption"]).build();
+        let buttons = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        buttons.set_margin_top(6);
+        let content = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(2)
+            .margin_top(6)
+            .margin_bottom(6)
+            .margin_start(6)
+            .margin_end(6)
+            .build();
+        content.append(&name);
+        content.append(&line);
+        content.append(&buttons);
+        let root = gtk::Popover::builder().child(&content).build();
+        root.set_parent(parent);
+        Self { root, name, line, buttons, chosen: Rc::new(chosen) }
+    }
+
+    /// Points at a place on the map.
+    pub fn present(
+        &self,
+        (x, y): (f32, f32),
+        name: &str,
+        topic: Topic,
+        step: Option<Step>,
+        offers: Vec<(Continent, Setup)>,
+    ) {
+        self.name.set_label(name);
+        // Translators: what the player is asked about, then how well they know it: "Flag: Learning".
+        self.line.set_label(&trf("{}: {}", &[&topic_name(topic), &step_name(step)]));
+        while let Some(button) = self.buttons.first_child() {
+            self.buttons.remove(&button);
+        }
+        self.buttons.set_visible(!offers.is_empty());
+        for (continent, setup) in offers {
+            // Translators: starts a game about a continent.
+            let label = trf("Play {}", &[&continent_name(continent)]);
+            let button = gtk::Button::with_label(&label);
+            let (root, chosen) = (self.root.downgrade(), self.chosen.clone());
+            button.connect_clicked(move |_| {
+                if let Some(root) = root.upgrade() {
+                    root.popdown();
+                }
+                chosen(setup.clone());
+            });
+            self.buttons.append(&button);
+        }
+        self.root.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+        self.root.popup();
+    }
+
+    #[cfg(test)]
+    fn buttons(&self) -> Vec<gtk::Button> {
+        let children =
+            std::iter::successors(self.buttons.first_child(), |child| child.next_sibling());
+        children.filter_map(|child| child.downcast().ok()).collect()
+    }
+
+    #[cfg(test)]
+    pub fn text(&self) -> Vec<String> {
+        let games = self.buttons().into_iter().filter_map(|button| button.label());
+        [self.name.label(), self.line.label()].into_iter().chain(games).map(Into::into).collect()
+    }
+
+    #[cfg(test)]
+    pub fn play(&self, number: usize) {
+        self.buttons()[number].emit_clicked();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_country_offers_its_continents() {
+        let world = atlas_core::format::decode(&crate::store::bundled()).unwrap();
+        let catalog = Catalog::new(&world);
+        let of = |key: &str, topic| offers(&catalog, key, topic, CountryList::Iso);
+        let europe = (Continent::Europe, Ready::Europe.setup());
+        assert_eq!(of("FRA", Topic::Location), [europe]);
+        let russia = of("RUS", Topic::Flag);
+        let continents: Vec<Continent> = russia.iter().map(|(c, _)| *c).collect();
+        assert_eq!(continents, [Continent::Asia, Continent::Europe]);
+        assert!(russia.iter().all(|(c, s)| s.topics == [Topic::Flag] && s.continents == [*c]));
+        let none = offers(&catalog, "ATA", Topic::Capital, CountryList::UnMembers);
+        assert!(none.is_empty(), "there is nothing to ask");
+        let members = offers(&catalog, "FRA", Topic::Location, CountryList::UnMembers);
+        assert_eq!(members[0].1.list, CountryList::UnMembers);
+    }
 }
