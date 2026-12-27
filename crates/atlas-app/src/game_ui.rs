@@ -265,7 +265,8 @@ pub struct Ending {
     pub reached_end: bool,
     pub score: Score,
     pub total: usize,
-    pub best_before: Score,
+    /// Nothing for games without a best score.
+    pub best_before: Option<Score>,
 }
 
 /// What was asked for. If this speaks of a flag, that is shown below.
@@ -277,7 +278,7 @@ fn answer_text(mistake: &Mistake) -> String {
 }
 
 fn result_lines(ending: &Ending) -> Vec<String> {
-    let (score, best) = (ending.score, ending.best_before);
+    let score = ending.score;
     let mut lines = vec![];
     if score.points as usize == ending.total {
         lines.push(tr("You answered everything!"));
@@ -298,6 +299,7 @@ fn result_lines(ending: &Ending) -> Vec<String> {
         line = format!("{line} · {}", time_text(millis_time(millis)));
     }
     lines.push(line);
+    let Some(best) = ending.best_before else { return lines };
     lines.push(if score.points > best.points {
         tr("New best score!")
     } else if score.beats(best) {
@@ -420,7 +422,7 @@ mod tests {
 
     /// Nobody has played before.
     fn ending(score: Score) -> Ending {
-        let best_before = Score::default();
+        let best_before = Some(Score::default());
         Ending { mistake: None, reached_end: false, score, total: 57, best_before }
     }
 
@@ -451,7 +453,8 @@ mod tests {
 
     #[test]
     fn a_mistake_is_explained() {
-        let ending = Ending { best_before: of(31, 242_000), ..after(Some("Laos"), of(12, 65_000)) };
+        let ending =
+            Ending { best_before: Some(of(31, 242_000)), ..after(Some("Laos"), of(12, 65_000)) };
         let expected = [
             "That was Laos",
             "Mongolia is marked on the map",
@@ -500,8 +503,11 @@ mod tests {
 
     #[test]
     fn finding_everything_is_celebrated() {
-        let ending =
-            Ending { reached_end: true, best_before: of(31, 242_000), ..ending(of(57, 222_000)) };
+        let ending = Ending {
+            reached_end: true,
+            best_before: Some(of(31, 242_000)),
+            ..ending(of(57, 222_000))
+        };
         let expected = ["You answered everything!", "Score: 57 of 57 · 3:42", "New best score!"];
         assert_eq!(result_lines(&ending), expected);
     }
@@ -524,13 +530,21 @@ mod tests {
 
     #[test]
     fn a_shorter_time_is_a_new_best() {
-        let last = |score, best_before| {
+        let last = |score, best| {
+            let best_before = Some(best);
             result_lines(&Ending { best_before, ..ending(score) }).last().cloned().unwrap()
         };
         assert_eq!(last(of(31, 8000), of(31, 9000)), "New best time!");
         assert_eq!(last(of(31, 8000), Score { points: 31, millis: None }), "New best time!");
         assert_eq!(last(of(31, 9000), of(31, 8000)), "Best: 31 in 0:08");
         assert_eq!(last(of(32, 9000), of(31, 8000)), "New best score!");
+    }
+
+    #[test]
+    fn practice_has_no_best_score() {
+        let ending = Ending { reached_end: true, best_before: None, ..ending(of(57, 222_000)) };
+        let expected = ["You answered everything!", "Score: 57 of 57 · 3:42"];
+        assert_eq!(result_lines(&ending), expected);
     }
 
     #[test]

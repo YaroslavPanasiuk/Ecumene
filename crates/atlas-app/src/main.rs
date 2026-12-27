@@ -11,6 +11,7 @@ mod legend;
 mod map;
 mod pane;
 mod pane_view;
+mod practice;
 mod search_ui;
 mod settings;
 mod sound;

@@ -4,7 +4,8 @@ use std::collections::HashMap;
 
 use crate::geography::{Feature, FeatureId, Group, Kind};
 use crate::model::{Place, PlaceId, World};
-use crate::setup::{Catalog, Setup, Topic, same_flag};
+use crate::progress::{self, Progress};
+use crate::setup::{Catalog, Pick, Setup, Topic, same_flag};
 use crate::spatial::Click;
 use crate::thing::Thing;
 
@@ -23,6 +24,8 @@ pub enum Prompt {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Question {
+    /// Its name in `Progress`.
+    pub id: String,
     pub prompt: Prompt,
     /// What it is about.
     pub thing: Thing,
@@ -85,18 +88,30 @@ pub struct Game {
     paused: bool,
     /// Set by the mistake that ended the game.
     lost: bool,
+    /// Whether missed questions come back and cost no life.
+    practice: bool,
+    /// The question that was answered last, and whether rightly.
+    answered: Option<(String, bool)>,
 }
 
+/// How many others come before a missed question comes back.
+const BEFORE_AGAIN: usize = 3;
+
 impl Game {
-    /// Asks each question once. The world must be of the chosen year, or today's with the places of the
-    /// chosen list. The same seed
-    /// gives the same order. `None` without questions.
-    pub fn new(world: &World, setup: &Setup, seed: u64) -> Option<Self> {
+    /// Asks each question once, or mistakes until they are answered rightly. The world must be of the chosen
+    /// year, or today's with the places of the chosen list. The same seed and progress give the same order.
+    /// `None` without questions.
+    pub fn new(world: &World, setup: &Setup, progress: &Progress, seed: u64) -> Option<Self> {
         let catalog = Catalog::new(world);
         let things = catalog.things(setup);
-        let mut drawn = catalog.questions(setup);
-        shuffle(&mut drawn, seed);
-        drawn.truncate(catalog.total(setup));
+        let mut drawn = catalog.asked(setup, progress);
+        match setup.pick {
+            Pick::Random | Pick::Mistakes => shuffle(&mut drawn, seed),
+            Pick::WeakFirst => draw(&mut drawn, seed, |(thing, topic)| {
+                weight(progress.confidence(&id(world, *thing, *topic)))
+            }),
+        }
+        drawn.truncate(setup.limited(drawn.len()));
         if drawn.is_empty() {
             return None;
         }
@@ -114,6 +129,8 @@ impl Game {
             lives: setup.lives.max(1),
             paused: false,
             lost: false,
+            practice: setup.pick == Pick::Mistakes,
+            answered: None,
         })
     }
 
@@ -137,6 +154,7 @@ impl Game {
         let right = click.on.filter(is_right).or(click.reach.iter().copied().find(is_right));
         if let Some(clicked) = right {
             let clicked = if self.mark(clicked) == Mark::Outside { answer } else { clicked };
+            self.answered = Some((question.id.clone(), true));
             self.found += 1;
             self.finish_question(answer);
             let more = self.question().is_some();
@@ -176,11 +194,33 @@ impl Game {
                 *mark = Mark::Open;
             }
         }
+        if self.practice {
+            return self.ask_again();
+        }
         self.finish_question(self.questions[self.asked].thing);
+    }
+
+    /// Puts the current question behind some others, away from those about the same thing if possible.
+    fn ask_again(&mut self) {
+        let missed = self.questions.remove(self.asked);
+        let is_same = |at: usize| self.questions.get(at).is_some_and(|q| q.thing == missed.thing);
+        let (first, end) = (self.asked + BEFORE_AGAIN, self.questions.len());
+        let apart = (first..=end).find(|at| !is_same(at - 1) && !is_same(*at));
+        self.questions.insert(apart.unwrap_or(first.min(end)), missed);
+    }
+
+    /// The question that was answered or missed last by its `id`, and whether it was right.
+    pub fn answered(&self) -> Option<(&str, bool)> {
+        self.answered.as_ref().map(|(id, is_right)| (id.as_str(), *is_right))
     }
 
     fn miss(&mut self, clicked: Option<Thing>, answer: Thing) -> Verdict {
         self.marks.insert(answer, Mark::Answer);
+        self.answered = Some((self.questions[self.asked].id.clone(), false));
+        if self.practice {
+            self.paused = true;
+            return Verdict::Missed { clicked, answer };
+        }
         self.lives -= 1;
         if self.lives == 0 || self.asked + 1 == self.questions.len() {
             self.lost = true;
@@ -248,6 +288,14 @@ impl Game {
     }
 }
 
+fn id(world: &World, thing: Thing, topic: Topic) -> String {
+    let key = match thing {
+        Thing::Place(id) => &world.places[id.index()].key,
+        Thing::Feature(id) => &world.features[id.index()].key,
+    };
+    progress::id(topic, world.old.as_ref().map(|old| old.year), key)
+}
+
 /// `among` is everything that takes part.
 fn question(world: &World, among: &[Thing], thing: Thing, topic: Topic) -> Question {
     match thing {
@@ -271,7 +319,8 @@ fn about_feature(world: &World, among: &[Thing], id: FeatureId, topic: Topic) ->
     let all = (0..world.features.len()).map(|i| FeatureId(i as u16));
     let answers = all.filter(fits).map(Thing::Feature).collect();
     let prompt = Prompt::Feature { kind: feature.kind, name: feature.name.clone() };
-    Question { prompt, thing: Thing::Feature(id), answers, topic }
+    let thing = Thing::Feature(id);
+    Question { id: self::id(world, thing, topic), prompt, thing, answers, topic }
 }
 
 fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Question {
@@ -292,7 +341,8 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
         Topic::Capital => Prompt::Capital(place.capital().unwrap_or_default().into()),
         Topic::Flag => Prompt::Flag(place.flag().unwrap_or_default().to_vec()),
     };
-    Question { prompt, thing: Thing::Place(id), answers, topic }
+    let thing = Thing::Place(id);
+    Question { id: self::id(world, thing, topic), prompt, thing, answers, topic }
 }
 
 /// How many questions there are about each.
@@ -325,17 +375,43 @@ fn space_out(mut rest: Vec<(Thing, Topic)>) -> Vec<(Thing, Topic)> {
     out
 }
 
-/// Fisher–Yates, with numbers from SplitMix64.
-fn shuffle<T>(items: &mut [T], mut seed: u64) {
-    let mut random = || {
+/// SplitMix64.
+fn random(mut seed: u64) -> impl FnMut() -> u64 {
+    move || {
         seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let z = (seed ^ (seed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         z ^ (z >> 31)
-    };
+    }
+}
+
+/// Fisher–Yates.
+fn shuffle<T>(items: &mut [T], seed: u64) {
+    let mut random = random(seed);
     for i in (1..items.len()).rev() {
         items.swap(i, (random() % (i as u64 + 1)) as usize);
     }
+}
+
+/// How likely a question is to come next: ten times as likely if it is unknown as if it is well known.
+fn weight(confidence: f64) -> f64 {
+    1.0 - 0.9 * confidence
+}
+
+/// Orders items as if each next one were drawn from the rest by its weight, which is above 0. This is the
+/// method of Efraimidis and Spirakis.
+fn draw<T>(items: &mut Vec<T>, seed: u64, weight: impl Fn(&T) -> f64) {
+    let mut random = random(seed);
+    let mut drawn: Vec<(f64, T)> = std::mem::take(items)
+        .into_iter()
+        .map(|item| {
+            // Above 0 and at most 1.
+            let number = ((random() >> 11) + 1) as f64 / (1_u64 << 53) as f64;
+            (-number.ln() / weight(&item), item)
+        })
+        .collect();
+    drawn.sort_by(|a, b| a.0.total_cmp(&b.0));
+    items.extend(drawn.into_iter().map(|(_, item)| item));
 }
 
 #[cfg(test)]
@@ -387,11 +463,12 @@ mod tests {
             year: None,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         }
     }
 
     fn game(seed: u64) -> Game {
-        Game::new(&world(), &setup(&[Topic::Location]), seed).unwrap()
+        Game::new(&world(), &setup(&[Topic::Location]), &Progress::default(), seed).unwrap()
     }
 
     fn on(id: Thing) -> Click {
@@ -440,7 +517,7 @@ mod tests {
 
     fn with(lives: u32) -> Game {
         let setup = Setup { lives, ..setup(&[Topic::Location]) };
-        Game::new(&world(), &setup, 1).unwrap()
+        Game::new(&world(), &setup, &Progress::default(), 1).unwrap()
     }
 
     #[test]
@@ -488,7 +565,7 @@ mod tests {
     #[test]
     fn a_missed_place_stays_open_without_graying_out() {
         let plain = Setup { gray_out: false, lives: 2, ..setup(&[Topic::Location]) };
-        let mut g = Game::new(&world(), &plain, 1).unwrap();
+        let mut g = Game::new(&world(), &plain, &Progress::default(), 1).unwrap();
         let missed = answer(&g);
         g.judge(&on(others(&g)[0]));
         g.go_on();
@@ -539,7 +616,7 @@ mod tests {
             assert_eq!(g.reached_end(), reached_end, "losing the last life is no end");
         }
         let plain = Setup { gray_out: false, lives: 3, ..setup(&[Topic::Location]) };
-        let mut g = Game::new(&world(), &plain, 1).unwrap();
+        let mut g = Game::new(&world(), &plain, &Progress::default(), 1).unwrap();
         let clicked = answer(&g);
         for _ in 0..3 {
             g.judge(&on(answer(&g)));
@@ -551,10 +628,96 @@ mod tests {
     }
 
     #[test]
+    fn a_game_tells_what_was_answered() {
+        let mut g = with(2);
+        assert_eq!(g.answered(), None);
+        let first = g.question().unwrap().id.clone();
+        g.judge(&Click::default());
+        assert_eq!(g.answered(), None, "the sea is no answer");
+        g.judge(&on(answer(&g)));
+        assert_eq!(g.answered(), Some((first.as_str(), true)));
+        let second = g.question().unwrap().id.clone();
+        g.judge(&on(others(&g)[0]));
+        assert_eq!(g.answered(), Some((second.as_str(), false)), "not what was clicked");
+        g.go_on();
+        let third = g.question().unwrap().id.clone();
+        g.run_out();
+        assert_eq!(g.answered(), Some((third.as_str(), false)));
+    }
+
+    /// A game about mistakes, which were made with everything about these places.
+    fn practice(keys: &[&str], topics: &[Topic]) -> Game {
+        let mut progress = Progress::default();
+        for key in keys {
+            topics.iter().for_each(|t| progress.note(&progress::id(*t, None, key), false, 0));
+        }
+        let setup = Setup { pick: Pick::Mistakes, ..setup(topics) };
+        Game::new(&world(), &setup, &progress, 1).unwrap()
+    }
+
+    #[test]
+    fn a_missed_question_comes_back_when_practising() {
+        let mut g = practice(&["KEN", "TZA", "FRA", "ATA"], &Topic::COUNTRIES[..2]);
+        assert_eq!(g.total(), 8);
+        let missed = g.question().unwrap().id.clone();
+        let verdict = g.run_out();
+        assert!(matches!(verdict, Verdict::Missed { .. }), "one life, but the game goes on");
+        g.go_on();
+        let mut before = 0;
+        while g.question().unwrap().id != missed {
+            assert_eq!(
+                g.mark(g.questions.iter().find(|q| q.id == missed).unwrap().thing),
+                Mark::Open
+            );
+            g.judge(&on(answer(&g)));
+            before += 1;
+        }
+        assert!(before >= 3, "came back after {before}");
+        while g.question().is_some() {
+            g.judge(&on(answer(&g)));
+        }
+        assert_eq!((g.found(), g.total(), g.reached_end()), (8, 8, true));
+    }
+
+    #[test]
+    fn the_last_mistake_is_asked_until_it_is_right() {
+        let mut g = practice(&["KEN"], &[Topic::Location]);
+        for _ in 0..3 {
+            assert!(matches!(g.judge(&on(at(1))), Verdict::Missed { .. }));
+            g.go_on();
+            assert_eq!(answer(&g), at(0));
+        }
+        assert_eq!(g.judge(&on(at(0))), Verdict::Won);
+        assert_eq!(g.mark(at(0)), Mark::Found);
+    }
+
+    #[test]
+    fn without_mistakes_there_is_nothing_to_practise() {
+        let mistakes = Setup { pick: Pick::Mistakes, ..setup(&[Topic::Location]) };
+        assert!(Game::new(&world(), &mistakes, &Progress::default(), 1).is_none());
+    }
+
+    #[test]
+    fn weak_spots_tend_to_come_first() {
+        let mut progress = Progress::default();
+        for id in ["find-places:KEN", "find-places:TZA", "find-places:FRA"] {
+            (0..20).for_each(|_| progress.note(id, true, 0));
+        }
+        let weak = Setup { pick: Pick::WeakFirst, limit: Some(1), ..setup(&[Topic::Location]) };
+        let firsts =
+            (0..2000).map(|seed| answer(&Game::new(&world(), &weak, &progress, seed).unwrap()));
+        let unknown = firsts.filter(|first| *first == at(3)).count();
+        // Ten of thirteen.
+        assert!((1470..1610).contains(&unknown), "{unknown} of 2000");
+        let all = Setup { limit: None, ..weak };
+        assert_eq!(Game::new(&world(), &all, &progress, 1).unwrap().total(), 4, "none is left out");
+    }
+
+    #[test]
     fn a_missed_topic_leaves_the_others() {
         let europe =
             Setup { continents: vec![Continent::Europe], lives: 2, ..setup(&Topic::COUNTRIES) };
-        let mut g = Game::new(&world(), &europe, 3).unwrap();
+        let mut g = Game::new(&world(), &europe, &Progress::default(), 3).unwrap();
         let france = at(2);
         g.run_out();
         g.go_on();
@@ -607,12 +770,12 @@ mod tests {
     #[test]
     fn only_the_chosen_places_take_part() {
         let europe = Setup { continents: vec![Continent::Europe], ..setup(&[Topic::Location]) };
-        let mut g = Game::new(&world(), &europe, 7).unwrap();
+        let mut g = Game::new(&world(), &europe, &Progress::default(), 7).unwrap();
         assert_eq!((g.mark(at(0)), g.mark(at(2))), (Mark::Outside, Mark::Open));
         assert_eq!(g.judge(&on(at(0))), Verdict::Ignored);
         assert_eq!(g.judge(&on(at(2))), Verdict::Won);
         let nowhere = Setup { continents: vec![], ..europe };
-        assert!(Game::new(&world(), &nowhere, 7).is_none());
+        assert!(Game::new(&world(), &nowhere, &Progress::default(), 7).is_none());
     }
 
     #[test]
@@ -632,7 +795,7 @@ mod tests {
     #[test]
     fn a_place_turns_gray_once_all_its_questions_are_answered() {
         let europe = Setup { continents: vec![Continent::Europe], ..setup(&Topic::COUNTRIES) };
-        let mut g = Game::new(&world(), &europe, 3).unwrap();
+        let mut g = Game::new(&world(), &europe, &Progress::default(), 3).unwrap();
         let france = at(2);
         let mut prompts = vec![];
         for expected in [Mark::Open, Mark::Open, Mark::Found] {
@@ -651,13 +814,13 @@ mod tests {
     #[test]
     fn with_a_limit_every_place_still_takes_part() {
         let two = Setup { limit: Some(2), ..setup(&[Topic::Location]) };
-        let mut g = Game::new(&world(), &two, 1).unwrap();
+        let mut g = Game::new(&world(), &two, &Progress::default(), 1).unwrap();
         assert_eq!(g.total(), 2);
         assert_eq!(others(&g).len(), 3, "nothing shows which places come up");
         let drawn: Vec<Thing> = g.questions.iter().map(|q| q.thing).collect();
         assert_eq!(g.judge(&on(drawn[0])), Verdict::Found(drawn[0]));
         assert_eq!(g.judge(&on(drawn[1])), Verdict::Won);
-        let mut g = Game::new(&world(), &two, 1).unwrap();
+        let mut g = Game::new(&world(), &two, &Progress::default(), 1).unwrap();
         let clicked = ALL.into_iter().find(|id| !drawn.contains(id)).unwrap();
         assert_eq!(
             g.judge(&on(clicked)),
@@ -667,7 +830,8 @@ mod tests {
 
     #[test]
     fn an_answered_place_with_questions_left_can_be_a_mistake() {
-        let mut g = Game::new(&world(), &setup(&Topic::COUNTRIES), 1).unwrap();
+        let mut g =
+            Game::new(&world(), &setup(&Topic::COUNTRIES), &Progress::default(), 1).unwrap();
         let clicked = answer(&g);
         g.judge(&on(clicked));
         let answer = answer(&g);
@@ -677,7 +841,7 @@ mod tests {
     #[test]
     fn without_graying_out_a_finished_place_is_a_mistake() {
         let plain = Setup { gray_out: false, ..setup(&[Topic::Location]) };
-        let mut g = Game::new(&world(), &plain, 1).unwrap();
+        let mut g = Game::new(&world(), &plain, &Progress::default(), 1).unwrap();
         let clicked = answer(&g);
         assert_eq!(g.judge(&on(clicked)), Verdict::Found(clicked));
         assert_eq!(g.mark(clicked), Mark::Open);
@@ -690,7 +854,7 @@ mod tests {
         for limit in [None, Some(4)] {
             for seed in 0..200 {
                 let some = Setup { limit, ..setup(&Topic::COUNTRIES) };
-                let g = Game::new(&world(), &some, seed).unwrap();
+                let g = Game::new(&world(), &some, &Progress::default(), seed).unwrap();
                 let places: Vec<Thing> = g.questions.iter().map(|q| q.thing).collect();
                 let repeats = places.windows(2).filter(|w| w[0] == w[1]).count();
                 // Three of four questions may be about one place.
@@ -708,7 +872,7 @@ mod tests {
             place.facts.capital = Some("Kingston".into());
         }
         let africa = Setup { continents: vec![Continent::Africa], ..setup(&[Topic::Capital]) };
-        let mut g = Game::new(&w, &africa, 1).unwrap();
+        let mut g = Game::new(&w, &africa, &Progress::default(), 1).unwrap();
         let (asked, other) = (answer(&g), others(&g)[0]);
         assert_eq!(g.judge(&on(other)), Verdict::Found(other));
         assert_eq!(g.mark(asked), Mark::Found, "the question was about this one");
@@ -719,7 +883,7 @@ mod tests {
     fn flags_that_look_alike_are_both_right() {
         let answers = |w: &World, continents: &[Continent], of: Thing| {
             let setup = Setup { continents: continents.to_vec(), ..setup(&[Topic::Flag]) };
-            let g = Game::new(w, &setup, 1).unwrap();
+            let g = Game::new(w, &setup, &Progress::default(), 1).unwrap();
             g.questions.iter().find(|q| q.thing == of).unwrap().answers.clone()
         };
         let w = world_of(["ROU", "TCD", "FRA", "REU"]);
@@ -754,7 +918,8 @@ mod tests {
 
     /// The game that asks for a feature first.
     fn asking(w: &World, topics: &[Topic], first: Thing) -> Game {
-        let games = (0..500).filter_map(|seed| Game::new(w, &setup(topics), seed));
+        let games =
+            (0..500).filter_map(|seed| Game::new(w, &setup(topics), &Progress::default(), seed));
         games.into_iter().find(|g| answer(g) == first).unwrap()
     }
 
@@ -780,7 +945,7 @@ mod tests {
         w.features[usize::from(FAR)].rank = 6;
         let famous = |first| {
             let setup = Setup { famous: true, ..setup(&[Topic::Nature(Group::Seas)]) };
-            Game::new(&w, &setup, first).unwrap()
+            Game::new(&w, &setup, &Progress::default(), first).unwrap()
         };
         for part in [NEAR, FAR] {
             let mut g = famous(1);
@@ -790,7 +955,7 @@ mod tests {
             assert!(g.targets(&w).is_empty(), "nothing is asked anymore");
             assert_eq!(g.group(), Some(Group::Seas), "what was asked last");
         }
-        let g = Game::new(&w, &setup(&[Topic::Location]), 1).unwrap();
+        let g = Game::new(&w, &setup(&[Topic::Location]), &Progress::default(), 1).unwrap();
         assert!(g.targets(&w).is_empty(), "a country is asked");
         assert_eq!(g.group(), None);
     }
@@ -835,7 +1000,7 @@ mod tests {
         let w = nature();
         let mixed = [Topic::Location, Topic::Capital, Topic::Nature(Group::Seas)];
         for seed in 0..50 {
-            let g = Game::new(&w, &setup(&mixed), seed).unwrap();
+            let g = Game::new(&w, &setup(&mixed), &Progress::default(), seed).unwrap();
             assert_eq!(g.total(), 4 + 4 + 3);
             assert!(g.questions.windows(2).all(|q| q[0].thing != q[1].thing));
             let seas = g.questions.iter().filter(|q| q.topic.group() == Some(Group::Seas));
@@ -846,7 +1011,7 @@ mod tests {
     fn old_game(era: crate::history::Era, topic: Topic) -> (World, Game) {
         let setup = Setup { year: Some(era.year), ..setup(&[topic]) };
         let world = era.into_world(crate::fixtures::tiny_world());
-        let game = Game::new(&world, &setup, 1).unwrap();
+        let game = Game::new(&world, &setup, &Progress::default(), 1).unwrap();
         (world, game)
     }
 

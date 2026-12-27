@@ -16,6 +16,8 @@ offline, and refreshes its data once a month.
   for each question and a number of lives if you like. After a mistake the answer is shown for five seconds; click
   the map or press Space to go on sooner. Every combination has its own best score and best time. Sounds can be
   turned off in the menu.
+- Practise: the game remembers which questions you got right and wrong. It can ask what you know less sooner, or
+  only your mistakes until you have learnt them.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

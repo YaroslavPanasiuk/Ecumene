@@ -239,7 +239,7 @@ mod tests {
     use atlas_core::history::encode;
     use atlas_core::model::{ConflictId, DisputeId, Status};
     use atlas_core::search::Found;
-    use atlas_core::setup::{Setup, Topic};
+    use atlas_core::setup::{Pick, Setup, Topic};
     use atlas_core::spatial::Areas;
 
     #[test]
@@ -285,6 +285,7 @@ mod tests {
             year,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         }
     }
 
@@ -340,6 +341,7 @@ mod tests {
                 year: None,
                 seconds: None,
                 lives: 1,
+                pick: Pick::Random,
             })
         };
         let list = CountryList::UnMembers;

@@ -5,6 +5,7 @@ use crate::geography::{FAMOUS_RANK, Feature, FeatureId, Group};
 use crate::history::{Known, YEARS_WITH_CONTINENTS};
 use crate::lists::CountryList;
 use crate::model::{Place, PlaceId, World};
+use crate::progress::{self, Progress};
 use crate::thing::Thing;
 
 /// What a question shows. The answer is always something on the map.
@@ -45,6 +46,35 @@ impl Topic {
     }
 }
 
+/// Which questions come, and in what order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Pick {
+    #[default]
+    Random,
+    /// The less the player knows something, the sooner it tends to come.
+    WeakFirst,
+    /// Only what was missed and is not learnt yet, until each is answered rightly. Lives mean nothing.
+    Mistakes,
+}
+
+impl Pick {
+    pub const ALL: [Self; 3] = [Self::Random, Self::WeakFirst, Self::Mistakes];
+
+    /// The name used in settings and for scores.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Random => "random",
+            Self::WeakFirst => "weak-first",
+            Self::Mistakes => "mistakes",
+        }
+    }
+
+    /// Anything unknown is random.
+    pub fn from_id(id: &str) -> Self {
+        Self::ALL.into_iter().find(|pick| pick.id() == id).unwrap_or_default()
+    }
+}
+
 /// What the player chose.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Setup {
@@ -64,6 +94,7 @@ pub struct Setup {
     pub seconds: Option<u32>,
     /// How many mistakes end the game. Never 0.
     pub lives: u32,
+    pub pick: Pick,
 }
 
 impl Setup {
@@ -75,6 +106,16 @@ impl Setup {
     /// Whether anything is asked about countries.
     pub fn has_countries(&self) -> bool {
         self.topics.iter().any(|t| t.group().is_none())
+    }
+
+    /// Whether there is a best score. The questions about mistakes are others each time.
+    pub fn has_score(&self) -> bool {
+        self.pick != Pick::Mistakes
+    }
+
+    /// How many questions the limit leaves of those there are.
+    pub fn limited(&self, available: usize) -> usize {
+        self.limit.map_or(available, |limit| available.min(limit as usize))
     }
 }
 
@@ -90,6 +131,8 @@ const RULERS_FLAG: &[&str] = &["SHN", "UMI"];
 #[derive(Clone, Debug)]
 struct Entry {
     thing: Thing,
+    /// Stays the same in newer data.
+    key: String,
     /// Those that a country is in. Natural places need none.
     lists: Vec<CountryList>,
     continents: Vec<Continent>,
@@ -102,6 +145,8 @@ struct Entry {
 /// agree. It is small, so that the menu needs no world.
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
+    /// Nothing for today.
+    year: Option<i32>,
     entries: Vec<Entry>,
 }
 
@@ -120,6 +165,7 @@ impl Catalog {
         };
         let entry = |(i, known): (usize, &Known)| Entry {
             thing: Thing::Place(PlaceId(i as u16)),
+            key: known.name.clone(),
             lists: CountryList::ALL.to_vec(),
             // Where a state is does not matter in the other years, so it is everywhere.
             continents: if has_continents {
@@ -130,13 +176,14 @@ impl Catalog {
             topics: topics(known),
             is_famous: true,
         };
-        Self { entries: states.iter().enumerate().map(entry).collect() }
+        Self { year: Some(year), entries: states.iter().enumerate().map(entry).collect() }
     }
 
     /// Takes the world of an earlier year, or today's with all places or those of one list.
     pub fn new(world: &World) -> Self {
         if let Some(old) = &world.old {
             let known = |p: &Place| Known {
+                name: p.key.clone(),
                 continents: p.past.as_ref().map(|p| p.continents.clone()).unwrap_or_default(),
                 capital: can_ask(world, p, Topic::Capital),
                 flag: can_ask(world, p, Topic::Flag),
@@ -146,6 +193,7 @@ impl Catalog {
         }
         let entry = |place: &Place| Entry {
             thing: Thing::Place(place.id),
+            key: place.key.clone(),
             lists: CountryList::ALL.into_iter().filter(|list| list.has(place)).collect(),
             continents: Continent::ALL.into_iter().filter(|c| c.has(&place.key)).collect(),
             topics: Topic::COUNTRIES.into_iter().filter(|t| can_ask(world, place, *t)).collect(),
@@ -154,6 +202,7 @@ impl Catalog {
         let natural = |(i, f): (usize, &Feature)| {
             Some(Entry {
                 thing: Thing::Feature(FeatureId(i as u16)),
+                key: f.key.clone(),
                 lists: vec![],
                 continents: f.play.as_ref().filter(|_| !f.name.is_empty())?.continents.clone(),
                 topics: vec![Topic::Nature(f.kind.group())],
@@ -161,7 +210,7 @@ impl Catalog {
             })
         };
         let nature = world.features.iter().enumerate().filter_map(natural);
-        Self { entries: world.places.iter().map(entry).chain(nature).collect() }
+        Self { year: None, entries: world.places.iter().map(entry).chain(nature).collect() }
     }
 
     /// The topics about countries that have a question on this map, in the order of `Topic::COUNTRIES`.
@@ -208,11 +257,25 @@ impl Catalog {
         self.entries(setup).map(|e| e.thing).collect()
     }
 
-    /// Everything that fits, whatever the limit.
+    /// Everything that fits, whatever the limit and whatever the player knows.
     pub fn questions(&self, setup: &Setup) -> Vec<(Thing, Topic)> {
+        self.questions_where(setup, |_, _| true)
+    }
+
+    /// What the game chooses from: all questions, or only those that were mistakes.
+    pub fn asked(&self, setup: &Setup, progress: &Progress) -> Vec<(Thing, Topic)> {
+        let is_mistake = |e: &Entry, t| progress.is_mistake(&progress::id(t, self.year, &e.key));
+        self.questions_where(setup, |e, t| setup.pick != Pick::Mistakes || is_mistake(e, t))
+    }
+
+    fn questions_where(
+        &self,
+        setup: &Setup,
+        fits: impl Fn(&Entry, Topic) -> bool,
+    ) -> Vec<(Thing, Topic)> {
         let setup = &self.effective(setup);
         let asked = |e: &Entry| {
-            let topics = e.topics.iter().filter(|t| setup.topics.contains(t));
+            let topics = e.topics.iter().filter(|t| setup.topics.contains(t) && fits(e, **t));
             topics.map(|t| (e.thing, *t)).collect::<Vec<_>>()
         };
         self.entries(setup).flat_map(asked).collect()
@@ -222,10 +285,9 @@ impl Catalog {
         self.questions(setup).len()
     }
 
-    /// How many questions the game has.
+    /// How many questions the game has, unless it is about mistakes.
     pub fn total(&self, setup: &Setup) -> usize {
-        let available = self.available(setup);
-        setup.limit.map_or(available, |limit| available.min(limit as usize))
+        setup.limited(self.available(setup))
     }
 
     /// What the best score is kept under. Games that are the same have the same key. Parts are only added
@@ -272,6 +334,9 @@ impl Catalog {
         }
         if setup.lives > 1 {
             key += &format!(":lives-{}", setup.lives);
+        }
+        if setup.pick != Pick::Random {
+            key += &format!(":{}", setup.pick.id());
         }
         key
     }
@@ -335,6 +400,7 @@ mod tests {
             year: None,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         }
     }
 
@@ -412,6 +478,65 @@ mod tests {
         assert_eq!(key(Some(10), 1, true), "find-places:africa:time-10");
         assert_eq!(key(None, 3, true), "find-places:africa:lives-3");
         assert_eq!(key(Some(10), 3, false), "find-places:africa:no-gray:time-10:lives-3");
+    }
+
+    #[test]
+    fn weak_spots_first_has_records_of_its_own() {
+        let catalog = Catalog::new(&world());
+        let key = |pick| catalog.key(&Setup { pick, ..setup(&[Location], &[Africa]) });
+        assert_eq!(key(Pick::Random), "find-places:africa");
+        assert_eq!(key(Pick::WeakFirst), "find-places:africa:weak-first");
+        assert!(!Setup { pick: Pick::Mistakes, ..setup(&[Location], &[Africa]) }.has_score());
+    }
+
+    #[test]
+    fn picks_are_known_by_their_ids() {
+        assert_eq!(Pick::ALL.map(|pick| Pick::from_id(pick.id())), Pick::ALL);
+        assert_eq!(Pick::from_id("reverse"), Pick::Random);
+    }
+
+    #[test]
+    fn only_mistakes_that_fit_the_choices_are_asked() {
+        let mut progress = Progress::default();
+        for (id, is_right) in [
+            ("flag:KEN", false),
+            ("find-places:FRA", false),
+            ("capital:KEN", true),
+            ("find-places@1914:KEN", false),
+        ] {
+            progress.note(id, is_right, 0);
+        }
+        let mut w = world();
+        let asked = |w: &World, pick, continents: &[Continent]| {
+            let setup = Setup { pick, ..setup(&Topic::COUNTRIES, continents) };
+            Catalog::new(w).asked(&setup, &progress)
+        };
+        let kenya = (Thing::Place(PlaceId(0)), Flag);
+        let france = (Thing::Place(PlaceId(2)), Location);
+        assert_eq!(asked(&w, Pick::Mistakes, &Continent::ALL), [kenya, france]);
+        assert_eq!(asked(&w, Pick::Mistakes, &[Africa]), [kenya]);
+        assert_eq!(asked(&w, Pick::Mistakes, &[Antarctica]), []);
+        assert_eq!(asked(&w, Pick::WeakFirst, &[Africa]).len(), 4);
+        // Newer data or another list of countries numbers places differently.
+        w.places.remove(1);
+        w.places.iter_mut().zip(0..).for_each(|(p, i)| p.id = PlaceId(i));
+        let france = (Thing::Place(PlaceId(1)), Location);
+        assert_eq!(asked(&w, Pick::Mistakes, &[Europe]), [france]);
+    }
+
+    #[test]
+    fn the_menu_knows_mistakes_on_old_maps() {
+        let mut progress = Progress::default();
+        progress.note("find-places@1914:Oldland Colony", false, 0);
+        let mistakes = Setup { pick: Pick::Mistakes, ..old(1914, &Continent::ALL) };
+        for catalog in old_catalogs(1914) {
+            let expected = [(Thing::Place(PlaceId(1)), Location)];
+            assert_eq!(catalog.asked(&mistakes, &progress), expected);
+        }
+        for catalog in old_catalogs(1815) {
+            let other = Setup { year: Some(1815), ..mistakes.clone() };
+            assert_eq!(catalog.asked(&other, &progress), [], "another year");
+        }
     }
 
     #[test]
@@ -494,6 +619,7 @@ mod tests {
             year: None,
             seconds: None,
             lives: 1,
+            pick: Pick::Random,
         };
         let expected = "find-places+lakes:africa+north-america:all-ranks:iso-3166:limit-1:no-gray";
         assert_eq!(key(everything), expected);
