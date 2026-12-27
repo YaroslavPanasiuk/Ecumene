@@ -43,7 +43,7 @@
     </key>
     <key name="mode" type="s">
       <default>''</default>
-      <summary>What the window is used for: explore or history; empty until it is chosen</summary>
+      <summary>What the window is used for: explore, history or learn; empty until it is chosen</summary>
     </key>
     <key name="history-year" type="i">
       <default>0</default>
