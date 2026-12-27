@@ -8,11 +8,11 @@ offline, and refreshes its data once a month.
 - Turn off country borders there to see all land in one colour.
 - Choose which countries it shows under Advanced: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections in the menu, from Equal Earth to Mercator.
-- Go back in time: see the states of ten years from 1250 BC to 1938 under Advanced in the menu, each with a
+- Go back in time: see the states of fifteen years from 1250 BC to 1989 under Advanced in the menu, each with a
   short description. Borders before 1815 are estimates.
 - Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the ten earlier years. Set a time limit for each question and a number of lives if you like. Every combination
+  the fifteen earlier years. Set a time limit for each question and a number of lives if you like. Every combination
   has its own best score and best time.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.

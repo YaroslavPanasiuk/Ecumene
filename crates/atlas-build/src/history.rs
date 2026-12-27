@@ -106,9 +106,13 @@ pub fn eras(
     let lacking: Vec<&str> = lacking.into_iter().collect();
     ensure!(lacking.is_empty(), "no descriptions from the articles: {}", lacking.join(", "));
     let coast = Coast::new(land);
-    crate::http::parallel(&drafts, 4, |(year, drafts)| {
+    // The latest first, as they take the longest.
+    let latest_first: Vec<_> = drafts.iter().rev().collect();
+    let mut eras = crate::http::parallel(&latest_first, 6, |(year, drafts)| {
         finish(*year, drafts, &coast, texts).with_context(|| format!("the year {year}"))
-    })
+    })?;
+    eras.reverse();
+    Ok(eras)
 }
 
 /// The states of every year with the corrections, before their shapes are finished.
@@ -416,7 +420,7 @@ fn check_list(records: &[Record], list: &List, drafts: &[(i32, Vec<Draft>)]) -> 
 /// How far states reach past the coast, in degrees. The outlines of the source miss today's coast by less.
 const REACH: f64 = 0.3;
 /// The years whose islands all belonged to somebody.
-const MODERN: [i32; 2] = [1914, 1938];
+const MODERN: [i32; 3] = [1914, 1938, 1989];
 const SMALL_ISLAND_KM2: f64 = 5_000.0;
 /// How far around a speck to look for its state, in degrees.
 const SPECK_REACH: f64 = 0.1;
@@ -1120,10 +1124,10 @@ mod tests {
         land.push(("ISL".into(), area([10.8, 5.0, 11.0, 5.2])));
         land.push(("BIG".into(), area([10.8, 1.0, 11.8, 2.0])));
         land.push(("FAR".into(), area([12.0, 8.0, 12.2, 8.2])));
-        let records = [record("Eastland", [1800, 1950], "", EAST)];
+        let records = [record("Eastland", [1800, 2000], "", EAST)];
         let eras = try_build(&records, "", &land).unwrap();
         let era = |year| eras.iter().find(|e| e.year == year).unwrap();
-        for year in [1914, 1938] {
+        for year in MODERN {
             assert_eq!(at(era(year), 10.98, 5.1), ["Eastland"]);
             assert_eq!(at(era(year), 11.3, 1.5), [] as [&str; 0], "not a small island");
             assert_eq!(at(era(year), 12.1, 8.1), [] as [&str; 0], "too far away");
@@ -1175,8 +1179,8 @@ mod tests {
     #[test]
     fn states_are_where_enough_of_their_land_is() {
         let records = [
-            record("Both", [1800, 1950], "", [2.0, 0.0, 8.0, 5.0]),
-            record("Hardly", [1800, 1950], "", [0.0, 5.0, 5.1, 10.0]),
+            record("Both", [1700, 2000], "", [2.0, 0.0, 8.0, 5.0]),
+            record("Hardly", [1700, 2000], "", [0.0, 5.0, 5.1, 10.0]),
             record("Early", [100, 1300], "", WEST),
         ];
         let eras = with_continents(&records, "").unwrap();
@@ -1238,6 +1242,38 @@ mod tests {
         assert_eq!(at(1938, 174.8, -41.3), ["Dominion of New Zealand"]);
         assert_eq!(at(1938, 7.42, 43.74), ["Principality of Monaco"]);
         assert_eq!(at(1914, -100.0, -80.0), [] as [&str; 0]);
+        let constantinople = |year| at(year, 28.9, 41.1);
+        let (delhi, beijing, mexico) = ([77.2, 28.6], [116.4, 39.9], [-99.1, 19.4]);
+        assert_eq!(constantinople(565), ["Eastern Roman Empire"]);
+        assert_eq!(at(565, 12.5, 41.9), ["Eastern Roman Empire"]);
+        assert_eq!(at(565, 44.6, 33.1), ["Sasanian Empire"]);
+        assert_eq!(at(565, 2.3, 48.9), ["Kingdom of the Franks"]);
+        assert_eq!(at(565, -4.0, 39.9), ["Visigothic Kingdom"]);
+        assert_eq!(at(565, 128.2, 35.4), ["Silla"]);
+        assert_eq!(constantinople(1650), ["Ottoman Empire"]);
+        assert_eq!(at(1650, delhi[0], delhi[1]), ["Mughal Empire"]);
+        assert_eq!(at(1650, 51.7, 32.6), ["Safavid Dynasty"]);
+        assert_eq!(at(1650, mexico[0], mexico[1]), ["Spanish Empire"]);
+        assert_eq!(at(1650, beijing[0], beijing[1]), ["Qing Dynasty"]);
+        assert_eq!(at(1650, -3.2, 55.9), ["Kingdom of Scotland"]);
+        assert_eq!(at(1783, 21.0, 52.2), ["Polish-Lithuanian Commonwealth"]);
+        assert_eq!(at(1783, -75.2, 40.0), ["United States of America"]);
+        assert_eq!(at(1783, mexico[0], mexico[1]), ["Spanish Empire"]);
+        assert_eq!(at(1783, beijing[0], beijing[1]), ["Qing Dynasty"]);
+        assert_eq!(at(1783, 2.1, 48.8), ["Kingdom of France"]);
+        assert_eq!(at(1880, 13.4, 52.5), ["German Empire"]);
+        assert_eq!(at(1880, delhi[0], delhi[1]), ["British Raj"]);
+        assert_eq!(at(1880, -43.3, -22.8), ["Empire of Brazil"]);
+        assert_eq!(at(1880, 16.4, 48.2), ["Austria-Hungary"]);
+        assert_eq!(at(1880, 8.5, 12.0), ["Sokoto Caliphate"]);
+        assert_eq!(at(1880, 104.9, 11.6), ["French Protectorate of Cambodia"]);
+        assert_eq!(at(1989, 13.6, 52.4), ["German Democratic Republic"]);
+        assert_eq!(at(1989, 7.1, 50.7), ["Federal Republic of Germany"]);
+        assert_eq!(at(1989, 30.5, 50.4), ["Union of Soviet Socialist Republics"]);
+        assert_eq!(at(1989, 18.4, 43.8), ["Socialist Federal Republic of Yugoslavia"]);
+        assert_eq!(at(1989, 14.4, 50.1), ["Czechoslovak Socialist Republic"]);
+        assert_eq!(at(1989, 69.2, 34.5), ["Republic of Afghanistan"]);
+        assert_eq!(at(1989, 17.1, -22.6), ["South West Africa"]);
     }
 
     #[test]

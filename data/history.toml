@@ -13,6 +13,8 @@
 [gaps]
 1914 = ["ATA", "ATC", "BJN", "BVT", "CSI", "GRL", "PGA", "SCR", "SER", "SJM"]
 1938 = ["ATA", "ATC", "BJN", "CSI", "PGA", "SCR", "SER"]
+# Both Morocco and the Polisario Front held parts of Western Sahara.
+1989 = ["ATA", "ATC", "BJN", "CSI", "ESH", "PGA", "SCR", "SER"]
 
 # 1914 and 1938
 
@@ -47,6 +49,7 @@ ruler = "Netherlands"
 
 [[change]]
 name = "Greenland"
+years = [1815, 1880, 1914, 1938]
 ruler = "Denmark"
 
 [[change]]
@@ -208,18 +211,22 @@ rename = "Portuguese Empire"
 
 [[change]]
 name = "Danish Gold Coast"
+years = [1815]
 ruler = "Denmark"
 
 [[change]]
 name = "Danish India"
+years = [1815]
 ruler = "Denmark"
 
 [[change]]
 name = "Dutch Gold Coast"
+years = [1815]
 ruler = "Netherlands"
 
 [[change]]
 name = "French India"
+years = [1815]
 ruler = "Bourbon Kingdom of France"
 
 [[change]]
@@ -232,6 +239,7 @@ ruler = ""
 
 [[change]] # All that the source shows of Prussia in this year.
 name = "Kingdom of Prussia"
+years = [1815]
 rename = "Principality of Neuchâtel"
 article = "Principality of Neuchâtel"
 qid = "Q3137802"
@@ -1867,3 +1875,2507 @@ continents = ["africa", "europe"]
 name = "Estado Novo"
 years = [1938]
 continents = ["africa", "europe"]
+
+[[change]]
+name = "Kingdom of Scotland"
+years = [1492]
+to = 1707
+
+# 1989, before the Berlin Wall fell on 9 November. The source names many states as they are today. Disputed
+# land goes to whoever held it, except for Western Sahara, where two sides did.
+
+[[change]] # The source gives them Kabul, and the cities to the Soviet Union, which had left in February.
+name = "Afghanistan Mujahideen"
+years = [1989]
+drop = true
+
+[[change]]
+name = "Antigua and Barbuda"
+years = [1989]
+from = 1981
+
+[[change]]
+name = "Arab Republic of Egypt"
+years = [1989]
+from = 1971
+
+[[change]]
+name = "Barbados"
+years = [1989]
+from = 1966
+
+[[change]]
+name = "Belize"
+years = [1989]
+from = 1981
+
+[[change]]
+name = "British Colonial Empire"
+years = [1989]
+rename = "British Dependent Territories"
+article = "British Overseas Territories"
+qid = "Q46395"
+from = 1983
+to = 2002
+places = ["AIA", "BMU", "CYM", "FLK", "GIB", "HKG", "IOT", "MSR", "PCN", "SGS", "SHN", "TCA", "VGB"]
+
+[[change]]
+name = "British Empire"
+years = [1989]
+rename = "British Dependent Territories"
+article = "British Overseas Territories"
+qid = "Q46395"
+from = 1983
+to = 2002
+
+[[change]]
+name = "Burkina Faso"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Burma"
+years = [1989]
+from = 1948
+to = 2024
+
+[[change]]
+name = "Canada"
+years = [1989]
+from = 1867
+
+[[change]]
+name = "Central African Republic"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Commonwealth of Australia"
+years = [1989]
+from = 1901
+places = ["CCK", "CXR", "HMD", "NFK"]
+
+[[change]]
+name = "Commonwealth of Dominica"
+years = [1989]
+from = 1978
+
+[[change]]
+name = "Commonwealth of The Bahamas"
+years = [1989]
+from = 1973
+
+[[change]]
+name = "Communist Cuba"
+years = [1989]
+rename = "Cuba"
+from = 1902
+
+[[change]]
+name = "Communist Laos"
+years = [1989]
+rename = "Lao People's Democratic Republic"
+from = 1975
+
+[[change]]
+name = "Denmark"
+years = [1989]
+continents = ["europe", "north-america"]
+places = ["FRO", "GRL"]
+
+[[change]]
+name = "Equatorial Guinea"
+years = [1989]
+from = 1968
+
+[[change]]
+name = "Eswatini"
+years = [1989]
+rename = "Swaziland"
+from = 1968
+
+[[change]]
+name = "Ethiopia"
+years = [1989]
+rename = "People's Democratic Republic of Ethiopia"
+article = "People's Democratic Republic of Ethiopia"
+qid = "Q940821"
+from = 1987
+to = 1991
+
+[[change]]
+name = "Federal Republic of Germany"
+years = [1989]
+from = 1949
+to = 1990
+
+[[change]]
+name = "Federal Republic of Nigeria"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Federal Republic of Somalia"
+years = [1989]
+rename = "Somali Democratic Republic"
+article = "Somali Democratic Republic"
+qid = "Q1477220"
+from = 1969
+to = 1991
+
+[[change]]
+name = "French Fifth Republic"
+years = [1989]
+from = 1958
+places = ["ATF", "BLM", "CLP", "GLP", "GUF", "MAF", "MTQ", "MYT", "NCL", "PYF", "REU", "SPM", "WLF"]
+
+[[change]]
+name = "Gabon"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Ghana"
+years = [1989]
+from = 1957
+
+[[change]]
+name = "Great Socialist People's Libyan Arab Jamahiriya"
+years = [1989]
+from = 1977
+to = 2011
+
+[[change]]
+name = "Grenada"
+years = [1989]
+from = 1974
+
+[[change]]
+name = "Guinea"
+years = [1989]
+from = 1958
+
+[[change]]
+name = "Guyana"
+years = [1989]
+from = 1966
+
+[[change]]
+name = "Hungarian People's Republic"
+years = [1989]
+from = 1949
+to = 1989
+
+[[change]]
+name = "Iraqi Republic"
+years = [1989]
+article = "Ba'athist Iraq"
+qid = "Q3108185"
+from = 1968
+to = 2003
+
+[[change]]
+name = "Jamaica"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "Japan"
+years = [1989]
+from = 1947
+
+[[change]]
+name = "Kingdom of Bahrain"
+years = [1989]
+rename = "State of Bahrain"
+from = 1971
+
+[[change]]
+name = "Kingdom of Jordan"
+years = [1989]
+from = 1946
+
+[[change]]
+name = "Kingdom of Nepal"
+years = [1989]
+from = 1768
+to = 2008
+
+[[change]]
+name = "Kingdom of Norway"
+years = [1989]
+places = ["BVT", "SJM"]
+
+[[change]]
+name = "Kingdom of Saudi Arabia"
+years = [1989]
+from = 1932
+
+[[change]]
+name = "Kingdom of Spain"
+years = [1989]
+from = 1975
+
+[[change]]
+name = "Lebanon"
+years = [1989]
+from = 1943
+
+[[change]]
+name = "Lesotho"
+years = [1989]
+from = 1966
+
+[[change]]
+name = "Malawi"
+years = [1989]
+from = 1964
+
+[[change]]
+name = "Malta"
+years = [1989]
+from = 1964
+
+[[change]]
+name = "Mauritania"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Mauritius"
+years = [1989]
+article = "Mauritius"
+qid = "Q1027"
+from = 1968
+
+[[change]]
+name = "Mexico"
+years = [1989]
+from = 1821
+
+[[change]]
+name = "Micronesia"
+years = [1989]
+rename = "Federated States of Micronesia"
+from = 1986
+places = ["FSM"]
+
+[[change]]
+name = "Mongolian People's Republic"
+years = [1989]
+from = 1924
+to = 1992
+
+[[change]]
+name = "Mozambique"
+years = [1989]
+from = 1975
+
+[[change]]
+name = "Netherlands Antilles"
+years = [1989]
+to = 2010
+
+[[change]]
+name = "New Zealand"
+years = [1989]
+from = 1948
+places = ["COK", "NIU", "TKL"]
+
+[[change]]
+name = "Papua New Guinea"
+years = [1989]
+from = 1975
+
+[[change]]
+name = "People's Democratic Republic of Algeria"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "People's Democratic Republic of Yemen"
+years = [1989]
+from = 1967
+to = 1990
+
+[[change]]
+name = "People's Republic of Angola"
+years = [1989]
+article = "People's Republic of Angola"
+qid = "Q2208280"
+from = 1975
+to = 1992
+
+[[change]]
+name = "People's Republic of Bangladesh"
+years = [1989]
+from = 1971
+
+[[change]]
+name = "People's Republic of Bulgaria"
+years = [1989]
+from = 1946
+to = 1990
+
+[[change]]
+name = "People's Republic of China"
+years = [1989]
+from = 1949
+
+[[change]]
+name = "People's Republic of Kampuchea"
+years = [1989]
+from = 1979
+to = 1992
+
+[[change]]
+name = "People's Socialist Republic of Albania"
+years = [1989]
+from = 1946
+to = 1991
+
+[[change]]
+name = "Portugal"
+years = [1989]
+rename = "Portuguese Republic"
+article = "Third Portuguese Republic"
+qid = "Q1259200"
+from = 1974
+places = ["MAC"]
+
+[[change]]
+name = "Principality of Monaco"
+years = [1989]
+from = 1815
+places = ["MCO"]
+
+[[change]]
+name = "Republic of Benin"
+years = [1989]
+rename = "People's Republic of Benin"
+article = "People's Republic of Benin"
+qid = "Q862701"
+from = 1975
+to = 1990
+
+[[change]]
+name = "Republic of Botswana"
+years = [1989]
+from = 1966
+
+[[change]]
+name = "Republic of Brazil"
+years = [1989]
+rename = "Federative Republic of Brazil"
+from = 1985
+
+[[change]]
+name = "Republic of Burundi"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "Republic of Cabo Verde"
+years = [1989]
+rename = "Republic of Cape Verde"
+from = 1975
+
+[[change]]
+name = "Republic of Chad"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of Cyprus"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of Côte d'Ivoire"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of Djibouti"
+years = [1989]
+from = 1977
+
+[[change]]
+name = "Republic of Fiji"
+years = [1989]
+from = 1970
+
+[[change]]
+name = "Republic of Haiti"
+years = [1989]
+from = 1804
+
+[[change]]
+name = "Republic of Iceland"
+years = [1989]
+from = 1944
+
+[[change]]
+name = "Republic of Indonesia"
+years = [1989]
+from = 1945
+
+[[change]]
+name = "Republic of Mali"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of Poland"
+years = [1989]
+rename = "Polish People's Republic"
+article = "Polish People's Republic"
+qid = "Q211274"
+from = 1947
+to = 1989
+
+[[change]]
+name = "Republic of Rwanda"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "Republic of Senegal"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of Singapore"
+years = [1989]
+from = 1965
+
+[[change]]
+name = "Republic of Sudan"
+years = [1989]
+from = 1985
+to = 2019
+
+[[change]]
+name = "Republic of Suriname"
+years = [1989]
+from = 1975
+
+[[change]]
+name = "Republic of The Gambia"
+years = [1989]
+from = 1965
+
+[[change]]
+name = "Republic of Trinidad and Tobago"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "Republic of Uganda"
+years = [1989]
+from = 1962
+
+[[change]]
+name = "Republic of Zimbabwe"
+years = [1989]
+from = 1980
+
+[[change]]
+name = "Republic of the Congo"
+years = [1989]
+rename = "People's Republic of the Congo"
+article = "People's Republic of the Congo"
+qid = "Q1152126"
+from = 1969
+to = 1992
+
+[[change]]
+name = "Republic of the Niger"
+years = [1989]
+from = 1960
+
+[[change]]
+name = "Republic of the Philippines"
+years = [1989]
+from = 1946
+
+[[change]]
+name = "Saint Kitts"
+years = [1989]
+rename = "Saint Kitts and Nevis"
+article = "Saint Kitts and Nevis"
+qid = "Q763"
+from = 1983
+places = ["KNA"]
+
+[[change]]
+name = "Saint Vincent"
+years = [1989]
+rename = "Saint Vincent and the Grenadines"
+from = 1979
+places = ["VCT"]
+
+[[change]]
+name = "Second Republic of Austria"
+years = [1989]
+article = "Austria"
+qid = "Q40"
+from = 1945
+
+[[change]]
+name = "Socialist Federal Republic of Yugoslavia"
+years = [1989]
+from = 1945
+to = 1992
+
+[[change]]
+name = "Socialist Republic of Romania"
+years = [1989]
+from = 1947
+to = 1989
+
+[[change]]
+name = "Solomon Islands"
+years = [1989]
+from = 1978
+
+[[change]]
+name = "South Africa"
+years = [1989]
+rename = "Republic of South Africa"
+from = 1961
+
+[[change]]
+name = "State of Qatar"
+years = [1989]
+from = 1971
+
+[[change]]
+name = "Sultanate of Brunei"
+years = [1989]
+rename = "Brunei Darussalam"
+from = 1984
+
+[[change]]
+name = "Sultanate of Oman"
+years = [1989]
+from = 1970
+
+[[change]]
+name = "Syrian Arab Republic"
+years = [1989]
+article = "Syria"
+qid = "Q858"
+from = 1946
+
+[[change]]
+name = "São Tomé and Príncipe"
+years = [1989]
+from = 1975
+
+[[change]]
+name = "Tanzania"
+years = [1989]
+from = 1964
+
+[[change]]
+name = "Third Hellenic Republic"
+years = [1989]
+from = 1974
+
+[[change]]
+name = "Turkish Republic of Northern Cyprus"
+years = [1989]
+from = 1983
+places = ["CYN"]
+
+[[change]]
+name = "United Arab Emirates"
+years = [1989]
+from = 1971
+
+[[change]]
+name = "United Kingdom"
+years = [1989]
+from = 1922
+places = ["GGY", "IMN", "JEY"]
+
+[[change]]
+name = "United States of America"
+years = [1989]
+places = ["ASM", "GUM", "MNP", "PRI", "UMI", "VIR"]
+
+[[change]]
+name = "Vanuatu"
+years = [1989]
+from = 1980
+
+[[change]]
+name = "Yemen Arab Republic"
+years = [1989]
+from = 1962
+to = 1990
+
+[[change]]
+name = "Zaire"
+years = [1989]
+from = 1971
+to = 1997
+
+[[change]]
+name = "Zambia"
+years = [1989]
+from = 1964
+
+[[change]]
+name = "Éire"
+years = [1989]
+rename = "Ireland"
+article = "Republic of Ireland"
+qid = "Q27"
+from = 1922
+
+[[add]]
+name = "Czechoslovak Socialist Republic"
+years = [1989]
+article = "Czechoslovak Socialist Republic"
+qid = "Q853348"
+from = 1948
+to = 1989
+like = { name = "Czechoslovakia", year = 1960 }
+
+[[add]]
+name = "Republic of El Salvador"
+years = [1989]
+article = "El Salvador"
+qid = "Q792"
+from = 1840
+places = ["SLV"]
+
+[[add]]
+name = "Republic of Afghanistan"
+years = [1989]
+article = "Democratic Republic of Afghanistan"
+qid = "Q476757"
+from = 1978
+to = 1992
+places = ["AFG"]
+
+[[add]]
+name = "South West Africa"
+years = [1989]
+article = "South West Africa"
+qid = "Q953068"
+from = 1915
+to = 1990
+ruler = "Republic of South Africa"
+places = ["NAM"]
+
+[[add]]
+name = "Aruba"
+years = [1989]
+article = "Aruba"
+qid = "Q21203"
+from = 1986
+ruler = "Netherlands"
+places = ["ABW"]
+
+[[add]]
+name = "Comoros"
+years = [1989]
+article = "Comoros"
+qid = "Q970"
+from = 1975
+places = ["COM"]
+
+[[add]]
+name = "Kiribati"
+years = [1989]
+article = "Kiribati"
+qid = "Q710"
+from = 1979
+places = ["KIR"]
+
+[[add]]
+name = "Maldives"
+years = [1989]
+article = "Maldives"
+qid = "Q826"
+from = 1965
+places = ["MDV"]
+
+[[add]]
+name = "Marshall Islands"
+years = [1989]
+article = "Marshall Islands"
+qid = "Q709"
+from = 1979
+places = ["MHL"]
+
+[[add]]
+name = "Nauru"
+years = [1989]
+article = "Nauru"
+qid = "Q697"
+from = 1968
+places = ["NRU"]
+
+[[add]]
+name = "Tonga"
+years = [1989]
+article = "Tonga"
+qid = "Q678"
+from = 1970
+places = ["TON"]
+
+[[add]]
+name = "Tuvalu"
+years = [1989]
+article = "Tuvalu"
+qid = "Q672"
+from = 1978
+places = ["TUV"]
+
+[[add]]
+name = "Western Samoa"
+years = [1989]
+article = "Samoa"
+qid = "Q683"
+from = 1962
+places = ["WSM"]
+
+[[add]]
+name = "Palau"
+years = [1989]
+article = "Palau"
+qid = "Q695"
+from = 1981
+ruler = "United States of America"
+places = ["PLW"]
+
+[[add]]
+name = "San Marino"
+years = [1989]
+article = "San Marino"
+qid = "Q238"
+from = 301
+places = ["SMR"]
+
+[[add]]
+name = "Liechtenstein"
+years = [1989]
+article = "Liechtenstein"
+qid = "Q347"
+from = 1719
+places = ["LIE"]
+
+[[add]]
+name = "Vatican City"
+years = [1989]
+article = "Vatican City"
+qid = "Q237"
+from = 1929
+places = ["VAT"]
+
+[[change]]
+name = "State of Israel"
+years = [1989]
+continents = ["asia"]
+
+# 1650. Royalists and Confederates in Ireland were allied. The Bani Khalid took Lahsa from the Ottomans only in 1669. The source has no Scotland in this year.
+
+[[change]]
+name = "Republic of Ragusa"
+years = [1650]
+from = 1358
+
+[[change]]
+name = "Sultanate of Banjar"
+years = [1650]
+to = 1860
+
+[[change]]
+name = "Sultanate of Sulu"
+years = [1650]
+from = 1457
+
+[[change]]
+name = "Khanate of Khiva"
+years = [1650]
+from = 1511
+to = 1920
+
+[[change]]
+name = "Chámpa"
+years = [1650]
+to = 1832
+
+[[change]]
+name = "Nayaks of Madurai"
+years = [1650]
+to = 1736
+
+[[change]]
+name = "Kingdom of Mysore"
+years = [1650]
+from = 1399
+to = 1950
+
+[[change]]
+name = "Nayaks of Thanjavur"
+years = [1650]
+from = 1532
+to = 1673
+
+[[change]]
+name = "Comtat Venaissin"
+years = [1650]
+from = 1274
+to = 1791
+
+[[change]]
+name = "Sultanate of Cirebon"
+years = [1650]
+from = 1445
+
+[[change]]
+name = "Nguyễn lords"
+years = [1650]
+from = 1558
+to = 1777
+
+[[change]]
+name = "Kathmandu"
+years = [1650]
+from = 1201
+to = 1769
+
+[[change]]
+name = "Gorkha Kingdom"
+years = [1650]
+from = 1559
+to = 1768
+
+[[change]]
+name = "Kingdom of Mrauk U"
+years = [1650]
+to = 1785
+
+[[change]]
+name = "Sultanate of Kedah"
+years = [1650]
+to = 1909
+
+[[change]]
+name = "Mạc Dynasty"
+years = [1650]
+from = 1527
+to = 1677
+
+[[change]]
+name = "Cambodia"
+years = [1650]
+to = 1863
+
+[[change]]
+name = "Grand Duchy of Tuscany"
+years = [1650]
+from = 1569
+to = 1860
+
+[[change]]
+name = "Papal States"
+years = [1650]
+from = 756
+
+[[change]]
+name = "Principality of Moldavia"
+years = [1650]
+to = 1859
+
+[[change]]
+name = "Swiss Confederation"
+years = [1650]
+article = "Old Swiss Confederacy"
+qid = "Q435583"
+
+[[change]]
+name = "Tokugawa Shogunate"
+years = [1650]
+from = 1603
+to = 1868
+
+[[change]]
+name = "Kingdom of Kartli"
+years = [1650]
+from = 1478
+to = 1762
+
+[[change]]
+name = "Principality of Abkhazia"
+years = [1650]
+to = 1864
+
+[[change]]
+name = "Kingdom of Imereti"
+years = [1650]
+from = 1463
+
+[[change]]
+name = "Toungoo Dynasty"
+years = [1650]
+from = 1510
+to = 1752
+
+[[change]]
+name = "Ayutthaya Kingdom"
+years = [1650]
+from = 1351
+to = 1767
+
+[[change]]
+name = "Sultanate of Banten"
+years = [1650]
+from = 1527
+to = 1813
+
+[[change]]
+name = "Principality of Transylvania"
+years = [1650]
+from = 1570
+to = 1711
+
+[[change]]
+name = "Mataram Sultanate"
+years = [1650]
+from = 1586
+to = 1755
+
+[[change]]
+name = "Yarubid Dynasty"
+years = [1650]
+from = 1624
+to = 1742
+
+[[change]]
+name = "Eastern Moghulistan"
+years = [1650]
+from = 1487
+
+[[change]]
+name = "Kalmyk Khanate"
+years = [1650]
+from = 1630
+
+[[change]]
+name = "Kazakh Khanate"
+years = [1650]
+from = 1465
+
+[[change]]
+name = "Duchy of Bavaria"
+years = [1650]
+rename = "Electorate of Bavaria"
+article = "Electorate of Bavaria"
+qid = "Q256961"
+from = 1623
+to = 1806
+
+[[change]]
+name = "Wadai Empire"
+years = [1650]
+from = 1635
+to = 1912
+
+[[change]]
+name = "Funj Sultanate"
+years = [1650]
+from = 1504
+
+[[change]]
+name = "Khanate of Bukhara"
+years = [1650]
+from = 1501
+to = 1785
+
+[[change]]
+name = "Dzungar Khanate"
+years = [1650]
+from = 1634
+to = 1758
+
+[[change]]
+name = "Sultanate of Darfur"
+years = [1650]
+to = 1874
+
+[[change]]
+name = "Portuguese Ceylon"
+years = [1650]
+from = 1597
+
+[[change]]
+name = "Ethiopian Empire"
+years = [1650]
+from = 1270
+to = 1974
+
+[[change]]
+name = "New Sweden"
+years = [1650]
+from = 1638
+to = 1655
+ruler = "Swedish Empire"
+
+[[change]]
+name = "Saadi Sultanate"
+years = [1650]
+from = 1510
+to = 1659
+
+[[change]]
+name = "Bijapur Sultanate"
+years = [1650]
+from = 1490
+
+[[change]]
+name = "Ahmadnagar Sultanate"
+years = [1650]
+from = 1490
+
+[[change]]
+name = "Joseon"
+years = [1650]
+from = 1392
+
+[[change]]
+name = "Golconda Sultanate"
+years = [1650]
+from = 1518
+to = 1687
+
+[[change]]
+name = "Jesuit Reducciones"
+years = [1650]
+rename = "Jesuit Reductions"
+from = 1609
+ruler = "Kingdom of Spain"
+
+[[change]]
+name = "Sultanate of Johor"
+years = [1650]
+from = 1528
+
+[[change]]
+name = "Bani Khalid Emirate"
+years = [1650]
+rename = "Ottoman Empire"
+article = "Ottoman Empire"
+qid = "Q12560"
+from = 1305
+to = 1923
+
+[[change]]
+name = "Spanish Empire"
+years = [1650]
+from = 1492
+to = 1976
+
+[[change]]
+name = "Principality of Monaco"
+years = [1650]
+article = "History of Monaco"
+qid = "Q1160498"
+from = 1612
+to = 1793
+
+[[change]]
+name = "Khoshut Khanate"
+years = [1650]
+from = 1642
+to = 1717
+
+[[change]]
+name = "Denmark-Norway"
+years = [1650]
+from = 1537
+to = 1814
+
+[[change]]
+name = "House of Savoy"
+years = [1650]
+rename = "Duchy of Savoy"
+article = "Duchy of Savoy"
+qid = "Q426025"
+from = 1416
+to = 1847
+
+[[change]]
+name = "Republic of Genoa"
+years = [1650]
+from = 1099
+to = 1797
+
+[[change]]
+name = "Qasimids"
+years = [1650]
+rename = "Imamate of Yemen"
+article = "Qasimid State"
+qid = "Q85816686"
+from = 1597
+to = 1872
+
+[[change]]
+name = "New France"
+years = [1650]
+from = 1534
+to = 1763
+ruler = "Kingdom of France"
+
+[[change]]
+name = "Dutch Republic"
+years = [1650]
+from = 1588
+
+[[change]]
+name = "Kingdom of Spain"
+years = [1650]
+article = "Habsburg Spain"
+qid = "Q600093"
+to = 1700
+
+[[change]]
+name = "Polish-Lithuanian Commonwealth"
+years = [1650]
+from = 1569
+to = 1795
+
+[[change]]
+name = "Portuguese Colonies"
+years = [1650]
+from = 1502
+
+[[change]]
+name = "Republic of Venice"
+years = [1650]
+from = 697
+to = 1797
+
+[[change]]
+name = "Tsardom of Russia"
+years = [1650]
+to = 1721
+
+[[change]]
+name = "English Colonial Empire"
+years = [1650]
+from = 1607
+to = 1707
+ruler = "Commonwealth of England"
+
+[[change]]
+name = "Brandenburg-Prussia"
+years = [1650]
+from = 1618
+to = 1701
+
+[[change]]
+name = "Southern Ming"
+years = [1650]
+from = 1644
+to = 1662
+
+[[change]]
+name = "Trịnh lords"
+years = [1650]
+from = 1545
+
+[[change]]
+name = "Dutch East India Company"
+years = [1650]
+from = 1602
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Lan Xang"
+years = [1650]
+from = 1353
+to = 1707
+
+[[change]]
+name = "Commonwealth of England"
+years = [1650]
+from = 1649
+to = 1660
+
+[[change]]
+name = "Crimean Khanate"
+years = [1650]
+from = 1441
+to = 1783
+
+[[change]]
+name = "New Netherland"
+years = [1650]
+from = 1614
+to = 1674
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Safavid Dynasty"
+years = [1650]
+article = "Safavid Iran"
+qid = "Q18234383"
+from = 1501
+to = 1736
+
+[[change]]
+name = "Swedish Empire"
+years = [1650]
+from = 1611
+to = 1721
+
+[[change]]
+name = "Tibet"
+years = [1650]
+article = "Ganden Phodrang"
+qid = "Q17500081"
+from = 1642
+to = 1959
+
+[[change]]
+name = "Portuguese Empire"
+years = [1650]
+to = 1910
+
+[[change]]
+name = "Qing Dynasty"
+years = [1650]
+from = 1644
+to = 1912
+
+[[change]]
+name = "Kingdom of England"
+years = [1650]
+rename = "Irish Catholic Confederation"
+article = "Confederate Ireland"
+qid = "Q1407718"
+from = 1642
+to = 1652
+
+[[change]]
+name = "Kutai Kingdom"
+years = [1650]
+article = "Sultanate of Kutai"
+qid = "Q136352288"
+
+[[add]]
+name = "Kingdom of Scotland"
+years = [1650]
+article = "Kingdom of Scotland"
+qid = "Q230791"
+from = 843
+to = 1707
+like = { name = "Kingdom of Scotland", year = 1600 }
+
+# 565. The source shows later states in Bactria and the Tarim Basin, and Kaya, which Silla had taken in 562.
+
+[[change]]
+name = "Tamna"
+years = [565]
+to = 1404
+
+[[change]]
+name = "Nobatia"
+years = [565]
+from = 350
+to = 650
+
+[[change]]
+name = "Anurādhapura"
+years = [565]
+from = -437
+
+[[change]]
+name = "Kingdom of the Suebi"
+years = [565]
+from = 409
+to = 585
+
+[[change]]
+name = "Zapotec Civilization"
+years = [565]
+from = -700
+to = 1521
+
+[[change]]
+name = "Lakhmid Kingdom"
+years = [565]
+from = 268
+to = 602
+
+[[change]]
+name = "Scandinavian minor kingdoms"
+years = [565]
+from = 550
+to = 800
+
+[[change]]
+name = "Wihtgar"
+years = [565]
+rename = "Wihtwara"
+to = 686
+
+[[change]]
+name = "Himyarite Kingdom"
+years = [565]
+drop = true
+
+[[change]]
+name = "Kaya confederacy"
+years = [565]
+rename = "Silla"
+article = "Silla"
+qid = "Q28456"
+from = -57
+to = 935
+
+[[change]]
+name = "Kingdom of East Anglia"
+years = [565]
+to = 918
+
+[[change]]
+name = "Kingdom of Wessex"
+years = [565]
+from = 519
+to = 927
+
+[[change]]
+name = "Tarumanagara"
+years = [565]
+from = 358
+to = 669
+
+[[change]]
+name = "Asuka Japan"
+years = [565]
+from = 538
+to = 710
+
+[[change]]
+name = "Kingdom of Morgannwg"
+years = [565]
+to = 1091
+
+[[change]]
+name = "Ghassanids"
+years = [565]
+from = 220
+to = 638
+
+[[change]]
+name = "Classic Veracruz Culture"
+years = [565]
+from = 100
+to = 1000
+
+[[change]]
+name = "Chámpa"
+years = [565]
+to = 1832
+
+[[change]]
+name = "Late Pallava Empire"
+years = [565]
+from = 275
+to = 897
+
+[[change]]
+name = "Chalukya Dynasty"
+years = [565]
+from = 543
+to = 753
+
+[[change]]
+name = "Maitraka Dynasty"
+years = [565]
+from = 475
+to = 776
+
+[[change]]
+name = "Maukhari Dynasty"
+years = [565]
+from = 510
+to = 606
+
+[[change]]
+name = "Bavarians"
+years = [565]
+article = "Baiuvarii"
+qid = "Q156740"
+
+[[change]]
+name = "Goguryeo"
+years = [565]
+from = -37
+to = 668
+
+[[change]]
+name = "Baekje"
+years = [565]
+from = -18
+
+[[change]]
+name = "Silla"
+years = [565]
+from = -57
+to = 935
+
+[[change]]
+name = "Protectorate of the Western Regions"
+years = [565]
+rename = "Western Regions"
+article = "Western Regions"
+qid = "Q1190423"
+from = -200
+to = 800
+
+[[change]]
+name = "Visigothic Kingdom"
+years = [565]
+from = 418
+to = 720
+
+[[change]]
+name = "Eastern Roman Empire"
+years = [565]
+to = 1453
+
+[[change]]
+name = "Early Lý Dynasty"
+years = [565]
+from = 544
+to = 602
+
+[[change]]
+name = "Turk Shahis"
+years = [565]
+rename = "Nezak Huns"
+article = "Nezak Huns"
+qid = "Q30325571"
+from = 484
+to = 665
+
+[[change]]
+name = "Northern Qi"
+years = [565]
+from = 550
+to = 577
+
+[[change]]
+name = "Sasanian Empire"
+years = [565]
+from = 224
+to = 651
+
+[[change]]
+name = "Kingdom of the Gepids"
+years = [565]
+to = 567
+
+[[change]]
+name = "Göktürk Khaganate"
+years = [565]
+from = 552
+to = 603
+
+[[change]]
+name = "Chen Dynasty"
+years = [565]
+from = 557
+to = 589
+
+[[change]]
+name = "Northern Zhou"
+years = [565]
+from = 557
+to = 581
+
+[[change]]
+name = "Tuyuhun"
+years = [565]
+from = 284
+to = 670
+
+[[change]]
+name = "Later Western Liang"
+years = [565]
+from = 555
+to = 587
+
+# 1880. The source names some states as they were later, and calls Gilgit, Ras al-Khaimah and Cameroon by wrong names.
+
+[[change]]
+name = "Wadai Empire"
+years = [1880]
+from = 1635
+to = 1912
+
+[[change]]
+name = "Sultanate of Jambi"
+years = [1880]
+from = 1615
+
+[[change]]
+name = "Ethiopian Empire"
+years = [1880]
+from = 1270
+to = 1974
+
+[[change]]
+name = "Beylik of Tunis"
+years = [1880]
+from = 1705
+to = 1881
+
+[[change]]
+name = "United Kingdoms of Sweden and Norway"
+years = [1880]
+from = 1814
+to = 1905
+
+[[change]]
+name = "Kingdom of Hawaï'i"
+years = [1880]
+from = 1795
+to = 1893
+continents = ["oceania"]
+
+[[change]]
+name = "Kingdom of Champasak"
+years = [1880]
+from = 1713
+to = 1904
+
+[[change]]
+name = "Sokoto Caliphate"
+years = [1880]
+from = 1804
+
+[[change]]
+name = "Merina Kingdom"
+years = [1880]
+from = 1540
+
+[[change]]
+name = "Sultanate of Kedah"
+years = [1880]
+to = 1909
+
+[[change]]
+name = "Kedah-Perlis District"
+years = [1880]
+rename = "Perlis"
+from = 1843
+
+[[change]]
+name = "Balinese Kingdom"
+years = [1880]
+continents = ["asia"]
+
+[[change]]
+name = "Nakhon Chiang Mai"
+years = [1880]
+to = 1899
+
+[[change]]
+name = "United Kingdom"
+years = [1880]
+from = 1801
+to = 1922
+
+[[change]]
+name = "Zululand"
+years = [1880]
+rename = "Zulu Kingdom"
+from = 1816
+
+[[change]]
+name = "Sultanate of Zanzibar"
+years = [1880]
+to = 1964
+
+[[change]]
+name = "Kingdom of Nepal"
+years = [1880]
+from = 1768
+to = 2008
+
+[[change]]
+name = "Portuguese Colonies"
+years = [1880]
+from = 1502
+
+[[change]]
+name = "Burma"
+years = [1880]
+rename = "Konbaung Dynasty"
+article = "Konbaung dynasty"
+qid = "Q1062422"
+from = 1752
+to = 1885
+
+[[change]]
+name = "Joseon"
+years = [1880]
+from = 1392
+
+[[change]]
+name = "Sultanate of Johor"
+years = [1880]
+from = 1528
+
+[[change]]
+name = "Kingdom of Greece"
+years = [1880]
+from = 1832
+
+[[change]]
+name = "Sultanate of Bima"
+years = [1880]
+continents = ["asia"]
+
+[[change]]
+name = "Nguyễn Dynasty"
+years = [1880]
+from = 1802
+to = 1883
+
+[[change]]
+name = "Kingdom of Sarawak"
+years = [1880]
+from = 1841
+
+[[change]]
+name = "Sharifian Empire"
+years = [1880]
+from = 1666
+to = 1912
+
+[[change]]
+name = "German Africa"
+years = [1880]
+drop = true
+
+[[change]]
+name = "Free Orange State"
+years = [1880]
+rename = "Orange Free State"
+from = 1854
+to = 1902
+
+[[change]]
+name = "French Indochina"
+years = [1880]
+rename = "French Cochinchina"
+article = "French Cochinchina"
+qid = "Q19955896"
+from = 1862
+to = 1949
+
+[[change]]
+name = "Netherlands Antilles"
+years = [1880]
+to = 2010
+
+[[change]]
+name = "Kingdom of Luang Phrabang"
+years = [1880]
+from = 1707
+
+[[change]]
+name = "Qatar Dynasty"
+years = [1880]
+rename = "Trucial States"
+article = "Trucial States"
+qid = "Q1852345"
+to = 1971
+ruler = "United Kingdom"
+
+[[change]]
+name = "German Empire"
+years = [1880]
+to = 1918
+
+[[change]]
+name = "Trucial States"
+years = [1880]
+to = 1971
+
+[[change]]
+name = "Dutch East Indies"
+years = [1880]
+continents = ["asia"]
+
+[[change]]
+name = "Ashanti Empire"
+years = [1880]
+from = 1701
+to = 1902
+
+[[change]]
+name = "British Gold Coast"
+years = [1880]
+from = 1821
+to = 1957
+
+[[change]]
+name = "French Third Republic"
+years = [1880]
+from = 1870
+to = 1940
+places = ["BLM", "MAF", "NCL", "PYF", "REU"]
+
+[[change]]
+name = "Ottoman Tripolitania"
+years = [1880]
+from = 1551
+to = 1912
+ruler = "Ottoman Empire"
+
+[[change]]
+name = "Qing Dynasty"
+years = [1880]
+from = 1644
+to = 1912
+
+[[change]]
+name = "Rattanakosin Kingdom"
+years = [1880]
+from = 1782
+to = 1932
+
+[[change]]
+name = "Pahang Kingdom"
+years = [1880]
+from = 1770
+to = 1881
+
+[[change]]
+name = "Colony of Natal"
+years = [1880]
+from = 1843
+ruler = "United Kingdom"
+
+[[change]]
+name = "Khedivate of Egypt"
+years = [1880]
+from = 1867
+to = 1914
+
+[[change]]
+name = "Kashmir and Jammu"
+years = [1880]
+rename = "Jammu and Kashmir"
+to = 1952
+ruler = "British Raj"
+
+[[change]]
+name = "British Colonial Empire"
+years = [1880]
+rename = "British Empire"
+
+[[change]]
+name = "Austria-Hungary"
+years = [1880]
+from = 1867
+
+[[change]]
+name = "Qajar Dynasty"
+years = [1880]
+from = 1789
+to = 1925
+
+[[change]]
+name = "Talpur Dynasty"
+years = [1880]
+rename = "Jammu and Kashmir"
+article = "Jammu and Kashmir (princely state)"
+qid = "Q2571484"
+from = 1846
+to = 1952
+ruler = "British Raj"
+
+[[change]]
+name = "Principality of Montenegro"
+years = [1880]
+from = 1852
+
+[[change]]
+name = "Principality of Bulgaria"
+years = [1880]
+from = 1878
+to = 1908
+
+[[change]]
+name = "Sultanate of Oman"
+years = [1880]
+article = "Muscat and Oman"
+qid = "Q157734"
+from = 1856
+to = 1970
+
+[[change]]
+name = "Empire of Japan"
+years = [1880]
+to = 1947
+
+[[change]]
+name = "Emirate of Nejd"
+years = [1880]
+to = 1891
+
+[[change]]
+name = "Kingdom of Romania"
+years = [1880]
+rename = "Principality of Romania"
+article = "United Principalities of Moldavia and Wallachia"
+qid = "Q958291"
+from = 1859
+to = 1881
+
+[[change]]
+name = "Russian Empire"
+years = [1880]
+to = 1917
+
+[[change]]
+name = "Mexico"
+years = [1880]
+from = 1821
+
+[[change]]
+name = "Emirate of Afghanistan"
+years = [1880]
+to = 1926
+
+[[change]]
+name = "British Empire"
+years = [1880]
+from = 1706
+
+[[change]]
+name = "British Raj"
+years = [1880]
+from = 1858
+
+[[change]]
+name = "British Cape Colony"
+years = [1880]
+from = 1795
+to = 1910
+
+[[change]]
+name = "Kingdom of Serbia"
+years = [1880]
+rename = "Principality of Serbia"
+article = "Principality of Serbia"
+qid = "Q684030"
+from = 1815
+to = 1882
+
+[[add]]
+name = "Canada"
+years = [1880]
+article = "Canada"
+qid = "Q16"
+from = 1867
+ruler = "United Kingdom"
+like = { name = "Canada", year = 1938 }
+
+[[add]]
+name = "French Protectorate of Cambodia"
+years = [1880]
+article = "French protectorate of Cambodia"
+qid = "Q3173090"
+from = 1863
+to = 1953
+ruler = "French Third Republic"
+like = { name = "Cambodia", year = 1864 }
+
+[[add]]
+name = "Grand Duchy of Luxembourg"
+years = [1880]
+article = "Luxembourg"
+qid = "Q32"
+from = 1815
+places = ["LUX"]
+
+[[add]]
+name = "San Marino"
+years = [1880]
+article = "San Marino"
+qid = "Q238"
+from = 301
+places = ["SMR"]
+
+[[add]]
+name = "Liechtenstein"
+years = [1880]
+article = "Liechtenstein"
+qid = "Q347"
+from = 1719
+places = ["LIE"]
+
+# 1783. The source calls the last part of Champa Đại Việt.
+
+[[change]]
+name = "Republic of Ragusa"
+years = [1783]
+from = 1358
+
+[[change]]
+name = "Sultanate of Banjar"
+years = [1783]
+to = 1860
+
+[[change]]
+name = "Tokugawa Shogunate"
+years = [1783]
+from = 1603
+to = 1868
+
+[[change]]
+name = "Wadai Empire"
+years = [1783]
+from = 1635
+to = 1912
+
+[[change]]
+name = "Sultanate of Darfur"
+years = [1783]
+to = 1874
+
+[[change]]
+name = "Joseon"
+years = [1783]
+from = 1392
+
+[[change]]
+name = "Principality of Monaco"
+years = [1783]
+article = "History of Monaco"
+qid = "Q1160498"
+from = 1612
+to = 1793
+
+[[change]]
+name = "Balinese Kingdom"
+years = [1783]
+continents = ["asia"]
+
+[[change]]
+name = "Sultanate of Bima"
+years = [1783]
+continents = ["asia"]
+
+[[change]]
+name = "Sultanate of Bone"
+years = [1783]
+continents = ["asia"]
+
+[[change]]
+name = "Sultanate of Jambi"
+years = [1783]
+from = 1615
+
+[[change]]
+name = "Đại Việt"
+years = [1783]
+rename = "Chámpa"
+article = "Champa"
+qid = "Q216786"
+from = 207
+to = 1832
+
+[[change]]
+name = "Sultanate of Banten"
+years = [1783]
+from = 1527
+to = 1813
+
+[[change]]
+name = "Sultanate of Kedah"
+years = [1783]
+to = 1909
+
+[[change]]
+name = "Comtat Venaissin"
+years = [1783]
+from = 1274
+to = 1791
+
+[[change]]
+name = "Regency of Algiers"
+years = [1783]
+from = 1516
+to = 1830
+
+[[change]]
+name = "Beylik of Tunis"
+years = [1783]
+from = 1705
+to = 1881
+
+[[change]]
+name = "Kingdom of Great Britain"
+years = [1783]
+from = 1707
+to = 1800
+
+[[change]]
+name = "Karamanli Dynasty"
+years = [1783]
+from = 1711
+to = 1835
+
+[[change]]
+name = "Papal States"
+years = [1783]
+from = 756
+
+[[change]]
+name = "Principality of Liechtenstein"
+years = [1783]
+rename = "Liechtenstein"
+from = 1719
+to = 2024
+
+[[change]]
+name = "Qasimids"
+years = [1783]
+rename = "Imamate of Yemen"
+article = "Qasimid State"
+qid = "Q85816686"
+from = 1597
+to = 1872
+
+[[change]]
+name = "Thanjavur Maratha Kingdom"
+years = [1783]
+from = 1675
+to = 1855
+
+[[change]]
+name = "Portuguese Colonies"
+years = [1783]
+from = 1502
+
+[[change]]
+name = "Dutch Gold Coast"
+years = [1783]
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Surakarta Sunanate"
+years = [1783]
+from = 1745
+
+[[change]]
+name = "Danish Gold Coast"
+years = [1783]
+ruler = "Denmark-Norway"
+
+[[change]]
+name = "Kingdom of Sardinia"
+years = [1783]
+from = 1720
+to = 1861
+
+[[change]]
+name = "Sultanate of Sulu"
+years = [1783]
+from = 1457
+
+[[change]]
+name = "Republic of Venice"
+years = [1783]
+from = 697
+to = 1797
+
+[[change]]
+name = "Khanate of Khiva"
+years = [1783]
+from = 1511
+to = 1920
+
+[[change]]
+name = "Sultanate of Oman"
+years = [1783]
+article = "Omani Empire"
+qid = "Q22684779"
+
+[[change]]
+name = "Emirate of Kuwait"
+years = [1783]
+to = 1961
+
+[[change]]
+name = "Khanate of Bukhara"
+years = [1783]
+from = 1501
+to = 1785
+
+[[change]]
+name = "Republic of Genoa"
+years = [1783]
+from = 1099
+to = 1797
+
+[[change]]
+name = "Kingdom of Naples"
+years = [1783]
+from = 1282
+to = 1816
+
+[[change]]
+name = "Kingdom of Mrauk U"
+years = [1783]
+to = 1785
+
+[[change]]
+name = "Khanates of the Caucasus"
+years = [1783]
+from = 1747
+to = 1828
+
+[[change]]
+name = "Ashanti Empire"
+years = [1783]
+from = 1701
+to = 1902
+
+[[change]]
+name = "Dutch Cape Colony"
+years = [1783]
+from = 1652
+to = 1806
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Cambodia"
+years = [1783]
+to = 1863
+
+[[change]]
+name = "Funj Sultanate"
+years = [1783]
+from = 1504
+
+[[change]]
+name = "Bani Khalid Emirate"
+years = [1783]
+from = 1669
+
+[[change]]
+name = "Sharifian Empire"
+years = [1783]
+from = 1666
+to = 1912
+
+[[change]]
+name = "Dutch Ceylon"
+years = [1783]
+from = 1640
+to = 1796
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Ethiopian Empire"
+years = [1783]
+from = 1270
+to = 1974
+
+[[change]]
+name = "Duchy of Courland"
+years = [1783]
+from = 1561
+to = 1795
+
+[[change]]
+name = "Durrani Empire"
+years = [1783]
+from = 1747
+
+[[change]]
+name = "Sikh Confederacy"
+years = [1783]
+from = 1748
+to = 1799
+
+[[change]]
+name = "Pontianak Kadriyah Sultanate"
+years = [1783]
+from = 1771
+to = 1950
+
+[[change]]
+name = "Principality of Moldavia"
+years = [1783]
+to = 1859
+
+[[change]]
+name = "Principality of Svaneti"
+years = [1783]
+to = 1858
+continents = ["asia"]
+
+[[change]]
+name = "Gorkha Kingdom"
+years = [1783]
+rename = "Kingdom of Nepal"
+article = "Kingdom of Nepal"
+qid = "Q1078602"
+from = 1768
+to = 2008
+
+[[change]]
+name = "Kingdom of Nepal"
+years = [1783]
+from = 1768
+to = 2008
+
+[[change]]
+name = "Denmark-Norway"
+years = [1783]
+from = 1537
+to = 1814
+
+[[change]]
+name = "Polish-Lithuanian Commonwealth"
+years = [1783]
+from = 1569
+to = 1795
+
+[[change]]
+name = "Sultanate of Johor"
+years = [1783]
+from = 1528
+
+[[change]]
+name = "Tibet"
+years = [1783]
+article = "Tibet under Qing rule"
+qid = "Q19359745"
+from = 1720
+to = 1912
+ruler = "Qing Dynasty"
+
+[[change]]
+name = "Kingdom of Kartli-Kakheti"
+years = [1783]
+to = 1801
+
+[[change]]
+name = "Electorate of Hanover"
+years = [1783]
+from = 1692
+to = 1814
+
+[[change]]
+name = "Kingdom of Imereti"
+years = [1783]
+from = 1463
+
+[[change]]
+name = "Principality of Abkhazia"
+years = [1783]
+to = 1864
+
+[[change]]
+name = "Kingdom of Mysore"
+years = [1783]
+from = 1399
+to = 1950
+
+[[change]]
+name = "Danish India"
+years = [1783]
+ruler = "Denmark-Norway"
+
+[[change]]
+name = "Tây Sơn Dynasty"
+years = [1783]
+from = 1778
+
+[[change]]
+name = "Kingdom of Champasak"
+years = [1783]
+from = 1713
+to = 1904
+
+[[change]]
+name = "Portuguese Empire"
+years = [1783]
+to = 1910
+
+[[change]]
+name = "Greenland"
+years = [1783]
+ruler = "Denmark-Norway"
+
+[[change]]
+name = "Kingdom of Vientiane"
+years = [1783]
+from = 1707
+
+[[change]]
+name = "Trịnh lords"
+years = [1783]
+from = 1545
+
+[[change]]
+name = "Duchy of Bavaria"
+years = [1783]
+rename = "Electorate of Bavaria"
+article = "Electorate of Bavaria"
+qid = "Q256961"
+from = 1623
+to = 1806
+
+[[change]]
+name = "Dutch East India Company"
+years = [1783]
+from = 1602
+ruler = "Dutch Republic"
+
+[[change]]
+name = "Kingdom of Prussia"
+years = [1783]
+from = 1701
+to = 1918
+
+[[change]]
+name = "Swiss Confederation"
+years = [1783]
+article = "Old Swiss Confederacy"
+qid = "Q435583"
+
+[[change]]
+name = "Hyderabad State"
+years = [1783]
+from = 1724
+to = 1948
+
+[[change]]
+name = "Carnatic Sultanate"
+years = [1783]
+from = 1690
+to = 1855
+
+[[change]]
+name = "Kingdom of Spain"
+years = [1783]
+article = "History of Spain (1700–1808)"
+qid = "Q107419889"
+from = 1700
+to = 1808
+
+[[change]]
+name = "First French colonial empire"
+years = [1783]
+rename = "French Colonial Empire"
+article = "French colonial empire"
+qid = "Q179023"
+from = 1534
+to = 1980
+ruler = "Kingdom of France"
+
+[[change]]
+name = "French India"
+years = [1783]
+ruler = "Kingdom of France"
+
+[[change]]
+name = "Vermont Republic"
+years = [1783]
+from = 1777
+to = 1791
+
+[[change]]
+name = "Nakhon Chiang Mai"
+years = [1783]
+to = 1899
+
+[[change]]
+name = "Kingdom of Luang Phrabang"
+years = [1783]
+from = 1707
+
+[[change]]
+name = "Dutch Republic"
+years = [1783]
+from = 1588
+
+[[change]]
+name = "Russian Empire"
+years = [1783]
+to = 1917
+
+[[change]]
+name = "Zand Dynasty"
+years = [1783]
+from = 1751
+to = 1794
+
+[[change]]
+name = "British East India Company"
+years = [1783]
+ruler = "Kingdom of Great Britain"
+
+[[change]]
+name = "Spanish Empire"
+years = [1783]
+from = 1492
+to = 1976
+
+[[change]]
+name = "British Colonial Empire"
+years = [1783]
+rename = "British Empire"
+ruler = "Kingdom of Great Britain"
+
+[[change]]
+name = "Nawab of Awadh"
+years = [1783]
+from = 1722
+to = 1856
+
+[[change]]
+name = "Emirate of Diriyah"
+years = [1783]
+to = 1818
+
+[[change]]
+name = "Qing Dynasty"
+years = [1783]
+from = 1644
+to = 1912
+
+[[change]]
+name = "Rattanakosin Kingdom"
+years = [1783]
+from = 1782
+to = 1932
+
+[[change]]
+name = "Kingdom of Sweden"
+years = [1783]
+from = 1772
+to = 1809
+
+[[change]]
+name = "Kazakh Khanate"
+years = [1783]
+from = 1465
