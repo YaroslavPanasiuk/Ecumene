@@ -15,7 +15,17 @@ fn world() -> World {
 
 fn setup(topics: &[Topic], list: CountryList, continents: &[Continent]) -> Setup {
     let (topics, continents) = (topics.to_vec(), continents.to_vec());
-    Setup { topics, list, continents, limit: None, gray_out: true, famous: true, year: None }
+    Setup {
+        topics,
+        list,
+        continents,
+        limit: None,
+        gray_out: true,
+        famous: true,
+        year: None,
+        seconds: None,
+        lives: 1,
+    }
 }
 
 #[test]

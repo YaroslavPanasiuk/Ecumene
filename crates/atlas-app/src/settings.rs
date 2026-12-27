@@ -74,6 +74,8 @@ impl SavedGame {
             gray_out: self.gray_out,
             famous: self.famous,
             year: known_year(self.year),
+            seconds: None,
+            lives: 1,
         }
     }
 }
@@ -198,6 +200,8 @@ mod tests {
             gray_out: false,
             famous: false,
             year: Some(-500),
+            seconds: None,
+            lives: 1,
         };
         for limit in [None, Some(25)] {
             let setup = Setup { limit, ..setup.clone() };
@@ -238,6 +242,8 @@ mod tests {
             gray_out: true,
             famous: true,
             year: None,
+            seconds: None,
+            lives: 1,
         };
         assert_eq!(first.setup(), expected);
     }

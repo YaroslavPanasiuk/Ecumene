@@ -318,6 +318,8 @@ impl Form {
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
             year: self.year(),
+            seconds: None,
+            lives: 1,
         })
     }
 
@@ -513,6 +515,8 @@ mod tests {
             gray_out: true,
             famous: true,
             year: None,
+            seconds: None,
+            lives: 1,
         }
     }
 

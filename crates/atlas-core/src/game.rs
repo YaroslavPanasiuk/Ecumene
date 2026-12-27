@@ -40,7 +40,7 @@ pub enum Mark {
     Found,
     /// Takes no part.
     Outside,
-    /// Clicked by mistake, which ended the game.
+    /// Clicked by mistake.
     Wrong,
     /// Should have been clicked instead.
     Answer,
@@ -53,22 +53,37 @@ pub enum Verdict {
     Ignored,
     /// What was clicked, or the answer if a part of it was clicked that takes no part itself.
     Found(Thing),
+    /// The last question was answered rightly.
     Won,
+    /// A mistake with lives and questions left. `go_on` asks the next one. Nothing was clicked if time ran
+    /// out.
+    Missed {
+        clicked: Option<Thing>,
+        answer: Thing,
+    },
+    /// A mistake that ended the game.
     Lost {
-        clicked: Thing,
+        clicked: Option<Thing>,
         answer: Thing,
     },
 }
 
 pub struct Game {
     questions: Vec<Question>,
-    /// How many are answered, which is also the number of the current one.
+    /// The number of the current one.
+    asked: usize,
+    /// How many were answered rightly.
     found: usize,
     /// Of everything that takes part.
     marks: HashMap<Thing, Mark>,
     /// How many questions there still are about each.
     left: HashMap<Thing, usize>,
     gray_out: bool,
+    /// How many more mistakes end the game.
+    lives: u32,
+    /// Set while a mistake is shown before the next question.
+    paused: bool,
+    /// Set by the mistake that ended the game.
     lost: bool,
 }
 
@@ -89,32 +104,41 @@ impl Game {
         let ask = |(thing, topic)| question(world, &things, thing, topic);
         let left = count(&drawn);
         let questions = space_out(drawn).into_iter().map(ask).collect();
-        Some(Self { questions, found: 0, marks, left, gray_out: setup.gray_out, lost: false })
+        Some(Self {
+            questions,
+            asked: 0,
+            found: 0,
+            marks,
+            left,
+            gray_out: setup.gray_out,
+            lives: setup.lives.max(1),
+            paused: false,
+            lost: false,
+        })
     }
 
-    /// `None` once the game is over.
+    /// Still the missed one while a mistake is shown. `None` once the game is over.
     pub fn question(&self) -> Option<&Question> {
-        self.questions.get(self.found).filter(|_| !self.lost)
+        self.questions.get(self.asked).filter(|_| !self.lost)
     }
 
     pub fn judge(&mut self, click: &Click) -> Verdict {
+        if self.paused {
+            return Verdict::Ignored;
+        }
         let Some(question) = self.question() else { return Verdict::Ignored };
         let answer = question.thing;
         let is_right = |thing: &Thing| question.answers.contains(thing);
         let right = click.on.filter(is_right).or(click.reach.iter().copied().find(is_right));
         if let Some(clicked) = right {
             let clicked = if self.mark(clicked) == Mark::Outside { answer } else { clicked };
-            let left = self.left.entry(answer).or_default();
-            *left = left.saturating_sub(1);
-            if self.gray_out && *left == 0 {
-                self.marks.insert(answer, Mark::Found);
-            }
             self.found += 1;
+            self.finish_question(answer);
             let more = self.question().is_some();
             return if more { Verdict::Found(clicked) } else { Verdict::Won };
         }
-        // A gray place can be clicked safely right after it was found, even if others are within reach.
-        let last = self.found.checked_sub(1).map(|i| self.questions[i].thing);
+        // A gray place can be clicked safely right after its question, even if others are within reach.
+        let last = self.asked.checked_sub(1).map(|i| self.questions[i].thing);
         let is_done = |x: &Thing| self.mark(*x) == Mark::Found && click.reach.contains(x);
         if last.as_ref().is_some_and(is_done) {
             return Verdict::Ignored;
@@ -122,12 +146,68 @@ impl Game {
         match click.on {
             Some(clicked) if self.mark(clicked) == Mark::Open => {
                 self.marks.insert(clicked, Mark::Wrong);
-                self.marks.insert(answer, Mark::Answer);
-                self.lost = true;
-                Verdict::Lost { clicked, answer }
+                self.miss(Some(clicked), answer)
             }
             _ => Verdict::Ignored,
         }
+    }
+
+    /// The time for the question is up, which is a mistake.
+    pub fn run_out(&mut self) -> Verdict {
+        match self.question().map(|question| question.thing) {
+            Some(answer) if !self.paused => self.miss(None, answer),
+            _ => Verdict::Ignored,
+        }
+    }
+
+    /// Asks the next question after a mistake. Does nothing unless one is being shown.
+    pub fn go_on(&mut self) {
+        if !self.paused {
+            return;
+        }
+        self.paused = false;
+        for mark in self.marks.values_mut() {
+            if matches!(mark, Mark::Wrong | Mark::Answer) {
+                *mark = Mark::Open;
+            }
+        }
+        self.finish_question(self.questions[self.asked].thing);
+    }
+
+    fn miss(&mut self, clicked: Option<Thing>, answer: Thing) -> Verdict {
+        self.marks.insert(answer, Mark::Answer);
+        self.lives -= 1;
+        if self.lives == 0 || self.asked + 1 == self.questions.len() {
+            self.lost = true;
+            return Verdict::Lost { clicked, answer };
+        }
+        self.paused = true;
+        Verdict::Missed { clicked, answer }
+    }
+
+    /// Moves on to the next question. What the last one was about turns gray if there are no more about it.
+    fn finish_question(&mut self, about: Thing) {
+        let left = self.left.entry(about).or_default();
+        *left = left.saturating_sub(1);
+        if self.gray_out && *left == 0 {
+            self.marks.insert(about, Mark::Found);
+        }
+        self.asked += 1;
+    }
+
+    /// Whether a mistake is being shown.
+    pub fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    /// How many are left.
+    pub fn lives(&self) -> u32 {
+        self.lives
+    }
+
+    /// Whether the game is over because every question was asked, and not because the last life was lost.
+    pub fn reached_end(&self) -> bool {
+        self.question().is_none() && self.lives > 0
     }
 
     /// The score.
@@ -146,7 +226,7 @@ impl Game {
     /// The group that is asked, or that was asked last if the game is over. Nothing for countries.
     pub fn group(&self) -> Option<Group> {
         let last = self.questions.len().checked_sub(1)?;
-        self.questions[self.found.min(last)].topic.group()
+        self.questions[self.asked.min(last)].topic.group()
     }
 
     /// The features that a click may mean now, in order: those of the group that is asked, and every part of
@@ -300,6 +380,8 @@ mod tests {
             gray_out: true,
             famous: false,
             year: None,
+            seconds: None,
+            lives: 1,
         }
     }
 
@@ -344,11 +426,124 @@ mod tests {
         let mut g = game(1);
         g.judge(&on(answer(&g)));
         let (answer, clicked) = (answer(&g), others(&g)[0]);
-        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer });
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
         assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer));
         assert_eq!((g.found(), g.question()), (1, None));
         assert_eq!(g.judge(&on(answer)), Verdict::Ignored);
         assert_eq!(g.found(), 1);
+    }
+
+    fn with(lives: u32) -> Game {
+        let setup = Setup { lives, ..setup(&[Topic::Location]) };
+        Game::new(&world(), &setup, 1).unwrap()
+    }
+
+    #[test]
+    fn lives_forgive_mistakes() {
+        let mut g = with(2);
+        let (missed, clicked) = (answer(&g), others(&g)[0]);
+        let verdict = Verdict::Missed { clicked: Some(clicked), answer: missed };
+        assert_eq!(g.judge(&on(clicked)), verdict);
+        assert_eq!((g.mark(clicked), g.mark(missed)), (Mark::Wrong, Mark::Answer));
+        assert_eq!((g.lives(), g.is_paused(), answer(&g)), (1, true, missed));
+        assert_eq!(g.judge(&on(missed)), Verdict::Ignored);
+        g.go_on();
+        assert_eq!((g.mark(clicked), g.mark(missed)), (Mark::Open, Mark::Found));
+        assert_ne!(answer(&g), missed);
+        assert_eq!((g.found(), g.is_paused()), (0, false));
+        let (answer, clicked) = (answer(&g), others(&g)[0]);
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
+        assert_eq!((g.lives(), g.question(), g.reached_end()), (0, None, false));
+        g.go_on();
+        assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer), "it is over");
+    }
+
+    #[test]
+    fn going_on_without_a_mistake_changes_nothing() {
+        let mut g = with(2);
+        let asked = answer(&g);
+        g.go_on();
+        assert_eq!((answer(&g), g.mark(asked), g.lives()), (asked, Mark::Open, 2));
+    }
+
+    #[test]
+    fn a_missed_place_stays_open_without_graying_out() {
+        let plain = Setup { gray_out: false, lives: 2, ..setup(&[Topic::Location]) };
+        let mut g = Game::new(&world(), &plain, 1).unwrap();
+        let missed = answer(&g);
+        g.judge(&on(others(&g)[0]));
+        g.go_on();
+        assert_eq!(g.mark(missed), Mark::Open);
+    }
+
+    #[test]
+    fn a_missed_question_is_not_asked_again() {
+        let mut g = with(2);
+        g.judge(&on(others(&g)[0]));
+        g.go_on();
+        for last in [false, false, true] {
+            let id = answer(&g);
+            let expected = if last { Verdict::Won } else { Verdict::Found(id) };
+            assert_eq!(g.judge(&on(id)), expected);
+        }
+        assert_eq!((g.found(), g.total(), g.reached_end()), (3, 4, true));
+    }
+
+    #[test]
+    fn running_out_of_time_is_a_mistake() {
+        let nothing_is_wrong = |g: &Game| ALL.iter().all(|id| g.mark(*id) != Mark::Wrong);
+        let mut g = with(1);
+        let asked = answer(&g);
+        assert_eq!(g.run_out(), Verdict::Lost { clicked: None, answer: asked });
+        assert!(nothing_is_wrong(&g) && g.mark(asked) == Mark::Answer);
+        assert_eq!(g.run_out(), Verdict::Ignored);
+        let mut g = with(2);
+        assert_eq!(g.run_out(), Verdict::Missed { clicked: None, answer: asked });
+        assert_eq!(g.run_out(), Verdict::Ignored);
+        assert_eq!(g.lives(), 1);
+        assert!(nothing_is_wrong(&g));
+    }
+
+    #[test]
+    fn a_mistake_on_the_last_question_ends_the_game() {
+        for (lives, reached_end) in [(3, true), (1, false)] {
+            let mut g = with(lives);
+            let clicked = answer(&g);
+            for _ in 0..3 {
+                g.judge(&on(answer(&g)));
+            }
+            // Gray places cannot be clicked by mistake, so the time runs out.
+            let answer = answer(&g);
+            assert_eq!(g.run_out(), Verdict::Lost { clicked: None, answer });
+            assert_eq!((g.lives(), g.is_paused()), (lives - 1, false));
+            assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Found, Mark::Answer));
+            assert_eq!(g.reached_end(), reached_end, "losing the last life is no end");
+        }
+        let plain = Setup { gray_out: false, lives: 3, ..setup(&[Topic::Location]) };
+        let mut g = Game::new(&world(), &plain, 1).unwrap();
+        let clicked = answer(&g);
+        for _ in 0..3 {
+            g.judge(&on(answer(&g)));
+        }
+        let answer = answer(&g);
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
+        assert_eq!((g.mark(clicked), g.mark(answer)), (Mark::Wrong, Mark::Answer));
+        assert_eq!((g.lives(), g.reached_end(), g.is_paused()), (2, true, false));
+    }
+
+    #[test]
+    fn a_missed_topic_leaves_the_others() {
+        let europe =
+            Setup { continents: vec![Continent::Europe], lives: 2, ..setup(&Topic::COUNTRIES) };
+        let mut g = Game::new(&world(), &europe, 3).unwrap();
+        let france = at(2);
+        g.run_out();
+        g.go_on();
+        assert_eq!(g.mark(france), Mark::Open);
+        g.judge(&on(france));
+        assert_eq!(g.mark(france), Mark::Open);
+        assert_eq!(g.judge(&on(france)), Verdict::Won);
+        assert_eq!(g.mark(france), Mark::Found);
     }
 
     #[test]
@@ -387,7 +582,7 @@ mod tests {
         let c = answer(&g);
         assert_eq!(g.judge(&on(c)), Verdict::Found(c));
         let asked = answer(&g);
-        assert_eq!(g.judge(&click), Verdict::Lost { clicked: b, answer: asked });
+        assert_eq!(g.judge(&click), Verdict::Lost { clicked: Some(b), answer: asked });
     }
 
     #[test]
@@ -445,7 +640,10 @@ mod tests {
         assert_eq!(g.judge(&on(drawn[1])), Verdict::Won);
         let mut g = Game::new(&world(), &two, 1).unwrap();
         let clicked = ALL.into_iter().find(|id| !drawn.contains(id)).unwrap();
-        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer: drawn[0] });
+        assert_eq!(
+            g.judge(&on(clicked)),
+            Verdict::Lost { clicked: Some(clicked), answer: drawn[0] }
+        );
     }
 
     #[test]
@@ -454,7 +652,7 @@ mod tests {
         let clicked = answer(&g);
         g.judge(&on(clicked));
         let answer = answer(&g);
-        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer });
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
     }
 
     #[test]
@@ -465,7 +663,7 @@ mod tests {
         assert_eq!(g.judge(&on(clicked)), Verdict::Found(clicked));
         assert_eq!(g.mark(clicked), Mark::Open);
         let answer = answer(&g);
-        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer });
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
     }
 
     #[test]
@@ -553,7 +751,7 @@ mod tests {
         }
         let mut g = asking(&w, &seas, feature(FAR));
         let (clicked, answer) = (feature(WIDE), feature(FAR));
-        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked, answer });
+        assert_eq!(g.judge(&on(clicked)), Verdict::Lost { clicked: Some(clicked), answer });
     }
 
     #[test]

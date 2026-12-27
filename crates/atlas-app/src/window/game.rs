@@ -270,7 +270,7 @@ impl Window {
         settings::record(&self.settings, &round.key, score as u32);
         let world = &atlas.world;
         let mistake = match verdict {
-            Verdict::Ignored | Verdict::Found(_) => return,
+            Verdict::Ignored | Verdict::Found(_) | Verdict::Missed { .. } => return,
             Verdict::Won => None,
             Verdict::Lost { clicked, answer } => {
                 let part = match answer {
@@ -278,7 +278,7 @@ impl Window {
                     Thing::Feature(id) => world.features[id.index()].bbox,
                 };
                 self.map.fly_to(with_surroundings(part));
-                Some((name(world, clicked).into(), name(world, answer).into()))
+                clicked.map(|clicked| (name(world, clicked).into(), name(world, answer).into()))
             }
         };
         let (total, best_before) = (round.game.total(), round.best_before);
