@@ -812,6 +812,9 @@ mod tests {
         assert!(wait(|| dialog.is_mapped(), s(5)));
         let row: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
         let entry: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        rules.set_expanded(true);
+        assert!(wait(|| row.is_mapped(), s(5)));
         row.grab_focus();
         choose(&row, 5);
         let focus = || gtk::prelude::GtkWindowExt::focus(&w.window);
@@ -820,6 +823,43 @@ mod tests {
         assert!(wait(is_there, s(5)), "{:?}", focus());
         wait(|| false, Duration::from_millis(500));
         assert!(is_there(), "it stays there");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_rules_are_folded() {
+        let w = open_learn("Rules");
+        let s = Duration::from_secs;
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), s(5)));
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        assert!(!rules.is_expanded());
+        assert_eq!(rules.subtitle(), "Usual rules");
+        let lives: adw::SpinRow = titled(dialog.upcast_ref(), "Lives").unwrap();
+        let limit: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
+        let number: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        for row in [lives.upcast_ref::<gtk::Widget>(), limit.upcast_ref(), number.upcast_ref()] {
+            assert!(row.is_ancestor(&rules));
+        }
+        let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
+        assert!(!pick.is_ancestor(&rules));
+
+        lives.set_value(3.0);
+        assert_eq!(rules.subtitle(), "3 lives");
+        limit.set_selected(2);
+        assert_eq!(rules.subtitle(), "20 questions · 3 lives");
+        // What is missing cannot be folded away.
+        limit.set_selected(5);
+        number.set_text("");
+        assert!(rules.is_expanded());
+        rules.set_expanded(false);
+        assert!(rules.is_expanded());
+        number.set_text("7");
+        rules.set_expanded(false);
+        assert!(!rules.is_expanded());
+        assert_eq!(rules.subtitle(), "7 questions · 3 lives");
         w.window.destroy();
     }
 

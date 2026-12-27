@@ -266,6 +266,8 @@ struct Form {
     world: gtk::ToggleButton,
     continents: [(Continent, gtk::ToggleButton); 7],
     pick: adw::ComboRow,
+    /// Holds the rules, which are those of most games unless its subtitle says otherwise.
+    rules: adw::ExpanderRow,
     limit: adw::ComboRow,
     number: adw::EntryRow,
     time: adw::ComboRow,
@@ -348,6 +350,8 @@ impl Form {
             list,
             world,
             continents,
+            // Translators: heading for the number of questions, the time, the lives and so on of a game.
+            rules: adw::ExpanderRow::builder().title(tr("Rules")).build(),
             pick: combo(
                 // Translators: whether a game asks at random or, for example, only about mistakes.
                 tr("Which Questions"),
@@ -377,15 +381,16 @@ impl Form {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let game = rows(&[
-            self.pick.upcast_ref(),
+        let folded: [&gtk::Widget; 6] = [
             self.limit.upcast_ref(),
             self.number.upcast_ref(),
             self.time.upcast_ref(),
             self.seconds.upcast_ref(),
             self.lives.upcast_ref(),
             self.gray_out.upcast_ref(),
-        ]);
+        ];
+        folded.into_iter().for_each(|row| self.rules.add_row(row));
+        let game = rows(&[self.pick.upcast_ref(), self.rules.upcast_ref()]);
         if !self.years.is_empty() {
             page.append(&rows(&[self.map.upcast_ref()]));
         }
@@ -396,7 +401,7 @@ impl Form {
         ));
         page.append(&self.nature_section);
         page.append(&self.places_section);
-        // Translators: heading for the rules of a game.
+        // Translators: heading for which questions a game asks, and its rules.
         page.append(&section(&heading(tr("Game")), &[game.upcast_ref()]));
         page
     }
@@ -483,6 +488,16 @@ impl Form {
         self.lives.set_visible(self.pick() != Pick::Mistakes);
         self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
         self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
+        match self.setup() {
+            // Translators: a game without a time limit, with one life and so on.
+            Ok(setup) => {
+                self.rules.set_subtitle(&rules(&setup).unwrap_or_else(|| tr("Usual rules")))
+            }
+            Err(missing) => {
+                self.rules.set_subtitle(&missing);
+                self.rules.set_expanded(true); // Where it can be entered.
+            }
+        }
     }
 
     /// Calls back after every change. "World" and the continents follow each other.
@@ -536,6 +551,11 @@ impl Form {
             entry.connect_changed(move |_| changed());
         }
         self.lives.connect_value_notify(glib::clone!(
+            #[strong]
+            changed,
+            move |_| changed()
+        ));
+        self.rules.connect_expanded_notify(glib::clone!(
             #[strong]
             changed,
             move |_| changed()
@@ -625,7 +645,7 @@ pub fn present(
     update();
     form.connect_changed(update);
     let dialog = adw::Dialog::builder()
-        .title(tr("Play"))
+        .title(tr("Custom Game"))
         .content_width(WIDTH)
         .content_height(height)
         .child(&view)
