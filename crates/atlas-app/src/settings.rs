@@ -144,7 +144,8 @@ impl SavedGame {
             famous: self.famous,
             year: known_year(self.year),
             seconds: (self.seconds > 0).then_some(self.seconds.min(MAX_SECONDS)),
-            lives: self.lives.clamp(1, MAX_LIVES),
+            lives: Some(self.lives.clamp(1, MAX_LIVES)),
+            repeat: false,
             pick: Pick::from_id(&self.pick),
         }
     }
@@ -161,7 +162,7 @@ impl From<&Setup> for SavedGame {
             famous: setup.famous,
             year: setup.year.unwrap_or(0),
             seconds: setup.seconds.unwrap_or(0),
-            lives: setup.lives,
+            lives: setup.lives.unwrap_or(MAX_LIVES),
             pick: setup.pick.id().into(),
         }
     }
@@ -354,7 +355,8 @@ mod tests {
             famous: false,
             year: Some(-500),
             seconds: None,
-            lives: 3,
+            lives: Some(3),
+            repeat: false,
             pick: Pick::WeakFirst,
         };
         for (limit, seconds) in [(None, Some(10)), (Some(25), None)] {
@@ -370,7 +372,7 @@ mod tests {
         assert_eq!(saved.setup().year, None, "there is no such map");
         for (lives, expected) in [(0, 1), (500, 99)] {
             saved.lives = lives;
-            assert_eq!(saved.setup().lives, expected);
+            assert_eq!(saved.setup().lives, Some(expected));
         }
         saved.seconds = 9999;
         assert_eq!(saved.setup().seconds, Some(3600));
@@ -406,7 +408,8 @@ mod tests {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         };
         assert_eq!(first.setup(), expected);

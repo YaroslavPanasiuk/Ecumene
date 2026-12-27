@@ -294,8 +294,7 @@ impl Window {
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
-        let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
-        self.game_bar.begin(has_flags, setup.seconds.is_some(), has_lives);
+        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.has_lives());
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());
         let missed_at = Duration::ZERO;
@@ -376,7 +375,7 @@ impl Window {
             None => self.game_bar.over(),
         }
         self.game_bar.count(game.found(), game.total());
-        self.game_bar.lives(game.lives());
+        self.game_bar.lives(game.lives().unwrap_or(1));
         let world = &atlas.world;
         let mut marks: Vec<Mark> =
             world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
@@ -653,7 +652,7 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        w.start_game(Setup { lives: 9, ..settings::game(&w.settings) });
+        w.start_game(Setup { lives: Some(9), ..settings::game(&w.settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let is_paused = || w.round.borrow().as_ref().unwrap().game.is_paused();
         let miss = || {
@@ -678,7 +677,7 @@ mod tests {
         wait(|| false, Duration::from_millis(600));
         w.click_in_game();
         assert!(!is_paused(), "a click goes on");
-        assert_eq!(w.round.borrow().as_ref().unwrap().game.lives(), 8, "it is no answer");
+        assert_eq!(w.round.borrow().as_ref().unwrap().game.lives(), Some(8), "it is no answer");
         assert_eq!(press_space(), 0, "Space means nothing during a question");
 
         wait(|| false, s(1));

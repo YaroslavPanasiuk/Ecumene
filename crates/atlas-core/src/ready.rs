@@ -35,7 +35,8 @@ impl Ready {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         };
         match self {
@@ -78,7 +79,8 @@ mod tests {
                 famous: true,
                 year: None,
                 seconds: None,
-                lives: 1,
+                lives: Some(1),
+                repeat: false,
                 pick: Pick::Random,
             };
             assert_eq!(ready.setup(), expected);

@@ -290,7 +290,8 @@ fn the_menu_counts_what_a_game_on_an_old_map_asks() {
                 gray_out: true,
                 famous: true,
                 seconds: None,
-                lives: 1,
+                lives: Some(1),
+                repeat: false,
                 pick: Pick::Random,
             };
             assert_eq!(menu.available(&setup), game.available(&setup), "{setup:?}");

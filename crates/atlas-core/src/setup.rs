@@ -92,8 +92,10 @@ pub struct Setup {
     pub year: Option<i32>,
     /// How long each question may take, or nothing for any time. Never 0.
     pub seconds: Option<u32>,
-    /// How many mistakes end the game. Never 0.
-    pub lives: u32,
+    /// How many mistakes end the game, or nothing if none do. Never 0. It says nothing about games that repeat.
+    pub lives: Option<u32>,
+    /// Whether missed questions come back until each is answered rightly, also if `pick` does not say so.
+    pub repeat: bool,
     pub pick: Pick,
 }
 
@@ -108,9 +110,19 @@ impl Setup {
         self.topics.iter().any(|t| t.group().is_none())
     }
 
-    /// Whether there is a best score. The questions about mistakes are others each time.
+    /// Whether missed questions come back until each is answered rightly.
+    pub fn repeats(&self) -> bool {
+        self.repeat || self.pick == Pick::Mistakes
+    }
+
+    /// Whether there is more to say about lives than that the first mistake ends the game.
+    pub fn has_lives(&self) -> bool {
+        self.lives != Some(1) && !self.repeats()
+    }
+
+    /// Whether there is a best score. Every game that repeats would have a full one.
     pub fn has_score(&self) -> bool {
-        self.pick != Pick::Mistakes
+        !self.repeats()
     }
 
     /// How many questions the limit leaves of those there are.
@@ -332,11 +344,16 @@ impl Catalog {
         if let Some(seconds) = setup.seconds {
             key += &format!(":time-{seconds}");
         }
-        if setup.lives > 1 {
-            key += &format!(":lives-{}", setup.lives);
+        match setup.lives {
+            None => key += ":lives-unlimited",
+            Some(lives) if lives > 1 => key += &format!(":lives-{lives}"),
+            Some(_) => {}
         }
         if setup.pick != Pick::Random {
             key += &format!(":{}", setup.pick.id());
+        }
+        if setup.repeat {
+            key += ":repeat";
         }
         key
     }
@@ -400,7 +417,8 @@ mod tests {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         }
     }
@@ -473,7 +491,12 @@ mod tests {
     fn time_and_lives_have_records_of_their_own() {
         let catalog = Catalog::new(&world());
         let key = |seconds, lives, gray_out| {
-            catalog.key(&Setup { seconds, lives, gray_out, ..setup(&[Location], &[Africa]) })
+            catalog.key(&Setup {
+                seconds,
+                lives: Some(lives),
+                gray_out,
+                ..setup(&[Location], &[Africa])
+            })
         };
         assert_eq!(key(None, 1, true), "find-places:africa");
         assert_eq!(key(Some(10), 1, true), "find-places:africa:time-10");
@@ -488,6 +511,28 @@ mod tests {
         assert_eq!(key(Pick::Random), "find-places:africa");
         assert_eq!(key(Pick::WeakFirst), "find-places:africa:weak-first");
         assert!(!Setup { pick: Pick::Mistakes, ..setup(&[Location], &[Africa]) }.has_score());
+    }
+
+    #[test]
+    fn unlimited_lives_have_scores_of_their_own() {
+        let catalog = Catalog::new(&world());
+        let of = |lives| catalog.key(&Setup { lives, ..setup(&[Location], &Continent::ALL) });
+        assert!(!of(Some(1)).contains("lives"), "as before");
+        assert!(of(Some(99)).ends_with(":lives-99"));
+        assert!(of(None).ends_with(":lives-unlimited"));
+    }
+
+    #[test]
+    fn games_that_repeat_have_no_score_and_no_lives() {
+        let usual = setup(&[Location], &[Africa]);
+        let repeat = Setup { repeat: true, lives: Some(3), ..usual.clone() };
+        let mistakes = Setup { pick: Pick::Mistakes, ..usual.clone() };
+        for s in [&repeat, &mistakes] {
+            assert!(s.repeats() && !s.has_score() && !s.has_lives());
+        }
+        assert!(usual.has_score() && !usual.has_lives());
+        assert!(Setup { lives: None, ..usual }.has_lives());
+        assert!(Catalog::new(&world()).key(&repeat).ends_with(":repeat"));
     }
 
     #[test]
@@ -619,7 +664,8 @@ mod tests {
             famous: false,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         };
         let expected = "find-places+lakes:africa+north-america:all-ranks:iso-3166:limit-1:no-gray";

@@ -85,8 +85,8 @@ pub fn rules(setup: &Setup) -> Option<String> {
         _ => trf("{} questions", &[&count(limit)]),
     });
     // Lives mean nothing while mistakes are practised.
-    let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
-    let lives = has_lives.then(|| trf("{} lives", &[&count(setup.lives)]));
+    let lives = setup.lives.filter(|_| setup.has_lives());
+    let lives = lives.map(|lives| trf("{} lives", &[&count(lives)]));
     let seconds = setup.seconds.map(|seconds| match seconds {
         // Translators: how long each question of a game may take.
         1 => tr("1 second"),
@@ -317,7 +317,7 @@ impl Form {
         // Translators: how many mistakes a player can make in a game.
         lives.set_title(&tr("Lives"));
         lives.set_subtitle(&tr("How many mistakes end the game"));
-        lives.set_value(f64::from(last.lives));
+        lives.set_value(f64::from(last.lives.unwrap_or(MAX_LIVES)));
         let topic = |t: Topic| (t, choice(topic_name(t), last.topics.contains(&t)));
         let topics = Topic::COUNTRIES.map(topic);
         let nature = Group::ALL.map(|group| topic(Topic::Nature(group)));
@@ -460,7 +460,8 @@ impl Form {
             famous: self.which.selected() == 0,
             year: self.year(),
             seconds,
-            lives: self.lives.value() as u32,
+            lives: Some(self.lives.value() as u32),
+            repeat: false,
             pick: self.pick(),
         })
     }
@@ -757,7 +758,8 @@ mod tests {
             famous: true,
             year: None,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         }
     }
@@ -765,11 +767,11 @@ mod tests {
     #[test]
     fn rules_say_what_is_unusual() {
         assert_eq!(rules(&setup()), None);
-        let hard = Setup { lives: 3, seconds: Some(10), ..setup() };
+        let hard = Setup { lives: Some(3), seconds: Some(10), ..setup() };
         assert_eq!(rules(&hard).as_deref(), Some("3 lives · 10 seconds"));
         let short = Setup { limit: Some(20), gray_out: false, ..setup() };
         assert_eq!(rules(&short).as_deref(), Some("20 questions · Places stay coloured"));
-        let mistakes = Setup { pick: Pick::Mistakes, lives: 3, ..setup() };
+        let mistakes = Setup { pick: Pick::Mistakes, lives: Some(3), ..setup() };
         assert_eq!(rules(&mistakes), None, "lives mean nothing");
     }
 

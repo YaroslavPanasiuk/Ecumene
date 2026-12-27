@@ -316,7 +316,8 @@ mod tests {
             famous: true,
             year,
             seconds: None,
-            lives: 1,
+            lives: Some(1),
+            repeat: false,
             pick: Pick::Random,
         }
     }
@@ -372,7 +373,8 @@ mod tests {
                 famous: true,
                 year: None,
                 seconds: None,
-                lives: 1,
+                lives: Some(1),
+                repeat: false,
                 pick: Pick::Random,
             })
         };
