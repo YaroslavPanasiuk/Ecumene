@@ -13,12 +13,12 @@ use atlas_core::lists::CountryList;
 use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
 use atlas_core::thing::Thing;
-use atlas_core::timing::Score;
+use atlas_core::timing::{Clock, Score};
 use gtk::{gio, glib};
 
 use super::Window;
 use crate::game_menu;
-use crate::game_ui::Ending;
+use crate::game_ui::{Ending, millis_time, mistake_text};
 use crate::i18n::tr;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
@@ -33,6 +33,9 @@ pub(super) struct Round {
     setup: Setup,
     key: String,
     best_before: Score,
+    clock: Clock,
+    /// The time at the last right answer, in milliseconds.
+    millis: u32,
     /// What was shown before, to return to.
     before: (Camera, Option<Known>),
 }
@@ -52,6 +55,11 @@ impl Starts {
         self.0.set(self.0.get().wrapping_add(1));
     }
 
+    /// The number of the game that began last.
+    fn latest(&self) -> u32 {
+        self.0.get()
+    }
+
     fn is_wanted(&self, start: u32) -> bool {
         self.0.get() == start
     }
@@ -69,10 +77,26 @@ type Shown = (Arc<Atlas>, Option<(usize, Level)>);
 /// How long a right answer shines if its place does not turn gray.
 const FLASH: Duration = Duration::from_millis(500);
 
+/// How long a mistake is shown before the next question.
+const LESSON: Duration = Duration::from_secs(2);
+
+/// The time for a game's clock.
+fn moment() -> Duration {
+    Duration::from_micros(glib::monotonic_time().unsigned_abs())
+}
+
 fn name(world: &World, thing: Thing) -> &str {
     match thing {
         Thing::Place(id) => &world.places[id.index()].name,
         Thing::Feature(id) => &world.features[id.index()].name,
+    }
+}
+
+/// What to show of something, in projected units.
+fn main_box(world: &World, thing: Thing) -> [f32; 4] {
+    match thing {
+        Thing::Place(id) => world.places[id.index()].shape.main_part(),
+        Thing::Feature(id) => world.features[id.index()].bbox,
     }
 }
 
@@ -176,8 +200,12 @@ impl Window {
         let best_before = settings::best(&self.settings, &key);
         let asked = setup.effective();
         let view = view_box(&atlas.world, &asked.continents);
-        self.game_bar.begin(asked.topics.contains(&Topic::Flag));
-        self.round.replace(Some(Round { game, setup, key, best_before, before }));
+        let has_flags = asked.topics.contains(&Topic::Flag);
+        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.lives > 1);
+        let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
+        let clock = Clock::new(limit, moment());
+        let round = Round { game, setup, key, best_before, clock, millis: 0, before };
+        self.round.replace(Some(round));
         self.close();
         self.card.reset();
         self.show_game(true);
@@ -185,12 +213,48 @@ impl Window {
         self.refresh_game(None);
         self.map.fly_to(view);
         self.map.grab_focus();
+        self.keep_time();
+    }
+
+    /// Shows the time on every frame until the game is over or another one begins, and ends questions whose
+    /// time is up.
+    fn keep_time(self: &Rc<Self>) {
+        let number = self.game_starts.latest();
+        self.game_bar.root.add_tick_callback(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::ControlFlow::Break,
+            move |_, _| {
+                if !this.game_starts.is_wanted(number) || !this.is_asking() {
+                    return glib::ControlFlow::Break;
+                }
+                let verdict = match this.round.borrow_mut().as_mut() {
+                    Some(round) => {
+                        let now = moment();
+                        this.game_bar.clock(round.clock.elapsed(now), round.clock.left(now));
+                        if round.clock.is_up(now) { round.game.run_out() } else { Verdict::Ignored }
+                    }
+                    None => return glib::ControlFlow::Break,
+                };
+                this.follow(verdict);
+                glib::ControlFlow::Continue
+            }
+        ));
+    }
+
+    /// Whether a game is on and not over, though it may be showing a mistake.
+    fn is_asking(&self) -> bool {
+        self.round.borrow().as_ref().is_some_and(|round| round.game.question().is_some())
     }
 
     /// Swaps what surrounds the map.
     fn show_game(&self, on: bool) {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
+        if !on {
+            self.game_bar.time_left.set_visible(false);
+        }
         self.show_layers();
         // The pane stays closed, even when the window becomes wide or is swiped.
         self.split.set_pin_sidebar(on);
@@ -220,6 +284,7 @@ impl Window {
             None => self.game_bar.over(),
         }
         self.game_bar.count(game.found(), game.total());
+        self.game_bar.lives(game.lives());
         let world = &atlas.world;
         let mut marks: Vec<Mark> =
             world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
@@ -248,7 +313,7 @@ impl Window {
             features,
             group: game.group(),
             targets: game.targets(world),
-            playing: game.question().is_some(),
+            playing: game.question().is_some() && !game.is_paused(),
         }));
     }
 
@@ -258,8 +323,26 @@ impl Window {
             Some(round) => round.game.judge(&click),
             None => return,
         };
-        if verdict == Verdict::Ignored {
-            return;
+        self.follow(verdict);
+    }
+
+    /// Does what the rules said about a click or about time that is up.
+    fn follow(self: &Rc<Self>, verdict: Verdict) {
+        let now = moment();
+        match (verdict, self.round.borrow_mut().as_mut()) {
+            (Verdict::Ignored, _) | (_, None) => return,
+            (Verdict::Found(_) | Verdict::Won, Some(round)) => {
+                round.millis = round.clock.elapsed(now).as_millis() as u32;
+                let points = round.game.found() as u32;
+                let score = Score { points, millis: Some(round.millis) };
+                settings::record(&self.settings, &round.key, score);
+                if verdict == Verdict::Won {
+                    round.clock.pause(now);
+                } else {
+                    round.clock.ask(now);
+                }
+            }
+            (Verdict::Missed { .. } | Verdict::Lost { .. }, Some(round)) => round.clock.pause(now),
         }
         self.refresh_game(match verdict {
             Verdict::Found(thing) => Some(thing),
@@ -267,25 +350,55 @@ impl Window {
         });
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
-        let score = Score { points: round.game.found() as u32, millis: None };
-        settings::record(&self.settings, &round.key, score);
         let world = &atlas.world;
         let mistake = match verdict {
-            Verdict::Ignored | Verdict::Found(_) | Verdict::Missed { .. } => return,
+            Verdict::Ignored | Verdict::Found(_) => return,
             Verdict::Won => None,
+            Verdict::Missed { clicked, answer } => {
+                self.game_bar.tell(&mistake_text(clicked.map(|clicked| name(world, clicked))));
+                let part = main_box(world, answer);
+                if !self.map.is_in_view(part) {
+                    self.map.fly_to(with_surroundings(part));
+                }
+                return self.go_on_later();
+            }
             Verdict::Lost { clicked, answer } => {
-                let part = match answer {
-                    Thing::Place(id) => world.places[id.index()].shape.main_part(),
-                    Thing::Feature(id) => world.features[id.index()].bbox,
-                };
-                self.map.fly_to(with_surroundings(part));
+                self.map.fly_to(with_surroundings(main_box(world, answer)));
                 let clicked = clicked.map(|clicked| name(world, clicked).to_string());
                 Some((clicked, name(world, answer).into()))
             }
         };
-        let (total, best_before) = (round.game.total(), round.best_before);
-        let reached_end = round.game.reached_end();
-        self.result.show(&Ending { mistake, reached_end, score, total, best_before });
+        // What counts, without the time since the last right answer.
+        self.game_bar.clock(millis_time(round.millis), round.clock.left(now));
+        self.result.show(&Ending {
+            mistake,
+            reached_end: round.game.reached_end(),
+            score: Score { points: round.game.found() as u32, millis: Some(round.millis) },
+            total: round.game.total(),
+            best_before: round.best_before,
+        });
+    }
+
+    /// Asks the next question once the player has seen the mistake, unless the game was left or replaced.
+    fn go_on_later(self: &Rc<Self>) {
+        let number = self.game_starts.latest();
+        glib::timeout_add_local_once(
+            LESSON,
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    if !this.game_starts.is_wanted(number) {
+                        return;
+                    }
+                    if let Some(round) = this.round.borrow_mut().as_mut() {
+                        round.game.go_on();
+                        round.clock.ask(moment());
+                    }
+                    this.refresh_game(None);
+                }
+            ),
+        );
     }
 
     /// Returns to the map as it was before the game.

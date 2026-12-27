@@ -649,6 +649,11 @@ impl MapView {
         self.queue_allocate();
     }
 
+    /// Whether the middle of a box is on the screen.
+    pub fn is_in_view(&self, bbox: [f32; 4]) -> bool {
+        self.camera().shows(bbox, self.size())
+    }
+
     /// Glides to show a box.
     pub fn fly_to(&self, bbox: [f32; 4]) {
         let from = self.camera();

@@ -16,6 +16,9 @@ use crate::map::input::double_click_time;
 /// In pixels. Emblems have to be recognised.
 const FLAG_HEIGHT: f32 = 64.0;
 
+/// The part of a question's time that is left when the bar turns red.
+const SHORT: f64 = 0.25;
+
 /// Whole sentences, as a word put into one could not be translated well.
 fn feature_text(kind: Kind, name: &str) -> String {
     // Translators: in each of these, {} is a name that the player has to find on the map.
@@ -47,7 +50,13 @@ pub struct Bar {
     /// Instead of the question, if that is a flag.
     flag: gtk::Picture,
     title: gtk::Box,
+    /// How much of the question's time is left. A top bar of its own, under the question.
+    pub time_left: gtk::ProgressBar,
+    /// Lives, count and stopwatch, which are below each other in narrow windows.
+    pub status: gtk::Box,
+    lives: gtk::Label,
     count: gtk::Label,
+    stopwatch: gtk::Label,
 }
 
 impl Bar {
@@ -65,7 +74,18 @@ impl Bar {
             .justify(gtk::Justification::Center)
             .css_classes(["heading"])
             .build();
-        let count = gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
+        let number = || gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
+        let (lives, count, stopwatch) = (number(), number(), number());
+
+        let status = gtk::Box::builder().spacing(12).valign(gtk::Align::Center).build();
+        for label in [&lives, &count, &stopwatch] {
+            label.set_halign(gtk::Align::End);
+            status.append(label);
+        }
+        let time_left =
+            gtk::ProgressBar::builder().css_classes(["time-left"]).visible(false).build();
+        // Translators: said of the bar that shows how much time there is for a question.
+        time_left.update_property(&[gtk::accessible::Property::Label(&tr("Time left"))]);
         let flag = gtk::Picture::builder()
             .can_shrink(false)
             .halign(gtk::Align::Center)
@@ -81,12 +101,14 @@ impl Bar {
         }
         let root = adw::HeaderBar::builder().title_widget(&title).visible(false).build();
         root.pack_start(&quit);
-        root.pack_end(&count);
-        Self { root, quit, question, flag, title, count }
+        root.pack_end(&status);
+        Self { root, quit, question, flag, title, time_left, status, lives, count, stopwatch }
     }
 
-    /// Makes room for flags from the start, so that the map does not move when one comes up.
-    pub fn begin(&self, has_flags: bool) {
+    /// Makes room for flags and for the time from the start, so that the map does not move later.
+    pub fn begin(&self, has_flags: bool, has_limit: bool, has_lives: bool) {
+        self.time_left.set_visible(has_limit);
+        self.lives.set_visible(has_lives);
         self.title.set_height_request(if has_flags { FLAG_HEIGHT as i32 } else { -1 });
     }
 
@@ -115,9 +137,37 @@ impl Bar {
     }
 
     pub fn over(&self) {
+        self.tell(&tr("Game over"));
+    }
+
+    /// Shows a text instead of the question.
+    pub fn tell(&self, text: &str) {
         self.flag.set_visible(false);
         self.question.set_visible(true);
-        self.question.set_label(&tr("Game over"));
+        self.question.set_label(text);
+    }
+
+    pub fn lives(&self, left: u32) {
+        let left = left.to_string();
+        self.lives.set_label(&format!("♥ {left}"));
+        // Translators: how many lives the player has left, for screen readers.
+        let spoken = trf("Lives: {}", &[&left]);
+        self.lives.update_property(&[gtk::accessible::Property::Label(&spoken)]);
+    }
+
+    /// Called on every frame. `left` is the part of the question's time.
+    pub fn clock(&self, elapsed: Duration, left: Option<f64>) {
+        let text = time_text(elapsed);
+        if self.stopwatch.label() != text {
+            self.stopwatch.set_label(&text);
+        }
+        let Some(left) = left else { return };
+        self.time_left.set_fraction(left.clamp(0.0, 1.0));
+        if left <= SHORT {
+            self.time_left.add_css_class("short");
+        } else {
+            self.time_left.remove_css_class("short");
+        }
     }
 
     pub fn count(&self, found: usize, total: usize) {
@@ -145,12 +195,12 @@ pub fn score_text(score: Score) -> String {
     }
 }
 
-fn millis_time(millis: u32) -> Duration {
+pub fn millis_time(millis: u32) -> Duration {
     Duration::from_millis(millis.into())
 }
 
 /// What went wrong, by what was clicked, if anything was.
-fn mistake_text(clicked: Option<&str>) -> String {
+pub fn mistake_text(clicked: Option<&str>) -> String {
     match clicked {
         Some(clicked) => trf("That was {}", &[clicked]),
         None => tr("Time's up"),
