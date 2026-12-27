@@ -47,9 +47,21 @@
   color: var(--popover-fg-color);
 }
 
+/* Not the class "osd", which the popover would inherit. */
+.layers > button {
+  background: var(--popover-bg-color);
+  color: var(--popover-fg-color);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+.layers > button:hover,
+.layers > button:checked {
+  background: color-mix(in srgb, var(--popover-bg-color) 88%, var(--popover-fg-color));
+}
+
 .year {
   padding: 4px 14px;
-  border-radius: 999px;
+  border-radius: 14px;
 }
 
 .swatch {

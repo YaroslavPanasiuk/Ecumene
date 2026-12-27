@@ -77,7 +77,7 @@ fn place(world: &World, p: &Place) -> PaneModel {
 }
 
 /// The first year whose borders are known well.
-const GOOD_BORDERS: i32 = 1815;
+pub const GOOD_BORDERS: i32 = 1815;
 
 /// A state of an earlier year.
 fn state(world: &World, p: &Place, past: &Past) -> PaneModel {

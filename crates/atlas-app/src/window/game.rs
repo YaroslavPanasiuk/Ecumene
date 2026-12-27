@@ -313,6 +313,8 @@ impl Window {
     fn show_game(&self, on: bool) {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
+        self.layers.popdown();
+        self.layers.set_visible(!on);
         if !on {
             self.game_bar.time_left.set_visible(false);
         }
@@ -321,7 +323,7 @@ impl Window {
         self.split.set_pin_sidebar(on);
         self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "advanced", "check-updates", "reset-practice"] {
+        for name in ["search", "layers", "check-updates", "reset-practice"] {
             let action = self.window.lookup_action(name);
             if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
                 action.set_enabled(!on);
@@ -549,6 +551,8 @@ mod tests {
 
     use gtk::glib::translate::IntoGlib;
 
+    use atlas_core::spatial::Hit;
+
     use super::*;
 
     #[test]
@@ -695,6 +699,142 @@ mod tests {
         assert!(!w.is_asking(), "nothing is left, so the last result stays");
         assert!(w.result.root.is_visible());
         w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_year_is_not_explained_in_a_game() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Year");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        assert_eq!(w.year.text(), "");
+        w.settings.set_int(settings::YEAR, 117).unwrap();
+        let explained = "AD 117\nThe Roman Empire at its largest\nBorders are estimates";
+        assert!(wait(|| w.year.text() == explained, s(20)), "{}", w.year.text());
+        w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.year.text(), "AD 117\nBorders are estimates");
+        w.leave_game();
+        assert_eq!(w.year.text(), explained);
+        w.settings.set_int(settings::YEAR, 1914).unwrap();
+        let later = "1914\nBefore the First World War";
+        assert!(wait(|| w.year.text() == later, s(20)), "{}", w.year.text());
+        w.settings.set_int(settings::YEAR, 0).unwrap();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn layers_are_out_of_reach_in_a_game() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Layers");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let is_open = || w.layers.popover().unwrap().is_visible();
+        let is_enabled = || w.window.lookup_action("layers").unwrap().is_enabled();
+        assert!(w.layers.is_visible() && is_enabled() && !is_open());
+        WidgetExt::activate_action(&w.window, "win.layers", None).unwrap();
+        assert!(wait(is_open, s(5)), "the action opens it");
+
+        // Everything can be reached, however low the window is.
+        let content = w.layers.popover().unwrap().child();
+        let content = content.and_downcast::<gtk::ScrolledWindow>().unwrap();
+        assert!(content.max_content_height() < w.map.height());
+        assert_eq!(content.vscrollbar_policy(), gtk::PolicyType::Automatic);
+
+        w.start_game(settings::game(&w.settings));
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert!(wait(|| !is_open(), s(5)), "it closes");
+        assert!(!w.layers.is_visible() && !is_enabled());
+        w.leave_game();
+        assert!(w.layers.is_visible() && is_enabled());
+        w.window.destroy();
+    }
+
+    fn find<T: IsA<gtk::Widget>>(of: &gtk::Widget) -> Option<T> {
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        of.downcast_ref().cloned().or_else(|| children.into_iter().find_map(|c| find(&c)))
+    }
+
+    /// Opens the list of a row and chooses from it, as the keyboard does.
+    fn choose(row: &adw::ComboRow, position: u32) {
+        ActionRowExt::activate(row);
+        let popover: gtk::Popover = find(row.upcast_ref()).unwrap();
+        let list: gtk::ListView = find(popover.upcast_ref()).unwrap();
+        assert!(wait(|| list.is_mapped(), Duration::from_secs(5)), "the list opens");
+        list.model().unwrap().select_item(position, true);
+        list.emit_by_name::<()>("activate", &[&position]);
+        assert!(wait(|| !list.is_mapped(), Duration::from_secs(5)), "the list closes");
+        wait(|| false, Duration::from_millis(400));
+        assert_eq!(row.selected(), position);
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_keyboard_can_type_a_custom_number() {
+        let w = open("Custom");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), s(5)));
+        fn titled<T: IsA<adw::PreferencesRow> + IsA<gtk::Widget>>(
+            of: &gtk::Widget,
+            title: &str,
+        ) -> Option<T> {
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            let found = of.downcast_ref::<T>().filter(|row| row.title() == title).cloned();
+            found.or_else(|| children.into_iter().find_map(|c| titled(&c, title)))
+        }
+        let row: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
+        let entry: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        row.grab_focus();
+        choose(&row, 5);
+        let focus = || gtk::prelude::GtkWindowExt::focus(&w.window);
+        // It moves there once nothing else is to be done, such as the end of an animation.
+        let is_there = || focus().is_some_and(|focus| focus.is_ancestor(&entry));
+        assert!(wait(is_there, s(5)), "{:?}", focus());
+        wait(|| false, Duration::from_millis(500));
+        assert!(is_there(), "it stays there");
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_keyboard_stays_where_a_year_is_chosen() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Focus");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.open(Hit::Place(atlas_core::model::PlaceId(0)));
+        assert!(w.split.shows_sidebar());
+        w.layers.popup();
+        let popover = w.layers.popover().unwrap();
+        assert!(wait(|| popover.is_mapped(), s(5)));
+        let row: adw::ComboRow = find(popover.upcast_ref()).unwrap();
+        row.grab_focus();
+        let is_there = || {
+            let focus = gtk::prelude::GtkWindowExt::focus(&w.window);
+            focus.is_some_and(|focus| focus == row || focus.is_ancestor(&row))
+        };
+        assert!(is_there());
+
+        choose(&row, 4);
+        assert!(is_there(), "after the choice");
+        assert!(wait(|| !w.year.text().is_empty(), s(20)), "the old map appears");
+        wait(|| false, Duration::from_millis(500));
+        assert!(!w.split.shows_sidebar(), "the pane told about a place of today");
+        assert!(popover.is_visible() && is_there(), "after the map has changed");
+        w.settings.set_int(settings::YEAR, 0).unwrap();
         w.window.destroy();
     }
 

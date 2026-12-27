@@ -7,13 +7,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use adw::prelude::*;
-use atlas_core::project::Projection;
 use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
-use crate::hover::year;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
@@ -27,7 +25,8 @@ use crate::search_ui::Search;
 use crate::sound::Player;
 use crate::store::{self, Atlas};
 use crate::updater::{Https, Outcome};
-use crate::{about, advanced, settings, updater};
+use crate::year_badge::YearBadge;
+use crate::{about, layers_ui, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -37,9 +36,10 @@ pub struct Window {
     pane: Pane,
     search: Rc<Search>,
     legend: Legend,
+    /// Opens the choice of what the map shows.
+    layers: gtk::MenuButton,
     card: HoverCard,
-    /// Names the year of an old map.
-    year: gtk::Label,
+    year: YearBadge,
     toasts: adw::ToastOverlay,
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
@@ -61,18 +61,9 @@ pub struct Window {
     reload_waits: Cell<bool>,
 }
 
-fn projection_name(projection: Projection) -> String {
-    match projection {
-        Projection::EqualEarth => tr("Equal Earth"),
-        Projection::Robinson => tr("Robinson"),
-        Projection::WinkelTripel => tr("Winkel Tripel"),
-        Projection::NaturalEarth => tr("Natural Earth"),
-        Projection::Mollweide => tr("Mollweide"),
-        Projection::Mercator => tr("Mercator"),
-        Projection::GallPeters => tr("Gall–Peters"),
-        Projection::Equirectangular => tr("Equirectangular"),
-    }
-}
+/// What the popover on the map leaves of its height, in pixels.
+const POPOVER_MARGIN: i32 = 48;
+const MIN_POPOVER: i32 = 120;
 
 impl Window {
     pub fn new(app: &adw::Application, bench: bool) -> Rc<Self> {
@@ -104,14 +95,6 @@ impl Window {
     fn build(app: &adw::Application, search: Rc<Search>) -> Self {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
-        options.append(Some(&tr("_Advanced…")), Some("win.advanced"));
-        let projections = gio::Menu::new();
-        for p in Projection::ALL {
-            let action = format!("win.projection::{}", p.id());
-            projections.append(Some(&projection_name(p)), Some(&action));
-        }
-        // Translators: how the globe is flattened into a map.
-        options.append_submenu(Some(&tr("_Projection")), &projections);
         let sounds = format!("win.{}", settings::SOUNDS);
         options.append(Some(&tr("_Game Sounds")), Some(&sounds));
         // Translators: forgets which places the player knows and which they got wrong.
@@ -147,15 +130,21 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
-        let year = gtk::Label::builder()
-            .halign(gtk::Align::Center)
+        let settings = settings::open();
+        // Translators: what the map shows, such as borders, names and rivers.
+        let layers = gtk::MenuButton::builder()
+            .label(tr("Layers"))
+            .tooltip_text(tr("Choose What the Map Shows"))
+            .halign(gtk::Align::End)
             .valign(gtk::Align::Start)
             .margin_top(12)
-            .can_target(false)
-            .visible(false)
-            .css_classes(["osd", "year", "heading"])
+            .margin_end(12)
+            .css_classes(["layers"])
+            .popover(&layers_ui::popover(&settings))
             .build();
-        overlay.add_overlay(&year);
+        overlay.add_overlay(&layers);
+        let year = YearBadge::new();
+        overlay.add_overlay(&year.root);
         overlay.add_overlay(&card.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
@@ -191,7 +180,6 @@ impl Window {
         narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
         narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
         window.add_breakpoint(narrow);
-        let settings = settings::open();
         map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
         Self {
@@ -202,6 +190,7 @@ impl Window {
             pane,
             search,
             legend,
+            layers,
             card,
             year,
             toasts,
@@ -233,7 +222,7 @@ impl Window {
         };
         action("search", |this| this.search.button.popup());
         action("about", |this| about::present(&this.window, this.atlas.borrow().as_deref()));
-        action("advanced", |this| advanced::present(&this.window, &this.settings));
+        action("layers", |this| this.layers.popup());
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
         self.window.add_action(&self.settings.create_action("auto-update"));
@@ -251,8 +240,7 @@ impl Window {
             ),
         );
         self.show_layers();
-        self.window.add_action(&self.settings.create_action("projection"));
-        for key in ["projection", settings::YEAR, settings::LIST] {
+        for key in [settings::PROJECTION, settings::YEAR, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
@@ -263,6 +251,16 @@ impl Window {
                     }
                 ),
             );
+        }
+
+        // The popover scrolls if it would be higher than the map.
+        let content = self.layers.popover().and_then(|popover| popover.child());
+        if let Some(content) = content.and_downcast::<gtk::ScrolledWindow>() {
+            let map = self.map.downgrade();
+            self.layers.set_create_popup_func(move |_| {
+                let height = map.upgrade().map_or(0, |map| map.height());
+                content.set_max_content_height((height - POPOVER_MARGIN).max(MIN_POPOVER));
+            });
         }
 
         self.pane.close.connect_clicked(glib::clone!(
@@ -292,7 +290,10 @@ impl Window {
             move |split| {
                 if !split.shows_sidebar() {
                     this.map.select(None);
-                    this.map.grab_focus();
+                    // Another map also closes the pane, while the popover that chose it stays in use.
+                    if !this.layers.popover().is_some_and(|layers| layers.is_visible()) {
+                        this.map.grab_focus();
+                    }
                 }
             }
         ));
@@ -324,8 +325,7 @@ impl Window {
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
-        self.year.set_visible(shown.is_some());
-        self.year.set_label(&shown.map(year).unwrap_or_default());
+        self.year.show(shown, game);
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
             disputes: layers.areas.disputes && !game && shown.is_none(),

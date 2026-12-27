@@ -1,12 +1,13 @@
 mod about;
-mod advanced;
 mod bench;
+mod choice;
 mod game_menu;
 mod game_ui;
 mod hover;
 mod hover_card;
 mod i18n;
 mod layers;
+mod layers_ui;
 mod legend;
 mod map;
 mod pane;
@@ -18,6 +19,7 @@ mod sound;
 mod store;
 mod updater;
 mod window;
+mod year_badge;
 
 use std::time::Instant;
 

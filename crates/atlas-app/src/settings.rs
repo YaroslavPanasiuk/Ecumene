@@ -12,6 +12,7 @@ use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
 
+pub const PROJECTION: &str = "projection";
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
 pub const SOUNDS: &str = "game-sounds";
@@ -37,7 +38,7 @@ pub fn open() -> gio::Settings {
 }
 
 pub fn projection(settings: &gio::Settings) -> Projection {
-    Projection::from_id(&settings.string("projection"))
+    Projection::from_id(&settings.string(PROJECTION))
 }
 
 /// Which countries the map of today shows.
