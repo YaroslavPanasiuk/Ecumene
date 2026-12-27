@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:46+0200\n"
+"POT-Creation-Date: 2026-12-27 23:06+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -209,7 +209,7 @@ msgid "Choose where to play"
 msgstr ""
 
 #: crates/atlas-app/src/game_menu.rs:199
-#: crates/atlas-app/src/window/game.rs:272
+#: crates/atlas-app/src/window/game.rs:279
 msgid "No mistakes to practise here"
 msgstr ""
 
@@ -958,7 +958,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: crates/atlas-app/src/learn_ui.rs:95 crates/atlas-app/src/window.rs:177
+#: crates/atlas-app/src/learn_ui.rs:95 crates/atlas-app/src/window.rs:203
 msgid "Games"
 msgstr ""
 
@@ -970,7 +970,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:698
+#: crates/atlas-app/src/map/mod.rs:748
 msgid "World map"
 msgstr ""
 
@@ -1139,6 +1139,47 @@ msgstr ""
 msgid "Source: {}"
 msgstr ""
 
+#. Translators: how well the player knows a country: no question about it was answered yet.
+#: crates/atlas-app/src/progress_ui.rs:21
+msgid "Not asked"
+msgstr ""
+
+#. Translators: how well the player knows a country: it needs practice.
+#: crates/atlas-app/src/progress_ui.rs:23
+msgid "Practise"
+msgstr ""
+
+#. Translators: how well the player knows a country: some answers were right.
+#: crates/atlas-app/src/progress_ui.rs:25
+msgid "Learning"
+msgstr ""
+
+#. Translators: how well the player knows a country: well.
+#: crates/atlas-app/src/progress_ui.rs:27
+msgid "Known"
+msgstr ""
+
+#. Translators: a country that has, for example, no flag of its own to ask about.
+#: crates/atlas-app/src/progress_ui.rs:29
+msgid "No question"
+msgstr ""
+
+#: crates/atlas-app/src/progress_ui.rs:63
+msgid "Show Progress For"
+msgstr ""
+
+#. Translators: what the player is asked about, then how well they know it: "Flag: Learning".
+#: crates/atlas-app/src/progress_ui.rs:194
+#, rust-format
+msgid "{}: {}"
+msgstr ""
+
+#. Translators: starts a game about a continent.
+#: crates/atlas-app/src/progress_ui.rs:201
+#, rust-format
+msgid "Play {}"
+msgstr ""
+
 #: crates/atlas-app/src/search_ui.rs:32
 msgid "Search places"
 msgstr ""
@@ -1159,72 +1200,72 @@ msgstr ""
 msgid "Next Year"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:121
+#: crates/atlas-app/src/window.rs:146
 msgid "_Game Sounds"
 msgstr ""
 
 #. Translators: forgets which places the player knows and which they got wrong.
-#: crates/atlas-app/src/window.rs:123
+#: crates/atlas-app/src/window.rs:148
 msgid "_Reset Practice Progress…"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:126
+#: crates/atlas-app/src/window.rs:151
 msgid "_Update Map Data Monthly"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:127
+#: crates/atlas-app/src/window.rs:152
 msgid "Check for _New Data Now"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:130
+#: crates/atlas-app/src/window.rs:155
 msgid "_About Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:134
+#: crates/atlas-app/src/window.rs:159
 msgid "Main Menu"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:152
+#: crates/atlas-app/src/window.rs:178
 msgid "Layers"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:153
+#: crates/atlas-app/src/window.rs:179
 msgid "Choose What the Map Shows"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:454
+#: crates/atlas-app/src/window.rs:482
 msgid "Reset Practice Progress?"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:455
+#: crates/atlas-app/src/window.rs:483
 msgid "Your mistakes and what you know will be forgotten. Best scores stay."
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:457
+#: crates/atlas-app/src/window.rs:485
 msgid "_Cancel"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:457
+#: crates/atlas-app/src/window.rs:485
 msgid "_Reset"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:754
+#: crates/atlas-app/src/window.rs:817
 msgid "This map could not be opened"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:850
+#: crates/atlas-app/src/window.rs:913
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:853
+#: crates/atlas-app/src/window.rs:916
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:857
+#: crates/atlas-app/src/window.rs:920
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:859
+#: crates/atlas-app/src/window.rs:922
 msgid "The map data is up to date"
 msgstr ""
 
