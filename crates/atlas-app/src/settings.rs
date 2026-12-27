@@ -14,6 +14,7 @@ use crate::APP_ID;
 
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
+pub const SOUNDS: &str = "game-sounds";
 
 /// The most that a game can have.
 pub const MAX_SECONDS: u32 = 3600;

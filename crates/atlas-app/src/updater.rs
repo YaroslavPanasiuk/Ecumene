@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use atlas_core::format::{FORMAT_VERSION, Manifest, decode, peek_version};
-use atlas_core::model::World;
+use atlas_core::model::{Place, World};
 use sha2::{Digest, Sha256};
 use ureq::tls::{TlsConfig, TlsProvider};
 
@@ -95,7 +95,7 @@ fn try_update(fetch: &dyn Fetch, current: &str, dir: &Path, bundled: &[u8]) -> R
         bail!("the version is {} and not {}", world.data_version, m.data_version);
     }
     save(&bytes, dir).context("saving the data")?;
-    Ok(Outcome::Updated(Box::new(with_geography(world, bundled))))
+    Ok(Outcome::Updated(Box::new(with_missing_parts(world, bundled))))
 }
 
 fn save(bytes: &[u8], dir: &Path) -> Result<()> {
@@ -128,14 +128,27 @@ pub fn load_best(dir: &Path, bundled: &[u8]) -> Result<World> {
         Some(world) => world,
         None => decode(bundled)?,
     };
-    Ok(with_geography(world, bundled))
+    Ok(with_missing_parts(world, bundled))
 }
 
-/// Fills in the app's own geography if the data is from before it had any, or has a kind that this
-/// version does not know.
-fn with_geography(mut world: World, bundled: &[u8]) -> World {
-    if world.features.is_empty() {
-        world.features = decode(bundled).map(|w| w.features).unwrap_or_default();
+/// Fills in what the data lacks from the file that came with the app: geography, if the data is from
+/// before it had any or has a kind that this version does not know, and where capitals are.
+fn with_missing_parts(mut world: World, bundled: &[u8]) -> World {
+    let no_features = world.features.is_empty();
+    let no_capitals = world.places.iter().all(|p| p.capital_at.is_none());
+    if !no_features && !no_capitals {
+        return world;
+    }
+    let Ok(app) = decode(bundled) else { return world };
+    if no_capitals {
+        for place in &mut world.places {
+            // A capital that has changed since is somewhere else.
+            let same = |p: &&Place| p.key == place.key && p.facts.capital == place.facts.capital;
+            place.capital_at = app.places.iter().find(same).and_then(|p| p.capital_at);
+        }
+    }
+    if no_features {
+        world.features = app.features;
     }
     world
 }
@@ -333,5 +346,38 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn data_from_before_capitals_had_positions_gets_those_of_the_app() {
+        let app = world("2026-12-01");
+        let mut new = world("2027-01-01");
+        new.places.iter_mut().for_each(|p| p.capital_at = None);
+        new.places[1].facts.capital = Some("Elsewhere".into());
+        let file = encode(&new);
+        let dir = folder();
+        let fetch = serve(&manifest(&file, "2027-01-01"), &file);
+        let Outcome::Updated(updated) = update(&fetch, "2026-12-01", dir.path(), &encode(&app))
+        else {
+            panic!("not updated")
+        };
+        let loaded = load_best(dir.path(), &encode(&app)).unwrap();
+        for w in [&*updated, &loaded] {
+            assert_eq!(w.data_version, "2027-01-01");
+            assert!(w.places[0].capital_at.is_some());
+            assert_eq!(w.places[0].capital_at, app.places[0].capital_at);
+            assert_eq!(w.places[1].capital_at, None, "the capital has moved");
+        }
+    }
+
+    #[test]
+    fn data_with_positions_of_capitals_keeps_its_own() {
+        let mut new = world("2027-01-01");
+        new.places[0].capital_at = None;
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("world.ecu"), encode(&new)).unwrap();
+        let loaded = load_best(dir.path(), &encode(&world("2026-12-01"))).unwrap();
+        assert_eq!(loaded.places[0].capital_at, None);
+        assert_eq!(loaded.places[1].capital_at, new.places[1].capital_at);
     }
 }
