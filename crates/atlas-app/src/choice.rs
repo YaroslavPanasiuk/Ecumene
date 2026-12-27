@@ -46,6 +46,35 @@ pub fn combo(title: String, choices: Vec<Choice>) -> adw::ComboRow {
     row
 }
 
+/// For rows inside a popover: gives the focus back to the row when its list closes. GTK gives it to the button
+/// that opened the popover.
+pub fn keep_focus(row: &adw::ComboRow) {
+    let Some(list) = popover_in(row.upcast_ref()) else { return };
+    let row = row.downgrade();
+    list.connect_closed(move |_| {
+        let row = row.clone();
+        // Right after GTK has moved it, and before anything else that a choice may lead to.
+        glib::idle_add_local_full(glib::Priority::HIGH, move || {
+            if let Some(row) = row.upgrade().filter(|row| row.is_mapped()) {
+                row.grab_focus();
+            }
+            glib::ControlFlow::Break
+        });
+    });
+}
+
+fn popover_in(widget: &gtk::Widget) -> Option<gtk::Popover> {
+    let mut child = widget.first_child();
+    while let Some(widget) = child {
+        let found = widget.downcast_ref().cloned().or_else(|| popover_in(&widget));
+        if found.is_some() {
+            return found;
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
 fn text(classes: &[&str]) -> gtk::Label {
     gtk::Label::builder()
         .wrap(true)

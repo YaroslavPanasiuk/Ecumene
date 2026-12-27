@@ -290,7 +290,10 @@ impl Window {
             move |split| {
                 if !split.shows_sidebar() {
                     this.map.select(None);
-                    this.map.grab_focus();
+                    // Another map also closes the pane, while the popover that chose it stays in use.
+                    if !this.layers.popover().is_some_and(|layers| layers.is_visible()) {
+                        this.map.grab_focus();
+                    }
                 }
             }
         ));

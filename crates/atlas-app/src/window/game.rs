@@ -551,6 +551,8 @@ mod tests {
 
     use gtk::glib::translate::IntoGlib;
 
+    use atlas_core::spatial::Hit;
+
     use super::*;
 
     #[test]
@@ -752,6 +754,87 @@ mod tests {
         assert!(!w.layers.is_visible() && !is_enabled());
         w.leave_game();
         assert!(w.layers.is_visible() && is_enabled());
+        w.window.destroy();
+    }
+
+    fn find<T: IsA<gtk::Widget>>(of: &gtk::Widget) -> Option<T> {
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        of.downcast_ref().cloned().or_else(|| children.into_iter().find_map(|c| find(&c)))
+    }
+
+    /// Opens the list of a row and chooses from it, as the keyboard does.
+    fn choose(row: &adw::ComboRow, position: u32) {
+        ActionRowExt::activate(row);
+        let popover: gtk::Popover = find(row.upcast_ref()).unwrap();
+        let list: gtk::ListView = find(popover.upcast_ref()).unwrap();
+        assert!(wait(|| list.is_mapped(), Duration::from_secs(5)), "the list opens");
+        list.model().unwrap().select_item(position, true);
+        list.emit_by_name::<()>("activate", &[&position]);
+        assert!(wait(|| !list.is_mapped(), Duration::from_secs(5)), "the list closes");
+        wait(|| false, Duration::from_millis(400));
+        assert_eq!(row.selected(), position);
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_keyboard_can_type_a_custom_number() {
+        let w = open("Custom");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), s(5)));
+        fn titled<T: IsA<adw::PreferencesRow> + IsA<gtk::Widget>>(
+            of: &gtk::Widget,
+            title: &str,
+        ) -> Option<T> {
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            let found = of.downcast_ref::<T>().filter(|row| row.title() == title).cloned();
+            found.or_else(|| children.into_iter().find_map(|c| titled(&c, title)))
+        }
+        let row: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
+        let entry: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
+        row.grab_focus();
+        choose(&row, 5);
+        let focus = || gtk::prelude::GtkWindowExt::focus(&w.window);
+        // It moves there once nothing else is to be done, such as the end of an animation.
+        let is_there = || focus().is_some_and(|focus| focus.is_ancestor(&entry));
+        assert!(wait(is_there, s(5)), "{:?}", focus());
+        wait(|| false, Duration::from_millis(500));
+        assert!(is_there(), "it stays there");
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_keyboard_stays_where_a_year_is_chosen() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Focus");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.open(Hit::Place(atlas_core::model::PlaceId(0)));
+        assert!(w.split.shows_sidebar());
+        w.layers.popup();
+        let popover = w.layers.popover().unwrap();
+        assert!(wait(|| popover.is_mapped(), s(5)));
+        let row: adw::ComboRow = find(popover.upcast_ref()).unwrap();
+        row.grab_focus();
+        let is_there = || {
+            let focus = gtk::prelude::GtkWindowExt::focus(&w.window);
+            focus.is_some_and(|focus| focus == row || focus.is_ancestor(&row))
+        };
+        assert!(is_there());
+
+        choose(&row, 4);
+        assert!(is_there(), "after the choice");
+        assert!(wait(|| !w.year.text().is_empty(), s(20)), "the old map appears");
+        wait(|| false, Duration::from_millis(500));
+        assert!(!w.split.shows_sidebar(), "the pane told about a place of today");
+        assert!(popover.is_visible() && is_there(), "after the map has changed");
+        w.settings.set_int(settings::YEAR, 0).unwrap();
         w.window.destroy();
     }
 

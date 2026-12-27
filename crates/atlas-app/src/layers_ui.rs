@@ -45,7 +45,8 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
     let map = adw::PreferencesGroup::builder().title(tr("Map")).build();
     map.add(&year);
     map.add(&borders);
-    map.add(&projections(settings));
+    let projection = projections(settings);
+    map.add(&projection);
     // Translators: heading for countries, disputes and conflicts.
     let political = adw::PreferencesGroup::builder().title(tr("Political")).build();
     let countries = countries(settings);
@@ -77,6 +78,7 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
         };
         geography.add(&row(key(layer), title, subtitle));
     }
+    [&year, &projection, &countries].into_iter().for_each(choice::keep_focus);
     show_rows(settings, &year, &borders, &countries, [&disputes, &conflicts]);
     let groups = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
