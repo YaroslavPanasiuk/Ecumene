@@ -564,15 +564,64 @@ impl Form {
     }
 }
 
-/// Asks what to play, starting from the last game.
+/// Scrolls along while a row on a page unfolds, as far as the row itself stays in view, until the player
+/// scrolls back.
+fn show_unfolded(row: &adw::ExpanderRow, page: &gtk::Box, scroll: &gtk::Adjustment) {
+    let follows = Rc::new(Cell::new(false));
+    row.connect_expanded_notify(glib::clone!(
+        #[strong]
+        follows,
+        move |row| follows.set(row.is_expanded())
+    ));
+    let (weak_row, weak_page) = (row.downgrade(), page.downgrade());
+    let goal = Rc::new(move |scroll: &gtk::Adjustment| {
+        let top = weak_row.upgrade()?.compute_bounds(&weak_page.upgrade()?)?.y();
+        Some((scroll.upper() - scroll.page_size()).min(top.into()))
+    });
+    scroll.connect_value_changed(glib::clone!(
+        #[strong]
+        follows,
+        #[strong]
+        goal,
+        move |scroll| {
+            // Another size of the window also changes it, but never to less than this.
+            if goal(scroll).is_some_and(|goal| scroll.value() < goal - 1.0) {
+                follows.set(false);
+            }
+        }
+    ));
+    scroll.connect_changed(move |scroll| {
+        if !follows.get() {
+            return;
+        }
+        // The page is being laid out, and would not be again for a change now.
+        glib::idle_add_local_once(glib::clone!(
+            #[weak]
+            scroll,
+            #[strong]
+            follows,
+            #[strong]
+            goal,
+            move || {
+                let goal = goal(&scroll).filter(|_| follows.get());
+                if let Some(goal) = goal.filter(|goal| scroll.value() < *goal) {
+                    scroll.set_value(goal);
+                }
+            }
+        ));
+    });
+}
+
+/// Asks what to play, starting from the `last` game.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
+    last: &Setup,
     catalogs: Catalogs,
     settings: &gio::Settings,
     progress: Progress,
     start: impl Fn(Setup) + 'static,
 ) {
-    let form = Rc::new(Form::new(&settings::game(settings), catalogs.years()));
+    let form = Rc::new(Form::new(last, catalogs.years()));
     let text =
         gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).css_classes(["numeric"]).build();
     let button = gtk::Button::builder()
@@ -620,11 +669,13 @@ pub fn present(
         ));
     }
 
+    let page = form.page();
     let scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
         .propagate_natural_height(true)
-        .child(&form.page())
+        .child(&page)
         .build();
+    show_unfolded(&form.rules, &page, &scroll.vadjustment());
     let bottom = gtk::Box::builder()
         .spacing(12)
         .margin_top(12)

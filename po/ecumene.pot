@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:26+0200\n"
+"POT-Creation-Date: 2026-12-27 22:46+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -209,7 +209,7 @@ msgid "Choose where to play"
 msgstr ""
 
 #: crates/atlas-app/src/game_menu.rs:199
-#: crates/atlas-app/src/window/game.rs:261
+#: crates/atlas-app/src/window/game.rs:272
 msgid "No mistakes to practise here"
 msgstr ""
 
@@ -348,11 +348,11 @@ msgstr ""
 msgid "Usual rules"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:579
+#: crates/atlas-app/src/game_menu.rs:628
 msgid "_Start"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:648
+#: crates/atlas-app/src/game_menu.rs:699
 msgid "Custom Game"
 msgstr ""
 
@@ -1192,39 +1192,39 @@ msgstr ""
 msgid "Choose What the Map Shows"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:451
+#: crates/atlas-app/src/window.rs:454
 msgid "Reset Practice Progress?"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:452
+#: crates/atlas-app/src/window.rs:455
 msgid "Your mistakes and what you know will be forgotten. Best scores stay."
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:454
+#: crates/atlas-app/src/window.rs:457
 msgid "_Cancel"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:454
+#: crates/atlas-app/src/window.rs:457
 msgid "_Reset"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:746
+#: crates/atlas-app/src/window.rs:754
 msgid "This map could not be opened"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:842
+#: crates/atlas-app/src/window.rs:850
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:845
+#: crates/atlas-app/src/window.rs:853
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:849
+#: crates/atlas-app/src/window.rs:857
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:851
+#: crates/atlas-app/src/window.rs:859
 msgid "The map data is up to date"
 msgstr ""
 

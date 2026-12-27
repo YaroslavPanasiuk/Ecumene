@@ -193,6 +193,14 @@ impl Window {
         self.start_game(setup);
     }
 
+    /// Does not start a game that is still loading.
+    pub(super) fn call_off_game(&self) {
+        if !self.is_playing() {
+            self.game_starts.cancel();
+        }
+    }
+
+    /// Asks what to play, beginning with what is played now or was last.
     fn choose_game(self: &Rc<Self>) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let start = glib::clone!(
@@ -201,7 +209,10 @@ impl Window {
             move |setup| this.start_game(setup)
         );
         let progress = self.notebook.progress().clone();
-        game_menu::present(&self.window, atlas.catalogs.clone(), &self.settings, progress, start);
+        let played = self.round.borrow().as_ref().map(|round| round.setup.clone());
+        let last = played.unwrap_or_else(|| settings::game(&self.settings));
+        let catalogs = atlas.catalogs.clone();
+        game_menu::present(&self.window, &last, catalogs, &self.settings, progress, start);
     }
 
     /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
@@ -823,6 +834,105 @@ mod tests {
         assert!(wait(is_there, s(5)), "{:?}", focus());
         wait(|| false, Duration::from_millis(500));
         assert!(is_there(), "it stays there");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn details_take_the_focus_from_hidden_games() {
+        let w = open_learn("HiddenGames");
+        w.split.set_collapsed(true);
+        w.games.focus();
+        let settle = || wait(|| false, Duration::from_millis(600));
+        settle();
+        for mode in ["explore", "history"] {
+            set_mode(&w, mode);
+            let is_old = || w.atlas.borrow().as_ref().unwrap().year().is_some();
+            assert!(wait(|| is_old() == (mode == "history"), Duration::from_secs(20)));
+            settle();
+            w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
+            settle();
+            let focus = gtk::prelude::GtkWindowExt::focus(&w.window).unwrap();
+            assert!(focus.is_mapped() && focus.is_ancestor(&w.pane.root), "{mode}: {focus:?}");
+            w.close();
+            set_mode(&w, "learn");
+            assert!(wait(|| !is_old() && has_games(&w), Duration::from_secs(20)));
+            w.games.focus();
+            settle();
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn leaving_learn_calls_a_game_off() {
+        use crate::learn_ui::Choice::Ready as One;
+        let w = open_learn("CallOff");
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let list = || w.atlas.borrow().as_ref().unwrap().list;
+        assert!(wait(|| list() == CountryList::UnMembers, Duration::from_secs(20)));
+        w.games.row(One(Ready::Flags)).emit_by_name::<()>("activated", &[]);
+        set_mode(&w, "explore");
+        assert!(!wait(|| w.is_playing(), Duration::from_secs(4)), "the player went elsewhere");
+        assert_eq!(list(), CountryList::UnMembers);
+        assert!(w.games.root.is_sensitive());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_change_begins_with_the_game_that_was_played() {
+        let w = open_learn("Change");
+        settings::set_game(&w.settings, &Ready::Flags.setup());
+        w.notebook.note("find-places:FRA", false);
+        w.play(Choice::Ready(Ready::Mistakes));
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
+        assert_eq!(Pick::ALL[pick.selected() as usize], Pick::Mistakes);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn unfolded_rules_come_into_view() {
+        rules_come_into_view("Unfold", true);
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn unfolded_rules_come_into_view_at_once() {
+        rules_come_into_view("UnfoldAtOnce", false);
+    }
+
+    fn rules_come_into_view(app: &str, is_animated: bool) {
+        let w = open_learn(app);
+        gtk::Settings::default().unwrap().set_gtk_enable_animations(is_animated);
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), Duration::from_secs(5)));
+        wait(|| false, Duration::from_millis(600));
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        rules.set_expanded(true);
+        let last: adw::SwitchRow = titled(dialog.upcast_ref(), "Gray Out Guessed Places").unwrap();
+        let scroll = rules.ancestor(gtk::ScrolledWindow::static_type()).unwrap();
+        let is_in_view = || {
+            let (top, end) = (rules.compute_bounds(&scroll), last.compute_bounds(&scroll));
+            let (Some(top), Some(end)) = (top, end) else { return false };
+            top.y() >= 0.0 && end.y() + end.height() <= scroll.height() as f32
+        };
+        // Before that, what is folded has a place in view.
+        let folded = rules.height();
+        assert!(wait(|| rules.height() > folded + 4 * last.height(), Duration::from_secs(5)));
+        assert!(wait(is_in_view, Duration::from_secs(5)));
+        wait(|| false, Duration::from_millis(600));
+        assert!(wait(is_in_view, Duration::from_secs(5)), "it stays there");
+        let scroll = scroll.downcast_ref::<gtk::ScrolledWindow>().unwrap().vadjustment();
+        scroll.set_value(0.0);
+        titled::<adw::SpinRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
+        wait(|| false, Duration::from_millis(300));
+        assert_eq!(scroll.value(), 0.0, "the player has scrolled back");
         w.window.destroy();
     }
 

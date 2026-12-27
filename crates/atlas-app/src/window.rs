@@ -309,7 +309,10 @@ impl Window {
             glib::clone!(
                 #[weak(rename_to = this)]
                 self,
-                move |_, _| this.show_side()
+                move |_, _| {
+                    this.call_off_game();
+                    this.show_side();
+                }
             ),
         );
         self.settings.connect_changed(
@@ -380,7 +383,7 @@ impl Window {
             #[upgrade_or]
             glib::Propagation::Proceed,
             move |_, key, _, _| {
-                if key != gdk::Key::Escape || !this.split.is_collapsed() {
+                if key != gdk::Key::Escape || !this.split.is_collapsed() || !this.is_learning() {
                     return glib::Propagation::Proceed;
                 }
                 this.hide_games();
@@ -550,6 +553,11 @@ impl Window {
         self.pane.show(&atlas.world, &hit, follow);
         self.side.set_visible_child(&self.pane.root);
         self.split.set_show_sidebar(true);
+        // Over the map, the side gives the focus back to what had it there last, even to a hidden game.
+        let focus = gtk::prelude::GtkWindowExt::focus(&self.window);
+        if focus.is_some_and(|focus| focus.is_ancestor(&self.games.root)) {
+            self.pane.close.grab_focus();
+        }
     }
 
     /// Brings a search result into view.
