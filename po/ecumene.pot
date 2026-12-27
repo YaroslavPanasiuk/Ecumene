@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 02:48+0200\n"
+"POT-Creation-Date: 2026-12-27 15:36+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -285,7 +285,7 @@ msgstr ""
 msgid "{} of {} questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:150 crates/atlas-app/src/game_ui.rs:249
+#: crates/atlas-app/src/game_menu.rs:150 crates/atlas-app/src/game_ui.rs:258
 #, rust-format
 msgid "Best: {}"
 msgstr ""
@@ -522,41 +522,52 @@ msgstr ""
 msgid "Time's up"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:226
+#. Translators: the place that was clicked by mistake, then the right one.
+#: crates/atlas-app/src/game_ui.rs:214
+#, rust-format
+msgid "That was {}. {} is marked on the map"
+msgstr ""
+
+#: crates/atlas-app/src/game_ui.rs:215
+#, rust-format
+msgid "Time's up. {} is marked on the map"
+msgstr ""
+
+#: crates/atlas-app/src/game_ui.rs:235
 msgid "You answered everything!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:228
+#: crates/atlas-app/src/game_ui.rs:237
 msgid "You reached the end"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:232
+#: crates/atlas-app/src/game_ui.rs:241
 #, rust-format
 msgid "{} is marked on the map"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:235
+#: crates/atlas-app/src/game_ui.rs:244
 #, rust-format
 msgid "Score: {} of {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:245
+#: crates/atlas-app/src/game_ui.rs:254
 msgid "New best score!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:247
+#: crates/atlas-app/src/game_ui.rs:256
 msgid "New best time!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:270
+#: crates/atlas-app/src/game_ui.rs:279
 msgid "_Play Again"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:271
+#: crates/atlas-app/src/game_ui.rs:280
 msgid "_Change Game"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:272
+#: crates/atlas-app/src/game_ui.rs:281
 msgid "C_lose"
 msgstr ""
 
@@ -917,87 +928,91 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:62
+#: crates/atlas-app/src/window.rs:64
 msgid "Equal Earth"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:63
+#: crates/atlas-app/src/window.rs:65
 msgid "Robinson"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:64
+#: crates/atlas-app/src/window.rs:66
 msgid "Winkel Tripel"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:65
+#: crates/atlas-app/src/window.rs:67
 msgid "Natural Earth"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:66
+#: crates/atlas-app/src/window.rs:68
 msgid "Mollweide"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:67
+#: crates/atlas-app/src/window.rs:69
 msgid "Mercator"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:68
+#: crates/atlas-app/src/window.rs:70
 msgid "Gall–Peters"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:69
+#: crates/atlas-app/src/window.rs:71
 msgid "Equirectangular"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:103
+#: crates/atlas-app/src/window.rs:105
 msgid "_Advanced…"
 msgstr ""
 
 #. Translators: how the globe is flattened into a map.
-#: crates/atlas-app/src/window.rs:110
+#: crates/atlas-app/src/window.rs:112
 msgid "_Projection"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:113
-msgid "_Update Map Data Monthly"
-msgstr ""
-
 #: crates/atlas-app/src/window.rs:114
-msgid "Check for _New Data Now"
+msgid "_Game Sounds"
 msgstr ""
 
 #: crates/atlas-app/src/window.rs:117
-msgid "_About Ecumene"
+msgid "_Update Map Data Monthly"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:118
+msgid "Check for _New Data Now"
 msgstr ""
 
 #: crates/atlas-app/src/window.rs:121
+msgid "_About Ecumene"
+msgstr ""
+
+#: crates/atlas-app/src/window.rs:125
 msgid "Main Menu"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:129
+#: crates/atlas-app/src/window.rs:133
 msgid "_Play"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:131
+#: crates/atlas-app/src/window.rs:135
 msgid "Guess Places on the Map"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:494
+#: crates/atlas-app/src/window.rs:500
 msgid "This map could not be opened"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:590
+#: crates/atlas-app/src/window.rs:596
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:593
+#: crates/atlas-app/src/window.rs:599
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:597
+#: crates/atlas-app/src/window.rs:603
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:599
+#: crates/atlas-app/src/window.rs:605
 msgid "The map data is up to date"
 msgstr ""

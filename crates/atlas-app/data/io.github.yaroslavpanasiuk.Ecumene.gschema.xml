@@ -114,6 +114,10 @@
       <default>1</default>
       <summary>How many mistakes ended the last game</summary>
     </key>
+    <key name="game-sounds" type="b">
+      <default>true</default>
+      <summary>Play sounds in games</summary>
+    </key>
     <key name="best-scores" type="a{su}">
       <default>{}</default>
       <summary>Best score for each kind of game and set of continents</summary>

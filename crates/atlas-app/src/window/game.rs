@@ -14,17 +14,18 @@ use atlas_core::model::World;
 use atlas_core::setup::{Setup, Topic};
 use atlas_core::thing::Thing;
 use atlas_core::timing::{Clock, Score};
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib};
 
 use super::Window;
 use crate::game_menu;
-use crate::game_ui::{Ending, millis_time, mistake_text};
+use crate::game_ui::{Ending, lesson_text, millis_time};
 use crate::i18n::tr;
 use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::settings;
+use crate::sound::Sound;
 use crate::store::{self, Atlas, Known};
 
 /// A game from its start until its result is closed.
@@ -36,6 +37,8 @@ pub(super) struct Round {
     clock: Clock,
     /// The time at the last right answer, in milliseconds.
     millis: u32,
+    /// The time of the last mistake.
+    missed_at: Duration,
     /// What was shown before, to return to.
     before: (Camera, Option<Known>),
 }
@@ -77,8 +80,26 @@ type Shown = (Arc<Atlas>, Option<(usize, Level)>);
 /// How long a right answer shines if its place does not turn gray.
 const FLASH: Duration = Duration::from_millis(500);
 
-/// How long a mistake is shown before the next question.
-const LESSON: Duration = Duration::from_secs(2);
+/// How long a mistake is shown before the next question, unless the player goes on.
+const LESSON: Duration = Duration::from_secs(5);
+
+/// How long a mistake is shown at least. A click right after it was meant for the question.
+const LESSON_MIN: Duration = Duration::from_millis(500);
+
+fn can_skip(missed_at: Duration, now: Duration) -> bool {
+    now.saturating_sub(missed_at) >= LESSON_MIN
+}
+
+/// What to play. A game whose end was reached is not lost, even by a mistake.
+fn sound_of(verdict: Verdict, reached_end: bool, all_found: bool) -> Option<Sound> {
+    match verdict {
+        Verdict::Ignored => None,
+        Verdict::Won if all_found => Some(Sound::Everything),
+        Verdict::Found(_) | Verdict::Won => Some(Sound::Right),
+        Verdict::Lost { .. } if !reached_end => Some(Sound::Lost),
+        Verdict::Missed { .. } | Verdict::Lost { .. } => Some(Sound::Mistake),
+    }
+}
 
 /// The time for a game's clock.
 fn moment() -> Duration {
@@ -119,6 +140,21 @@ impl Window {
         });
         on_click(&self.result.change, Self::choose_game);
         on_click(&self.result.close, |this| this.leave_game());
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, _| {
+                let is_space = matches!(key, gdk::Key::space | gdk::Key::KP_Space);
+                if is_space && this.skip_lesson() {
+                    return glib::Propagation::Stop;
+                }
+                glib::Propagation::Proceed
+            }
+        ));
+        self.map.add_controller(keys);
     }
 
     /// Whether a game is on or its result is shown. The world must not change meanwhile, as places are
@@ -204,7 +240,8 @@ impl Window {
         self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.lives > 1);
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());
-        let round = Round { game, setup, key, best_before, clock, millis: 0, before };
+        let missed_at = Duration::ZERO;
+        let round = Round { game, setup, key, best_before, clock, millis: 0, missed_at, before };
         self.round.replace(Some(round));
         self.close();
         self.card.reset();
@@ -318,6 +355,9 @@ impl Window {
     }
 
     pub(super) fn click_in_game(self: &Rc<Self>) {
+        if self.skip_lesson() {
+            return;
+        }
         let click = self.map.clicked();
         let verdict = match self.round.borrow_mut().as_mut() {
             Some(round) => round.game.judge(&click),
@@ -342,7 +382,10 @@ impl Window {
                     round.clock.ask(now);
                 }
             }
-            (Verdict::Missed { .. } | Verdict::Lost { .. }, Some(round)) => round.clock.pause(now),
+            (Verdict::Missed { .. } | Verdict::Lost { .. }, Some(round)) => {
+                round.clock.pause(now);
+                round.missed_at = now;
+            }
         }
         self.refresh_game(match verdict {
             Verdict::Found(thing) => Some(thing),
@@ -350,12 +393,17 @@ impl Window {
         });
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
-        let world = &atlas.world;
+        let (world, game) = (&atlas.world, &round.game);
+        let sound = sound_of(verdict, game.reached_end(), game.found() == game.total());
+        if let Some(sound) = sound.filter(|_| self.settings.boolean(settings::SOUNDS)) {
+            self.sounds.play(sound);
+        }
         let mistake = match verdict {
             Verdict::Ignored | Verdict::Found(_) => return,
             Verdict::Won => None,
             Verdict::Missed { clicked, answer } => {
-                self.game_bar.tell(&mistake_text(clicked.map(|clicked| name(world, clicked))));
+                let clicked = clicked.map(|clicked| name(world, clicked));
+                self.game_bar.tell(&lesson_text(clicked, name(world, answer)));
                 let part = main_box(world, answer);
                 if !self.map.is_in_view(part) {
                     self.map.fly_to(with_surroundings(part));
@@ -379,26 +427,46 @@ impl Window {
         });
     }
 
-    /// Asks the next question once the player has seen the mistake, unless the game was left or replaced.
+    /// Asks the next question once the player has had time to understand the mistake, unless they went on
+    /// already, or the game was left or replaced.
     fn go_on_later(self: &Rc<Self>) {
         let number = self.game_starts.latest();
+        let step = self.game_steps.get();
         glib::timeout_add_local_once(
             LESSON,
             glib::clone!(
                 #[weak(rename_to = this)]
                 self,
                 move || {
-                    if !this.game_starts.is_wanted(number) {
-                        return;
+                    // Another step is another question, or even its mistake.
+                    if this.game_starts.is_wanted(number) && this.game_steps.get() == step {
+                        this.go_on();
                     }
-                    if let Some(round) = this.round.borrow_mut().as_mut() {
-                        round.game.go_on();
-                        round.clock.ask(moment());
-                    }
-                    this.refresh_game(None);
                 }
             ),
         );
+    }
+
+    /// Asks the next question after a mistake.
+    fn go_on(self: &Rc<Self>) {
+        if let Some(round) = self.round.borrow_mut().as_mut() {
+            round.game.go_on();
+            round.clock.ask(moment());
+        }
+        self.refresh_game(None);
+    }
+
+    /// Goes on if a mistake has been shown for a moment. Returns whether one is being shown, as a click or
+    /// key then means nothing else.
+    fn skip_lesson(self: &Rc<Self>) -> bool {
+        let missed_at = match self.round.borrow().as_ref() {
+            Some(round) if round.game.is_paused() => round.missed_at,
+            _ => return false,
+        };
+        if can_skip(missed_at, moment()) {
+            self.go_on();
+        }
+        true
     }
 
     /// Returns to the map as it was before the game.
@@ -446,6 +514,10 @@ impl Window {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
+    use gtk::glib::translate::IntoGlib;
+
     use super::*;
 
     #[test]
@@ -458,6 +530,94 @@ mod tests {
         assert!(starts.is_wanted(second));
         starts.cancel();
         assert!(!starts.is_wanted(second), "the player has quit while it loaded");
+    }
+
+    #[test]
+    fn a_lesson_cannot_be_skipped_by_a_late_click() {
+        let at = Duration::from_millis;
+        assert!(!can_skip(at(7000), at(7000)));
+        assert!(!can_skip(at(7000), at(7499)));
+        assert!(can_skip(at(7000), at(7500)));
+    }
+
+    #[test]
+    fn every_verdict_has_its_sound() {
+        let (clicked, answer) = (None, Thing::Feature(FeatureId(0)));
+        let (missed, lost) =
+            (Verdict::Missed { clicked, answer }, Verdict::Lost { clicked, answer });
+        assert_eq!(sound_of(Verdict::Ignored, false, false), None);
+        assert_eq!(sound_of(Verdict::Found(answer), false, false), Some(Sound::Right));
+        assert_eq!(sound_of(missed, false, false), Some(Sound::Mistake));
+        assert_eq!(sound_of(lost, false, false), Some(Sound::Lost));
+        assert_eq!(sound_of(lost, true, false), Some(Sound::Mistake), "lives were left");
+        assert_eq!(sound_of(Verdict::Won, true, true), Some(Sound::Everything));
+        assert_eq!(sound_of(Verdict::Won, true, false), Some(Sound::Right), "some were missed");
+    }
+
+    fn wait(until: impl Fn() -> bool, at_most: Duration) -> bool {
+        let (context, start) = (glib::MainContext::default(), Instant::now());
+        while !until() && start.elapsed() < at_most {
+            context.iteration(false);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        until()
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display and takes ten seconds"]
+    fn lessons_wait_or_are_skipped() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        adw::init().unwrap();
+        let flags = gio::ApplicationFlags::NON_UNIQUE;
+        let app = adw::Application::builder().application_id(crate::APP_ID).flags(flags).build();
+        app.register(gio::Cancellable::NONE).unwrap();
+        let w = Window::new(&app, true);
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.start_game(Setup { lives: 9, ..settings::game(&w.settings) });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        let is_paused = || w.round.borrow().as_ref().unwrap().game.is_paused();
+        let miss = || {
+            let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+            w.follow(verdict);
+            assert!(is_paused());
+        };
+        let press_space = || {
+            let keys = w.map.observe_controllers();
+            let keys = (0..keys.n_items()).filter_map(|i| keys.item(i)?.downcast().ok());
+            let args = (gdk::Key::space.into_glib(), 0_u32, gdk::ModifierType::empty());
+            keys.filter(|keys: &gtk::EventControllerKey| {
+                keys.emit_by_name::<bool>("key-pressed", &[&args.0, &args.1, &args.2])
+            })
+            .count()
+        };
+
+        let first = Instant::now();
+        miss();
+        w.click_in_game();
+        assert!(is_paused(), "too early to skip");
+        wait(|| false, Duration::from_millis(600));
+        w.click_in_game();
+        assert!(!is_paused(), "a click goes on");
+        assert_eq!(w.round.borrow().as_ref().unwrap().game.lives(), 8, "it is no answer");
+        assert_eq!(press_space(), 0, "Space means nothing during a question");
+
+        wait(|| false, s(1));
+        let second = Instant::now();
+        miss();
+        wait(|| first.elapsed() > LESSON + Duration::from_millis(300), s(6));
+        assert!(is_paused(), "the timer of the skipped lesson does not end this one");
+        assert!(wait(|| !is_paused(), s(6)), "it ends by itself");
+        assert!(second.elapsed() >= LESSON, "after {:?}", second.elapsed());
+
+        miss();
+        wait(|| false, Duration::from_millis(600));
+        assert_eq!(press_space(), 1);
+        assert!(!is_paused(), "Space goes on");
+        w.leave_game();
+        w.window.destroy();
     }
 
     #[test]

@@ -23,6 +23,7 @@ use crate::map::gl::Level;
 use crate::map::{self, MapView};
 use crate::pane_view::Pane;
 use crate::search_ui::Search;
+use crate::sound::Player;
 use crate::store::{self, Atlas};
 use crate::updater::{Https, Outcome};
 use crate::{about, advanced, settings, updater};
@@ -50,6 +51,7 @@ pub struct Window {
     game_bar: game_ui::Bar,
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
+    sounds: Player,
     /// Counts what a game has shown, so that a flash that was replaced does not end later ones.
     game_steps: Cell<u32>,
     game_starts: game::Starts,
@@ -108,6 +110,8 @@ impl Window {
         }
         // Translators: how the globe is flattened into a map.
         options.append_submenu(Some(&tr("_Projection")), &projections);
+        let sounds = format!("win.{}", settings::SOUNDS);
+        options.append(Some(&tr("_Game Sounds")), Some(&sounds));
         menu.append_section(None, &options);
         let updates = gio::Menu::new();
         updates.append(Some(&tr("_Update Map Data Monthly")), Some("win.auto-update"));
@@ -205,6 +209,7 @@ impl Window {
             game_bar,
             result,
             round: Default::default(),
+            sounds: Default::default(),
             game_steps: Default::default(),
             game_starts: Default::default(),
             reload_waits: Default::default(),
@@ -226,6 +231,7 @@ impl Window {
         action("advanced", |this| advanced::present(&this.window, &this.settings));
         action("check-updates", |this| this.check(true));
         self.window.add_action(&self.settings.create_action("auto-update"));
+        self.window.add_action(&self.settings.create_action(settings::SOUNDS));
         self.settings.connect_changed(
             None,
             glib::clone!(

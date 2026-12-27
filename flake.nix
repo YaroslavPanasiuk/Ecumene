@@ -22,7 +22,7 @@
           cargoBuildFlags = [ "-p" "atlas-app" ];
           cargoTestFlags = [ "-p" "atlas-app" "-p" "atlas-core" ];
           nativeBuildInputs = with pkgs; [ pkg-config wrapGAppsHook4 gettext glib ];
-          buildInputs = with pkgs; [ gtk4 libadwaita openssl ];
+          buildInputs = with pkgs; [ alsa-lib gtk4 libadwaita openssl ];
           ECUMENE_DATADIR = "${placeholder "out"}/share/ecumene";
           ECUMENE_LOCALEDIR = "${placeholder "out"}/share/locale";
           postInstall = ''
@@ -62,7 +62,7 @@
             cargo rustc rustfmt clippy pkg-config gettext
             desktop-file-utils appstream glib wrapGAppsHook4
           ];
-          buildInputs = with pkgs; [ gtk4 libadwaita openssl ];
+          buildInputs = with pkgs; [ alsa-lib gtk4 libadwaita openssl ];
         };
       });
     };
