@@ -366,10 +366,9 @@ impl Window {
                 #[weak(rename_to = this)]
                 self,
                 move || {
-                    // A change of the mode has loaded it already.
-                    let is_shown = this.atlas.borrow().as_ref().map(|atlas| atlas.year())
-                        == Some(settings::year(&this.settings));
-                    if this.year_steps.get() == step && !is_shown {
+                    // Also if the map shows this year, as another one can still be on its way.
+                    let is_history = settings::mode(&this.settings) == Mode::History;
+                    if this.year_steps.get() == step && is_history {
                         glib::spawn_future_local(async move { this.load().await });
                     }
                 }

@@ -1048,6 +1048,25 @@ mod tests {
         w.window.destroy();
     }
 
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn stepping_away_and_back_shows_the_year() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Back");
+        settings::set_mode(&w.settings, Mode::History);
+        w.window.present();
+        assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)), "the world loads");
+        for gap in [40, 85, 100, 115, 130, 160, 250] {
+            press(&w.timeline.stops, gdk::Key::Right);
+            wait(|| false, Duration::from_millis(gap));
+            press(&w.timeline.stops, gdk::Key::Left);
+            wait(|| false, Duration::from_millis(1500));
+            assert!(is_shown(&w, 1914), "after {gap} ms");
+            assert!(w.year.text().starts_with("1914"), "after {gap} ms: {}", w.year.text());
+        }
+        w.window.destroy();
+    }
+
     /// Opens History in a year and selects a state there.
     fn open_state(app: &str, year: i32, name: &str) -> Rc<Window> {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));

@@ -116,7 +116,7 @@ impl Timeline {
         for widget in [previous.upcast_ref::<gtk::Widget>(), next.upcast_ref(), few.upcast_ref()] {
             narrow.add_setter(widget, "visible", Some(&true.to_value()));
         }
-        root.add_breakpoint(narrow);
+        root.add_breakpoint(narrow.clone());
         ltr(root.upcast_ref());
 
         let settings = settings.clone();
@@ -124,6 +124,16 @@ impl Timeline {
             Rc::new(Self { root, stops, buttons, previous, next, chosen, caption, settings });
         this.connect();
         this.update();
+        // Before the arrows are hidden.
+        narrow.connect_unapply(glib::clone!(
+            #[weak]
+            this,
+            move |_| {
+                if this.previous.is_focus() || this.next.is_focus() {
+                    this.focus_chosen();
+                }
+            }
+        ));
         this
     }
 
@@ -202,24 +212,42 @@ impl Timeline {
     /// Shows which year is chosen. Only that stop can be reached with Tab, and it takes over the focus.
     fn update(&self) {
         let year = settings::history_year(&self.settings);
-        let has_focus = self.stops.focus_child().is_some();
+        let is_first = year == YEARS[0];
+        let is_last = year == YEARS[YEARS.len() - 1];
+        // An arrow that leads nowhere would lose the focus.
+        let has_focus = self.stops.focus_child().is_some()
+            || is_first && self.previous.is_focus()
+            || is_last && self.next.is_focus();
         for (stop, button) in &self.buttons {
             if *stop == year {
                 button.set_focusable(true);
                 button.set_active(true);
-                if has_focus {
-                    button.grab_focus();
-                }
             }
+        }
+        if has_focus {
+            self.focus_chosen();
         }
         for (stop, button) in &self.buttons {
             button.set_focusable(*stop == year);
+            // Toggle buttons only tell that they are pressed, which means nothing for this role.
+            let checked = match *stop == year {
+                true => gtk::AccessibleTristate::True,
+                false => gtk::AccessibleTristate::False,
+            };
+            button.update_state(&[gtk::accessible::State::Checked(checked)]);
         }
-        self.previous.set_sensitive(year != YEARS[0]);
-        self.next.set_sensitive(year != YEARS[YEARS.len() - 1]);
+        self.previous.set_sensitive(!is_first);
+        self.next.set_sensitive(!is_last);
         self.chosen.set_label(&crate::hover::year(year));
         self.chosen.set_visible(self.previous.is_sensitive() && self.next.is_sensitive());
         self.explain(None);
+    }
+
+    fn focus_chosen(&self) {
+        let year = settings::history_year(&self.settings);
+        if let Some((_, button)) = self.buttons.iter().find(|(stop, _)| *stop == year) {
+            button.grab_focus();
+        }
     }
 
     fn explain(&self, year: Option<i32>) {
@@ -255,6 +283,8 @@ fn ltr(widget: &gtk::Widget) {
 mod tests {
     use std::time::{Duration, Instant};
 
+    use glib::translate::{ToGlibPtr, from_glib_full};
+
     use super::*;
 
     #[test]
@@ -273,6 +303,66 @@ mod tests {
         found.extend(of.downcast_ref::<gtk::Label>().filter(|label| label.is_mapped()).cloned());
         let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
         children.for_each(|child| labels(&child, found));
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_chosen_year_is_read_out_as_chosen() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        adw::init().unwrap();
+        let settings = settings::open();
+        let timeline = Timeline::new(&settings);
+        for chosen in [1914, 800] {
+            settings.set_int(settings::YEAR, chosen).unwrap();
+            for (year, stop) in &timeline.buttons {
+                let is_chosen = std::ffi::c_int::from(*year == chosen);
+                let stop: &gtk::Accessible = stop.upcast_ref();
+                // SAFETY: the state takes one number, and the answer is null or a text to free.
+                let problem: Option<glib::GString> = unsafe {
+                    from_glib_full(gtk::ffi::gtk_test_accessible_check_state(
+                        stop.to_glib_none().0,
+                        gtk::ffi::GTK_ACCESSIBLE_STATE_CHECKED,
+                        is_chosen,
+                    ))
+                };
+                assert_eq!(problem, None, "{year} while {chosen} is chosen");
+            }
+        }
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_focus_goes_on_when_an_arrow_does_not() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        adw::init().unwrap();
+        let settings = settings::open();
+        let timeline = Timeline::new(&settings);
+        let clamp = adw::Clamp::builder().maximum_size(436).child(&timeline.root).build();
+        let window = gtk::Window::builder().child(&clamp).default_width(1200).build();
+        window.present();
+        let settle = || {
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_millis(500) {
+                glib::MainContext::default().iteration(false);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        };
+        settle();
+        for (arrow, before, end) in
+            [(&timeline.next, 1938, 1989), (&timeline.previous, -500, -1250)]
+        {
+            settings.set_int(settings::YEAR, before).unwrap();
+            assert!(arrow.grab_focus());
+            arrow.emit_clicked();
+            assert!(timeline.stop(end).is_focus(), "there is nothing after {end}");
+        }
+        // Where there is room again, the arrows go away.
+        assert!(timeline.next.grab_focus());
+        clamp.set_maximum_size(1176);
+        settle();
+        assert!(!timeline.next.is_visible());
+        assert!(timeline.stop(-1250).is_focus());
+        window.destroy();
     }
 
     #[gtk::test]
