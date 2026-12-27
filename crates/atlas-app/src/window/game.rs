@@ -32,7 +32,7 @@ pub(super) struct Round {
     game: Game,
     setup: Setup,
     key: String,
-    best_before: u32,
+    best_before: Score,
     /// What was shown before, to return to.
     before: (Camera, Option<Known>),
 }
@@ -173,7 +173,7 @@ impl Window {
             self.show(atlas, first);
         }
         let key = atlas.catalogs.of(setup.year).key(&setup);
-        let best_before = settings::best(&self.settings, &key).points;
+        let best_before = settings::best(&self.settings, &key);
         let asked = setup.effective();
         let view = view_box(&atlas.world, &asked.continents);
         self.game_bar.begin(asked.topics.contains(&Topic::Flag));
@@ -267,9 +267,8 @@ impl Window {
         });
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
-        let score = round.game.found();
-        let so_far = Score { points: score as u32, millis: None };
-        settings::record(&self.settings, &round.key, so_far);
+        let score = Score { points: round.game.found() as u32, millis: None };
+        settings::record(&self.settings, &round.key, score);
         let world = &atlas.world;
         let mistake = match verdict {
             Verdict::Ignored | Verdict::Found(_) | Verdict::Missed { .. } => return,
@@ -280,11 +279,13 @@ impl Window {
                     Thing::Feature(id) => world.features[id.index()].bbox,
                 };
                 self.map.fly_to(with_surroundings(part));
-                clicked.map(|clicked| (name(world, clicked).into(), name(world, answer).into()))
+                let clicked = clicked.map(|clicked| name(world, clicked).to_string());
+                Some((clicked, name(world, answer).into()))
             }
         };
         let (total, best_before) = (round.game.total(), round.best_before);
-        self.result.show(&Ending { mistake, score, total, best_before });
+        let reached_end = round.game.reached_end();
+        self.result.show(&Ending { mistake, reached_end, score, total, best_before });
     }
 
     /// Returns to the map as it was before the game.
