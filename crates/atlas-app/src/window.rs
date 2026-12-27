@@ -22,11 +22,12 @@ use crate::map::{self, MapView};
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
 use crate::search_ui::Search;
+use crate::settings::Mode;
 use crate::sound::Player;
 use crate::store::{self, Atlas};
 use crate::updater::{Https, Outcome};
 use crate::year_badge::YearBadge;
-use crate::{about, layers_ui, settings, updater};
+use crate::{about, layers_ui, mode_ui, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -46,6 +47,7 @@ pub struct Window {
     updating: Cell<bool>,
     /// Counts loads, so that only the latest one is shown.
     loads: Cell<u32>,
+    view: adw::ToolbarView,
     /// The top bar, except in a game.
     explore_bar: adw::HeaderBar,
     play: gtk::Button,
@@ -113,7 +115,10 @@ impl Window {
             .primary(true)
             .menu_model(&menu)
             .build();
-        let header = adw::HeaderBar::new();
+        let settings = settings::open();
+        // In the top bar, and at the bottom of narrow windows.
+        let switchers = [(); 2].map(|()| mode_ui::switcher(&settings));
+        let header = adw::HeaderBar::builder().title_widget(&switchers[0]).build();
         header.pack_start(&search.button);
         // Until there is a world to play with.
         let play = gtk::Button::builder()
@@ -130,7 +135,6 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
-        let settings = settings::open();
         // Translators: what the map shows, such as borders, names and rivers.
         let layers = gtk::MenuButton::builder()
             .label(tr("Layers"))
@@ -162,6 +166,15 @@ impl Window {
         let game_bar = game_ui::Bar::new();
         view.add_top_bar(&game_bar.root);
         view.add_top_bar(&game_bar.time_left);
+        let bottom = gtk::Box::builder()
+            .halign(gtk::Align::Fill)
+            .visible(false)
+            .css_classes(["toolbar"])
+            .build();
+        switchers[1].set_hexpand(true);
+        switchers[1].set_halign(gtk::Align::Center);
+        bottom.append(&switchers[1]);
+        view.add_bottom_bar(&bottom);
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&view));
         let window = adw::ApplicationWindow::builder()
@@ -179,6 +192,9 @@ impl Window {
         let stacked = gtk::Orientation::Vertical.to_value();
         narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
         narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
+        // There the title is shown instead.
+        narrow.add_setter(&header, "title-widget", Some(&None::<gtk::Widget>.to_value()));
+        narrow.add_setter(&bottom, "visible", Some(&true.to_value()));
         window.add_breakpoint(narrow);
         map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
@@ -197,6 +213,7 @@ impl Window {
             atlas,
             updating: Default::default(),
             loads: Default::default(),
+            view,
             explore_bar: header,
             play,
             game_bar,
@@ -225,6 +242,16 @@ impl Window {
         action("layers", |this| this.layers.popup());
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
+        let mode = gio::SimpleAction::new("mode", Some(glib::VariantTy::STRING));
+        let settings = self.settings.clone();
+        mode.connect_activate(move |_, id| {
+            let mode = id.and_then(|id| Mode::from_id(id.str()?));
+            let is_there = |mode: &Mode| *mode != Mode::History || store::has_history();
+            if let Some(mode) = mode.filter(is_there) {
+                settings::set_mode(&settings, mode);
+            }
+        });
+        self.window.add_action(&mode);
         self.window.add_action(&self.settings.create_action("auto-update"));
         self.window.add_action(&self.settings.create_action(settings::SOUNDS));
         self.settings.connect_changed(
@@ -240,7 +267,7 @@ impl Window {
             ),
         );
         self.show_layers();
-        for key in [settings::PROJECTION, settings::YEAR, settings::LIST] {
+        for key in [settings::PROJECTION, settings::MODE, settings::YEAR, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
@@ -523,7 +550,7 @@ impl Window {
                 if let Some(error) = problem {
                     glib::g_warning!("ecumene", "cannot open an old map: {error:#}");
                     self.toasts.add_toast(adw::Toast::new(&tr("This map could not be opened")));
-                    settings::forget_year(&self.settings);
+                    settings::set_mode(&self.settings, Mode::Explore);
                 }
             }
             Ok(Err(error)) => glib::g_critical!("ecumene", "cannot load the world: {error:#}"),

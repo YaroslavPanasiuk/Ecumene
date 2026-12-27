@@ -10,6 +10,7 @@ mod layers;
 mod layers_ui;
 mod legend;
 mod map;
+mod mode_ui;
 mod pane;
 mod pane_view;
 mod practice;
@@ -45,6 +46,8 @@ fn main() -> glib::ExitCode {
         }
     });
     app.set_accels_for_action("win.search", &["<Control>f"]);
+    app.set_accels_for_action("win.mode::explore", &["<Control>1"]);
+    app.set_accels_for_action("win.mode::history", &["<Control>2"]);
     app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {

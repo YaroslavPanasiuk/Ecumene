@@ -13,9 +13,14 @@ use gtk::{gio, glib, prelude::*};
 use crate::APP_ID;
 
 pub const PROJECTION: &str = "projection";
+pub const MODE: &str = "mode";
+/// The last year that was chosen in History.
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
 pub const SOUNDS: &str = "game-sounds";
+
+/// What History shows at first.
+const FIRST_YEAR: i32 = 1914;
 
 /// The most that a game can have.
 pub const MAX_SECONDS: u32 = 3600;
@@ -46,19 +51,60 @@ pub fn list(settings: &gio::Settings) -> CountryList {
     CountryList::from_id(&settings.string(LIST))
 }
 
+/// What the window is used for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    /// Today's map.
+    Explore,
+    /// The maps of earlier years.
+    History,
+}
+
+impl Mode {
+    pub const ALL: [Self; 2] = [Self::Explore, Self::History];
+
+    /// The name used in settings and actions.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Explore => "explore",
+            Self::History => "history",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.id() == id)
+    }
+}
+
+/// Before there were modes, the year alone decided which map was shown.
+fn decide(id: &str, year: i32) -> Mode {
+    match id {
+        "" if known_year(year).is_some() => Mode::History,
+        _ => Mode::from_id(id).unwrap_or(Mode::Explore),
+    }
+}
+
+pub fn mode(settings: &gio::Settings) -> Mode {
+    decide(&settings.string(MODE), settings.int(YEAR))
+}
+
+pub fn set_mode(settings: &gio::Settings, mode: Mode) {
+    warn(settings.set_string(MODE, mode.id()));
+}
+
+/// The year that History shows, whether or not it is open.
+pub fn history_year(settings: &gio::Settings) -> i32 {
+    known_year(settings.int(YEAR)).unwrap_or(FIRST_YEAR)
+}
+
 /// The year of the map, or nothing for today's.
 pub fn year(settings: &gio::Settings) -> Option<i32> {
-    known_year(settings.int(YEAR))
+    (mode(settings) == Mode::History).then(|| history_year(settings))
 }
 
-/// Anything but a year with a map means today.
+/// Nothing for a year without a map.
 pub fn known_year(year: i32) -> Option<i32> {
     YEARS.contains(&year).then_some(year)
-}
-
-/// Goes back to today's map.
-pub fn forget_year(settings: &gio::Settings) {
-    warn(settings.set_int(YEAR, 0));
 }
 
 /// A game as it is saved, which may have been changed by hand or by another version.
@@ -211,6 +257,16 @@ mod tests {
         assert_eq!(choices, expected);
         let usual = format!("<default>'{}'</default>", CountryList::default().id());
         assert!(schema.contains(&usual));
+    }
+
+    #[test]
+    fn the_mode_follows_the_map_of_earlier_versions() {
+        assert_eq!(decide("", 0), Mode::Explore);
+        assert_eq!(decide("", 1914), Mode::History, "an old map was shown");
+        assert_eq!(decide("", 1700), Mode::Explore, "there is no such map");
+        assert_eq!(decide("explore", 1914), Mode::Explore, "the year is only remembered");
+        assert_eq!(decide("history", 0), Mode::History);
+        assert_eq!(decide("learn", 0), Mode::Explore, "of a later version");
     }
 
     #[test]

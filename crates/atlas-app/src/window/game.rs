@@ -313,6 +313,7 @@ impl Window {
     fn show_game(&self, on: bool) {
         self.explore_bar.set_visible(!on);
         self.game_bar.root.set_visible(on);
+        self.view.set_reveal_bottom_bars(!on);
         self.layers.popdown();
         self.layers.set_visible(!on);
         if !on {
@@ -323,7 +324,7 @@ impl Window {
         self.split.set_pin_sidebar(on);
         self.split.set_enable_show_gesture(!on);
         // The rest of the menu is out of reach while its button is hidden.
-        for name in ["search", "layers", "check-updates", "reset-practice"] {
+        for name in ["search", "layers", "mode", "check-updates", "reset-practice"] {
             let action = self.window.lookup_action(name);
             if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
                 action.set_enabled(!on);
@@ -551,6 +552,7 @@ mod tests {
 
     use gtk::glib::translate::IntoGlib;
 
+    use crate::settings::Mode;
     use atlas_core::spatial::Hit;
 
     use super::*;
@@ -713,6 +715,7 @@ mod tests {
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
         assert_eq!(w.year.text(), "");
         w.settings.set_int(settings::YEAR, 117).unwrap();
+        settings::set_mode(&w.settings, Mode::History);
         let explained = "AD 117\nThe Roman Empire at its largest\nBorders are estimates";
         assert!(wait(|| w.year.text() == explained, s(20)), "{}", w.year.text());
         w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
@@ -723,7 +726,6 @@ mod tests {
         w.settings.set_int(settings::YEAR, 1914).unwrap();
         let later = "1914\nBefore the First World War";
         assert!(wait(|| w.year.text() == later, s(20)), "{}", w.year.text());
-        w.settings.set_int(settings::YEAR, 0).unwrap();
         w.window.destroy();
     }
 
@@ -762,6 +764,16 @@ mod tests {
         of.downcast_ref().cloned().or_else(|| children.into_iter().find_map(|c| find(&c)))
     }
 
+    /// Finds a row by its title.
+    fn titled<T: IsA<adw::PreferencesRow> + IsA<gtk::Widget>>(
+        of: &gtk::Widget,
+        title: &str,
+    ) -> Option<T> {
+        let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+        let found = of.downcast_ref::<T>().filter(|row| row.title() == title).cloned();
+        found.or_else(|| children.into_iter().find_map(|c| titled(&c, title)))
+    }
+
     /// Opens the list of a row and chooses from it, as the keyboard does.
     fn choose(row: &adw::ComboRow, position: u32) {
         ActionRowExt::activate(row);
@@ -785,14 +797,6 @@ mod tests {
         w.choose_game();
         let dialog = w.window.visible_dialog().unwrap();
         assert!(wait(|| dialog.is_mapped(), s(5)));
-        fn titled<T: IsA<adw::PreferencesRow> + IsA<gtk::Widget>>(
-            of: &gtk::Widget,
-            title: &str,
-        ) -> Option<T> {
-            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
-            let found = of.downcast_ref::<T>().filter(|row| row.title() == title).cloned();
-            found.or_else(|| children.into_iter().find_map(|c| titled(&c, title)))
-        }
         let row: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
         let entry: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
         row.grab_focus();
@@ -809,7 +813,7 @@ mod tests {
     /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
     #[gtk::test]
     #[ignore = "needs a display"]
-    fn the_keyboard_stays_where_a_year_is_chosen() {
+    fn the_keyboard_stays_where_a_list_is_chosen() {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         let w = open("Focus");
         w.window.present();
@@ -820,7 +824,7 @@ mod tests {
         w.layers.popup();
         let popover = w.layers.popover().unwrap();
         assert!(wait(|| popover.is_mapped(), s(5)));
-        let row: adw::ComboRow = find(popover.upcast_ref()).unwrap();
+        let row: adw::ComboRow = titled(popover.upcast_ref(), "Countries").unwrap();
         row.grab_focus();
         let is_there = || {
             let focus = gtk::prelude::GtkWindowExt::focus(&w.window);
@@ -828,13 +832,108 @@ mod tests {
         };
         assert!(is_there());
 
-        choose(&row, 4);
+        choose(&row, 2);
         assert!(is_there(), "after the choice");
-        assert!(wait(|| !w.year.text().is_empty(), s(20)), "the old map appears");
+        let is_loaded = || w.atlas.borrow().as_ref().unwrap().list == CountryList::UnStates;
+        assert!(wait(is_loaded, s(20)), "the other map appears");
         wait(|| false, Duration::from_millis(500));
-        assert!(!w.split.shows_sidebar(), "the pane told about a place of today");
         assert!(popover.is_visible() && is_there(), "after the map has changed");
-        w.settings.set_int(settings::YEAR, 0).unwrap();
+        w.window.destroy();
+    }
+
+    /// The one at the bottom and, in wide windows, the one in the top bar.
+    fn switchers(w: &Window) -> Vec<adw::ToggleGroup> {
+        fn collect(of: &gtk::Widget, found: &mut Vec<adw::ToggleGroup>) {
+            found.extend(of.downcast_ref().cloned());
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            children.for_each(|child| collect(&child, found));
+        }
+        let mut found = vec![];
+        collect(w.window.upcast_ref(), &mut found);
+        assert!(!found.is_empty());
+        found
+    }
+
+    fn set_mode(w: &Window, id: &str) {
+        WidgetExt::activate_action(&w.window, "win.mode", Some(&id.to_variant())).unwrap();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn modes_show_their_map() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Modes");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let popover = w.layers.popover().unwrap();
+        let shown = |title: &str| {
+            let row: adw::PreferencesRow = titled(popover.upcast_ref(), title).unwrap();
+            row.get_visible()
+        };
+        let rows =
+            || ["Countries", "Disputed Areas", "Conflict Areas", "Today's Borders"].map(shown);
+        assert_eq!((w.year.text().as_str(), rows()), ("", [true, true, true, false]));
+        w.open(Hit::Place(atlas_core::model::PlaceId(0)));
+
+        set_mode(&w, "history");
+        assert_eq!(rows(), [false, false, false, true], "at once");
+        let first = "1914\nBefore the First World War";
+        assert!(wait(|| w.year.text() == first, s(20)), "{}", w.year.text());
+        assert!(!w.split.shows_sidebar(), "the pane closes");
+        w.settings.set_int(settings::YEAR, 117).unwrap();
+        assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)));
+
+        set_mode(&w, "explore");
+        assert!(wait(|| w.year.text().is_empty(), s(20)));
+        assert_eq!(rows(), [true, true, true, false]);
+        set_mode(&w, "history");
+        assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)), "the last year");
+        set_mode(&w, "nonsense");
+        assert_eq!(settings::mode(&w.settings), Mode::History);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_last_mode_wins() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("LastMode");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        for mode in ["history", "explore", "history", "explore"] {
+            set_mode(&w, mode);
+        }
+        wait(|| false, s(3));
+        assert_eq!(w.atlas.borrow().as_ref().unwrap().year(), None);
+        assert_eq!(w.year.text(), "");
+        for switcher in switchers(&w) {
+            assert_eq!(switcher.active_name().as_deref(), Some("explore"));
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn modes_are_out_of_reach_in_a_game() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("GameMode");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let is_enabled = || w.window.lookup_action("mode").unwrap().is_enabled();
+        let is_shown = || switchers(&w).iter().any(|switcher| switcher.is_mapped());
+        assert!(is_enabled() && wait(is_shown, s(5)));
+        w.start_game(Setup { year: Some(1914), ..settings::game(&w.settings) });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert!(wait(|| !is_shown(), s(5)) && !is_enabled());
+        w.leave_game();
+        assert!(wait(is_shown, s(5)) && is_enabled());
+        let shown = || w.atlas.borrow().as_ref().unwrap().year();
+        assert!(wait(|| shown().is_none(), s(20)), "today's map comes back");
+        assert_eq!(settings::mode(&w.settings), Mode::Explore);
         w.window.destroy();
     }
 
