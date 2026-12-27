@@ -250,9 +250,11 @@ impl Window {
         let stacked = gtk::Orientation::Vertical.to_value();
         narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
         narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
-        for part in [&game_bar.title, &game_bar.clicked, &game_bar.asked] {
+        // Each flag is closer to its own text than to that of the other.
+        for (part, spacing) in [(&game_bar.title, 18), (&game_bar.clicked, 6), (&game_bar.asked, 6)]
+        {
             narrow.add_setter(part, "orientation", Some(&stacked));
-            narrow.add_setter(part, "spacing", Some(&6.to_value()));
+            narrow.add_setter(part, "spacing", Some(&spacing.to_value()));
         }
         // There the title is shown instead.
         narrow.add_setter(&header, "title-widget", Some(&None::<gtk::Widget>.to_value()));

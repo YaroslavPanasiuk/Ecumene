@@ -114,7 +114,11 @@ impl Bar {
         let pair = |text: &gtk::Label, flag: &gtk::Picture| {
             let pair = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
             pair.append(text);
-            pair.append(flag);
+            // A picture asks for more height than it needs if it can have more width, but not in here.
+            let frame = gtk::Box::builder().halign(gtk::Align::Center).build();
+            frame.append(flag);
+            flag.bind_property("visible", &frame, "visible").sync_create().build();
+            pair.append(&frame);
             pair
         };
         let clicked = pair(&clicked_text, &clicked_flag);
@@ -419,7 +423,8 @@ impl Panel {
                 .alternative_text(tr("Flag"))
                 .css_classes(["question-flag"])
                 .build();
-            let size = adw::Clamp::builder().child(&flag).visible(false).build();
+            // Closer to its own line than to the next one.
+            let size = adw::Clamp::builder().child(&flag).margin_bottom(10).visible(false).build();
             text.append(&size);
             (flag, size)
         });

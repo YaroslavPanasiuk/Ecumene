@@ -471,10 +471,7 @@ impl Window {
                 if let Some(missed) = game.missed() {
                     self.game_bar.teach(&mistake(world, missed, clicked));
                 }
-                let part = main_box(world, answer);
-                if !self.map.is_in_view(part) {
-                    self.map.fly_to(with_surroundings(part));
-                }
+                self.bring_into_view(main_box(world, answer));
                 return self.go_on_later();
             }
             Verdict::Lost { clicked, answer } => {
@@ -492,6 +489,31 @@ impl Window {
             best_before: round.setup.has_score().then_some(round.best_before),
             first_time: round.setup.repeats().then(|| round.game.right_first_time()),
         });
+    }
+
+    /// Moves the map if it does not show the middle of a box, unless the game goes on before that is known.
+    fn bring_into_view(self: &Rc<Self>, part: [f32; 4]) {
+        let step = self.game_steps.get();
+        // The explanation may take room from the map, which has its new size only after the next frame.
+        let is_laid_out = Cell::new(false);
+        self.map.add_tick_callback(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            #[upgrade_or]
+            glib::ControlFlow::Break,
+            move |map, _| {
+                if this.game_steps.get() != step {
+                    return glib::ControlFlow::Break;
+                }
+                if !is_laid_out.replace(true) {
+                    return glib::ControlFlow::Continue;
+                }
+                if !map.is_in_view(part) {
+                    map.fly_to(with_surroundings(part));
+                }
+                glib::ControlFlow::Break
+            }
+        ));
     }
 
     /// Asks the next question once the player has had time to understand the mistake, unless they went on
@@ -774,6 +796,76 @@ mod tests {
         let (pictures, shown) = shown_in(w.result.root.upcast_ref());
         assert_eq!((pictures, &shown[..2]), (2, &texts[..]));
         assert_eq!(bar().0, 0);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's best scores.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn both_flags_fit_a_narrow_window() {
+        let w = open("NarrowFlags");
+        w.window.set_default_size(360, 640);
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
+        let miss = || {
+            let verdict = {
+                let atlas = w.atlas.borrow();
+                let world = &atlas.as_ref().unwrap().world;
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().clone();
+                let is_wrong = |thing: &Thing| {
+                    game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
+                };
+                let with_flags = world.places.iter().filter(|p| p.flag().is_some());
+                let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
+                game.judge(&atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] })
+            };
+            w.follow(verdict);
+        };
+        // A flag is clearly closer to its own text above it than to the next one.
+        let is_grouped = |text: &gtk::Widget, flag: &gtk::Widget, next: &gtk::Widget| {
+            let bounds = |of: &gtk::Widget| of.compute_bounds(&w.window).unwrap();
+            let (text, flag, next) = (bounds(text), bounds(flag), bounds(next));
+            let own = flag.y() - text.y() - text.height();
+            let other = next.y() - flag.y() - flag.height();
+            assert!(own >= 0.0 && other > 2.0 * own, "{own} above and {other} below");
+        };
+        // The middle of the map, where nothing stops it from moving.
+        let part = loop {
+            w.start_game(Setup { lives: None, ..flags.clone() });
+            assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+            let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+            let part = main_box(&w.atlas.borrow().as_ref().unwrap().world, asked);
+            if (part[1] + part[3]).abs() < 0.5 && (part[0] + part[2]).abs() < 3.0 {
+                break part;
+            }
+        };
+        wait(|| false, s(1));
+        // Just below the bar, which is about to grow.
+        let (mut camera, size) = (w.map.camera(), w.map.size());
+        camera.frame(with_surroundings(part), size);
+        camera.center[1] = (part[1] + part[3]) / 2.0 - (size.1 / 2.0 - 30.0) / camera.scale;
+        w.map.set_camera(camera);
+        assert!(w.map.is_in_view(part));
+        miss();
+        wait(|| false, Duration::from_millis(1500));
+        assert!(w.map.size().1 < size.1 - 60.0, "the bar has grown");
+        assert!(w.map.is_in_view(part), "the answer is still on the map");
+        let bar = &w.game_bar.clicked;
+        let (text, flag) = (bar.first_child().unwrap(), bar.last_child().unwrap());
+        is_grouped(&text, &flag, &w.game_bar.asked.first_child().unwrap());
+
+        w.start_game(Setup { lives: Some(1), ..flags });
+        miss();
+        wait(|| false, Duration::from_millis(500));
+        let text: gtk::Label = find(w.result.root.upcast_ref()).unwrap();
+        let flag = text.next_sibling().unwrap();
+        let picture: gtk::Picture = find(&flag).unwrap();
+        is_grouped(text.upcast_ref(), picture.upcast_ref(), &flag.next_sibling().unwrap());
         w.leave_game();
         w.window.destroy();
     }
