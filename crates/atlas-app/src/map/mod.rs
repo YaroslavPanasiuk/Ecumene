@@ -19,9 +19,9 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, Group, Layer};
-use atlas_core::model::PlaceId;
+use atlas_core::model::{Place, PlaceId};
 use atlas_core::project::Projection;
-use atlas_core::spatial::{Click, Hit};
+use atlas_core::spatial::{Click, DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::Thing;
 use gtk::{gio, glib, glib::subclass::Signal};
 
@@ -351,6 +351,27 @@ impl MapView {
                 Some(gl::Outline { is_water, color, is_marked: color != usual.alpha(1.0) })
             })
             .collect();
+        let usual = theme.land(borders);
+        let places = atlas.iter().flat_map(|a| a.world.places.iter().map(move |p| (a, p)));
+        // Ragged coasts would be too heavy on a map of the world.
+        let coast_width = (1.0 + zoom.log2() / 6.0).clamp(1.0, 1.5);
+        // The coast of each place, and the band around it.
+        let edge = |(a, p): (&Arc<Atlas>, &Place)| {
+            let mark = look.as_ref().map(|look| look.mark(Thing::Place(p.id)));
+            let fill = mark.and_then(|m| theme.mark(m)).unwrap_or(usual[p.color as usize % 6]);
+            let takes_part = mark != Some(Mark::Outside);
+            let coast = if takes_part { theme.coast(fill) } else { theme.faint_coast(fill) };
+            let scale = self.camera().scale;
+            let is_dot = a.index.is_dot(p.id, DOT_THRESHOLD_PX / scale);
+            let reach = if is_dot { 0.0 } else { band_reach(a.index.land_size(p.id), scale) };
+            let band = (borders && takes_part && reach > 0.0)
+                .then(|| (reach * 2.0, theme.band(fill).alpha(1.0)));
+            (Some((coast_width, coast.alpha(1.0))), band)
+        };
+        let (mut coasts, bands): (Vec<_>, Vec<_>) = places.map(edge).unzip();
+        let plain = if look.is_some() { theme.faint_coast(land) } else { theme.coast(land) };
+        let others = world.map_or(0, |w| w.plain.len());
+        coasts.extend(std::iter::repeat_n(Some((coast_width, plain.alpha(1.0))), others));
         let (selected, bright) = self.outlined();
         let bright = bright.and_then(|id| gl::find(world?, id));
         renderer.draw(&gl::Frame {
@@ -359,6 +380,10 @@ impl MapView {
             pixel_ratio,
             ocean: theme.ocean.alpha(1.0),
             border: theme.border.alpha(1.0),
+            coasts: &coasts,
+            bands: &bands,
+            // States have several colours there, but the coast is one line.
+            old_coast: theme.coast(theme.fills[2]).alpha(1.0),
             accent: theme.accent.alpha(1.0),
             disputed: colors::disputed(dark).alpha(0.55),
             borders,
@@ -671,6 +696,18 @@ impl MapView {
     }
 }
 
+/// How far the band around the islands of a small country reaches into the sea, in whole pixels. It goes once
+/// they are large on the screen. `size` is that of all its land, in projected units.
+fn band_reach(size: f32, scale: f32) -> f32 {
+    const WIDEST: f32 = 6.0;
+    const NARROWS_AT: f32 = 100.0;
+    const GONE_AT: f32 = 200.0;
+    if size > mesh::SMALL {
+        return 0.0;
+    }
+    (WIDEST * (GONE_AT - size * scale) / (GONE_AT - NARROWS_AT)).clamp(0.0, WIDEST).round()
+}
+
 /// Hands freed memory back to the system. Without this, about 80 MB of old maps stay with the
 /// allocator after a few changes of projection.
 fn return_memory() {
@@ -726,6 +763,13 @@ mod tests {
         for mark in [Mark::Right, Mark::Wrong, Mark::Answer] {
             assert_eq!(shown(&[(PEAK, mark), (POND, mark)], None), [POND, PEAK], "{mark:?}");
         }
+    }
+
+    #[test]
+    fn small_countries_have_a_band_that_goes_as_they_grow() {
+        let reach = [1e3, 1e4, 1.5e4, 2e4, 9e4].map(|scale| band_reach(0.01, scale));
+        assert_eq!(reach, [6.0, 6.0, 3.0, 0.0, 0.0]);
+        assert_eq!(band_reach(0.05, 1e3), 0.0, "Cuba needs none");
     }
 
     #[test]

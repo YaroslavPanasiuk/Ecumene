@@ -52,11 +52,17 @@ uniform vec2 center;
 uniform vec2 zoom;
 uniform vec2 viewport;
 uniform float width;
+uniform float round_ends;
 out float side;
+// From the start of the line, in pixels, and how long it is.
+out float along_line;
+flat out float extent;
 void main() {
     if (a.x > 1e8 || b.x > 1e8 || a == b) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         side = 0.0;
+        along_line = 0.0;
+        extent = 0.0;
         return;
     }
     vec2 half_view = viewport * 0.5;
@@ -66,17 +72,24 @@ void main() {
     vec2 across = vec2(-along.y, along.x);
     float reach = width * 0.5 + 1.0;
     side = (gl_VertexID & 1) == 0 ? -reach : reach;
-    vec2 p = gl_VertexID < 2 ? pa - along * width * 0.3 : pb + along * width * 0.3;
+    float more = mix(width * 0.3, reach, round_ends);
+    extent = length(pb - pa);
+    along_line = gl_VertexID < 2 ? -more : extent + more;
+    vec2 p = pa + along * along_line;
     gl_Position = vec4((p + across * side) / half_view, 0.0, 1.0);
 }";
 
 const LINE_FRAGMENT: &str = "
 in float side;
+in float along_line;
+flat in float extent;
 uniform vec4 ink;
 uniform float width;
+uniform float round_ends;
 out vec4 color;
 void main() {
-    color = ink * clamp(width * 0.5 + 0.5 - abs(side), 0.0, 1.0);
+    float past = max(max(-along_line, along_line - extent), 0.0) * round_ends;
+    color = ink * clamp(width * 0.5 + 0.5 - length(vec2(side, past)), 0.0, 1.0);
 }";
 
 const DOT_VERTEX: &str = "
@@ -118,6 +131,10 @@ pub struct Level {
     contested: Mesh,
     lakes: Mesh,
     rivers: Mesh,
+    /// Of today's places and then of `land`. Empty for an earlier year.
+    coasts: Mesh,
+    borders: Mesh,
+    islands: Mesh,
 }
 
 /// The features that `Level::lakes` has an item for, in order.
@@ -195,7 +212,13 @@ impl Level {
             })
         };
         let land = world.old.iter().flat_map(|old| &old.land).chain(&world.plain);
+        let today = world.places.iter().map(|p| &p.shape).chain(&world.plain);
+        let today = today.filter(|_| world.old.is_none());
+        let [coasts, borders, islands] = Mesh::edges(today, lod);
         Self {
+            coasts,
+            borders,
+            islands,
             places: Mesh::build(world.places.iter().map(|p| (&p.shape, p.color)), lod),
             land: Mesh::build(land.map(|s| (s, 0)), lod),
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
@@ -228,6 +251,9 @@ struct GpuLevel {
     contested: GpuMesh,
     lakes: GpuMesh,
     rivers: GpuMesh,
+    coasts: GpuMesh,
+    borders: GpuMesh,
+    islands: GpuMesh,
 }
 
 struct GpuDots {
@@ -255,6 +281,12 @@ pub struct Frame<'a> {
     pub pixel_ratio: f32,
     pub ocean: RGBA,
     pub border: RGBA,
+    /// How wide each coast is, and its colour: those of today's places, then of land in none of them.
+    pub coasts: &'a [Option<Stroke>],
+    /// The same for the bands in the sea around the islands of small countries, which hold them together.
+    pub bands: &'a [Option<Stroke>],
+    /// The coast of an earlier year.
+    pub old_coast: RGBA,
     pub accent: RGBA,
     pub disputed: RGBA,
     /// Whether places have lines around them. If not, all `fills` are the same.
@@ -278,7 +310,7 @@ pub struct Frame<'a> {
     /// The colour of each lake that is shown, in the order of `lakes`.
     pub lakes: &'a [Option<RGBA>],
     /// How wide each river that is shown is, and its colour, in the order of `rivers`.
-    pub rivers: &'a [Option<(f32, RGBA)>],
+    pub rivers: &'a [Option<Stroke>],
     /// In the order of `outlined`. Empty outside of games.
     pub outlines: &'a [Option<Outline>],
     /// A feature to emphasize.
@@ -343,6 +375,9 @@ impl Renderer {
             contested: upload(&self.gl, level.contested)?,
             lakes: upload(&self.gl, level.lakes)?,
             rivers: upload(&self.gl, level.rivers)?,
+            coasts: upload(&self.gl, level.coasts)?,
+            borders: upload(&self.gl, level.borders)?,
+            islands: upload(&self.gl, level.islands)?,
         });
         Ok(())
     }
@@ -398,6 +433,9 @@ impl Renderer {
                 level.contested,
                 level.lakes,
                 level.rivers,
+                level.coasts,
+                level.borders,
+                level.islands,
             ] {
                 self.delete(mesh);
             }
@@ -454,8 +492,9 @@ impl Renderer {
             self.areas(outlines, f, true);
         }
         if let Some(level) = ready.filter(|_| f.old) {
-            self.old_map(level, f, f.land);
+            self.old_map(level, f);
         } else if let Some(level) = ready {
+            self.strokes(&level.islands, f, f.bands, true);
             self.fill(&level.land, f, &[f.land; 6], 0.0);
             self.fill_places(&level.places, f);
             if !f.borders {
@@ -481,9 +520,9 @@ impl Renderer {
                 self.fill(&level.disputes, f, &[f.disputed], 7.0);
             }
             if f.borders {
-                self.outline(&level.land, f, f.border, 1.1, None);
-                self.outline(&level.places, f, f.border, 1.1, None);
+                self.outline(&level.borders, f, f.border, 1.1, None);
             }
+            self.strokes(&level.coasts, f, f.coasts, false);
             match f.selected {
                 Some(Hit::Place(id)) => {
                     self.outline(&level.places, f, f.accent, 2.6, Some(id.index()));
@@ -513,7 +552,7 @@ impl Renderer {
 
     /// Draws states of an earlier year on today's land. They reach a little past the coast and are cut
     /// there with the stencil.
-    fn old_map(&self, level: &GpuLevel, f: &Frame, land: RGBA) {
+    fn old_map(&self, level: &GpuLevel, f: &Frame) {
         const LAND: u32 = 1;
         const SELECTED: u32 = 2;
         let gl = &self.gl;
@@ -535,7 +574,7 @@ impl Renderer {
             gl.enable(glow::STENCIL_TEST);
         }
         mark(LAND);
-        self.fill(&level.land, f, &[land; 6], 0.0);
+        self.fill(&level.land, f, &[f.land; 6], 0.0);
         only(LAND, LAND);
         self.fill_places(&level.places, f);
         if f.borders {
@@ -557,8 +596,8 @@ impl Renderer {
         }
         // Coasts are the outlines of land, without the borders inside it.
         only(0, LAND);
-        let coast = if f.borders { f.border } else { land };
-        self.outline(&level.land, f, coast, 1.1, None);
+        // Only its outer half is seen.
+        self.outline(&level.land, f, f.old_coast, 2.2, None);
         if let Some(item) = selected.and_then(|i| level.places.items.get(i)) {
             unsafe { gl.color_mask(false, false, false, false) };
             mark(SELECTED);
@@ -599,9 +638,7 @@ impl Renderer {
     /// Rivers, then the lakes that they run through.
     fn waters(&self, level: &GpuLevel, f: &Frame) {
         let shown = in_view(f);
-        for ((width, ink), ranges) in strokes(&level.rivers.items, f.rivers, &shown) {
-            self.lines(&level.rivers, f, ink, width, ranges);
-        }
+        self.strokes(&level.rivers, f, f.rivers, false);
         let lakes = level.lakes.items.iter().zip(f.lakes);
         let lakes: Vec<_> = lakes.filter(|(item, _)| shown(item)).collect();
         let lakes = lakes.into_iter().filter_map(|(item, ink)| Some((item, (*ink)?)));
@@ -733,6 +770,21 @@ impl Renderer {
         }
     }
 
+    /// Draws the lines of each visible item in a style of its own. `round` is for wide ones, whose corners
+    /// would show.
+    fn strokes(&self, mesh: &GpuMesh, f: &Frame, styles: &[Option<Stroke>], round: bool) {
+        unsafe {
+            self.gl.use_program(Some(self.line));
+            let is_round = self.uniform(self.line, "round_ends");
+            self.gl.uniform_1_f32(is_round.as_ref(), f32::from(u8::from(round)));
+        }
+        for ((width, ink), ranges) in strokes(&mesh.items, styles, in_view(f)) {
+            self.lines(mesh, f, ink, width, ranges);
+        }
+        let is_round = unsafe { self.uniform(self.line, "round_ends") };
+        unsafe { self.gl.uniform_1_f32(is_round.as_ref(), 0.0) };
+    }
+
     /// Outlines every visible item, or just one.
     fn outline(&self, mesh: &GpuMesh, f: &Frame, ink: RGBA, width: f32, only: Option<usize>) {
         let ranges = match only {
@@ -824,7 +876,7 @@ fn distinct(colors: impl Iterator<Item = RGBA>) -> Vec<RGBA> {
 }
 
 /// The width and colour of a line.
-type Stroke = (f32, RGBA);
+pub type Stroke = (f32, RGBA);
 
 /// Lines of the shown items for each width and colour, the thinnest first.
 fn strokes(

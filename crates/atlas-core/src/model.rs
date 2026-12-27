@@ -89,6 +89,25 @@ impl Shape {
         place && self.lods.iter().flatten().all(polygon)
     }
 
+    /// The side of a square as large as all parts together.
+    pub fn land_size(&self) -> f32 {
+        // Around the first corner, as tiny islands would be lost in the rounding otherwise.
+        let area = |ring: &Vec<Pt>| {
+            let Some(from) = ring.first() else { return 0.0 };
+            let at = |p: &Pt| [p[0] - from[0], p[1] - from[1]];
+            let cross = |w: &[Pt]| {
+                let (a, b) = (at(&w[0]), at(&w[1]));
+                a[0] * b[1] - a[1] * b[0]
+            };
+            ring.windows(2).map(cross).sum::<f32>().abs() / 2.0
+        };
+        let land = |polygon: &Polygon| {
+            let mut rings = polygon.rings.iter().map(area);
+            rings.next().unwrap_or(0.0) - rings.sum::<f32>()
+        };
+        self.lods[2].iter().map(land).sum::<f32>().max(0.0).sqrt()
+    }
+
     /// The longer side of the largest part.
     pub fn main_part_size(&self) -> f32 {
         let b = self.main_part();

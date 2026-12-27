@@ -85,6 +85,22 @@ impl Theme {
         if borders { self.fills } else { [self.fills[2]; 6] }
     }
 
+    /// Where land of a colour meets the sea. It has to show islands that are little more than their coast.
+    pub fn coast(&self, land: Rgb) -> Rgb {
+        let (_, chroma, hue) = to_oklch(land);
+        oklch(if self.dark { 0.76 } else { 0.52 }, chroma * 1.2, hue)
+    }
+
+    /// The same for places that take no part in a game, which should not draw the eye.
+    pub fn faint_coast(&self, land: Rgb) -> Rgb {
+        mix(land, self.coast(land), 0.4)
+    }
+
+    /// The sea around a small country.
+    pub fn band(&self, land: Rgb) -> Rgb {
+        mix(self.ocean, self.coast(land), 0.4)
+    }
+
     /// Land without a state on the map of an earlier year.
     pub fn empty_land(&self) -> Rgb {
         oklch(if self.dark { 0.32 } else { 0.85 }, 0.0, 0.0)
@@ -313,6 +329,26 @@ mod tests {
             for other in theme.fills.iter().chain([&theme.ocean]) {
                 let d = distance(empty, *other);
                 assert!(d >= 0.04, "{name}: {d} from {other:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn small_islands_stand_out_from_the_sea() {
+        let bright = |c| ((lightness(c) + 16.0) / 116.0).powi(3) + 0.05;
+        let contrast = |a, b| {
+            let (a, b): (f32, f32) = (bright(a), bright(b));
+            a.max(b) / a.min(b)
+        };
+        for (name, theme) in themes() {
+            for land in theme.fills.into_iter().chain([theme.empty_land()]) {
+                let coast = contrast(theme.coast(land), theme.ocean);
+                assert!(coast >= 3.0, "{name}: {coast} for the coast of {land:?}");
+                let band = theme.band(land);
+                for other in [theme.ocean, theme.coast(land)] {
+                    let d = distance(band, other);
+                    assert!(d >= 0.08, "{name}: {d} between a band and {other:?}");
+                }
             }
         }
     }
