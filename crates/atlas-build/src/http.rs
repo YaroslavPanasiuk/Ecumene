@@ -1,6 +1,7 @@
 //! Downloads with a file cache.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, ensure};
@@ -105,23 +106,51 @@ pub fn parallel<T: Sync, R: Send>(
     threads: usize,
     f: impl Fn(&T) -> Result<R> + Sync,
 ) -> Result<Vec<R>> {
-    let size = items.len().div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        let work: Vec<_> = items
-            .chunks(size)
-            .map(|chunk| scope.spawn(|| chunk.iter().map(&f).collect::<Result<Vec<R>>>()))
-            .collect();
-        let mut out = Vec::new();
-        for w in work {
-            out.extend(w.join().map_err(|_| anyhow::anyhow!("a download thread panicked"))??);
+    let next = AtomicUsize::new(0);
+    // Each takes the next item when it is free, as some take far longer than others.
+    let work = || {
+        let mut done = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Relaxed);
+            let Some(item) = items.get(i) else { return done };
+            let result = f(item);
+            let failed = result.is_err();
+            done.push((i, result));
+            if failed {
+                // Nobody needs the rest.
+                next.store(items.len(), Relaxed);
+            }
         }
-        Ok(out)
-    })
+    };
+    let mut done = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..threads.max(1)).map(|_| scope.spawn(work)).collect();
+        let mut done = Vec::new();
+        for t in threads {
+            done.extend(t.join().map_err(|_| anyhow::anyhow!("a thread panicked"))?);
+        }
+        anyhow::Ok(done)
+    })?;
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, result)| result).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn work_in_parallel_keeps_its_order_and_errors() {
+        let items: Vec<u64> = (0..20).collect();
+        let slow_first = |n: &u64| {
+            std::thread::sleep(Duration::from_millis(20 - n));
+            Ok(n * 2)
+        };
+        let doubled: Vec<u64> = items.iter().map(|n| n * 2).collect();
+        assert_eq!(parallel(&items, 4, slow_first).unwrap(), doubled);
+        let fails = |n: &u64| if *n == 7 { Err(anyhow!("seven")) } else { Ok(*n) };
+        assert_eq!(parallel(&items, 4, fails).unwrap_err().to_string(), "seven");
+        assert!(parallel(&[], 4, slow_first).unwrap().is_empty());
+    }
 
     #[test]
     fn rejects_wrong_checksum() {

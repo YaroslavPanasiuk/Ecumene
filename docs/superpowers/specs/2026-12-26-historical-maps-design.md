@@ -8,7 +8,8 @@ that line.
 
 ## What
 
-**The maps.** 1250 BC, 500 BC, 323 BC, AD 117, 800, 1279, 1492, 1815, 1914 and 1938. Each shows one year.
+**The maps.** 1250 BC, 500 BC, 323 BC, AD 117, 565, 800, 1279, 1492, 1650, 1783, 1815, 1880, 1914, 1938 and 1989.
+Each shows one year. (565, 1650, 1783, 1880 and 1989 were added on 2026-12-27.)
 
 **Choosing one.** A new section at the top of the Advanced window:
 
@@ -73,7 +74,7 @@ What a look at the source showed, and what follows:
 - Descriptions are fetched once, kept in the repository with their article and revision, and read through
   before release. Building the maps then needs no Wikipedia. Fetching must be slow and obey Wikipedia's
   limits: it refused bulk requests on 2026-12-26.
-- For 1914 and 1938, every country of today is checked: it has a state, or is on a list of accepted gaps.
+- For 1914, 1938 and 1989, every country of today is checked: it has a state, or is on a list of accepted gaps.
   For earlier years, only plain mistakes are corrected, because empty land may be right.
 - Borders of early states are estimates. The side pane says so for maps before 1815. **(call)**
 
@@ -106,5 +107,5 @@ for today's places; the layout of the file; where the year sits on the map; the 
 ## Done when
 
 - Tests cover rulers, groups, gaps, corrections, damaged files, and switching between maps and games.
-- A check over the real file shows ten maps, with a name, dates, link and description for every state.
+- A check over the real file shows all maps, with a name, dates, link and description for every state.
 - The owner has looked at all ten maps in the app.

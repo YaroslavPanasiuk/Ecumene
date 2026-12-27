@@ -14,10 +14,11 @@ const MAGIC: &[u8] = b"ECUHIST\0";
 const VERSION: u32 = 2;
 
 /// The years that have a map. Years BC are negative; there is no year 0.
-pub const YEARS: [i32; 10] = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938];
+pub const YEARS: [i32; 15] =
+    [-1250, -500, -323, 117, 565, 800, 1279, 1492, 1650, 1783, 1815, 1880, 1914, 1938, 1989];
 
 /// Those whose states are sorted into continents. Older maps have too few, or too little of the world.
-pub const YEARS_WITH_CONTINENTS: [i32; 3] = [1815, 1914, 1938];
+pub const YEARS_WITH_CONTINENTS: [i32; 6] = [1783, 1815, 1880, 1914, 1938, 1989];
 
 /// What the game menu needs: the continents of each state of each year, in order.
 pub type Index = Vec<(i32, Vec<Vec<Continent>>)>;
