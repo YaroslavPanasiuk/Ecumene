@@ -939,7 +939,7 @@ mod tests {
         assert!(wait(is_in_view, Duration::from_secs(5)), "it stays there");
         let scroll = scroll.downcast_ref::<gtk::ScrolledWindow>().unwrap().vadjustment();
         scroll.set_value(0.0);
-        titled::<adw::SpinRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
+        titled::<adw::ComboRow>(dialog.upcast_ref(), "Lives").unwrap().set_visible(false);
         wait(|| false, Duration::from_millis(300));
         assert_eq!(scroll.value(), 0.0, "the player has scrolled back");
         w.window.destroy();
@@ -956,7 +956,7 @@ mod tests {
         let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
         assert!(!rules.is_expanded());
         assert_eq!(rules.subtitle(), "Usual rules");
-        let lives: adw::SpinRow = titled(dialog.upcast_ref(), "Lives").unwrap();
+        let lives: adw::ComboRow = titled(dialog.upcast_ref(), "Lives").unwrap();
         let limit: adw::ComboRow = titled(dialog.upcast_ref(), "Number of Questions").unwrap();
         let number: adw::EntryRow = titled(dialog.upcast_ref(), "Custom Number").unwrap();
         for row in [lives.upcast_ref::<gtk::Widget>(), limit.upcast_ref(), number.upcast_ref()] {
@@ -965,7 +965,7 @@ mod tests {
         let pick: adw::ComboRow = titled(dialog.upcast_ref(), "Which Questions").unwrap();
         assert!(!pick.is_ancestor(&rules));
 
-        lives.set_value(3.0);
+        lives.set_selected(1);
         assert_eq!(rules.subtitle(), "3 lives");
         limit.set_selected(2);
         assert_eq!(rules.subtitle(), "20 questions · 3 lives");
@@ -979,6 +979,27 @@ mod tests {
         rules.set_expanded(false);
         assert!(!rules.is_expanded());
         assert_eq!(rules.subtitle(), "7 questions · 3 lives");
+
+        let own: adw::EntryRow = titled(dialog.upcast_ref(), "Number of Lives").unwrap();
+        let repeat: adw::SwitchRow = titled(dialog.upcast_ref(), "Repeat Mistakes").unwrap();
+        assert!(!own.is_visible() && !repeat.is_active());
+        lives.set_selected(5);
+        own.set_text("");
+        assert!(own.is_visible() && rules.is_expanded());
+        assert_eq!(rules.subtitle(), "Enter a number of lives");
+        // Lives that mean nothing do not have to make sense.
+        repeat.set_active(true);
+        assert!(!lives.is_visible() && !own.is_visible());
+        assert_eq!(rules.subtitle(), "7 questions · Mistakes are repeated");
+        pick.set_selected(2);
+        assert!(!repeat.is_visible() && !lives.is_visible());
+        assert_eq!(rules.subtitle(), "7 questions");
+        pick.set_selected(0);
+        repeat.set_active(false);
+        assert!(lives.is_visible() && own.is_visible());
+        assert_eq!(lives.selected(), 5);
+        lives.set_selected(4);
+        assert_eq!(rules.subtitle(), "7 questions · Unlimited lives");
         w.window.destroy();
     }
 

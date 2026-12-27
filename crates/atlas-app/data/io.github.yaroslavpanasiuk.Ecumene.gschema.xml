@@ -116,7 +116,11 @@
     </key>
     <key name="game-lives" type="u">
       <default>1</default>
-      <summary>How many mistakes ended the last game</summary>
+      <summary>How many mistakes ended the last game, or 0 if none did</summary>
+    </key>
+    <key name="game-repeat" type="b">
+      <default>false</default>
+      <summary>Whether missed questions came back in the last game until each was answered</summary>
     </key>
     <key name="game-pick" type="s">
       <default>'random'</default>
