@@ -13,11 +13,14 @@ pub struct Image {
     url: String,
     /// Set when the licence asks for attribution.
     credit: Option<String>,
+    sha1: String,
 }
 
 pub struct Flag {
     pub png: Vec<u8>,
     pub credit: Option<String>,
+    /// Of the file on Commons, which changes when somebody uploads another picture.
+    pub sha1: String,
 }
 
 const API: &str = "https://commons.wikimedia.org/w/api.php";
@@ -32,13 +35,13 @@ pub fn fetch(files: &[String], cache: &Path) -> Result<HashMap<String, Flag>> {
     let mut images = HashMap::new();
     for batch in names.chunks(BATCH) {
         let titles = batch.iter().map(|n| format!("File:{n}")).collect::<Vec<_>>().join("|");
-        let json = http::daily(&format!("{API} {titles}"), cache, || {
+        let json = http::daily(&format!("{API} sha1 {titles}"), cache, || {
             http::send(|| {
                 let form = [
                     ("action", "query"),
                     ("format", "json"),
                     ("prop", "imageinfo"),
-                    ("iiprop", "url|extmetadata"),
+                    ("iiprop", "url|sha1|extmetadata"),
                     ("iiextmetadatafilter", "LicenseShortName|Artist"),
                     ("iiurlwidth", WIDTH),
                     ("titles", titles.as_str()),
@@ -54,7 +57,7 @@ pub fn fetch(files: &[String], cache: &Path) -> Result<HashMap<String, Flag>> {
     let flags = http::parallel(&wanted, 3, |(file, image)| {
         let png = http::daily(&image.url, cache, || http::get(&image.url))?;
         anyhow::ensure!(png.starts_with(b"\x89PNG"), "{} is not a PNG image", image.url);
-        Ok(((*file).clone(), Flag { png, credit: image.credit.clone() }))
+        Ok(((*file).clone(), Flag { png, credit: image.credit.clone(), sha1: image.sha1.clone() }))
     })?;
     Ok(flags.into_iter().collect())
 }
@@ -79,6 +82,8 @@ struct Page {
 #[derive(Deserialize)]
 struct Info {
     thumburl: Option<String>,
+    #[serde(default)]
+    sha1: String,
     #[serde(default)]
     extmetadata: HashMap<String, Meta>,
 }
@@ -111,7 +116,8 @@ fn parse(json: &[u8]) -> Result<HashMap<String, Image>> {
                 artist if artist.is_empty() => format!("Wikimedia Commons, {licence}"),
                 artist => format!("{artist}, {licence}"),
             });
-            out.insert(page.title.trim_start_matches("File:").to_string(), Image { url, credit });
+            let image = Image { url, credit, sha1: info.sha1 };
+            out.insert(page.title.trim_start_matches("File:").to_string(), image);
         }
     }
     Ok(out)
@@ -134,7 +140,7 @@ fn plain_text(html: &str) -> String {
 }
 
 /// Undoes percent-encoding and underscores, giving the title Commons uses.
-fn file_name(encoded: &str) -> String {
+pub fn file_name(encoded: &str) -> String {
     let bytes = encoded.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -160,7 +166,7 @@ mod tests {
     #[test]
     fn reads_thumbnails_and_licences() {
         let json = r#"{"query":{"normalized":[{"from":"File:Flag_of_A.svg","to":"File:Flag of A.svg"}],
-          "pages":{"1":{"title":"File:Flag of A.svg","imageinfo":[{"thumburl":"https://x/a.png",
+          "pages":{"1":{"title":"File:Flag of A.svg","imageinfo":[{"thumburl":"https://x/a.png","sha1":"a1",
             "extmetadata":{"LicenseShortName":{"value":"Public domain"}}}]},
           "2":{"title":"File:Flag of B.svg","imageinfo":[{"thumburl":"https://x/b.png",
             "extmetadata":{"LicenseShortName":{"value":"CC BY-SA 3.0"},"Artist":{"value":"<a href=\"x\">Ann &amp; Bo</a>"}}}]},
@@ -170,7 +176,8 @@ mod tests {
             "extmetadata":{"LicenseShortName":{"value":"OGL-om 1.0"}}}]},
           "-1":{"title":"File:Gone.svg","missing":""}}}}"#;
         let found = parse(json.as_bytes()).unwrap();
-        assert_eq!(found["Flag of A.svg"], Image { url: "https://x/a.png".into(), credit: None });
+        let a = Image { url: "https://x/a.png".into(), credit: None, sha1: "a1".into() };
+        assert_eq!(found["Flag of A.svg"], a);
         assert_eq!(found["Flag of B.svg"].credit.as_deref(), Some("Ann & Bo, CC BY-SA 3.0"));
         assert_eq!(found["Flag of D.svg"].credit.as_deref(), Some("Wikimedia Commons, OGL-om 1.0"));
         assert_eq!(found.len(), 3, "unclear licences are left out");

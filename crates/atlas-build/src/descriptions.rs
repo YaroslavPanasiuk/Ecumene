@@ -106,8 +106,8 @@ struct Renamed {
     to: String,
 }
 
-#[derive(Deserialize)]
-struct Page {
+#[derive(Deserialize, Clone)]
+pub struct Page {
     title: String,
     #[serde(default)]
     extract: String,
@@ -115,28 +115,59 @@ struct Page {
     revisions: Vec<Revision>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct Revision {
     revid: u64,
+    /// The source, if it was asked for.
+    #[serde(default)]
+    slots: Slots,
 }
 
-/// Reads an answer to a request for some titles.
-fn parse(json: &[u8], asked: &[String]) -> Result<Texts> {
+#[derive(Deserialize, Clone, Default)]
+struct Slots {
+    #[serde(default)]
+    main: Slot,
+}
+
+#[derive(Deserialize, Clone, Default)]
+struct Slot {
+    #[serde(rename = "*", default)]
+    text: String,
+}
+
+impl Page {
+    /// Its revision and the source of that. Pages that exist have one.
+    pub fn source(&self) -> (u64, &str) {
+        self.revisions.first().map_or((0, ""), |r| (r.revid, &r.slots.main.text))
+    }
+}
+
+/// The pages of an answer by the titles that were asked for, without those that do not exist.
+pub fn pages(json: &[u8], asked: &[String]) -> Result<HashMap<String, Page>> {
     let query = serde_json::from_slice::<Answer>(json).context("reading Wikipedia's answer")?.query;
     let follow = |title: &str, renamed: &[Renamed]| {
         renamed.iter().find(|r| r.from == title).map_or(title.to_string(), |r| r.to.clone())
     };
+    let page = |title: &String| {
+        let found = follow(&follow(title, &query.normalized), &query.redirects);
+        let page = query.pages.values().find(|p| p.title == found && !p.revisions.is_empty())?;
+        Some((title.clone(), page.clone()))
+    };
+    Ok(asked.iter().filter_map(page).collect())
+}
+
+/// Reads an answer to a request for some titles.
+fn parse(json: &[u8], asked: &[String]) -> Result<Texts> {
+    let pages = pages(json, asked)?;
     let mut texts = Texts::new();
     let mut missing = Vec::new();
     for title in asked {
-        let found = follow(&follow(title, &query.normalized), &query.redirects);
-        let page = query.pages.values().find(|p| p.title == found && !p.extract.is_empty());
-        let Some((page, revision)) = page.and_then(|p| Some((p, p.revisions.first()?))) else {
+        let Some(page) = pages.get(title).filter(|p| !p.extract.is_empty()) else {
             missing.push(title.as_str());
             continue;
         };
         let text = first_sentences(&tidy(&page.extract), SENTENCES).to_string();
-        texts.insert(title.clone(), Text { text, revision: revision.revid, edited: false });
+        texts.insert(title.clone(), Text { text, revision: page.source().0, edited: false });
     }
     ensure!(missing.is_empty(), "Wikipedia has no article for: {}", missing.join(", "));
     Ok(texts)

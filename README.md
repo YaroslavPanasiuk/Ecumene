@@ -12,9 +12,10 @@ offline, and refreshes its data once a month.
   short description. Borders before 1815 are estimates.
 - Play a game: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the fifteen earlier years. Set a time limit for each question and a number of lives if you like. After a mistake
-  the answer is shown for five seconds; click the map or press Space to go on sooner. Every combination has its own
-  best score and best time. Sounds can be turned off in the menu.
+  the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Set a time limit
+  for each question and a number of lives if you like. After a mistake the answer is shown for five seconds; click
+  the map or press Space to go on sooner. Every combination has its own best score and best time. Sounds can be
+  turned off in the menu.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.
@@ -72,6 +73,9 @@ ids to approve: start the job by hand and paste them if the change is real.
   `cargo run --release -p atlas-build -- geography --into assets/world.ecu`.
 - **Correct a state of an earlier year:** edit `data/history.toml`, or its text in `data/descriptions.toml` with
   `edited = true`. Then run the `descriptions` command if it has another article, and the `history` command.
+- **Correct or add a capital or flag of an earlier year:** edit `data/old_facts.toml`, then run the `history`
+  command. `cargo run --release -p atlas-build -- proposals --year 1914 --topic flag` prints entries to check for
+  states that have none.
 
 ## Licences
 

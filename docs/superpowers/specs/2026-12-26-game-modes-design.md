@@ -113,7 +113,7 @@ heading "Countries" reads "States", and Famous or All is a row "Which Ones".
 | Seas | oceans, seas | 50 | 69 |
 | Bays | bays, gulfs | 18 | 90 |
 | Straits | straits | 6 | 33 |
-| Lakes | lakes, reservoirs | 85 | 328 |
+| Lakes | lakes, reservoirs | 82 | 324 |
 | Rivers | rivers | 77 | 341 |
 | Peaks | peaks | 50 | 276 |
 | Ranges | mountain ranges | 75 | 219 |

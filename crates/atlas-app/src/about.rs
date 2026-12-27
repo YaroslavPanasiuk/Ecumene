@@ -50,7 +50,8 @@ pub fn present(parent: &impl IsA<gtk::Widget>, atlas: Option<&Atlas>) {
     about.add_legal_section(&tr("Map data"), None, gtk::License::Custom, Some(&sources(atlas)));
     if let Some(atlas) = atlas {
         about.set_debug_info(&format!("Map data: {}", atlas.world.data_version));
-        let credits: Vec<&str> = atlas.world.credits.iter().map(String::as_str).collect();
+        let credits = atlas.world.credits.iter().chain(atlas.catalogs.credits());
+        let credits: Vec<&str> = credits.map(String::as_str).collect();
         if !credits.is_empty() {
             about.add_credit_section(Some(&tr("Flags")), &credits);
         }

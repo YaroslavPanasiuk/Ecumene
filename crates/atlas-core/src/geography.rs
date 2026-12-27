@@ -158,6 +158,7 @@ pub enum Form {
 pub struct Play {
     /// Where it is, by level of detail, if its form is only a name.
     pub outline: [Vec<Polygon>; 3],
+    /// Empty if games never ask about it.
     pub continents: Vec<Continent>,
     /// The smallest feature that it belongs to, as the Adriatic does to the Mediterranean.
     pub part_of: Option<FeatureId>,

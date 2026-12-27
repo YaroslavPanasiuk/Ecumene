@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:47+0200\n"
+"POT-Creation-Date: 2026-12-27 18:52+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -61,7 +61,7 @@ msgstr ""
 msgid "Map data"
 msgstr ""
 
-#: crates/atlas-app/src/about.rs:55
+#: crates/atlas-app/src/about.rs:56
 msgid "Flags"
 msgstr ""
 
@@ -169,9 +169,8 @@ msgid "Everything"
 msgstr ""
 
 #. Translators: which countries the map shows.
-#. Translators: heading for the choice of what to ask about the states of an earlier year.
-#: crates/atlas-app/src/advanced.rs:87 crates/atlas-app/src/game_menu.rs:279
-#: crates/atlas-app/src/game_menu.rs:376
+#: crates/atlas-app/src/advanced.rs:87 crates/atlas-app/src/game_menu.rs:282
+#: crates/atlas-app/src/game_menu.rs:400
 msgid "Countries"
 msgstr ""
 
@@ -183,7 +182,7 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: crates/atlas-app/src/advanced.rs:124 crates/atlas-app/src/game_menu.rs:277
+#: crates/atlas-app/src/advanced.rs:124 crates/atlas-app/src/game_menu.rs:280
 msgid "Map"
 msgstr ""
 
@@ -259,141 +258,142 @@ msgstr ""
 msgid "Deserts"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:136
+#: crates/atlas-app/src/game_menu.rs:142
 msgid "Choose what to guess"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:139
+#: crates/atlas-app/src/game_menu.rs:145
 msgid "Choose where to play"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:143
+#: crates/atlas-app/src/game_menu.rs:149
 msgid "There is nothing to ask here"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:144
+#: crates/atlas-app/src/game_menu.rs:150
 msgid "1 question"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:145
+#: crates/atlas-app/src/game_menu.rs:151
 #, rust-format
 msgid "{} questions"
 msgstr ""
 
 #. Translators: such as "50 of 170 questions", if the player wants fewer than there are.
-#: crates/atlas-app/src/game_menu.rs:147
+#: crates/atlas-app/src/game_menu.rs:153
 #, rust-format
 msgid "{} of {} questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:150 crates/atlas-app/src/game_ui.rs:306
+#: crates/atlas-app/src/game_menu.rs:156 crates/atlas-app/src/game_ui.rs:306
 #, rust-format
 msgid "Best: {}"
 msgstr ""
 
 #. Translators: which list of countries a game uses.
-#: crates/atlas-app/src/game_menu.rs:229
+#: crates/atlas-app/src/game_menu.rs:234
 msgid "Count as Countries"
 msgstr ""
 
 #. Translators: whether a game asks about all lakes and so on, or only about the famous ones.
-#: crates/atlas-app/src/game_menu.rs:234
+#: crates/atlas-app/src/game_menu.rs:239
 msgid "Which Ones"
 msgstr ""
 
 #. Translators: such as only the famous lakes.
-#: crates/atlas-app/src/game_menu.rs:236
+#: crates/atlas-app/src/game_menu.rs:241
 msgid "Famous"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:236 crates/atlas-app/src/game_menu.rs:237
+#: crates/atlas-app/src/game_menu.rs:241 crates/atlas-app/src/game_menu.rs:242
 msgid "All"
 msgstr ""
 
 #. Translators: a number of questions that the player types.
-#: crates/atlas-app/src/game_menu.rs:240 crates/atlas-app/src/game_menu.rs:244
+#: crates/atlas-app/src/game_menu.rs:245 crates/atlas-app/src/game_menu.rs:249
 msgid "Custom"
 msgstr ""
 
 #. Translators: there is no limit for the time.
-#: crates/atlas-app/src/game_menu.rs:242
+#: crates/atlas-app/src/game_menu.rs:247
 msgid "No Limit"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:243
+#: crates/atlas-app/src/game_menu.rs:248
 #, rust-format
 msgid "{} seconds"
 msgstr ""
 
 #. Translators: how many mistakes a player can make in a game.
-#: crates/atlas-app/src/game_menu.rs:255
+#: crates/atlas-app/src/game_menu.rs:260
 msgid "Lives"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:256
+#: crates/atlas-app/src/game_menu.rs:261
 msgid "How many mistakes end the game"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:264
+#: crates/atlas-app/src/game_menu.rs:269
 msgid "Nature"
 msgstr ""
 
 #. Translators: all continents.
-#: crates/atlas-app/src/game_menu.rs:268
+#: crates/atlas-app/src/game_menu.rs:273
 msgid "World"
 msgstr ""
 
 #. Translators: heading for the choice of continents.
-#: crates/atlas-app/src/game_menu.rs:272
+#: crates/atlas-app/src/game_menu.rs:277
 msgid "Where"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:292
+#: crates/atlas-app/src/game_menu.rs:294
 msgid "Questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:293
+#: crates/atlas-app/src/game_menu.rs:295
 msgid "Number of Questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:294
+#: crates/atlas-app/src/game_menu.rs:296
 msgid "Time per Question"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:295
+#: crates/atlas-app/src/game_menu.rs:297
 msgid "Seconds per Question"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:298
+#: crates/atlas-app/src/game_menu.rs:300
 msgid "Gray Out Guessed Places"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:299
+#: crates/atlas-app/src/game_menu.rs:301
 msgid "Without it, clicking one again is a mistake"
 msgstr ""
 
 #. Translators: heading for the rules of a game.
-#: crates/atlas-app/src/game_menu.rs:337
+#: crates/atlas-app/src/game_menu.rs:335
 msgid "Game"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:355
+#: crates/atlas-app/src/game_menu.rs:376
 msgid "Enter a number of questions"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:358
+#: crates/atlas-app/src/game_menu.rs:379
 msgid "Enter a number of seconds"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:376
+#. Translators: heading for the choice of what to ask about the states of an earlier year.
+#: crates/atlas-app/src/game_menu.rs:398
 msgid "States"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:457
+#: crates/atlas-app/src/game_menu.rs:486
 msgid "_Start"
 msgstr ""
 
-#: crates/atlas-app/src/game_menu.rs:526
+#: crates/atlas-app/src/game_menu.rs:555
 msgid "Play"
 msgstr ""
 

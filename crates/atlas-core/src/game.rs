@@ -278,7 +278,7 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
     let place = &world.places[id.index()];
     let fits = |other: &Place| match topic {
         Topic::Location => other.name == place.name,
-        Topic::Capital => other.facts.capital == place.facts.capital,
+        Topic::Capital => other.capital() == place.capital(),
         Topic::Flag => same_flag(place, other),
         Topic::Nature(_) => false,
     };
@@ -289,8 +289,8 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
     let answers = among.iter().copied().filter(is_right).collect();
     let prompt = match topic {
         Topic::Location | Topic::Nature(_) => Prompt::Name(place.name.clone()),
-        Topic::Capital => Prompt::Capital(place.facts.capital.clone().unwrap_or_default()),
-        Topic::Flag => Prompt::Flag(place.flag_png.clone().unwrap_or_default()),
+        Topic::Capital => Prompt::Capital(place.capital().unwrap_or_default().into()),
+        Topic::Flag => Prompt::Flag(place.flag().unwrap_or_default().to_vec()),
     };
     Question { prompt, thing: Thing::Place(id), answers, topic }
 }
@@ -843,8 +843,8 @@ mod tests {
         }
     }
 
-    fn old_game(era: crate::history::Era) -> (World, Game) {
-        let setup = Setup { year: Some(era.year), ..setup(&[Topic::Location]) };
+    fn old_game(era: crate::history::Era, topic: Topic) -> (World, Game) {
+        let setup = Setup { year: Some(era.year), ..setup(&[topic]) };
         let world = era.into_world(crate::fixtures::tiny_world());
         let game = Game::new(&world, &setup, 1).unwrap();
         (world, game)
@@ -852,7 +852,7 @@ mod tests {
 
     #[test]
     fn a_game_on_an_old_map_is_won_by_clicking_each_state() {
-        let (world, mut game) = old_game(crate::fixtures::tiny_era());
+        let (world, mut game) = old_game(crate::fixtures::tiny_era(), Topic::Location);
         let index = crate::spatial::SpatialIndex::new(&world);
         let click = |p| index.click(&world, p, 100.0, |_| true);
         assert_eq!(game.total(), 2);
@@ -870,7 +870,36 @@ mod tests {
     fn old_states_with_one_name_are_both_right() {
         let mut era = crate::fixtures::tiny_era();
         era.states[1].name = era.states[0].name.clone();
-        let (_, game) = old_game(era);
+        let (_, game) = old_game(era, Topic::Location);
         assert_eq!(game.question().unwrap().answers.len(), 2);
+    }
+
+    #[test]
+    fn two_states_with_one_capital_are_both_right() {
+        let mut era = crate::fixtures::tiny_era();
+        era.states[1].capital = era.states[0].capital.clone();
+        let (_, mut game) = old_game(era, Topic::Capital);
+        assert_eq!(game.total(), 2);
+        let question = game.question().unwrap();
+        assert_eq!(question.prompt, Prompt::Capital("Old City".into()));
+        let asked = question.thing;
+        let other = if asked == at(0) { at(1) } else { at(0) };
+        assert_eq!(game.judge(&on(other)), Verdict::Found(other));
+        assert_eq!(game.mark(asked), Mark::Found);
+    }
+
+    #[test]
+    fn states_without_a_known_capital_are_not_right_for_each_other() {
+        let (_, mut game) = old_game(crate::fixtures::tiny_era(), Topic::Capital);
+        let lost = Verdict::Lost { clicked: Some(at(1)), answer: at(0) };
+        assert_eq!((game.total(), game.judge(&on(at(1)))), (1, lost));
+    }
+
+    #[test]
+    fn a_state_with_its_rulers_flag_is_right_for_it() {
+        let (_, mut game) = old_game(crate::fixtures::tiny_era(), Topic::Flag);
+        assert_eq!(game.total(), 1, "the colony is not asked for it");
+        assert_eq!(game.question().unwrap().prompt, Prompt::Flag(vec![7]));
+        assert_eq!(game.judge(&on(at(1))), Verdict::Won);
     }
 }

@@ -37,7 +37,7 @@ Tajo = "Tagus"
 "Verkhniy Yenisey" = "Yenisei"
 Yenisey = "Yenisei"
 
-# Seas, bays and straits, and parts of lakes and ranges, by the smallest one that they belong to. In a game, a
+# Seas, bays and straits, and parts of lakes, rivers and ranges, by the smallest one that they belong to. In a game, a
 # click on a part is also right for the whole. Where sources disagree, as about the Norwegian Sea, one ocean was chosen.
 [parts]
 "North Atlantic Ocean" = [
@@ -299,6 +299,18 @@ Yenisey = "Yenisei"
 ]
 "Great Slave Lake" = [
     "McLeod Bay",
+]
+Nile = [
+    "Blue Nile",
+    "White Nile",
+]
+"White Nile" = [
+    "Albert Nile",
+    "Mountain Nile",
+    "Victoria Nile",
+]
+"Blue Nile" = [
+    "Abay",
 ]
 "Transantarctic Mountains" = [
     "Pensacola Mountains",
@@ -1567,3 +1579,20 @@ name = "Western Ghats"
 kind = "range"
 near = [77.3, 9.5]
 rename = "Southern Ghats"
+
+# The source has these as lakes. They stay on the map, but no game asks to find them as one.
+
+[[change]]
+name = "North Channel"
+kind = "lake"
+continents = []
+
+[[change]]
+name = "Saginaw Bay"
+kind = "lake"
+continents = []
+
+[[change]]
+name = "St. Marys River"
+kind = "lake"
+continents = []

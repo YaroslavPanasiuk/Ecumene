@@ -1,0 +1,5903 @@
+# Capitals and flags of states of earlier years, which only games show. Each was checked against the state's
+# article in the English Wikipedia: `revision` is the one that was read. Where it left doubt, the article about the
+# city or the flag decided. If something changed during a year, what was in use for most of it counts.
+# `atlas-build proposals` prints entries for states that have none.
+# A year is only used once it is in `complete`. All of its states then need an entry or a reason under `none`.
+# `sha1` is of the flag's file that was looked at. If the file is replaced, the build stops and says the new one.
+# `at` is longitude and latitude, and only used to check that the capital is in its state.
+
+[complete]
+capital = [-1250, -500, -323, 117, 800, 1279, 1492, 1815, 1914, 1938]
+flag = [1815, 1914, 1938]
+
+[[capital]]
+of = "Abbasid Caliphate"
+years = [800]
+name = "Baghdad"
+at = [44.37, 33.32]
+revision = 1392636591
+
+[[none]]
+of = "Achaemenid Empire"
+topic = "capital"
+years = [-500]
+why = "The court moved between several capitals"
+
+[[capital]]
+of = "Adal Sultanate"
+years = [1492]
+name = "Dakkar"
+at = [42.13, 9.31]
+revision = 1393205251
+
+[[capital]]
+of = "Aghlabid Dynasty"
+years = [800]
+name = "Kairouan"
+at = [10.1, 35.68]
+revision = 1381923337
+
+[[capital]]
+of = "Ahmadnagar Sultanate"
+years = [1492]
+name = "Junnar"
+at = [73.88, 19.2]
+revision = 1378544001
+
+[[capital]]
+of = "Albania"
+years = [1914]
+name = "Durrës"
+at = [19.45, 41.32]
+revision = 1393373099
+
+[[capital]]
+of = "Albania"
+years = [1938]
+name = "Tirana"
+at = [19.82, 41.33]
+revision = 1393373099
+
+[[capital]]
+of = "Alodia"
+years = [800, 1279, 1492]
+name = "Soba"
+at = [32.68, 15.52]
+revision = 1389442622
+
+[[capital]]
+of = "Anurādhapura"
+years = [117, 800]
+name = "Anuradhapura"
+at = [80.41, 8.34]
+revision = 1389339967
+
+[[capital]]
+of = "Aq Qoyunlu"
+years = [1492]
+name = "Tabriz"
+at = [46.3, 38.07]
+revision = 1378820661
+
+[[capital]]
+of = "Argentine Republic"
+years = [1914, 1938]
+name = "Buenos Aires"
+at = [-58.38, -34.6]
+revision = 1392618040
+
+[[capital]]
+of = "Armenian Kingdom of Cilicia"
+years = [1279]
+name = "Sis"
+at = [35.81, 37.45]
+revision = 1388783984
+
+[[capital]]
+of = "Ashanti Empire"
+years = [1815]
+name = "Kumasi"
+at = [-1.63, 6.7]
+revision = 1392694242
+
+[[capital]]
+of = "Ashikaga Shogunate"
+years = [1492]
+name = "Heian-kyō"
+at = [135.77, 35.0]
+revision = 1379286344
+
+[[capital]]
+of = "Assyria"
+years = [-1250]
+name = "Assur"
+at = [43.26, 35.46]
+revision = 1393063293
+
+[[capital]]
+of = "Astrakhan Khanate"
+years = [1492]
+name = "Xacitarxan"
+at = [47.97, 46.44]
+revision = 1391297995
+
+[[capital]]
+of = "Athenian Coalition"
+years = [-323]
+name = "Athens"
+at = [23.73, 37.98]
+revision = 1390442259
+
+[[capital]]
+of = "Austria-Hungary"
+years = [1914]
+name = "Vienna"
+at = [16.37, 48.21]
+revision = 1390697399
+
+[[capital]]
+of = "Austrian Empire"
+years = [1815]
+name = "Vienna"
+at = [16.37, 48.21]
+revision = 1392142589
+
+[[capital]]
+of = "Ava Kingdom"
+years = [1492]
+name = "Ava"
+at = [95.98, 21.86]
+revision = 1322145046
+
+[[none]]
+of = "Avar Khaganate"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Ayutthaya Kingdom"
+years = [1492]
+name = "Ayutthaya"
+at = [100.56, 14.35]
+revision = 1391945940
+
+[[capital]]
+of = "Aztec Triple Alliance"
+years = [1492]
+name = "Tenochtitlan"
+at = [-99.13, 19.43]
+revision = 1393069417
+
+[[capital]]
+of = "Babylonia"
+years = [-1250]
+name = "Babylon"
+at = [44.42, 32.54]
+revision = 1389777654
+
+[[capital]]
+of = "Bahrain"
+years = [1914]
+name = "Muharraq"
+at = [50.61, 26.25]
+revision = 1375681328
+
+[[capital]]
+of = "Bahrain"
+years = [1938]
+name = "Manama"
+at = [50.58, 26.22]
+revision = 1375681328
+
+[[capital]]
+of = "Balhae"
+years = [800]
+name = "Shangjing"
+at = [129.14, 44.1]
+revision = 1392045046
+
+[[none]]
+of = "Balinese Kingdom"
+topic = "capital"
+years = [1815]
+why = "Nine kingdoms, each with its own seat"
+
+[[capital]]
+of = "Bamana Empire"
+years = [1815]
+name = "Ségou"
+at = [-6.27, 13.45]
+revision = 1377666711
+
+[[none]]
+of = "Banate of Bosnia"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Barghawata Confederacy"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Belgian Congo"
+years = [1914]
+name = "Boma"
+at = [13.05, -5.85]
+revision = 1392540647
+
+[[capital]]
+of = "Belgian Congo"
+years = [1938]
+name = "Léopoldville"
+at = [15.31, -4.32]
+revision = 1392540647
+
+[[capital]]
+of = "Berar Sultanate"
+years = [1492]
+name = "Ellichpur"
+at = [77.51, 21.26]
+revision = 1378652066
+
+[[capital]]
+of = "Beylik of Dulkadir"
+years = [1492]
+name = "Elbistan"
+at = [37.18, 38.2]
+revision = 1350830215
+
+[[capital]]
+of = "Beylik of Tunis"
+years = [1815]
+name = "Tunis"
+at = [10.18, 36.8]
+revision = 1389995975
+
+[[capital]]
+of = "Bidar Sultanate"
+years = [1492]
+name = "Bidar"
+at = [77.55, 17.9]
+revision = 1384539841
+
+[[capital]]
+of = "Bijapur Sultanate"
+years = [1492]
+name = "Bijapur"
+at = [75.72, 16.82]
+revision = 1385016273
+
+[[capital]]
+of = "Bolivia"
+years = [1914, 1938]
+name = "La Paz"
+at = [-68.13, -16.5]
+revision = 1392353776
+
+[[capital]]
+of = "Bornu Empire"
+years = [1492]
+name = "Ngazargamu"
+at = [12.32, 12.88]
+revision = 1392713537
+
+[[none]]
+of = "Bornu Empire"
+topic = "capital"
+years = [1815]
+why = "Its article does not say where its capital Kafela lay"
+
+[[capital]]
+of = "Bourbon Kingdom of France"
+years = [1815]
+name = "Paris"
+at = [2.35, 48.86]
+revision = 1388925683
+
+[[capital]]
+of = "Brazilian Republic"
+years = [1914]
+name = "Rio de Janeiro"
+at = [-43.21, -22.91]
+revision = 1392845837
+
+[[none]]
+of = "Breton Kingdoms"
+topic = "capital"
+years = [800]
+why = "Many states"
+
+[[none]]
+of = "British Africa"
+topic = "capital"
+years = [1914, 1938]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "British Cape Colony"
+years = [1815]
+name = "Cape Town"
+at = [18.42, -33.93]
+revision = 1385678791
+
+[[capital]]
+of = "British East India Company"
+years = [1815]
+name = "Calcutta"
+at = [88.35, 22.57]
+revision = 1392409176
+
+[[none]]
+of = "British Empire"
+topic = "capital"
+years = [1815, 1914, 1938]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "British Gold Coast"
+years = [1914, 1938]
+name = "Accra"
+at = [-0.2, 5.56]
+revision = 1390968393
+
+[[capital]]
+of = "British Raj"
+years = [1914]
+name = "Delhi"
+at = [77.22, 28.66]
+revision = 1386075962
+
+[[capital]]
+of = "British Raj"
+years = [1938]
+name = "New Delhi"
+at = [77.21, 28.61]
+revision = 1386075962
+
+[[none]]
+of = "Brythons"
+topic = "capital"
+years = [800]
+why = "Many states"
+
+[[capital]]
+of = "Byzantine Empire"
+years = [800, 1279]
+name = "Constantinople"
+at = [28.98, 41.01]
+revision = 1393397511
+
+[[none]]
+of = "Cai"
+topic = "capital"
+years = [-500]
+why = "Xincai is outside of the area that the map shows"
+
+[[capital]]
+of = "Cambodia"
+years = [1492]
+name = "Chaktomuk"
+at = [104.92, 11.56]
+revision = 1392743734
+
+[[capital]]
+of = "Cambodia"
+years = [1815]
+name = "Oudong"
+at = [104.74, 11.81]
+revision = 1392743734
+
+[[capital]]
+of = "Canada"
+years = [1914, 1938]
+name = "Ottawa"
+at = [-75.69, 45.42]
+revision = 1393081128
+
+[[capital]]
+of = "Cao"
+years = [-500]
+name = "Taoqiu"
+at = [115.59, 35.14]
+revision = 1388718774
+
+[[none]]
+of = "Capetian House of Anjou"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[capital]]
+of = "Carthage"
+years = [-500, -323]
+name = "Carthage"
+at = [10.31, 36.85]
+revision = 1393337245
+
+[[capital]]
+of = "Caucasian Albania"
+years = [117]
+name = "Kabalak"
+at = [47.71, 40.88]
+revision = 1389421370
+
+[[none]]
+of = "Caucasian Iberia"
+topic = "capital"
+years = [117]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Ceylon kingdoms"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
+[[none]]
+of = "Chandela Kingdom"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Chen"
+topic = "capital"
+years = [-500]
+why = "Wanqiu is outside of the area that the map shows"
+
+[[capital]]
+of = "Chimu Empire"
+years = [1279]
+name = "Chan Chan"
+at = [-79.08, -8.11]
+revision = 1393008911
+
+[[capital]]
+of = "Chu"
+years = [-500, -323]
+name = "Ying"
+at = [112.17, 30.42]
+revision = 1384863613
+
+[[capital]]
+of = "Chámpa"
+years = [800]
+name = "Virapura"
+at = [108.99, 11.6]
+revision = 1392949159
+
+[[capital]]
+of = "Chámpa"
+years = [1279]
+name = "Vijaya"
+at = [109.08, 13.93]
+revision = 1392949159
+
+[[none]]
+of = "Chámpa"
+topic = "capital"
+years = [1492]
+why = "Several small states were left, and its article names no city"
+
+[[capital]]
+of = "Cimmerian Bosporus"
+years = [-323, 117]
+name = "Panticapaeum"
+at = [36.47, 45.34]
+revision = 1393299042
+
+[[none]]
+of = "Classic Veracruz Culture"
+topic = "capital"
+years = [800]
+why = "Many states"
+
+[[capital]]
+of = "Commonwealth of Australia"
+years = [1914]
+name = "Melbourne"
+at = [144.96, -37.81]
+revision = 1393417973
+
+[[capital]]
+of = "Commonwealth of Australia"
+years = [1938]
+name = "Canberra"
+at = [149.13, -35.29]
+revision = 1393417973
+
+[[capital]]
+of = "Communist Party of China"
+years = [1938]
+name = "Yan'an"
+at = [109.49, 36.6]
+revision = 1392864271
+
+[[capital]]
+of = "Comtat Venaissin"
+years = [1279]
+name = "Venasque"
+at = [5.15, 44.0]
+revision = 1379386298
+
+[[capital]]
+of = "Comtat Venaissin"
+years = [1492]
+name = "Carpentras"
+at = [5.05, 44.05]
+revision = 1379386298
+
+[[capital]]
+of = "County of Ampuria"
+years = [1279]
+name = "Castelló d'Empúries"
+at = [3.07, 42.26]
+revision = 1349115986
+
+[[none]]
+of = "County of Armagnac"
+topic = "capital"
+years = [1279]
+why = "Lectoure only became the capital in 1325"
+
+[[capital]]
+of = "County of Armagnac"
+years = [1492]
+name = "Lectoure"
+at = [0.62, 43.93]
+revision = 1392722428
+
+[[capital]]
+of = "County of Artois"
+years = [1279]
+name = "Arras"
+at = [2.78, 50.29]
+revision = 1347978595
+
+[[none]]
+of = "County of Auvergne"
+topic = "capital"
+years = [1279, 1492]
+why = "Its article names none"
+
+[[capital]]
+of = "County of Blôis"
+years = [1279]
+name = "Blois"
+at = [1.33, 47.59]
+revision = 1392095302
+
+[[capital]]
+of = "County of Brabant"
+years = [1279]
+name = "Brussels"
+at = [4.35, 50.85]
+revision = 1383041727
+
+[[capital]]
+of = "County of Champagne"
+years = [1279]
+name = "Troyes"
+at = [4.08, 48.3]
+revision = 1383806653
+
+[[capital]]
+of = "County of Flanders"
+years = [1279]
+name = "Bruges"
+at = [3.22, 51.21]
+revision = 1392723005
+
+[[capital]]
+of = "County of Foix"
+years = [1279, 1492]
+name = "Foix"
+at = [1.61, 42.97]
+revision = 1392438254
+
+[[capital]]
+of = "County of Holland"
+years = [1279]
+name = "The Hague"
+at = [4.31, 52.08]
+revision = 1387346505
+
+[[capital]]
+of = "County of Nevers"
+years = [1492]
+name = "Nevers"
+at = [3.16, 46.99]
+revision = 1253227568
+
+[[capital]]
+of = "County of Périgord"
+years = [1279]
+name = "Périgueux"
+at = [0.72, 45.18]
+revision = 1328878412
+
+[[none]]
+of = "County of Savoy"
+topic = "capital"
+years = [1279]
+why = "Chambéry became the capital in 1295"
+
+[[none]]
+of = "County of Touraine"
+topic = "capital"
+years = [1279]
+why = "Tours is outside of the area that the map shows"
+
+[[capital]]
+of = "County of Tripoli"
+years = [1279]
+name = "Tripoli"
+at = [35.83, 34.44]
+revision = 1392058019
+
+[[none]]
+of = "County of Urgell"
+topic = "capital"
+years = [1279]
+why = "Its article names two without saying when"
+
+[[none]]
+of = "Crimean Khanate"
+topic = "capital"
+years = [1492]
+why = "Bakhchysarai is from 1532, and its article does not date the others"
+
+[[none]]
+of = "Crown of Aragon"
+topic = "capital"
+years = [1279, 1492]
+why = "A union of states; Barcelona only in practice"
+
+[[none]]
+of = "Crown of Castile"
+topic = "capital"
+years = [1279, 1492]
+why = "The court moved until 1561"
+
+[[none]]
+of = "Cyprus Condominium"
+topic = "capital"
+years = [800]
+why = "Ruled by two empires at once"
+
+[[none]]
+of = "Cyrenaica"
+topic = "capital"
+years = [-323]
+why = "Many states"
+
+[[capital]]
+of = "Czechoslovakia"
+years = [1938]
+name = "Prague"
+at = [14.42, 50.09]
+revision = 1392738636
+
+[[capital]]
+of = "Danish Gold Coast"
+years = [1815]
+name = "Fort Christiansborg"
+at = [-0.18, 5.55]
+revision = 1392670454
+
+[[capital]]
+of = "Danish India"
+years = [1815]
+name = "Tranquebar"
+at = [79.85, 11.03]
+revision = 1391815813
+
+[[none]]
+of = "Dauphiné"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[capital]]
+of = "Demak Sultanate"
+years = [1492]
+name = "Demak"
+at = [110.64, -6.89]
+revision = 1375131391
+
+[[capital]]
+of = "Denmark"
+years = [1815, 1914, 1938]
+name = "Copenhagen"
+at = [12.57, 55.68]
+revision = 1392769301
+
+[[capital]]
+of = "Despotate of Epirus"
+years = [1279]
+name = "Arta"
+at = [20.99, 39.16]
+revision = 1388721262
+
+[[capital]]
+of = "Dominican Republic"
+years = [1914]
+name = "Santo Domingo"
+at = [-69.94, 18.46]
+revision = 1393375305
+
+[[capital]]
+of = "Dominican Republic"
+years = [1938]
+name = "Ciudad Trujillo"
+at = [-69.94, 18.46]
+revision = 1393375305
+
+[[capital]]
+of = "Dominion of New Zealand"
+years = [1914, 1938]
+name = "Wellington"
+at = [174.78, -41.29]
+revision = 1387504812
+
+[[none]]
+of = "Dong-okjeo"
+topic = "capital"
+years = [117]
+why = "A people rather than a state"
+
+[[none]]
+of = "Dongye"
+topic = "capital"
+years = [117]
+why = "A people rather than a state"
+
+[[none]]
+of = "Duchies of Poland"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
+[[none]]
+of = "Duchy of Anhalt"
+topic = "capital"
+years = [1815]
+why = "Three duchies in 1815, each with its own seat"
+
+[[none]]
+of = "Duchy of Aquitaine"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[none]]
+of = "Duchy of Athens"
+topic = "capital"
+years = [1279]
+why = "Its article names Athens and Thebes without saying when"
+
+[[none]]
+of = "Duchy of Bavaria"
+topic = "capital"
+years = [1279]
+why = "Divided since 1255"
+
+[[none]]
+of = "Duchy of Bavaria"
+topic = "capital"
+years = [1492]
+why = "Divided until 1505, with seats in Munich and Landshut"
+
+[[capital]]
+of = "Duchy of Benevento"
+years = [800]
+name = "Benevento"
+at = [14.78, 41.13]
+revision = 1378009377
+
+[[none]]
+of = "Duchy of Brittany"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Duchy of Brunswick"
+years = [1815]
+name = "Brunswick"
+at = [10.52, 52.27]
+revision = 1387825709
+
+[[none]]
+of = "Duchy of Croatia"
+topic = "capital"
+years = [800]
+why = "The court moved between several places"
+
+[[none]]
+of = "Duchy of Gascony"
+topic = "capital"
+years = [800]
+why = "Bordeaux is outside of the area that the map shows"
+
+[[capital]]
+of = "Duchy of Greater Poland"
+years = [1279]
+name = "Poznań"
+at = [16.93, 52.41]
+revision = 1360126796
+
+[[capital]]
+of = "Duchy of Głogów"
+years = [1279]
+name = "Głogów"
+at = [16.08, 51.66]
+revision = 1361321717
+
+[[capital]]
+of = "Duchy of Jawor"
+years = [1279]
+name = "Jawor"
+at = [16.18, 51.05]
+revision = 1328211757
+
+[[capital]]
+of = "Duchy of Kraków"
+years = [1279]
+name = "Kraków"
+at = [19.94, 50.06]
+revision = 1327479609
+
+[[capital]]
+of = "Duchy of Legnica"
+years = [1279]
+name = "Legnica"
+at = [16.16, 51.21]
+revision = 1370582706
+
+[[capital]]
+of = "Duchy of Lorraine"
+years = [1492]
+name = "Nancy"
+at = [6.18, 48.69]
+revision = 1387323467
+
+[[none]]
+of = "Duchy of Masovia"
+topic = "capital"
+years = [1279]
+why = "Divided since 1275"
+
+[[capital]]
+of = "Duchy of Mecklenburg"
+years = [1815]
+name = "Neustrelitz"
+at = [13.06, 53.36]
+revision = 1384538479
+
+[[capital]]
+of = "Duchy of Milan"
+years = [1492]
+name = "Milan"
+at = [9.19, 45.47]
+revision = 1389425965
+
+[[capital]]
+of = "Duchy of Modena and Reggio"
+years = [1815]
+name = "Modena"
+at = [10.93, 44.65]
+revision = 1392265666
+
+[[capital]]
+of = "Duchy of Naples"
+years = [800]
+name = "Naples"
+at = [14.25, 40.84]
+revision = 1386683970
+
+[[capital]]
+of = "Duchy of Nassau"
+years = [1815]
+name = "Weilburg"
+at = [8.25, 50.48]
+revision = 1389325494
+
+[[capital]]
+of = "Duchy of Oldenburg"
+years = [1815]
+name = "Oldenburg"
+at = [8.21, 53.14]
+revision = 1345895241
+
+[[capital]]
+of = "Duchy of Opole"
+years = [1279]
+name = "Opole"
+at = [17.92, 50.67]
+revision = 1358213384
+
+[[capital]]
+of = "Duchy of Parma and Piacenza"
+years = [1815]
+name = "Parma"
+at = [10.33, 44.8]
+revision = 1392395291
+
+[[capital]]
+of = "Duchy of Sandomierz"
+years = [1279]
+name = "Sandomierz"
+at = [21.75, 50.68]
+revision = 1392013431
+
+[[capital]]
+of = "Duchy of Savoy"
+years = [1492]
+name = "Chambéry"
+at = [5.92, 45.57]
+revision = 1388972978
+
+[[capital]]
+of = "Duchy of Silesia"
+years = [1279]
+name = "Wrocław"
+at = [17.03, 51.11]
+revision = 1370203072
+
+[[none]]
+of = "Duchy of Styria"
+topic = "capital"
+years = [1279, 1492]
+why = "Graz is outside of the area that the map shows"
+
+[[capital]]
+of = "Duchy of the Archipelago"
+years = [1279]
+name = "Naxos"
+at = [25.38, 37.1]
+revision = 1386052028
+
+[[capital]]
+of = "Durrani Empire"
+years = [1815]
+name = "Kabul"
+at = [69.17, 34.53]
+revision = 1390548822
+
+[[capital]]
+of = "Dutch East Indies"
+years = [1815, 1914, 1938]
+name = "Batavia"
+at = [106.81, -6.13]
+revision = 1393159721
+
+[[capital]]
+of = "Dutch Gold Coast"
+years = [1815]
+name = "Elmina"
+at = [-1.35, 5.08]
+revision = 1390010237
+
+[[capital]]
+of = "Dál Riata"
+years = [800]
+name = "Dunadd"
+at = [-5.48, 56.09]
+revision = 1380661486
+
+[[none]]
+of = "Early Cheras"
+topic = "capital"
+years = [117]
+why = "Vanchi is outside of the area that the map shows"
+
+[[none]]
+of = "Early Cholas"
+topic = "capital"
+years = [117]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Early Pandyas"
+topic = "capital"
+years = [117]
+why = "Moved from Korkai to Madurai, and its article does not say when"
+
+[[capital]]
+of = "Eastern Ganga Kingdom"
+years = [1279]
+name = "Kataka"
+at = [85.88, 20.46]
+revision = 1391910311
+
+[[capital]]
+of = "Eastern Zhou"
+years = [-500, -323]
+name = "Chengzhou"
+at = [112.62, 34.73]
+revision = 1382356241
+
+[[capital]]
+of = "Elam"
+years = [-1250]
+name = "Susa"
+at = [48.26, 32.19]
+revision = 1389895810
+
+[[capital]]
+of = "Electorate of Brandenburg"
+years = [1492]
+name = "Berlin"
+at = [13.4, 52.52]
+revision = 1391214567
+
+[[capital]]
+of = "Electorate of Hesse"
+years = [1815]
+name = "Kassel"
+at = [9.5, 51.32]
+revision = 1379249229
+
+[[capital]]
+of = "Electorate of Saxony"
+years = [1492]
+name = "Wittenberg"
+at = [12.65, 51.87]
+revision = 1387361164
+
+[[capital]]
+of = "Electorate of Trier"
+years = [1492]
+name = "Trier"
+at = [6.64, 49.76]
+revision = 1381273288
+
+[[capital]]
+of = "Emirate of Afghanistan"
+years = [1914]
+name = "Kabul"
+at = [69.17, 34.53]
+revision = 1392994821
+
+[[capital]]
+of = "Emirate of Bukhara"
+years = [1815]
+name = "Bukhara"
+at = [64.43, 39.77]
+revision = 1392754189
+
+[[capital]]
+of = "Emirate of Córdoba"
+years = [800]
+name = "Córdoba"
+at = [-4.78, 37.89]
+revision = 1384921914
+
+[[capital]]
+of = "Emirate of Diriyah"
+years = [1815]
+name = "Diriyah"
+at = [46.58, 24.73]
+revision = 1387209469
+
+[[capital]]
+of = "Emirate of Granada"
+years = [1279]
+name = "Granada"
+at = [-3.6, 37.17]
+revision = 1393182411
+
+[[capital]]
+of = "Emirate of Jabal Shammar"
+years = [1914]
+name = "Ha'il"
+at = [41.68, 27.52]
+revision = 1380971512
+
+[[capital]]
+of = "Emirate of Kuwait"
+years = [1815, 1914, 1938]
+name = "Kuwait City"
+at = [47.98, 29.38]
+revision = 1392197608
+
+[[capital]]
+of = "Emirate of Nekor"
+years = [800]
+name = "Nekor"
+at = [-3.81, 35.09]
+revision = 1389207664
+
+[[capital]]
+of = "Empire of Japan"
+years = [1914, 1938]
+name = "Tokyo"
+at = [139.76, 35.68]
+revision = 1390666012
+
+[[none]]
+of = "Empire of Kanem"
+topic = "capital"
+years = [1279]
+why = "Nobody knows where its capital Njimi lay"
+
+[[capital]]
+of = "Empire of Trebizond"
+years = [1279]
+name = "Trebizond"
+at = [39.72, 41.0]
+revision = 1384533786
+
+[[capital]]
+of = "Estado Novo"
+years = [1938]
+name = "Lisbon"
+at = [-9.14, 38.71]
+revision = 1387444581
+
+[[capital]]
+of = "Estonia"
+years = [1938]
+name = "Tallinn"
+at = [24.75, 59.44]
+revision = 1392607748
+
+[[none]]
+of = "Ethiopian Empire"
+topic = "capital"
+years = [1279, 1492]
+why = "The court travelled until 1635"
+
+[[capital]]
+of = "Ethiopian Empire"
+years = [1815]
+name = "Gondar"
+at = [37.47, 12.6]
+revision = 1392752506
+
+[[capital]]
+of = "Ethiopian Empire"
+years = [1914]
+name = "Addis Ababa"
+at = [38.75, 9.04]
+revision = 1392752506
+
+[[none]]
+of = "Etruscans"
+topic = "capital"
+years = [-500, -323]
+why = "Many states"
+
+[[none]]
+of = "Federal League"
+topic = "capital"
+years = [1815]
+why = "Its article names both the camp at Purificación and Montevideo"
+
+[[capital]]
+of = "First Bulgarian Empire"
+years = [800]
+name = "Pliska"
+at = [27.13, 43.39]
+revision = 1390237782
+
+[[none]]
+of = "Free City of Bremen"
+topic = "capital"
+years = [1815]
+why = "A city-state, and its article names no capital"
+
+[[capital]]
+of = "Free City of Danzig"
+years = [1938]
+name = "Danzig"
+at = [18.65, 54.35]
+revision = 1391195728
+
+[[none]]
+of = "Free City of Hamburg"
+topic = "capital"
+years = [1815]
+why = "A city-state, and its article names no capital"
+
+[[capital]]
+of = "Free City of Krakow"
+years = [1815]
+name = "Kraków"
+at = [19.94, 50.06]
+revision = 1375636251
+
+[[capital]]
+of = "Free City of Lübeck"
+years = [1815]
+name = "Lübeck"
+at = [10.69, 53.87]
+revision = 1364230730
+
+[[none]]
+of = "French Africa"
+topic = "capital"
+years = [1914, 1938]
+why = "Colonies in several places, without a capital of their own"
+
+[[none]]
+of = "French India"
+topic = "capital"
+years = [1815]
+why = "Pondichéry is far from this area"
+
+[[capital]]
+of = "French Indochina"
+years = [1914, 1938]
+name = "Hanoi"
+at = [105.84, 21.02]
+revision = 1393311947
+
+[[none]]
+of = "French Mandate for Syria and Lebanon"
+topic = "capital"
+years = [1938]
+why = "Several states, with capitals in Beirut and Damascus"
+
+[[capital]]
+of = "French Third Republic"
+years = [1914, 1938]
+name = "Paris"
+at = [2.35, 48.86]
+revision = 1390558100
+
+[[none]]
+of = "Funan"
+topic = "capital"
+years = [117]
+why = "Scholars do not agree where it was"
+
+[[capital]]
+of = "Funj Sultanate"
+years = [1815]
+name = "Sennar"
+at = [33.63, 13.55]
+revision = 1389472835
+
+[[none]]
+of = "Galuh Kingdom"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "German Africa"
+topic = "capital"
+years = [1914]
+why = "Colonies in several places, without a capital of their own"
+
+[[capital]]
+of = "German Confederation"
+years = [1815]
+name = "Frankfurt"
+at = [8.68, 50.11]
+revision = 1393163111
+
+[[capital]]
+of = "German Empire"
+years = [1914]
+name = "Berlin"
+at = [13.38, 52.52]
+revision = 1392857193
+
+[[none]]
+of = "Ghana Empire"
+topic = "capital"
+years = [800]
+why = "Koumbi Saleh is likely to be from later, says its article"
+
+[[capital]]
+of = "Giudicato of Arborea"
+years = [1279]
+name = "Oristano"
+at = [8.59, 39.9]
+revision = 1381079628
+
+[[capital]]
+of = "Goguryeo"
+years = [117]
+name = "Gungnae"
+at = [126.18, 41.12]
+revision = 1393219143
+
+[[none]]
+of = "Golden Horde"
+topic = "capital"
+years = [1492]
+why = "Sarai is outside of the area that the map shows"
+
+[[none]]
+of = "Goths"
+topic = "capital"
+years = [117]
+why = "A people rather than a state"
+
+[[capital]]
+of = "Grand Duchy of Baden"
+years = [1815]
+name = "Karlsruhe"
+at = [8.4, 49.02]
+revision = 1389912392
+
+[[none]]
+of = "Grand Duchy of Berg"
+topic = "capital"
+years = [1815]
+why = "Düsseldorf is outside of the area that the map shows"
+
+[[capital]]
+of = "Grand Duchy of Hesse"
+years = [1815]
+name = "Darmstadt"
+at = [8.65, 49.87]
+revision = 1389912255
+
+[[capital]]
+of = "Grand Duchy of Lithuania"
+years = [1279]
+name = "Kernavė"
+at = [24.85, 54.88]
+revision = 1393383699
+
+[[capital]]
+of = "Grand Duchy of Saxe-Weimar-Eisenach"
+years = [1815]
+name = "Weimar"
+at = [11.33, 50.98]
+revision = 1386489979
+
+[[none]]
+of = "Grand Duchy of Tuscany"
+topic = "capital"
+years = [1815]
+why = "Florence is outside of the area that the map shows"
+
+[[capital]]
+of = "Grand Principality of Moscow"
+years = [1492]
+name = "Moscow"
+at = [37.62, 55.75]
+revision = 1390433505
+
+[[capital]]
+of = "Great Mongol State"
+years = [1914]
+name = "Niislel Khüree"
+at = [106.91, 47.92]
+revision = 1391850473
+
+[[none]]
+of = "Greek City-States"
+topic = "capital"
+years = [-500, -323]
+why = "Many states"
+
+[[none]]
+of = "Greenland"
+topic = "capital"
+years = [1815, 1914, 1938]
+why = "North and South Greenland were governed apart, from Godhavn and from Godthaab"
+
+[[capital]]
+of = "Guatemala"
+years = [1914, 1938]
+name = "Guatemala City"
+at = [-90.51, 14.64]
+revision = 1392832850
+
+[[none]]
+of = "Gurjara-Pratihara Dynasty"
+topic = "capital"
+years = [800]
+why = "Historians do not agree where it was before Kannauj"
+
+[[none]]
+of = "Habsburg Monarchy"
+topic = "capital"
+years = [1492]
+why = "Vienna is outside of the area that the map shows"
+
+[[capital]]
+of = "Hadhramaut"
+years = [-500, -323, 117]
+name = "Šabwat"
+at = [47.02, 15.37]
+revision = 1354379399
+
+[[capital]]
+of = "Hafsid Dynasty"
+years = [1279, 1492]
+name = "Tunis"
+at = [10.18, 36.8]
+revision = 1392713029
+
+[[capital]]
+of = "Han"
+years = [-323]
+name = "Xinzheng"
+at = [113.72, 34.41]
+revision = 1387521752
+
+[[capital]]
+of = "Han Dynasty"
+years = [117]
+name = "Luoyang"
+at = [112.42, 34.66]
+revision = 1392363974
+
+[[capital]]
+of = "Hanthawaddy Kingdom"
+years = [1492]
+name = "Pegu"
+at = [96.5, 17.34]
+revision = 1381579652
+
+[[capital]]
+of = "Haripuñjaya"
+years = [800, 1279]
+name = "Haripuñjaya"
+at = [99.01, 18.58]
+revision = 1378633757
+
+[[capital]]
+of = "Haudenosaunee"
+years = [1492]
+name = "Onondaga"
+at = [-76.08, 42.95]
+revision = 1391058223
+
+[[capital]]
+of = "Heian Japan"
+years = [800]
+name = "Heian-kyō"
+at = [135.77, 35.0]
+revision = 1390689977
+
+[[capital]]
+of = "Himyarite Kingdom"
+years = [117]
+name = "Zafar"
+at = [44.4, 14.21]
+revision = 1392732161
+
+[[capital]]
+of = "Hittites"
+years = [-1250]
+name = "Hattusa"
+at = [34.62, 40.02]
+revision = 1392709387
+
+[[none]]
+of = "Holy Roman Empire Minor States"
+topic = "capital"
+years = [1279, 1492]
+why = "Many states"
+
+[[capital]]
+of = "Honduras"
+years = [1914, 1938]
+name = "Tegucigalpa"
+at = [-87.2, 14.11]
+revision = 1391498860
+
+[[none]]
+of = "House of Anjou-Sicily"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Ascania"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Bourbon"
+topic = "capital"
+years = [1492]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Habsburg"
+topic = "capital"
+years = [1279, 1492]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Jagiellon"
+topic = "capital"
+years = [1492]
+why = "Two states, with capitals in Kraków and Vilnius"
+
+[[none]]
+of = "House of Khalifa"
+topic = "capital"
+years = [1815]
+why = "Two rulers with seats on two islands"
+
+[[none]]
+of = "House of Luxembourg"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[none]]
+of = "House of Wittelsbach"
+topic = "capital"
+years = [1279]
+why = "Lands of a family"
+
+[[capital]]
+of = "Hoysala Kingdom"
+years = [1279]
+name = "Halebidu"
+at = [75.99, 13.22]
+revision = 1389843043
+
+[[none]]
+of = "Huns"
+topic = "capital"
+years = [117]
+why = "A people rather than a state"
+
+[[capital]]
+of = "Idrisids"
+years = [800]
+name = "Volubilis"
+at = [-5.56, 34.07]
+revision = 1390178266
+
+[[capital]]
+of = "Imamate of Oman"
+years = [1914]
+name = "Nizwa"
+at = [57.53, 22.93]
+revision = 1387848876
+
+[[capital]]
+of = "Imamate of Yemen"
+years = [1815]
+name = "Sanaa"
+at = [44.2, 15.35]
+revision = 1378720224
+
+[[capital]]
+of = "Inca Empire"
+years = [1492]
+name = "Cusco"
+at = [-71.98, -13.52]
+revision = 1393078340
+
+[[none]]
+of = "Indo-Scythians"
+topic = "capital"
+years = [117]
+why = "Many states"
+
+[[none]]
+of = "Italian Africa"
+topic = "capital"
+years = [1914, 1938]
+why = "Colonies in several places, without a capital of their own"
+
+[[none]]
+of = "Jabrids"
+topic = "capital"
+years = [1492]
+why = "Its article names none"
+
+[[capital]]
+of = "Jaffna kingdom"
+years = [1492]
+name = "Nallur"
+at = [80.03, 9.67]
+revision = 1392594040
+
+[[none]]
+of = "Janapada of Avanti"
+topic = "capital"
+years = [-500]
+why = "Two parts, with capitals in Ujjayini and Mahishmati"
+
+[[none]]
+of = "Janapada of Aśmaka"
+topic = "capital"
+years = [-500]
+why = "Potali is outside of the area that the map shows"
+
+[[none]]
+of = "Janapada of Cedī"
+topic = "capital"
+years = [-500]
+why = "Nobody knows where its capital lay"
+
+[[capital]]
+of = "Janapada of Kosala"
+years = [-500]
+name = "Shravasti"
+at = [82.05, 27.52]
+revision = 1391200416
+
+[[none]]
+of = "Janapada of Kuru"
+topic = "capital"
+years = [-500]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Janapada of Kāśī"
+years = [-500]
+name = "Vārāṇasī"
+at = [83.01, 25.32]
+revision = 1392447489
+
+[[none]]
+of = "Janapada of Malla"
+topic = "capital"
+years = [-500]
+why = "Two states, with capitals in Kusinārā and Pāvā"
+
+[[capital]]
+of = "Janapada of Matsya"
+years = [-500]
+name = "Virāṭanagara"
+at = [76.18, 27.45]
+revision = 1377188929
+
+[[none]]
+of = "Janapada of Pañcāla"
+topic = "capital"
+years = [-500]
+why = "Two states, with capitals in Ahicchatra and Kampila"
+
+[[capital]]
+of = "Janapada of Surasena"
+years = [-500]
+name = "Mathura"
+at = [77.67, 27.49]
+revision = 1368863444
+
+[[none]]
+of = "Janapada of Vajji"
+topic = "capital"
+years = [-500]
+why = "Vesālī is outside of the area that the map shows"
+
+[[capital]]
+of = "Janapada of Vatsa"
+years = [-500]
+name = "Kauśāmbī"
+at = [81.39, 25.34]
+revision = 1320893273
+
+[[capital]]
+of = "Jin"
+years = [-500]
+name = "Xintian"
+at = [111.37, 35.62]
+revision = 1355681775
+
+[[none]]
+of = "Jinhan"
+topic = "capital"
+years = [117]
+why = "Many states"
+
+[[capital]]
+of = "Joseon"
+years = [1492, 1815]
+name = "Hanseong"
+at = [127.0, 37.58]
+revision = 1392441109
+
+[[capital]]
+of = "Kakatiya Dynasty"
+years = [1279]
+name = "Orugallu"
+at = [79.6, 17.98]
+revision = 1387700955
+
+[[none]]
+of = "Kalmar Union"
+topic = "capital"
+years = [1492]
+why = "Three kingdoms, and none by law"
+
+[[capital]]
+of = "Kamakura Shogunate"
+years = [1279]
+name = "Kamakura"
+at = [139.55, 35.32]
+revision = 1392317400
+
+[[capital]]
+of = "Kamarupa Kingdom"
+years = [800]
+name = "Haruppeswara"
+at = [92.8, 26.63]
+revision = 1390356783
+
+[[none]]
+of = "Kapisa"
+topic = "capital"
+years = [1492]
+why = "Its article is about a much earlier state"
+
+[[capital]]
+of = "Karamanli Dynasty"
+years = [1815]
+name = "Tripoli"
+at = [13.18, 32.89]
+revision = 1387607018
+
+[[none]]
+of = "Karkota Dynasty"
+topic = "capital"
+years = [800]
+why = "Its article names Parihaspur and a newer one, Jayapura"
+
+[[none]]
+of = "Kashmir"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Kashmiri Sultanate"
+years = [1492]
+name = "Srinagar"
+at = [74.81, 34.09]
+revision = 1392658797
+
+[[none]]
+of = "Kathmandu"
+topic = "capital"
+years = [1279]
+why = "Its article does not say where the court was before 1482"
+
+[[capital]]
+of = "Kathmandu"
+years = [1492]
+name = "Kathmandu"
+at = [85.31, 27.7]
+revision = 1392116870
+
+[[none]]
+of = "Kaya confederacy"
+topic = "capital"
+years = [117]
+why = "Many states"
+
+[[capital]]
+of = "Kazakh Khanate"
+years = [1492]
+name = "Sighnaq"
+at = [66.96, 44.16]
+revision = 1393380353
+
+[[none]]
+of = "Kazakh Khanate"
+topic = "capital"
+years = [1815]
+why = "Its article names several, and none after 1781"
+
+[[none]]
+of = "Kelantan"
+topic = "capital"
+years = [1815]
+why = "Kota Bharu, which its article names, is from 1844"
+
+[[capital]]
+of = "Khanate of Kazan"
+years = [1492]
+name = "Kazan"
+at = [49.11, 55.79]
+revision = 1392640924
+
+[[capital]]
+of = "Khanate of Khiva"
+years = [1815]
+name = "Khiva"
+at = [60.36, 41.38]
+revision = 1392360151
+
+[[capital]]
+of = "Khanate of Kokand"
+years = [1815]
+name = "Kokand"
+at = [70.94, 40.53]
+revision = 1392754140
+
+[[capital]]
+of = "Khanate of Sibir"
+years = [1492]
+name = "Chimgi-Tura"
+at = [65.52, 57.15]
+revision = 1388844989
+
+[[capital]]
+of = "Khazaria"
+years = [800]
+name = "Atil"
+at = [47.83, 46.01]
+revision = 1392838476
+
+[[none]]
+of = "Khmer Empire"
+topic = "capital"
+years = [800]
+why = "Only founded in 802"
+
+[[capital]]
+of = "Khmer Empire"
+years = [1279]
+name = "Yasodharapura"
+at = [103.87, 13.41]
+revision = 1386610712
+
+[[none]]
+of = "Kimek-Kipchak confederation"
+topic = "capital"
+years = [800]
+why = "The court moved between summer and winter"
+
+[[capital]]
+of = "Kingdom of Afghanistan"
+years = [1938]
+name = "Kabul"
+at = [69.17, 34.53]
+revision = 1390996799
+
+[[none]]
+of = "Kingdom of Alba"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[none]]
+of = "Kingdom of Arles"
+topic = "capital"
+years = [1279]
+why = "Arles is outside of the area that the map shows"
+
+[[none]]
+of = "Kingdom of Armenia"
+topic = "capital"
+years = [-323]
+why = "The capitals that its article names are from later"
+
+[[capital]]
+of = "Kingdom of Asturias"
+years = [800]
+name = "Oviedo"
+at = [-5.85, 43.36]
+revision = 1387397139
+
+[[capital]]
+of = "Kingdom of Axum"
+years = [117]
+name = "Axum"
+at = [38.73, 14.12]
+revision = 1389893489
+
+[[none]]
+of = "Kingdom of Axum"
+topic = "capital"
+years = [800]
+why = "Moved from Axum to Kubar at about this time"
+
+[[capital]]
+of = "Kingdom of Bavaria"
+years = [1815]
+name = "Munich"
+at = [11.58, 48.14]
+revision = 1392490947
+
+[[capital]]
+of = "Kingdom of Belgium"
+years = [1914, 1938]
+name = "Brussels"
+at = [4.35, 50.85]
+revision = 1393271667
+
+[[capital]]
+of = "Kingdom of Bhutan"
+years = [1815, 1914, 1938]
+name = "Punakha"
+at = [89.86, 27.59]
+revision = 1393174598
+
+[[none]]
+of = "Kingdom of Bithynia"
+topic = "capital"
+years = [-323]
+why = "Nicomedia is from 264 BC"
+
+[[capital]]
+of = "Kingdom of Bohemia"
+years = [1279, 1492]
+name = "Prague"
+at = [14.42, 50.09]
+revision = 1389392147
+
+[[capital]]
+of = "Kingdom of Brycheiniog"
+years = [800]
+name = "Talgarth"
+at = [-3.23, 51.99]
+revision = 1370015907
+
+[[capital]]
+of = "Kingdom of Bulgaria"
+years = [1914, 1938]
+name = "Sofia"
+at = [23.32, 42.7]
+revision = 1390668744
+
+[[none]]
+of = "Kingdom of Champasak"
+topic = "capital"
+years = [1815]
+why = "Pakse, which its article names, is later"
+
+[[capital]]
+of = "Kingdom of Cyprus"
+years = [1279]
+name = "Nicosia"
+at = [33.37, 35.17]
+revision = 1392255006
+
+[[capital]]
+of = "Kingdom of Dambadeniya"
+years = [1279]
+name = "Yapahuwa"
+at = [80.31, 7.82]
+revision = 1390321720
+
+[[capital]]
+of = "Kingdom of Denmark"
+years = [1279]
+name = "Roskilde"
+at = [12.08, 55.64]
+revision = 1387096019
+
+[[none]]
+of = "Kingdom of Dumnonia"
+topic = "capital"
+years = [800]
+why = "The court is thought to have travelled"
+
+[[capital]]
+of = "Kingdom of Egypt"
+years = [1938]
+name = "Cairo"
+at = [31.24, 30.04]
+revision = 1389049644
+
+[[capital]]
+of = "Kingdom of England"
+years = [1279, 1492]
+name = "London"
+at = [-0.12, 51.51]
+revision = 1392880262
+
+[[capital]]
+of = "Kingdom of France"
+years = [1279, 1492]
+name = "Paris"
+at = [2.35, 48.86]
+revision = 1390838536
+
+[[capital]]
+of = "Kingdom of Greece"
+years = [1914, 1938]
+name = "Athens"
+at = [23.73, 37.98]
+revision = 1392404081
+
+[[none]]
+of = "Kingdom of Gwent"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Kingdom of Gwynedd"
+topic = "capital"
+years = [800, 1279]
+why = "Had none"
+
+[[none]]
+of = "Kingdom of Hawaï'i"
+topic = "capital"
+years = [1815]
+why = "The court moved with Kamehameha I until 1820"
+
+[[capital]]
+of = "Kingdom of Hungary"
+years = [1279]
+name = "Buda"
+at = [19.04, 47.5]
+revision = 1390668751
+
+[[capital]]
+of = "Kingdom of Hungary"
+years = [1492]
+name = "Buda"
+at = [19.04, 47.5]
+revision = 1369000166
+
+[[capital]]
+of = "Kingdom of Hungary"
+years = [1938]
+name = "Budapest"
+at = [19.04, 47.5]
+revision = 1390668751
+
+[[capital]]
+of = "Kingdom of Iceland"
+years = [1938]
+name = "Reykjavík"
+at = [-21.94, 64.15]
+revision = 1387190186
+
+[[capital]]
+of = "Kingdom of Imereti"
+years = [1492]
+name = "Kutaisi"
+at = [42.71, 42.27]
+revision = 1391484100
+
+[[capital]]
+of = "Kingdom of Iraq"
+years = [1938]
+name = "Baghdad"
+at = [44.37, 33.32]
+revision = 1391526292
+
+[[capital]]
+of = "Kingdom of Italy"
+years = [1914, 1938]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1390668763
+
+[[capital]]
+of = "Kingdom of Jerusalem"
+years = [1279]
+name = "Acre"
+at = [35.07, 32.92]
+revision = 1393391276
+
+[[capital]]
+of = "Kingdom of Kakheti"
+years = [1492]
+name = "Gremi"
+at = [45.67, 42.01]
+revision = 1368766061
+
+[[capital]]
+of = "Kingdom of Kartli"
+years = [1492]
+name = "Tbilisi"
+at = [44.79, 41.72]
+revision = 1375678518
+
+[[capital]]
+of = "Kingdom of Kongo"
+years = [1492]
+name = "M'banza-Kongo"
+at = [14.25, -6.27]
+revision = 1389343562
+
+[[capital]]
+of = "Kingdom of Kotte"
+years = [1492]
+name = "Kotte"
+at = [79.9, 6.89]
+revision = 1390327142
+
+[[capital]]
+of = "Kingdom of Kush"
+years = [-500, -323, 117]
+name = "Meroë"
+at = [33.75, 16.94]
+revision = 1393229463
+
+[[capital]]
+of = "Kingdom of Luang Phrabang"
+years = [1815]
+name = "Luang Prabang"
+at = [102.13, 19.89]
+revision = 1365189762
+
+[[none]]
+of = "Kingdom of Lunda"
+topic = "capital"
+years = [1815]
+why = "The seat moved with each ruler"
+
+[[none]]
+of = "Kingdom of Lysimachus"
+topic = "capital"
+years = [-323]
+why = "Lysimachia is from 309 BC"
+
+[[none]]
+of = "Kingdom of Majorca"
+topic = "capital"
+years = [1279]
+why = "Its article names both Palma and Perpignan"
+
+[[none]]
+of = "Kingdom of Mercia"
+topic = "capital"
+years = [800]
+why = "The court travelled"
+
+[[capital]]
+of = "Kingdom of Montenegro"
+years = [1914]
+name = "Cetinje"
+at = [18.92, 42.39]
+revision = 1390922821
+
+[[none]]
+of = "Kingdom of Morgannwg"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Kingdom of Mrauk U"
+years = [1492]
+name = "Mrauk U"
+at = [93.19, 20.59]
+revision = 1387848059
+
+[[capital]]
+of = "Kingdom of Naples"
+years = [1492]
+name = "Naples"
+at = [14.25, 40.84]
+revision = 1389999186
+
+[[capital]]
+of = "Kingdom of Navarre"
+years = [1279]
+name = "Pamplona"
+at = [-1.65, 42.82]
+revision = 1391337537
+
+[[capital]]
+of = "Kingdom of Nepal"
+years = [1815, 1914, 1938]
+name = "Kathmandu"
+at = [85.32, 27.71]
+revision = 1392613319
+
+[[none]]
+of = "Kingdom of Northumbria"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Kingdom of Norway"
+years = [1914]
+name = "Kristiania"
+at = [10.74, 59.91]
+revision = 1393292488
+
+[[capital]]
+of = "Kingdom of Norway"
+years = [1938]
+name = "Oslo"
+at = [10.74, 59.91]
+revision = 1393292488
+
+[[capital]]
+of = "Kingdom of Portugal"
+years = [1279, 1492, 1815]
+name = "Lisbon"
+at = [-9.14, 38.71]
+revision = 1393365325
+
+[[none]]
+of = "Kingdom of Powys"
+topic = "capital"
+years = [800]
+why = "Had none"
+
+[[capital]]
+of = "Kingdom of Romania"
+years = [1914, 1938]
+name = "Bucharest"
+at = [26.1, 44.41]
+revision = 1390665403
+
+[[capital]]
+of = "Kingdom of Sardinia"
+years = [1815]
+name = "Turin"
+at = [7.68, 45.07]
+revision = 1393150228
+
+[[capital]]
+of = "Kingdom of Saudi Arabia"
+years = [1938]
+name = "Riyadh"
+at = [46.72, 24.64]
+revision = 1392035474
+
+[[capital]]
+of = "Kingdom of Scotland"
+years = [1492]
+name = "Edinburgh"
+at = [-3.19, 55.95]
+revision = 1393040169
+
+[[none]]
+of = "Kingdom of Serbia"
+topic = "capital"
+years = [1279]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Kingdom of Serbia"
+years = [1914]
+name = "Belgrade"
+at = [20.46, 44.82]
+revision = 1393133318
+
+[[none]]
+of = "Kingdom of Sicily"
+topic = "capital"
+years = [1279]
+why = "Its article names Palermo, but the king ruled from Naples"
+
+[[capital]]
+of = "Kingdom of Spain"
+years = [1815]
+name = "Madrid"
+at = [-3.7, 40.42]
+revision = 1393263555
+
+[[capital]]
+of = "Kingdom of Spain"
+years = [1914]
+name = "Madrid"
+at = [-3.7, 40.42]
+revision = 1393427704
+
+[[none]]
+of = "Kingdom of Sweden"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[capital]]
+of = "Kingdom of Sweden"
+years = [1914, 1938]
+name = "Stockholm"
+at = [18.07, 59.33]
+revision = 1392022203
+
+[[capital]]
+of = "Kingdom of Thailand"
+years = [1938]
+name = "Bangkok"
+at = [100.52, 13.75]
+revision = 1389651107
+
+[[capital]]
+of = "Kingdom of the Franks"
+years = [800]
+name = "Aachen"
+at = [6.08, 50.78]
+revision = 1389745031
+
+[[none]]
+of = "Kingdom of the Two Sicilies"
+topic = "capital"
+years = [1815]
+why = "Two kingdoms until 1816, ruled from Naples and Palermo"
+
+[[capital]]
+of = "Kingdom of Vientiane"
+years = [1815]
+name = "Vientiane"
+at = [102.63, 17.98]
+revision = 1379501466
+
+[[capital]]
+of = "Kingdom of Württemberg"
+years = [1815]
+name = "Stuttgart"
+at = [9.18, 48.78]
+revision = 1389804201
+
+[[capital]]
+of = "Kingdom of Yemen"
+years = [1938]
+name = "Sanaa"
+at = [44.2, 15.35]
+revision = 1388340239
+
+[[capital]]
+of = "Kingdom of Yugoslavia"
+years = [1938]
+name = "Belgrade"
+at = [20.46, 44.82]
+revision = 1392692370
+
+[[capital]]
+of = "Konbaung Dynasty"
+years = [1815]
+name = "Amarapura"
+at = [96.05, 21.9]
+revision = 1393302842
+
+[[none]]
+of = "Kushan Empire"
+topic = "capital"
+years = [117]
+why = "Its article names two at a time"
+
+[[capital]]
+of = "Lan Na Kingdom"
+years = [1492]
+name = "Chiang Mai"
+at = [98.99, 18.79]
+revision = 1387772435
+
+[[capital]]
+of = "Lan Xang"
+years = [1492]
+name = "Luang Prabang"
+at = [102.13, 19.89]
+revision = 1374792038
+
+[[none]]
+of = "Land Chenla"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Laomedon"
+topic = "capital"
+years = [-323]
+why = "Lands of a governor"
+
+[[capital]]
+of = "Late Pallava Empire"
+years = [800]
+name = "Kanchipuram"
+at = [79.71, 12.83]
+revision = 1376622490
+
+[[none]]
+of = "Later Mayan City-States"
+topic = "capital"
+years = [1279, 1492]
+why = "Many states"
+
+[[capital]]
+of = "Lavo Kingdom"
+years = [800]
+name = "Lopburi"
+at = [100.65, 14.8]
+revision = 1389900736
+
+[[capital]]
+of = "Lavo Kingdom"
+years = [1279]
+name = "Ayodhya"
+at = [100.56, 14.35]
+revision = 1389900736
+
+[[none]]
+of = "Lazica"
+topic = "capital"
+years = [117]
+why = "Only independent from 131, says its article"
+
+[[capital]]
+of = "Liechtenstein"
+years = [1914, 1938]
+name = "Vaduz"
+at = [9.52, 47.14]
+revision = 1393149695
+
+[[none]]
+of = "Livonian Confederation"
+topic = "capital"
+years = [1492]
+why = "Its article names two at a time"
+
+[[capital]]
+of = "Lodi Dynasty"
+years = [1492]
+name = "Delhi"
+at = [77.22, 28.67]
+revision = 1392850082
+
+[[capital]]
+of = "Lu"
+years = [-500, -323]
+name = "Qufu"
+at = [116.98, 35.6]
+revision = 1382212094
+
+[[capital]]
+of = "Luxembourg"
+years = [1914, 1938]
+name = "Luxembourg City"
+at = [6.13, 49.61]
+revision = 1391975841
+
+[[capital]]
+of = "Lê Dynasty"
+years = [1492]
+name = "Đông Kinh"
+at = [105.84, 21.04]
+revision = 1388983248
+
+[[capital]]
+of = "Macedonian Empire"
+years = [-500]
+name = "Aigai"
+at = [22.32, 40.48]
+revision = 1392511115
+
+[[capital]]
+of = "Macedonian Empire"
+years = [-323]
+name = "Pella"
+at = [22.53, 40.76]
+revision = 1392511115
+
+[[capital]]
+of = "Magadha - Haryanka Dynasty"
+years = [-500]
+name = "Rajagriha"
+at = [85.42, 25.03]
+revision = 1369540142
+
+[[none]]
+of = "Mahan confederacy"
+topic = "capital"
+years = [117]
+why = "Mokji had been defeated in the 1st century"
+
+[[none]]
+of = "Majapahit"
+topic = "capital"
+years = [1492]
+why = "The capital had been taken in 1478, and its article names no later one"
+
+[[capital]]
+of = "Makuria"
+years = [800]
+name = "Dongola"
+at = [30.74, 18.22]
+revision = 1392667214
+
+[[capital]]
+of = "Makuria Kingdom"
+years = [1492]
+name = "Gebel Adda"
+at = [31.62, 22.3]
+revision = 1392667214
+
+[[none]]
+of = "Mali Empire"
+topic = "capital"
+years = [1279, 1492]
+why = "Historians do not agree where it was"
+
+[[capital]]
+of = "Mamluk Dynasty"
+years = [1279]
+name = "Delhi"
+at = [77.22, 28.67]
+revision = 1385175187
+
+[[capital]]
+of = "Mamluk Sultanate"
+years = [1279, 1492]
+name = "Cairo"
+at = [31.24, 30.04]
+revision = 1387802160
+
+[[capital]]
+of = "Maratha Empire"
+years = [1815]
+name = "Poona"
+at = [73.86, 18.52]
+revision = 1392820056
+
+[[capital]]
+of = "Margraviate of Brandenburg"
+years = [1279]
+name = "Brandenburg an der Havel"
+at = [12.55, 52.41]
+revision = 1391214567
+
+[[capital]]
+of = "Marinid Sultanate"
+years = [1279]
+name = "Fez"
+at = [-5.0, 34.04]
+revision = 1390178466
+
+[[none]]
+of = "Mataram Kingdom"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Mayan City-States"
+topic = "capital"
+years = [117, 800]
+why = "Many states"
+
+[[capital]]
+of = "Merina Kingdom"
+years = [1815]
+name = "Antananarivo"
+at = [47.53, -18.91]
+revision = 1373801393
+
+[[none]]
+of = "Mexican Insurgents"
+topic = "capital"
+years = [1815]
+why = "Its article names none"
+
+[[capital]]
+of = "Mexico"
+years = [1914, 1938]
+name = "Mexico City"
+at = [-99.14, 19.35]
+revision = 1392620974
+
+[[capital]]
+of = "Michoacán"
+years = [1492]
+name = "Tzintzuntzan"
+at = [-101.58, 19.63]
+revision = 1392861998
+
+[[capital]]
+of = "Minaeans"
+years = [-323]
+name = "Qarnawu"
+at = [44.82, 16.13]
+revision = 1390696199
+
+[[capital]]
+of = "Ming Dynasty"
+years = [1492]
+name = "Beijing"
+at = [116.39, 39.91]
+revision = 1393182466
+
+[[none]]
+of = "Minyue"
+topic = "capital"
+years = [-323]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Mitanni"
+topic = "capital"
+years = [-1250]
+why = "Conquered by Assyria in about 1260 BC"
+
+[[none]]
+of = "Moghulistan"
+topic = "capital"
+years = [1492]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Mongol Empire"
+years = [1279]
+name = "Khanbaliq"
+at = [116.4, 39.93]
+revision = 1392463692
+
+[[capital]]
+of = "Mongolian People's Republic"
+years = [1938]
+name = "Ulaanbaatar"
+at = [106.91, 47.92]
+revision = 1393260207
+
+[[capital]]
+of = "Mughal Empire"
+years = [1815]
+name = "Delhi"
+at = [77.23, 28.66]
+revision = 1393050697
+
+[[capital]]
+of = "Muhammad Ali Dynasty"
+years = [1815]
+name = "Cairo"
+at = [31.24, 30.04]
+revision = 1387663163
+
+[[none]]
+of = "Mycenaean Greece"
+topic = "capital"
+years = [-1250]
+why = "Many states"
+
+[[none]]
+of = "Nabhani Dynasty"
+topic = "capital"
+years = [1279]
+why = "Moved between several towns"
+
+[[none]]
+of = "Nabhani Dynasty"
+topic = "capital"
+years = [1492]
+why = "Bahla is outside of the area that the map shows"
+
+[[capital]]
+of = "Nakhon Chiang Mai"
+years = [1815]
+name = "Chiang Mai"
+at = [98.98, 18.79]
+revision = 1387295661
+
+[[none]]
+of = "Namayan"
+topic = "capital"
+years = [1279, 1492]
+why = "A legend rather than a known place"
+
+[[capital]]
+of = "Nanda Empire"
+years = [-323]
+name = "Pataliputra"
+at = [85.14, 25.61]
+revision = 1382070942
+
+[[capital]]
+of = "Nanzhao"
+years = [800]
+name = "Yangjumie"
+at = [100.2, 25.68]
+revision = 1392378106
+
+[[capital]]
+of = "Nazi Germany"
+years = [1938]
+name = "Berlin"
+at = [13.38, 52.52]
+revision = 1392643225
+
+[[none]]
+of = "Negeri Sembilan"
+topic = "capital"
+years = [1815]
+why = "Its article only names today's"
+
+[[capital]]
+of = "Netherlands"
+years = [1815, 1914, 1938]
+name = "Amsterdam"
+at = [4.88, 52.37]
+revision = 1393429867
+
+[[capital]]
+of = "Netherlands Antilles"
+years = [1815, 1914, 1938]
+name = "Willemstad"
+at = [-68.94, 12.11]
+revision = 1393260417
+
+[[capital]]
+of = "New Granada"
+years = [1815]
+name = "Santa Fe de Bogotá"
+at = [-74.08, 4.61]
+revision = 1393053876
+
+[[capital]]
+of = "New Hebrides"
+years = [1914, 1938]
+name = "Port Vila"
+at = [168.32, -17.73]
+revision = 1388519595
+
+[[capital]]
+of = "New Kingdom of Egypt"
+years = [-1250]
+name = "Pi-Ramesses"
+at = [31.83, 30.8]
+revision = 1393341647
+
+[[capital]]
+of = "Nguyễn Dynasty"
+years = [1815]
+name = "Phú Xuân"
+at = [107.58, 16.46]
+revision = 1393313000
+
+[[capital]]
+of = "Nogai Horde"
+years = [1492]
+name = "Saray-Jük"
+at = [51.73, 47.5]
+revision = 1391465911
+
+[[none]]
+of = "North West Company"
+topic = "capital"
+years = [1815]
+why = "Headquartered in Montreal, far from this area"
+
+[[none]]
+of = "Northern Yuan"
+topic = "capital"
+years = [1492]
+why = "None after 1388"
+
+[[capital]]
+of = "Obotrites"
+years = [800]
+name = "Veligrad"
+at = [11.45, 53.84]
+revision = 1390395236
+
+[[none]]
+of = "Oghuz Turks"
+topic = "capital"
+years = [800]
+why = "Its article does not say when Yangikent became the capital"
+
+[[capital]]
+of = "Old Kingdom of Norway"
+years = [1279]
+name = "Bergen"
+at = [5.32, 60.39]
+revision = 1387108559
+
+[[none]]
+of = "Olmec Civilization"
+topic = "capital"
+years = [-500]
+why = "Many states"
+
+[[none]]
+of = "Omani Slave Coast"
+topic = "capital"
+years = [1815]
+why = "Ruled from Muscat, far from this area"
+
+[[capital]]
+of = "Oriental Republic of Uruguay"
+years = [1914, 1938]
+name = "Montevideo"
+at = [-56.19, -34.91]
+revision = 1392953352
+
+[[capital]]
+of = "Ottoman Empire"
+years = [1492, 1815, 1914]
+name = "Constantinople"
+at = [28.98, 41.01]
+revision = 1392794486
+
+[[capital]]
+of = "Oyo Empire"
+years = [1815]
+name = "Oyo-Ile"
+at = [4.31, 8.97]
+revision = 1392916506
+
+[[capital]]
+of = "Pagan Kingdom"
+years = [1279]
+name = "Pagan"
+at = [94.86, 21.17]
+revision = 1387343871
+
+[[capital]]
+of = "Pahlavi Dynasty"
+years = [1938]
+name = "Tehran"
+at = [51.39, 35.69]
+revision = 1393429358
+
+[[none]]
+of = "Pala Empire"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Pandya Dynasty"
+years = [800]
+name = "Madurai"
+at = [78.12, 9.92]
+revision = 1390808507
+
+[[capital]]
+of = "Pandya Empire"
+years = [1279]
+name = "Madurai"
+at = [78.12, 9.92]
+revision = 1390808507
+
+[[capital]]
+of = "Papal States"
+years = [800, 1279, 1492, 1815]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1391175142
+
+[[capital]]
+of = "Paraguay"
+years = [1815, 1914, 1938]
+name = "Asunción"
+at = [-57.63, -25.28]
+revision = 1392524770
+
+[[none]]
+of = "Parthian Empire"
+topic = "capital"
+years = [117]
+why = "Ctesiphon is outside of the area that the map shows"
+
+[[capital]]
+of = "Patriarchate of Aquileia"
+years = [1279]
+name = "Udine"
+at = [13.24, 46.06]
+revision = 1333618128
+
+[[capital]]
+of = "Peloponnesian League"
+years = [-500]
+name = "Sparta"
+at = [22.43, 37.07]
+revision = 1370314609
+
+[[none]]
+of = "Perdiccas"
+topic = "capital"
+years = [-323]
+why = "Lands of a regent"
+
+[[capital]]
+of = "Pontianak Kadriyah Sultanate"
+years = [1815]
+name = "Pontianak"
+at = [109.34, -0.02]
+revision = 1391277205
+
+[[capital]]
+of = "Portuguese Empire"
+years = [1815]
+name = "Rio de Janeiro"
+at = [-43.21, -22.91]
+revision = 1392998947
+
+[[capital]]
+of = "Portuguese Republic"
+years = [1914]
+name = "Lisbon"
+at = [-9.14, 38.71]
+revision = 1390691495
+
+[[capital]]
+of = "Principality of Abkhazia"
+years = [1492, 1815]
+name = "Lykhny"
+at = [40.62, 43.14]
+revision = 1383405890
+
+[[capital]]
+of = "Principality of Andorra"
+years = [1492, 1815, 1914, 1938]
+name = "Andorra la Vella"
+at = [1.52, 42.51]
+revision = 1392754327
+
+[[capital]]
+of = "Principality of Guria"
+years = [1492, 1815]
+name = "Ozurgeti"
+at = [42.01, 41.92]
+revision = 1391793192
+
+[[capital]]
+of = "Principality of Hohenzollern-Sigmaringen"
+years = [1815]
+name = "Sigmaringen"
+at = [9.22, 48.09]
+revision = 1384512781
+
+[[none]]
+of = "Principality of Iberia"
+topic = "capital"
+years = [800]
+why = "Uplistsikhe is outside of the area that the map shows"
+
+[[capital]]
+of = "Principality of Lippe"
+years = [1815]
+name = "Detmold"
+at = [8.88, 51.94]
+revision = 1387825368
+
+[[capital]]
+of = "Principality of Mingrelia"
+years = [1492]
+name = "Zugdidi"
+at = [41.87, 42.51]
+revision = 1363468679
+
+[[capital]]
+of = "Principality of Minsk"
+years = [1279]
+name = "Minsk"
+at = [27.56, 53.9]
+revision = 1384471509
+
+[[capital]]
+of = "Principality of Moldavia"
+years = [1492]
+name = "Suceava"
+at = [26.26, 47.65]
+revision = 1392915446
+
+[[capital]]
+of = "Principality of Moldavia"
+years = [1815]
+name = "Iași"
+at = [27.59, 47.16]
+revision = 1392915446
+
+[[none]]
+of = "Principality of Monaco"
+topic = "capital"
+years = [1815, 1914, 1938]
+why = "A city-state without a capital, says its article"
+
+[[capital]]
+of = "Principality of Neuchâtel"
+years = [1815]
+name = "Neuchâtel"
+at = [6.93, 46.99]
+revision = 1384829944
+
+[[capital]]
+of = "Principality of Orange"
+years = [1279, 1492]
+name = "Orange"
+at = [4.81, 44.14]
+revision = 1381019626
+
+[[capital]]
+of = "Principality of Reuss-Gera"
+years = [1815]
+name = "Gera"
+at = [12.08, 50.88]
+revision = 1383880469
+
+[[none]]
+of = "Principality of Serbia"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Principality of Serbia"
+years = [1815]
+name = "Gornja Crnuća"
+at = [20.6, 44.05]
+revision = 1393132631
+
+[[none]]
+of = "Principality of Svaneti"
+topic = "capital"
+years = [1815]
+why = "Its article says that it is not known"
+
+[[capital]]
+of = "Principality of Waldeck and Pyrmont"
+years = [1815]
+name = "Arolsen"
+at = [9.02, 51.38]
+revision = 1381693257
+
+[[capital]]
+of = "Principality of Wallachia"
+years = [1492]
+name = "Târgoviște"
+at = [25.46, 44.92]
+revision = 1392250145
+
+[[capital]]
+of = "Principality of Wallachia"
+years = [1815]
+name = "Bucharest"
+at = [26.1, 44.41]
+revision = 1392250145
+
+[[capital]]
+of = "Prome Kingdom"
+years = [1492]
+name = "Prome"
+at = [95.22, 18.82]
+revision = 1390920860
+
+[[none]]
+of = "Protectorate of the Western Regions"
+topic = "capital"
+years = [117]
+why = "Given up from 107 to 123"
+
+[[capital]]
+of = "Pskov Republic"
+years = [1492]
+name = "Pskov"
+at = [28.33, 57.82]
+revision = 1384472233
+
+[[none]]
+of = "Puebloans - Aztec Regional System"
+topic = "capital"
+years = [1279]
+why = "Many states"
+
+[[none]]
+of = "Pyu City-States"
+topic = "capital"
+years = [117, 800]
+why = "Many states"
+
+[[capital]]
+of = "Qajar Dynasty"
+years = [1815, 1914]
+name = "Tehran"
+at = [51.39, 35.69]
+revision = 1392553835
+
+[[capital]]
+of = "Qasim Khanate"
+years = [1492]
+name = "Kasimov"
+at = [41.4, 54.96]
+revision = 1375690846
+
+[[capital]]
+of = "Qataban"
+years = [-323]
+name = "Timna"
+at = [45.82, 15.0]
+revision = 1369721588
+
+[[capital]]
+of = "Qatar"
+years = [1914, 1938]
+name = "Doha"
+at = [51.53, 25.29]
+revision = 1391461041
+
+[[capital]]
+of = "Qi"
+years = [-500, -323]
+name = "Linzi"
+at = [118.34, 36.89]
+revision = 1388684954
+
+[[none]]
+of = "Qin"
+topic = "capital"
+years = [-500]
+why = "Yong is outside of the area that the map shows"
+
+[[none]]
+of = "Qin"
+topic = "capital"
+years = [-323]
+why = "Xianyang is outside of the area that the map shows"
+
+[[capital]]
+of = "Qing Dynasty"
+years = [1815]
+name = "Beijing"
+at = [116.39, 39.91]
+revision = 1392010648
+
+[[capital]]
+of = "Ramadanid Emirate"
+years = [1492]
+name = "Adana"
+at = [35.33, 36.99]
+revision = 1383048613
+
+[[none]]
+of = "Rashtrakuta Dynasty"
+topic = "capital"
+years = [800]
+why = "Manyakheta only became the capital after 814"
+
+[[none]]
+of = "Rasulid Dynasty"
+topic = "capital"
+years = [1279]
+why = "Its article names both Zabid and Taiz"
+
+[[capital]]
+of = "Rattanakosin Kingdom"
+years = [1815, 1914]
+name = "Bangkok"
+at = [100.52, 13.75]
+revision = 1386335114
+
+[[capital]]
+of = "Regency of Algiers"
+years = [1815]
+name = "Algiers"
+at = [3.06, 36.78]
+revision = 1393323513
+
+[[capital]]
+of = "Republic of Chile"
+years = [1914, 1938]
+name = "Santiago"
+at = [-70.65, -33.44]
+revision = 1392269598
+
+[[capital]]
+of = "Republic of China"
+years = [1914]
+name = "Beijing"
+at = [116.41, 39.9]
+revision = 1393215216
+
+[[capital]]
+of = "Republic of China"
+years = [1938]
+name = "Wuhan"
+at = [114.3, 30.59]
+revision = 1393215216
+
+[[capital]]
+of = "Republic of Colombia"
+years = [1914, 1938]
+name = "Bogotá"
+at = [-74.08, 4.61]
+revision = 1393422394
+
+[[capital]]
+of = "Republic of Costa Rica"
+years = [1914, 1938]
+name = "San José"
+at = [-84.08, 9.93]
+revision = 1389425696
+
+[[capital]]
+of = "Republic of Cuba"
+years = [1914, 1938]
+name = "Havana"
+at = [-82.36, 23.14]
+revision = 1390368476
+
+[[capital]]
+of = "Republic of Ecuador"
+years = [1914, 1938]
+name = "Quito"
+at = [-78.51, -0.22]
+revision = 1393241928
+
+[[capital]]
+of = "Republic of El Salvador"
+years = [1914, 1938]
+name = "San Salvador"
+at = [-89.19, 13.7]
+revision = 1392024974
+
+[[capital]]
+of = "Republic of Finland"
+years = [1938]
+name = "Helsinki"
+at = [24.94, 60.17]
+revision = 1393333374
+
+[[capital]]
+of = "Republic of Florence"
+years = [1279, 1492]
+name = "Florence"
+at = [11.25, 43.77]
+revision = 1387762032
+
+[[capital]]
+of = "Republic of Genoa"
+years = [1279]
+name = "Genoa"
+at = [8.93, 44.41]
+revision = 1393382724
+
+[[none]]
+of = "Republic of Genoa"
+topic = "capital"
+years = [1492]
+why = "Genoa is outside of the area that the map shows"
+
+[[capital]]
+of = "Republic of Haiti"
+years = [1815]
+name = "Port-au-Prince"
+at = [-72.34, 18.54]
+revision = 1393353808
+
+[[capital]]
+of = "Republic of Haiti"
+years = [1914, 1938]
+name = "Port-au-Prince"
+at = [-72.34, 18.54]
+revision = 1379247156
+
+[[capital]]
+of = "Republic of Latvia"
+years = [1938]
+name = "Riga"
+at = [24.11, 56.95]
+revision = 1392248182
+
+[[capital]]
+of = "Republic of Liberia"
+years = [1914, 1938]
+name = "Monrovia"
+at = [-10.8, 6.31]
+revision = 1392514559
+
+[[capital]]
+of = "Republic of Lithuania"
+years = [1938]
+name = "Kaunas"
+at = [23.9, 54.9]
+revision = 1392724230
+
+[[capital]]
+of = "Republic of Nicaragua"
+years = [1914, 1938]
+name = "Managua"
+at = [-86.27, 12.15]
+revision = 1392701677
+
+[[capital]]
+of = "Republic of Panama"
+years = [1914, 1938]
+name = "Panama City"
+at = [-79.53, 8.97]
+revision = 1392799745
+
+[[capital]]
+of = "Republic of Peru"
+years = [1914, 1938]
+name = "Lima"
+at = [-77.04, -12.06]
+revision = 1389269315
+
+[[capital]]
+of = "Republic of Pisa"
+years = [1279]
+name = "Pisa"
+at = [10.4, 43.72]
+revision = 1371599595
+
+[[capital]]
+of = "Republic of Ragusa"
+years = [1492]
+name = "Ragusa"
+at = [18.11, 42.64]
+revision = 1383046107
+
+[[capital]]
+of = "Republic of Turkey"
+years = [1938]
+name = "Ankara"
+at = [32.84, 39.94]
+revision = 1393208446
+
+[[capital]]
+of = "Republic of Venice"
+years = [800]
+name = "Malamocco"
+at = [12.34, 45.37]
+revision = 1392650879
+
+[[capital]]
+of = "Republic of Venice"
+years = [1279, 1492]
+name = "Venice"
+at = [12.33, 45.44]
+revision = 1392650879
+
+[[capital]]
+of = "Roman Empire"
+years = [117]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1392068776
+
+[[capital]]
+of = "Roman Republic"
+years = [-500, -323]
+name = "Rome"
+at = [12.48, 41.89]
+revision = 1393346226
+
+[[capital]]
+of = "Russian Empire"
+years = [1815, 1914]
+name = "Saint Petersburg"
+at = [30.32, 59.95]
+revision = 1390754186
+
+[[capital]]
+of = "Rustamid Dynasty"
+years = [800]
+name = "Tahert"
+at = [1.32, 35.41]
+revision = 1389558796
+
+[[capital]]
+of = "Ryazan"
+years = [1492]
+name = "Pereyaslavl-Ryazansky"
+at = [39.74, 54.63]
+revision = 1384472363
+
+[[capital]]
+of = "Ryukyu Kingdom"
+years = [1492]
+name = "Shuri"
+at = [127.72, 26.22]
+revision = 1393261078
+
+[[capital]]
+of = "Río de la Plata"
+years = [1815]
+name = "Buenos Aires"
+at = [-58.38, -34.6]
+revision = 1392960801
+
+[[capital]]
+of = "Sabaeans"
+years = [-500, -323]
+name = "Marib"
+at = [45.33, 15.46]
+revision = 1390679506
+
+[[capital]]
+of = "Samtskhe-Saatabago"
+years = [1492]
+name = "Akhaltsikhe"
+at = [42.99, 41.64]
+revision = 1392093443
+
+[[capital]]
+of = "Samudera Pasai Sultanate"
+years = [1279, 1492]
+name = "Pasai"
+at = [97.2, 5.13]
+revision = 1386978674
+
+[[capital]]
+of = "San Marino"
+years = [1914, 1938]
+name = "City of San Marino"
+at = [12.45, 43.93]
+revision = 1393278370
+
+[[none]]
+of = "Satavahana Dynasty"
+topic = "capital"
+years = [117]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Saxe-Altenburg"
+topic = "capital"
+years = [1815]
+why = "Part of another duchy from 1672 to 1825"
+
+[[none]]
+of = "Scandinavian minor kingdoms"
+topic = "capital"
+years = [800]
+why = "Many states"
+
+[[none]]
+of = "Scythia"
+topic = "capital"
+years = [-500]
+why = "Kamianka is from the late 5th century BC"
+
+[[capital]]
+of = "Scythia"
+years = [-323]
+name = "Kamianka"
+at = [34.4, 47.5]
+revision = 1388360354
+
+[[capital]]
+of = "Second Bulgarian Empire"
+years = [1279]
+name = "Tarnovo"
+at = [25.65, 43.08]
+revision = 1392673306
+
+[[capital]]
+of = "Second Polish Republic"
+years = [1938]
+name = "Warsaw"
+at = [21.01, 52.23]
+revision = 1393047390
+
+[[capital]]
+of = "Second Spanish Republic"
+years = [1938]
+name = "Barcelona"
+at = [2.18, 41.38]
+revision = 1392080863
+
+[[capital]]
+of = "Septinsular Republic"
+years = [1815]
+name = "Corfu"
+at = [19.92, 39.62]
+revision = 1393405194
+
+[[none]]
+of = "Shan States"
+topic = "capital"
+years = [1492]
+why = "Many states"
+
+[[capital]]
+of = "Shang Dynasty"
+years = [-1250]
+name = "Yin"
+at = [114.32, 36.12]
+revision = 1392620981
+
+[[none]]
+of = "Sharifian Empire"
+topic = "capital"
+years = [1815]
+why = "Its article names three without saying when"
+
+[[capital]]
+of = "Shirvan"
+years = [1492]
+name = "Baku"
+at = [49.84, 40.37]
+revision = 1377024301
+
+[[none]]
+of = "Shunten Dynasty"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[capital]]
+of = "Sikh Empire"
+years = [1815]
+name = "Lahore"
+at = [74.34, 31.55]
+revision = 1392138557
+
+[[capital]]
+of = "Sind-Samma Dynasty"
+years = [1492]
+name = "Samanagar"
+at = [67.92, 24.75]
+revision = 1387150896
+
+[[capital]]
+of = "Singhasari"
+years = [1279]
+name = "Kutaraja Singhasari"
+at = [112.66, -7.89]
+revision = 1381325881
+
+[[capital]]
+of = "Sokoto Caliphate"
+years = [1815]
+name = "Sokoto"
+at = [5.24, 13.06]
+revision = 1378665182
+
+[[capital]]
+of = "Song"
+years = [-500, -323]
+name = "Shangqiu"
+at = [115.61, 34.38]
+revision = 1392490999
+
+[[capital]]
+of = "Songhai Empire"
+years = [1492]
+name = "Gao"
+at = [-0.05, 16.27]
+revision = 1392853250
+
+[[none]]
+of = "Spanish Empire"
+topic = "capital"
+years = [1815]
+why = "Ruled from Madrid, far from these areas"
+
+[[capital]]
+of = "Spanish Nationalists"
+years = [1938]
+name = "Burgos"
+at = [-3.7, 42.34]
+revision = 1389124113
+
+[[capital]]
+of = "Srivijaya"
+years = [800]
+name = "Palembang"
+at = [104.76, -2.99]
+revision = 1392798090
+
+[[none]]
+of = "Srivijaya"
+topic = "capital"
+years = [1279]
+why = "Palembang was no longer the capital, and what followed is disputed"
+
+[[capital]]
+of = "Strathclyde"
+years = [800]
+name = "Dumbarton"
+at = [-4.55, 55.94]
+revision = 1391083692
+
+[[capital]]
+of = "Sukhothai Kingdom"
+years = [1279]
+name = "Sukhothai"
+at = [99.7, 17.02]
+revision = 1392195856
+
+[[capital]]
+of = "Sultan of Yogyakarta"
+years = [1815]
+name = "Yogyakarta"
+at = [110.39, -7.8]
+revision = 1390346698
+
+[[capital]]
+of = "Sultanate of Aceh"
+years = [1815]
+name = "Kutaraja"
+at = [95.32, 5.55]
+revision = 1391867787
+
+[[none]]
+of = "Sultanate of Banjar"
+topic = "capital"
+years = [1815]
+why = "Its article names none for the years from 1806 to 1857"
+
+[[capital]]
+of = "Sultanate of Bengal"
+years = [1492]
+name = "Gaur"
+at = [88.13, 24.87]
+revision = 1393280079
+
+[[none]]
+of = "Sultanate of Bima"
+topic = "capital"
+years = [1815]
+why = "Bima is outside of the area that the map shows"
+
+[[capital]]
+of = "Sultanate of Bone"
+years = [1815]
+name = "Watampone"
+at = [120.33, -4.54]
+revision = 1389381483
+
+[[capital]]
+of = "Sultanate of Brunei"
+years = [1492]
+name = "Kota Batu"
+at = [114.96, 4.88]
+revision = 1393179063
+
+[[capital]]
+of = "Sultanate of Brunei"
+years = [1815]
+name = "Brunei Town"
+at = [114.94, 4.89]
+revision = 1393179063
+
+[[capital]]
+of = "Sultanate of Cirebon"
+years = [1492]
+name = "Cirebon"
+at = [108.55, -6.74]
+revision = 1389693982
+
+[[capital]]
+of = "Sultanate of Darfur"
+years = [1815]
+name = "al-Fashir"
+at = [25.35, 13.63]
+revision = 1392547541
+
+[[capital]]
+of = "Sultanate of Jambi"
+years = [1815]
+name = "Tanah Pilih"
+at = [103.61, -1.59]
+revision = 1392284086
+
+[[none]]
+of = "Sultanate of Johor"
+topic = "capital"
+years = [1815]
+why = "Its article leaves open where it was in 1815"
+
+[[none]]
+of = "Sultanate of Kedah"
+topic = "capital"
+years = [1279, 1492]
+why = "Alor Setar, which its article names, is from 1735"
+
+[[capital]]
+of = "Sultanate of Kedah"
+years = [1815]
+name = "Alor Setar"
+at = [100.37, 6.12]
+revision = 1388673987
+
+[[capital]]
+of = "Sultanate of Kutai Kartanegara"
+years = [1815]
+name = "Tenggarong"
+at = [116.99, -0.41]
+revision = 1375749739
+
+[[none]]
+of = "Sultanate of Maguindanao"
+topic = "capital"
+years = [1815]
+why = "Tamontaka is outside of the area that the map shows"
+
+[[capital]]
+of = "Sultanate of Malacca"
+years = [1492]
+name = "Malacca"
+at = [102.25, 2.19]
+revision = 1383926482
+
+[[capital]]
+of = "Sultanate of Mempawah"
+years = [1815]
+name = "Mempawah"
+at = [108.97, 0.36]
+revision = 1375038817
+
+[[capital]]
+of = "Sultanate of Muscat and Oman"
+years = [1914, 1938]
+name = "Muscat"
+at = [58.59, 23.61]
+revision = 1384840212
+
+[[capital]]
+of = "Sultanate of Oman"
+years = [1815]
+name = "Muscat"
+at = [58.59, 23.61]
+revision = 1393132382
+
+[[capital]]
+of = "Sultanate of Palembang"
+years = [1492, 1815]
+name = "Palembang"
+at = [104.76, -2.99]
+revision = 1390475129
+
+[[none]]
+of = "Sultanate of Perak"
+topic = "capital"
+years = [1815]
+why = "Its article names several, and none for 1815"
+
+[[capital]]
+of = "Sultanate of Sambas"
+years = [1815]
+name = "Sambas"
+at = [109.3, 1.35]
+revision = 1386427242
+
+[[none]]
+of = "Sultanate of Selangor"
+topic = "capital"
+years = [1815]
+why = "Its article names none for 1815"
+
+[[none]]
+of = "Sultanate of Sukadana"
+topic = "capital"
+years = [1815]
+why = "Its article names several without saying when"
+
+[[none]]
+of = "Sultanate of Sulu"
+topic = "capital"
+years = [1492]
+why = "Buansa is outside of the area that the map shows"
+
+[[capital]]
+of = "Sultanate of Sulu"
+years = [1815]
+name = "Buansa"
+at = [121.0, 6.05]
+revision = 1391659782
+
+[[none]]
+of = "Sultanate of Terengganu"
+topic = "capital"
+years = [1815]
+why = "Its article names none"
+
+[[none]]
+of = "Sunda Kingdom"
+topic = "capital"
+years = [800, 1279]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Sunda Kingdom"
+years = [1492]
+name = "Pakuan Pajajaran"
+at = [106.81, -6.61]
+revision = 1389897927
+
+[[capital]]
+of = "Surakarta Sunanate"
+years = [1815]
+name = "Surakarta"
+at = [110.82, -7.57]
+revision = 1390398659
+
+[[none]]
+of = "Swiss Confederation"
+topic = "capital"
+years = [1492]
+why = "Had none"
+
+[[none]]
+of = "Swiss Confederation"
+topic = "capital"
+years = [1815]
+why = "Had none until 1848"
+
+[[capital]]
+of = "Swiss Confederation"
+years = [1914, 1938]
+name = "Bern"
+at = [7.45, 46.95]
+revision = 1392837146
+
+[[none]]
+of = "Tahirid Sultanate"
+topic = "capital"
+years = [1492]
+why = "The court moved between summer and winter"
+
+[[capital]]
+of = "Tang Dynasty"
+years = [800]
+name = "Chang'an"
+at = [108.9, 34.27]
+revision = 1393126608
+
+[[capital]]
+of = "Tangier International Zone"
+years = [1914, 1938]
+name = "Tangier"
+at = [-5.8, 35.77]
+revision = 1392975419
+
+[[capital]]
+of = "Teng"
+years = [-500]
+name = "Tengzhou"
+at = [117.15, 35.08]
+revision = 1368443990
+
+[[none]]
+of = "Teotihuacan"
+topic = "capital"
+years = [117]
+why = "A city itself"
+
+[[none]]
+of = "Teutonic Order"
+topic = "capital"
+years = [1279]
+why = "Led from Acre, far from this area"
+
+[[capital]]
+of = "Teutonic Order"
+years = [1492]
+name = "Königsberg"
+at = [20.51, 54.71]
+revision = 1392291673
+
+[[none]]
+of = "Texcoco"
+topic = "capital"
+years = [1279]
+why = "Only became a capital in about 1337"
+
+[[none]]
+of = "Thessaly"
+topic = "capital"
+years = [1279]
+why = "Its article is about today's region"
+
+[[capital]]
+of = "Third Saudi State"
+years = [1914]
+name = "Riyadh"
+at = [46.72, 24.63]
+revision = 1392072543
+
+[[capital]]
+of = "Tibet"
+years = [1492]
+name = "Nêdong"
+at = [91.78, 29.25]
+revision = 1367151186
+
+[[capital]]
+of = "Tibet"
+years = [1914, 1938]
+name = "Lhasa"
+at = [91.14, 29.65]
+revision = 1384613052
+
+[[capital]]
+of = "Tibetan Empire"
+years = [800]
+name = "Lhasa"
+at = [91.14, 29.65]
+revision = 1387111720
+
+[[capital]]
+of = "Timurid Empire"
+years = [1492]
+name = "Herat"
+at = [62.2, 34.34]
+revision = 1393158405
+
+[[capital]]
+of = "Tokugawa Shogunate"
+years = [1815]
+name = "Edo"
+at = [139.77, 35.68]
+revision = 1392861176
+
+[[capital]]
+of = "Tondo"
+years = [1492]
+name = "Tondo"
+at = [120.97, 14.62]
+revision = 1393039502
+
+[[none]]
+of = "Trucial States"
+topic = "capital"
+years = [1914, 1938]
+why = "Several sheikhdoms, each with its own seat"
+
+[[none]]
+of = "Turk Shahis"
+topic = "capital"
+years = [800]
+why = "The court moved between summer and winter"
+
+[[capital]]
+of = "Unified Silla"
+years = [800]
+name = "Seorabeol"
+at = [129.22, 35.85]
+revision = 1382665885
+
+[[capital]]
+of = "Union of South Africa"
+years = [1914, 1938]
+name = "Pretoria"
+at = [28.19, -25.75]
+revision = 1393402701
+
+[[capital]]
+of = "Union of Soviet Socialist Republics"
+years = [1938]
+name = "Moscow"
+at = [37.62, 55.75]
+revision = 1392936739
+
+[[capital]]
+of = "Unitary State of Brazil"
+years = [1938]
+name = "Rio de Janeiro"
+at = [-43.21, -22.91]
+revision = 1392845837
+
+[[capital]]
+of = "United Kingdom"
+years = [1815, 1914]
+name = "London"
+at = [-0.13, 51.51]
+revision = 1390312349
+
+[[capital]]
+of = "United Kingdom"
+years = [1938]
+name = "London"
+at = [-0.13, 51.51]
+revision = 1393107572
+
+[[none]]
+of = "United Kingdoms of Sweden and Norway"
+topic = "capital"
+years = [1815]
+why = "Two kingdoms, with capitals in Stockholm and Christiania"
+
+[[capital]]
+of = "United States of America"
+years = [1815, 1914, 1938]
+name = "Washington, D.C."
+at = [-77.04, 38.9]
+revision = 1392697736
+
+[[none]]
+of = "Usfurids"
+topic = "capital"
+years = [1279]
+why = "Its article names none"
+
+[[capital]]
+of = "Uyghur Khaganate"
+years = [800]
+name = "Ordu-Baliq"
+at = [102.66, 47.43]
+revision = 1385662471
+
+[[none]]
+of = "Vatican City"
+topic = "capital"
+years = [1938]
+why = "A city-state without a capital, says its article"
+
+[[capital]]
+of = "Venezuela"
+years = [1914, 1938]
+name = "Caracas"
+at = [-66.91, 10.51]
+revision = 1393422123
+
+[[capital]]
+of = "Vijayanagara Empire"
+years = [1492]
+name = "Vijayanagara"
+at = [76.47, 15.32]
+revision = 1387767640
+
+[[none]]
+of = "Viking settlements"
+topic = "capital"
+years = [800, 1279]
+why = "Many states"
+
+[[none]]
+of = "Volga Bulgaria"
+topic = "capital"
+years = [800]
+why = "Bolghar only became the capital in the late 9th century"
+
+[[capital]]
+of = "Wadai Empire"
+years = [1815]
+name = "Ouara"
+at = [20.67, 14.23]
+revision = 1392245840
+
+[[none]]
+of = "Warring States Japan"
+topic = "capital"
+years = [1492]
+why = "Many states"
+
+[[none]]
+of = "Water Chenla"
+topic = "capital"
+years = [800]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Wattasid Dynasty"
+years = [1492]
+name = "Fez"
+at = [-5.0, 34.04]
+revision = 1387342297
+
+[[none]]
+of = "Wei"
+topic = "capital"
+years = [-323]
+why = "Daliang is outside of the area that the map shows"
+
+[[none]]
+of = "Western Satraps"
+topic = "capital"
+years = [117]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Wey"
+years = [-500, -323]
+name = "Diqiu"
+at = [115.0, 35.76]
+revision = 1383392618
+
+[[none]]
+of = "Wu"
+topic = "capital"
+years = [-500]
+why = "Wu is outside of the area that the map shows"
+
+[[none]]
+of = "Wusun"
+topic = "capital"
+years = [117]
+why = "Its article names none"
+
+[[none]]
+of = "Xianbei"
+topic = "capital"
+years = [117]
+why = "Its article names none"
+
+[[none]]
+of = "Xiongnu"
+topic = "capital"
+years = [117]
+why = "A people rather than a state"
+
+[[none]]
+of = "Xu"
+topic = "capital"
+years = [-500, -323]
+why = "Conquered in 512 BC"
+
+[[capital]]
+of = "Yadava Dynasty"
+years = [1279]
+name = "Devagiri"
+at = [75.21, 19.94]
+revision = 1392278806
+
+[[capital]]
+of = "Yan"
+years = [-500, -323]
+name = "Ji"
+at = [116.38, 39.89]
+revision = 1385483015
+
+[[none]]
+of = "Yenisei Kyrgyz"
+topic = "capital"
+years = [800]
+why = "Its article names none"
+
+[[capital]]
+of = "Yue"
+years = [-500]
+name = "Kuaiji"
+at = [120.58, 30.0]
+revision = 1383829624
+
+[[none]]
+of = "Yuezhi"
+topic = "capital"
+years = [-323]
+why = "A people rather than a state"
+
+[[capital]]
+of = "Zapotec Civilization"
+years = [-500, -323, 117]
+name = "Monte Albán"
+at = [-96.77, 17.04]
+revision = 1375611176
+
+[[none]]
+of = "Zapotec Civilization"
+topic = "capital"
+years = [800]
+why = "Only one in practice, and it moved in the 8th century"
+
+[[capital]]
+of = "Zayyanid Dynasty"
+years = [1279, 1492]
+name = "Tlemcen"
+at = [-1.32, 34.88]
+revision = 1384513990
+
+[[capital]]
+of = "Zhao"
+years = [-323]
+name = "Handan"
+at = [114.49, 36.61]
+revision = 1340073056
+
+[[capital]]
+of = "Zheng"
+years = [-500]
+name = "Xinzheng"
+at = [113.74, 34.4]
+revision = 1391798576
+
+[[none]]
+of = "Zhongshan"
+topic = "capital"
+years = [-323]
+why = "Lingshou is outside of the area that the map shows"
+
+[[none]]
+of = "Zhu"
+topic = "capital"
+years = [-500]
+why = "Its article names several without saying when"
+
+[[capital]]
+of = "Éire"
+years = [1938]
+name = "Dublin"
+at = [-6.26, 53.35]
+revision = 1380622637
+
+[[capital]]
+of = "Đại Việt"
+years = [1279]
+name = "Thăng Long"
+at = [105.84, 21.04]
+revision = 1393340052
+
+[[none]]
+of = "Đại Việt"
+topic = "capital"
+years = [1815]
+why = "Its article names none after 1804"
+
+[[flag]]
+of = "Albania"
+years = [1914]
+file = "Flag of Albania (1914–1920).svg"
+sha1 = "7113e0c8039053c51c09f06d1feb2a4b51c56050"
+revision = 1393373099
+
+[[flag]]
+of = "Albania"
+years = [1938]
+file = "Flag of Albania (1934–1939).svg"
+sha1 = "b3afc3197ed3461f6be5a71a77144f2b5be73657"
+revision = 1393373099
+
+[[flag]]
+of = "Argentine Republic"
+years = [1914, 1938]
+file = "Flag of Argentina.svg"
+sha1 = "b54fa14d4d27a1dc3f763d650f9e5afe155e376b"
+revision = 1392618040
+
+[[none]]
+of = "Ashanti Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Austria-Hungary"
+topic = "flag"
+years = [1914]
+why = "Had no common flag, says the article about its flags"
+
+[[flag]]
+of = "Austrian Empire"
+years = [1815]
+file = "Flag of the Habsburg Monarchy.svg"
+sha1 = "fd234d9f9091a4e1ee357a8deebf3b406f24e8c9"
+revision = 1392142589
+
+[[flag]]
+of = "Bahrain"
+years = [1914]
+file = "Flag of Bahrain (1820–1932).svg"
+sha1 = "89c67c9e7d4950edd77cb5232b05d24b2230c8f1"
+revision = 1375681328
+
+[[flag]]
+of = "Bahrain"
+years = [1938]
+file = "Flag of Bahrain (1932–1972).svg"
+sha1 = "e919c8af64a61b995e78247c6cdafc2b50b8d39b"
+revision = 1375681328
+
+[[none]]
+of = "Balinese Kingdom"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Bamana Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Belgian Congo"
+years = [1914, 1938]
+file = "Flag of the Congo Free State.svg"
+sha1 = "98aafcfcd10c41846999684d7c88dc3e3cc46405"
+revision = 1392540647
+
+[[flag]]
+of = "Beylik of Tunis"
+years = [1815]
+file = "Tunisian flag till 1831.svg"
+sha1 = "c3b6d2eb062cf9d29e2a752576139f67f4433dcb"
+revision = 1389995975
+
+[[flag]]
+of = "Bolivia"
+years = [1914, 1938]
+file = "Bandera de Bolivia (Estado).svg"
+sha1 = "d74c7ea8f1319eb29f25ea88556cc3a8b6f8212b"
+revision = 1392353776
+
+[[none]]
+of = "Bornu Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Bourbon Kingdom of France"
+years = [1815]
+file = "Royal flag of France during the Bourbon Restoration.svg"
+sha1 = "38ba26a9d1bad39ea4146a3e5ffe882c2207f1cb"
+revision = 1388925683
+
+[[flag]]
+of = "Brazilian Republic"
+years = [1914]
+file = "Flag of Brazil (1889–1960).svg"
+sha1 = "312c5b9cbc40d7c4957d020f514f3b5803ddfe9b"
+revision = 1392845837
+
+[[flag]]
+of = "British Africa"
+years = [1914, 1938]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1393064883
+
+[[flag]]
+of = "British Cape Colony"
+years = [1815]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1385678791
+
+[[flag]]
+of = "British East India Company"
+years = [1815]
+file = "Flag of the British East India Company (1801).svg"
+sha1 = "2ad0dcb817a04c06526c05f575f19fe0f19ead05"
+revision = 1392409176
+
+[[flag]]
+of = "British Empire"
+years = [1815, 1914, 1938]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1393064883
+
+[[flag]]
+of = "British Gold Coast"
+years = [1914, 1938]
+file = "Flag of the Gold Coast (1877–1957).svg"
+sha1 = "4925088fa08f298e2fddbfc53fa6ecef4fe537f3"
+revision = 1390968393
+
+[[flag]]
+of = "British Raj"
+years = [1914, 1938]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1386075962
+
+[[none]]
+of = "Cambodia"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Canada"
+years = [1914]
+file = "Flag of Canada (1868–1921).svg"
+sha1 = "f23587fdde56429d2d5eb73057127c51225a6672"
+revision = 1393081128
+
+[[flag]]
+of = "Canada"
+years = [1938]
+file = "Flag of Canada (1921–1957).svg"
+sha1 = "25a882b7ebdea30bb4a8f8960c521f6121202724"
+revision = 1393081128
+
+[[flag]]
+of = "Commonwealth of Australia"
+years = [1914, 1938]
+file = "Flag of Australia (converted).svg"
+sha1 = "27ab3c995aa15c868289bd2a07bdeb7d1642d49d"
+revision = 1393417973
+
+[[none]]
+of = "Communist Party of China"
+topic = "flag"
+years = [1938]
+why = "The flags of the article were given up in 1937"
+
+[[flag]]
+of = "Czechoslovakia"
+years = [1938]
+file = "Flag of the Czech Republic.svg"
+sha1 = "1f52e6f58d295f3b764784cca775b96e86f45b2d"
+revision = 1392738636
+
+[[flag]]
+of = "Danish Gold Coast"
+years = [1815]
+file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
+revision = 1392670454
+
+[[flag]]
+of = "Danish India"
+years = [1815]
+file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
+revision = 1391815813
+
+[[flag]]
+of = "Denmark"
+years = [1815, 1914, 1938]
+file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
+revision = 1392769301
+
+[[flag]]
+of = "Dominican Republic"
+years = [1914, 1938]
+file = "Flag of the Dominican Republic.svg"
+sha1 = "1593746a787f6d9d7e95068c14949a4cae211616"
+revision = 1393375305
+
+[[flag]]
+of = "Dominion of New Zealand"
+years = [1914, 1938]
+file = "Flag of New Zealand.svg"
+sha1 = "ff6fceb20bbdf90878d8eb866a44d0edd281dfd2"
+revision = 1387504812
+
+[[none]]
+of = "Duchy of Anhalt"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Duchy of Brunswick"
+years = [1815]
+file = "Flagge Herzogtum Braunschweig (1814-1830).svg"
+sha1 = "3202a9569957183486f5816fec66046db041e1ac"
+revision = 1387825709
+
+[[flag]]
+of = "Duchy of Mecklenburg"
+years = [1815]
+file = "Flagge Großherzogtümer Mecklenburg.svg"
+sha1 = "3f17dd3bbdbaf8582ab821e53bed60896fe5b216"
+revision = 1384538479
+
+[[flag]]
+of = "Duchy of Modena and Reggio"
+years = [1815]
+file = "Ducado de Modena (antes de 1830).svg"
+sha1 = "331946480592c8a140f176b4c391ea5e457f7ec4"
+revision = 1392265666
+
+[[flag]]
+of = "Duchy of Nassau"
+years = [1815]
+file = "Flagge Herzogtum Nassau (1806-1866).svg"
+sha1 = "95b1eaec463b213beda7651a9869bfc9b15057ea"
+revision = 1389325494
+
+[[flag]]
+of = "Duchy of Oldenburg"
+years = [1815]
+file = "Flag of Oldenburg (Scandinavian Cross).svg"
+sha1 = "a9c2355b66b8042198deca73953c36c3024fc576"
+revision = 1345895241
+
+[[flag]]
+of = "Duchy of Parma and Piacenza"
+years = [1815]
+file = "State Flag of the Duchy of Parma, Piacenza and Guastalla (1815-1847).svg"
+sha1 = "8243ca0a8a484871813445566c7bf657d9b5fe01"
+revision = 1392395291
+
+[[none]]
+of = "Durrani Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Dutch East Indies"
+years = [1815, 1914, 1938]
+file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
+revision = 1393159721
+
+[[flag]]
+of = "Dutch Gold Coast"
+years = [1815]
+file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
+revision = 1390010237
+
+[[none]]
+of = "Electorate of Hesse"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Emirate of Afghanistan"
+topic = "flag"
+years = [1914]
+why = "Its article and the one about the flag disagree on when it changed"
+
+[[none]]
+of = "Emirate of Bukhara"
+topic = "flag"
+years = [1815]
+why = "Only known from a book of 1929"
+
+[[none]]
+of = "Emirate of Diriyah"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Emirate of Jabal Shammar"
+years = [1914]
+file = "Flag of the Emirate of Ha'il.svg"
+sha1 = "f7ab08c3064b30fdb47be411d6aa948e14ca54a0"
+revision = 1380971512
+
+[[none]]
+of = "Emirate of Kuwait"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Emirate of Kuwait"
+topic = "flag"
+years = [1914]
+why = "Changed late in 1914 from the Ottoman flag, on an unclear date"
+
+[[flag]]
+of = "Emirate of Kuwait"
+years = [1938]
+file = "Flag of Kuwait (1921-1940).svg"
+sha1 = "e71b945182329545c1c38bff5d6e6a745789801f"
+revision = 1392197608
+
+[[flag]]
+of = "Empire of Japan"
+years = [1914, 1938]
+file = "Flag of Japan (1870–1999).svg"
+sha1 = "032e27bda4cb886bb6080f293d77f51a0eb9fa19"
+revision = 1390666012
+
+[[flag]]
+of = "Estado Novo"
+years = [1938]
+file = "Flag of Portugal (official).svg"
+sha1 = "4b389a5d76170ffb8c106cc89b3adc0e877af41b"
+revision = 1387444581
+
+[[flag]]
+of = "Estonia"
+years = [1938]
+file = "Flag of Estonia.svg"
+sha1 = "32a8f18b8dff63f48888bae1513ec1f235461380"
+revision = 1392607748
+
+[[none]]
+of = "Ethiopian Empire"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "Ethiopian Empire"
+years = [1914]
+file = "Flag of Ethiopia (1897–1974).svg"
+sha1 = "ee414b9e8090013c8fb790db90f2a790809ea37a"
+revision = 1392752506
+
+[[flag]]
+of = "Federal League"
+years = [1815]
+file = "Flag of Artigas.svg"
+sha1 = "11bbc0430ea5bfd1f321df985dc83506453cb509"
+revision = 1388853810
+
+[[none]]
+of = "Free City of Bremen"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Free City of Danzig"
+years = [1938]
+file = "Flag of the Free City of Danzig.svg"
+sha1 = "2c31c75a1fa24cb00f7de674486650092e7d2af3"
+revision = 1391195728
+
+[[none]]
+of = "Free City of Hamburg"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Free City of Krakow"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Free City of Lübeck"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "French Africa"
+years = [1914, 1938]
+file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
+revision = 1379619096
+
+[[flag]]
+of = "French India"
+years = [1815]
+file = "Royal flag of France during the Bourbon Restoration.svg"
+sha1 = "38ba26a9d1bad39ea4146a3e5ffe882c2207f1cb"
+revision = 1387460049
+
+[[flag]]
+of = "French Indochina"
+years = [1914, 1938]
+file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
+revision = 1393311947
+
+[[none]]
+of = "French Mandate for Syria and Lebanon"
+topic = "flag"
+years = [1938]
+why = "Several states, each with its own flag"
+
+[[flag]]
+of = "French Third Republic"
+years = [1914, 1938]
+file = "Flag of France.svg"
+sha1 = "66bdc8e9edf0515a0742b58a4f04fa1103084d56"
+revision = 1390558100
+
+[[none]]
+of = "Funj Sultanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "German Africa"
+years = [1914]
+file = "Flag of Germany (1867–1918).svg"
+sha1 = "59fe0e22197ef0fa883aeb99f3122f686633d350"
+revision = 1390613193
+
+[[none]]
+of = "German Confederation"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "German Empire"
+years = [1914]
+file = "Flag of Germany (1867–1918).svg"
+sha1 = "59fe0e22197ef0fa883aeb99f3122f686633d350"
+revision = 1392857193
+
+[[none]]
+of = "Grand Duchy of Baden"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Grand Duchy of Berg"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from before 1808"
+
+[[none]]
+of = "Grand Duchy of Hesse"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Grand Duchy of Saxe-Weimar-Eisenach"
+years = [1815]
+file = "Flagge Großherzogtum Sachsen-Weimar-Eisenach (1813-1897).svg"
+sha1 = "dbff4af099d5a439a985552daccb50900f2818c8"
+revision = 1386489979
+
+[[flag]]
+of = "Grand Duchy of Tuscany"
+years = [1815]
+file = "Flag of the Grand Duchy of Tuscany with Great Coat of arms.svg"
+sha1 = "f4d72850b3dde15ef45e62802b8e48a87b91577a"
+revision = 1393347890
+
+[[flag]]
+of = "Great Mongol State"
+years = [1914]
+file = "Flag of Bogd Khaanate Mongolia.svg"
+sha1 = "da51cb685f786085c055ca065aa4fd2ca92e0a7e"
+revision = 1391850473
+
+[[flag]]
+of = "Greenland"
+years = [1815, 1914, 1938]
+file = "Flag of Denmark.svg"
+sha1 = "f22f7a2eb507e529f963ad514a03e0ca1bfd6cc6"
+revision = 1393260354
+
+[[flag]]
+of = "Guatemala"
+years = [1914, 1938]
+file = "Flag of Guatemala.svg"
+sha1 = "c6eef241fbe63821ebf65572f4c709ea46a90dd1"
+revision = 1392832850
+
+[[flag]]
+of = "Honduras"
+years = [1914, 1938]
+file = "Flag of Honduras (1866–1949).svg"
+sha1 = "06f31d9d256bb4f84de2bc8866e7f0fcb9e44c14"
+revision = 1391498860
+
+[[flag]]
+of = "House of Khalifa"
+years = [1815]
+file = "Flag of Bahrain (before 1820).svg"
+sha1 = "6bd62cfd409b2777e69cc469cab9e55d88b94a27"
+revision = 1384514053
+
+[[none]]
+of = "Imamate of Oman"
+topic = "flag"
+years = [1914]
+why = "The article only shows a flag of 1954"
+
+[[none]]
+of = "Imamate of Yemen"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Italian Africa"
+years = [1914, 1938]
+file = "Flag of Italy (1861-1946) crowned.svg"
+sha1 = "deb8ed05831ecb594dba8750b81756aed0bc5a8d"
+revision = 1387256907
+
+[[none]]
+of = "Joseon"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Karamanli Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Kazakh Khanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Kelantan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Khanate of Khiva"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Khanate of Kokand"
+topic = "flag"
+years = [1815]
+why = "The banner of its rulers"
+
+[[flag]]
+of = "Kingdom of Afghanistan"
+years = [1938]
+file = "Flag of Afghanistan (1931–1973).svg"
+sha1 = "1b83ef7c3d54f5d81e0401b9ec8635ce6a7b8efb"
+revision = 1390996799
+
+[[flag]]
+of = "Kingdom of Bavaria"
+years = [1815]
+file = "Flag of Bavaria (striped).svg"
+sha1 = "95e6ed59a64955757b9c0a3f46a53a338ada86b4"
+revision = 1392490947
+
+[[flag]]
+of = "Kingdom of Belgium"
+years = [1914, 1938]
+file = "Flag of Belgium.svg"
+sha1 = "e72c4a39075c4816de6d1b87dce2fdd7a3be398a"
+revision = 1393271667
+
+[[none]]
+of = "Kingdom of Bhutan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Kingdom of Bhutan"
+topic = "flag"
+years = [1914, 1938]
+why = "The first flag is from 1949"
+
+[[flag]]
+of = "Kingdom of Bulgaria"
+years = [1914, 1938]
+file = "Flag of Bulgaria.svg"
+sha1 = "b976f224d05a6732c4b31f4593418ce4dc09d652"
+revision = 1390668744
+
+[[none]]
+of = "Kingdom of Champasak"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Kingdom of Egypt"
+years = [1938]
+file = "Flag of Egypt (1922-1958).svg"
+sha1 = "62a0956c41d8a7cf5a64ebb38d19291d822dac06"
+revision = 1389049644
+
+[[flag]]
+of = "Kingdom of Greece"
+years = [1914, 1938]
+file = "State Flag of Greece (1863-1924 and 1935-1973).svg"
+sha1 = "74e4fb68ac0bf9bdb3ab5574ee987e9fdb7314d4"
+revision = 1392404081
+
+[[none]]
+of = "Kingdom of Hawaï'i"
+topic = "flag"
+years = [1815]
+why = "Had no flag of its own until 1816"
+
+[[flag]]
+of = "Kingdom of Hungary"
+years = [1938]
+file = "Flag of Hungary (1915-1918, 1919-1946).svg"
+sha1 = "0f2b45457516c20fb92498bd1439821b963849c3"
+revision = 1390668751
+
+[[flag]]
+of = "Kingdom of Iceland"
+years = [1938]
+file = "Flag of Iceland (1918–1944).svg"
+sha1 = "4ef223c6e0adf1bb362912f5afb3fa19ce66d6f3"
+revision = 1387190186
+
+[[flag]]
+of = "Kingdom of Iraq"
+years = [1938]
+file = "Flag of Iraq (1924–1959).svg"
+sha1 = "68d213c9d21a7675bfc9e06f24c1fb7c899ed87e"
+revision = 1391526292
+
+[[flag]]
+of = "Kingdom of Italy"
+years = [1914, 1938]
+file = "Flag of Italy (1861-1946) crowned.svg"
+sha1 = "deb8ed05831ecb594dba8750b81756aed0bc5a8d"
+revision = 1390668763
+
+[[none]]
+of = "Kingdom of Luang Phrabang"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Kingdom of Lunda"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Kingdom of Montenegro"
+years = [1914]
+file = "Flag of Montenegro (1905–1918, 1941–1944).svg"
+sha1 = "5a66662d8c37fbcc262932cac9b03ac9eebbb829"
+revision = 1390922821
+
+[[none]]
+of = "Kingdom of Nepal"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "Kingdom of Nepal"
+years = [1914]
+file = "Flag of Nepal (1856-c.1930).svg"
+sha1 = "a30083ce29dc05d27a46d00178c69f1923511e4e"
+revision = 1392613319
+
+[[flag]]
+of = "Kingdom of Nepal"
+years = [1938]
+file = "Flag of Nepal (1743–1962).svg"
+sha1 = "1e492160e8804d6c4259d0503f506d64549a3373"
+revision = 1392613319
+
+[[flag]]
+of = "Kingdom of Norway"
+years = [1914, 1938]
+file = "Flag of Norway.svg"
+sha1 = "905b385ab20e146fbec17b14187c999d03970b30"
+revision = 1393292488
+
+[[flag]]
+of = "Kingdom of Portugal"
+years = [1815]
+file = "Flag of Portugal (1707).svg"
+sha1 = "a0ab8a2c6bde5d87dc2514a78c0e5adcc8d0fcbc"
+revision = 1393365325
+
+[[flag]]
+of = "Kingdom of Romania"
+years = [1914, 1938]
+file = "Flag of Romania.svg"
+sha1 = "36b353013c3044eb705d37975db75f489f08e8fc"
+revision = 1390665403
+
+[[none]]
+of = "Kingdom of Sardinia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from 1816"
+
+[[flag]]
+of = "Kingdom of Saudi Arabia"
+years = [1938]
+file = "Flag of Saudi Arabia (1938–1973).svg"
+sha1 = "471a0c99b3778f25aa36e9252d246cb862e93480"
+revision = 1392035474
+
+[[flag]]
+of = "Kingdom of Serbia"
+years = [1914]
+file = "Flag of Serbia (1882–1918).svg"
+sha1 = "813752fb10a3577e29efd892ab86941c411fb06a"
+revision = 1393133318
+
+[[flag]]
+of = "Kingdom of Spain"
+years = [1815]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
+revision = 1393263555
+
+[[flag]]
+of = "Kingdom of Spain"
+years = [1914]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
+revision = 1393427704
+
+[[flag]]
+of = "Kingdom of Sweden"
+years = [1914, 1938]
+file = "Flag of Sweden.svg"
+sha1 = "e2717718a2b2089843c6fc487d65cbe6fdceb9c3"
+revision = 1392022203
+
+[[flag]]
+of = "Kingdom of Thailand"
+years = [1938]
+file = "Flag of Thailand.svg"
+sha1 = "271c0de39c27dee3efd2d49344e235ab5bf1eace"
+revision = 1389651107
+
+[[none]]
+of = "Kingdom of the Two Sicilies"
+topic = "flag"
+years = [1815]
+why = "Its flag is from 1816"
+
+[[none]]
+of = "Kingdom of Vientiane"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Kingdom of Württemberg"
+years = [1815]
+file = "Flagge Königreich Württemberg (1809–1816).svg"
+sha1 = "c355d07f3057e9853f4fa0ca1102da6ed032db80"
+revision = 1389804201
+
+[[flag]]
+of = "Kingdom of Yemen"
+years = [1938]
+file = "Flag of the Mutawakkilite Kingdom of Yemen.svg"
+sha1 = "efa371677bd93ea068fc9405905f2f98454937ef"
+revision = 1388340239
+
+[[flag]]
+of = "Kingdom of Yugoslavia"
+years = [1938]
+file = "Flag of Yugoslavia (1918–1941).svg"
+sha1 = "4b14d0375d36cdc0efa5ad3117446b38647c84c5"
+revision = 1392692370
+
+[[none]]
+of = "Konbaung Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Liechtenstein"
+years = [1914]
+file = "Flag of Liechtenstein (1852–1921).svg"
+sha1 = "42783525f255e564c0453ad299e3cf8cb4407581"
+revision = 1393149695
+
+[[flag]]
+of = "Liechtenstein"
+years = [1938]
+file = "Flag of Liechtenstein (1937–1982).svg"
+sha1 = "3f24e517d805f4b61ba00b26a22cf68cdcbe8eae"
+revision = 1393149695
+
+[[flag]]
+of = "Luxembourg"
+years = [1914, 1938]
+file = "Flag of Luxembourg.svg"
+sha1 = "82b0809e9809ce0ed139451900d498814ff9ccd1"
+revision = 1391975841
+
+[[none]]
+of = "Maratha Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Merina Kingdom"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Mexican Insurgents"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Mexico"
+years = [1914]
+file = "Flag of Mexico (1893–1916).svg"
+sha1 = "5a6f66cf4bdf4bfec0d301ed6c60f2234650bc48"
+revision = 1392620974
+
+[[flag]]
+of = "Mexico"
+years = [1938]
+file = "Flag of Mexico (1934-1968).svg"
+sha1 = "4c7a2ade311b5bedb2e9b15aaebc3f5246607e39"
+revision = 1392620974
+
+[[none]]
+of = "Mongolian People's Republic"
+topic = "flag"
+years = [1938]
+why = "It is unclear which flag was used from 1930 to 1940, says the article about it"
+
+[[none]]
+of = "Mughal Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Muhammad Ali Dynasty"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Nakhon Chiang Mai"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Nazi Germany"
+years = [1938]
+file = "Flag of Germany (1935–1945).svg"
+sha1 = "5874c48f937a9eb432942823af91a4d864793ed1"
+revision = 1392643225
+
+[[none]]
+of = "Negeri Sembilan"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "Netherlands"
+years = [1815, 1914, 1938]
+file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
+revision = 1393429867
+
+[[flag]]
+of = "Netherlands Antilles"
+years = [1815, 1914, 1938]
+file = "Flag of the Netherlands.svg"
+sha1 = "e9d6d9f2ffe57c6a8109651ecccb442e14e9a2fd"
+revision = 1393260417
+
+[[flag]]
+of = "New Granada"
+years = [1815]
+file = "Flag of New Granada (1814-1816).svg"
+sha1 = "d37ff96669963f5a86a6391cbac894f9bc8f7a8b"
+revision = 1393053876
+
+[[none]]
+of = "New Hebrides"
+topic = "flag"
+years = [1914, 1938]
+why = "Flew the flags of both its rulers, and the later one is from 1969"
+
+[[none]]
+of = "Nguyễn Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "North West Company"
+years = [1815]
+file = "Flag of the North West Company Post-1801.svg"
+sha1 = "69cf1eda74d251ed2d8b806346219d462cbb2f62"
+revision = 1391615846
+
+[[none]]
+of = "Omani Slave Coast"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Oriental Republic of Uruguay"
+years = [1914, 1938]
+file = "Flag of Uruguay.svg"
+sha1 = "61484b40376000c504e8ba273d4d521727c78749"
+revision = 1392953352
+
+[[none]]
+of = "Ottoman Empire"
+topic = "flag"
+years = [1815]
+why = "The first national flag is from 1844"
+
+[[flag]]
+of = "Ottoman Empire"
+years = [1914]
+file = "Flag of the Ottoman Empire (1844–1922).svg"
+sha1 = "f94cd07a56e664ec196965335687620a62f6ca3c"
+revision = 1392794486
+
+[[none]]
+of = "Oyo Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Pahlavi Dynasty"
+years = [1938]
+file = "State flag of Iran (1933–1964).svg"
+sha1 = "adc84169a3a0980b6a70237a5ff4766cf5870cfd"
+revision = 1393429358
+
+[[flag]]
+of = "Papal States"
+years = [1815]
+file = "Flag of the Papal States (1803-1825).svg"
+sha1 = "37aa532e662c28abda2db6133127c4f9a0295967"
+revision = 1391175142
+
+[[none]]
+of = "Paraguay"
+topic = "flag"
+years = [1815]
+why = "The article about its flag shows two different ones for that year"
+
+[[flag]]
+of = "Paraguay"
+years = [1914, 1938]
+file = "Flag of Paraguay (1842–1954).svg"
+sha1 = "14c9e1f420dac960682811152ae0e92325085b2b"
+revision = 1392524770
+
+[[none]]
+of = "Pontianak Kadriyah Sultanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Portuguese Empire"
+years = [1815]
+file = "Flag of Portugal (1707).svg"
+sha1 = "a0ab8a2c6bde5d87dc2514a78c0e5adcc8d0fcbc"
+revision = 1392998947
+
+[[flag]]
+of = "Portuguese Republic"
+years = [1914]
+file = "Flag of Portugal (official).svg"
+sha1 = "4b389a5d76170ffb8c106cc89b3adc0e877af41b"
+revision = 1390691495
+
+[[none]]
+of = "Principality of Abkhazia"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Principality of Andorra"
+years = [1815]
+file = "Flag of Andorra (1806–1866).svg"
+sha1 = "9fb36b93e8b1c7a4efcb6d6bb3a2eeda46225d02"
+revision = 1392754327
+
+[[none]]
+of = "Principality of Andorra"
+topic = "flag"
+years = [1914, 1938]
+why = "Horizontal and vertical variants were in use, and its article does not say which when"
+
+[[none]]
+of = "Principality of Guria"
+topic = "flag"
+years = [1815]
+why = "A coat of arms rather than a flag"
+
+[[flag]]
+of = "Principality of Hohenzollern-Sigmaringen"
+years = [1815]
+file = "Flag of Hohenzollern (1576–1850).svg"
+sha1 = "affd783955d0322c9fe8ab211c078867434a140c"
+revision = 1384512781
+
+[[none]]
+of = "Principality of Lippe"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Moldavia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Monaco"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Principality of Monaco"
+years = [1914, 1938]
+file = "Flag of Monaco.svg"
+sha1 = "9ef05499283f6841cbd8d04d6c1b80d53f4198f4"
+revision = 1392753212
+
+[[none]]
+of = "Principality of Neuchâtel"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Principality of Reuss-Gera"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Principality of Serbia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Principality of Svaneti"
+topic = "flag"
+years = [1815]
+why = "A coat of arms rather than a flag"
+
+[[flag]]
+of = "Principality of Waldeck and Pyrmont"
+years = [1815]
+file = "Flag of Waldeck before 1830.svg"
+sha1 = "04aa57cc5783b87f0b699ac04ff339db3378ef73"
+revision = 1381693257
+
+[[none]]
+of = "Principality of Wallachia"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Qajar Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "Qajar Dynasty"
+years = [1914]
+file = "State flag of Persia (1907–1933).svg"
+sha1 = "a18bb53539fc089a63a3208456e2de6deda17dda"
+revision = 1392553835
+
+[[none]]
+of = "Qatar"
+topic = "flag"
+years = [1914]
+why = "The flag of the article is from after 1932"
+
+[[flag]]
+of = "Qatar"
+years = [1938]
+file = "Flag of Qatar (1936–1949).svg"
+sha1 = "5dd7406fbc8628cca2c035028a32bcd4beda9be2"
+revision = 1391461041
+
+[[none]]
+of = "Qing Dynasty"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Rattanakosin Kingdom"
+topic = "flag"
+years = [1815]
+why = "A white wheel on red, but nobody knows how it was drawn"
+
+[[flag]]
+of = "Rattanakosin Kingdom"
+years = [1914]
+file = "Flag of Siam (1855).svg"
+sha1 = "0e1868fa287cb94bd082caa5a5a9974a3131b551"
+revision = 1386335114
+
+[[none]]
+of = "Regency of Algiers"
+topic = "flag"
+years = [1815]
+why = "Several flags were in use, says the article about it"
+
+[[flag]]
+of = "Republic of Chile"
+years = [1914, 1938]
+file = "Flag of Chile.svg"
+sha1 = "22a43c801d3d9f56988f6d9947e5a03e1fc59c4b"
+revision = 1392269598
+
+[[flag]]
+of = "Republic of China"
+years = [1914]
+file = "Flag of China (1912–1928).svg"
+sha1 = "0836dabdb2133595b1a67985b7e5081934707daa"
+revision = 1393215216
+
+[[flag]]
+of = "Republic of China"
+years = [1938]
+file = "Flag of the Republic of China.svg"
+sha1 = "784cf273d4caa8130068c0bdc730a43af7047657"
+revision = 1393215216
+
+[[flag]]
+of = "Republic of Colombia"
+years = [1914, 1938]
+file = "Flag of Colombia.svg"
+sha1 = "a3c233df324c01babf5085147da5987767d72aac"
+revision = 1393422394
+
+[[flag]]
+of = "Republic of Costa Rica"
+years = [1914, 1938]
+file = "Flag of Costa Rica.svg"
+sha1 = "c34ebf92545fbf770469c05c5d79fa1102cf2c1e"
+revision = 1389425696
+
+[[flag]]
+of = "Republic of Cuba"
+years = [1914, 1938]
+file = "Flag of Cuba.svg"
+sha1 = "7602a27f1a47b84f621ed7fab13ed2451f31f7f8"
+revision = 1390368476
+
+[[flag]]
+of = "Republic of Ecuador"
+years = [1914, 1938]
+file = "Flag of Ecuador (1900–2009).svg"
+sha1 = "0b08924d5b0d6b528d9ef321c3d91bd07a02c53e"
+revision = 1393241928
+
+[[flag]]
+of = "Republic of El Salvador"
+years = [1914, 1938]
+file = "Flag of El Salvador.svg"
+sha1 = "a4d2dd4c90057dfc75b9bc865fe10d60a70d9faf"
+revision = 1392024974
+
+[[flag]]
+of = "Republic of Finland"
+years = [1938]
+file = "Flag of Finland.svg"
+sha1 = "4ba6e5300c3ddd64f581df014e3aea3ad7254882"
+revision = 1393333374
+
+[[flag]]
+of = "Republic of Haiti"
+years = [1815]
+file = "Flag of Haiti (1807–1849).svg"
+sha1 = "c861727b77602ffbc50270d59dd7760b5d4e406f"
+revision = 1393353808
+
+[[flag]]
+of = "Republic of Haiti"
+years = [1914, 1938]
+file = "Flag of Haiti (1820–1849, 1859–1964).svg"
+sha1 = "a09f01e75d5c0ec612afcf0b18ddb8ad791127d0"
+revision = 1379247156
+
+[[flag]]
+of = "Republic of Latvia"
+years = [1938]
+file = "Flag of Latvia.svg"
+sha1 = "3ecc84528084eca74366107c211584d36ae9f451"
+revision = 1392248182
+
+[[flag]]
+of = "Republic of Liberia"
+years = [1914, 1938]
+file = "Flag of Liberia.svg"
+sha1 = "3eb8d20b0e144a48bd9e7bd80a054a8d7cc84483"
+revision = 1392514559
+
+[[flag]]
+of = "Republic of Lithuania"
+years = [1938]
+file = "Flag of Lithuania (1918–1940).svg"
+sha1 = "6b99e0d70b9eb7db7ff0f4608ac365ff4ce911c3"
+revision = 1392724230
+
+[[flag]]
+of = "Republic of Nicaragua"
+years = [1914, 1938]
+file = "Flag of Nicaragua (1908–1971).svg"
+sha1 = "32f616d4104949dede0d5474fdcde08cf279b2fd"
+revision = 1392701677
+
+[[flag]]
+of = "Republic of Panama"
+years = [1914, 1938]
+file = "Flag of Panama.svg"
+sha1 = "a8422372fc1fe3b566cb75c3e5bf43719c1374af"
+revision = 1392799745
+
+[[flag]]
+of = "Republic of Peru"
+years = [1914, 1938]
+file = "Flag of Peru (1884–1950).svg"
+sha1 = "50688f9e1cb018198fc6bf88c8bc3e3db4e39747"
+revision = 1389269315
+
+[[flag]]
+of = "Republic of Turkey"
+years = [1938]
+file = "Flag of Turkey.svg"
+sha1 = "09edc7fca05aa88c1b316f1d3f97c587cdec5adb"
+revision = 1393208446
+
+[[flag]]
+of = "Russian Empire"
+years = [1815, 1914]
+file = "Flag of Russia.svg"
+sha1 = "82d5af67d5fa23efd124d8a24941f7cc615907d4"
+revision = 1390754186
+
+[[none]]
+of = "Río de la Plata"
+topic = "flag"
+years = [1815]
+why = "Changed from the Spanish to its own between 1815 and 1816"
+
+[[flag]]
+of = "San Marino"
+years = [1914, 1938]
+file = "Flag of San Marino (pre–2011).svg"
+sha1 = "2c668e88f8e0dc14859de6a82d891818e2100dcd"
+revision = 1393278370
+
+[[none]]
+of = "Saxe-Altenburg"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[flag]]
+of = "Second Polish Republic"
+years = [1938]
+file = "Flag of Poland (1928–1980).svg"
+sha1 = "8eab4102fbe73a681b3a06bf70b2edc90043d3ad"
+revision = 1393047390
+
+[[flag]]
+of = "Second Spanish Republic"
+years = [1938]
+file = "Flag of Spain (1931–1939).svg"
+sha1 = "40ff4b1b06fbe90ea54098588b571e00659f358f"
+revision = 1392080863
+
+[[none]]
+of = "Septinsular Republic"
+topic = "flag"
+years = [1815]
+why = "Its flag was given up in 1807"
+
+[[flag]]
+of = "Sharifian Empire"
+years = [1815]
+file = "Flag of Morocco (1666–1915).svg"
+sha1 = "d2d19146823f7aad34582263ff66de50cd8c3e96"
+revision = 1390178384
+
+[[flag]]
+of = "Sikh Empire"
+years = [1815]
+file = "Flag of the Sikh Empire.svg"
+sha1 = "9f436532f2eeadc3f98053c310e6983d4afa0d73"
+revision = 1392138557
+
+[[none]]
+of = "Sokoto Caliphate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Spanish Empire"
+years = [1815]
+file = "Flag of Spain (1785–1873, 1875–1931).svg"
+sha1 = "b5c58dbc522b00211e16b7e6b73124d6522fac47"
+revision = 1392130321
+
+[[flag]]
+of = "Spanish Nationalists"
+years = [1938]
+file = "Flag of Spain (1938–1945).svg"
+sha1 = "62904589014933743a70e0771d3a1ce8e975e2f1"
+revision = 1389124113
+
+[[none]]
+of = "Sultan of Yogyakarta"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Aceh"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Banjar"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Bima"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Bone"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Brunei"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Darfur"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Jambi"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Johor"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Kedah"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Sultanate of Kutai Kartanegara"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Maguindanao"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Mempawah"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[flag]]
+of = "Sultanate of Muscat and Oman"
+years = [1914, 1938]
+file = "Flag of Muscat.svg"
+sha1 = "b267cf01af631bc57110aebca0052a0237b191e9"
+revision = 1384840212
+
+[[none]]
+of = "Sultanate of Oman"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Palembang"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Perak"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Sambas"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Selangor"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Sultanate of Sukadana"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Sultanate of Sulu"
+topic = "flag"
+years = [1815]
+why = "The flag of its article is from later"
+
+[[none]]
+of = "Sultanate of Terengganu"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Surakarta Sunanate"
+topic = "flag"
+years = [1815]
+why = "Its article shows a flag without saying when it was used"
+
+[[none]]
+of = "Swiss Confederation"
+topic = "flag"
+years = [1815]
+why = "The first federal flag is from 1840"
+
+[[flag]]
+of = "Swiss Confederation"
+years = [1914, 1938]
+file = "Flag of Switzerland (Pantone).svg"
+sha1 = "149c5ac14a46688e01d594aa9c972fb70b376812"
+revision = 1392837146
+
+[[none]]
+of = "Tangier International Zone"
+topic = "flag"
+years = [1914]
+why = "The zone and its flag are from 1923"
+
+[[flag]]
+of = "Tangier International Zone"
+years = [1938]
+file = "Flag of the Tangier International Zone.svg"
+sha1 = "d476f187b4de246b65daf289fa329a0c8569af51"
+revision = 1392975419
+
+[[none]]
+of = "Third Saudi State"
+topic = "flag"
+years = [1914]
+why = "Several variants were in use before 1921, says the article about the flag"
+
+[[none]]
+of = "Tibet"
+topic = "flag"
+years = [1914]
+why = "The first national flag is from 1916"
+
+[[flag]]
+of = "Tibet"
+years = [1938]
+file = "Flag of Tibet (1916-1951).svg"
+sha1 = "d6da029a774ddfef8dbe86222d23ebac616b2288"
+revision = 1384613052
+
+[[none]]
+of = "Tokugawa Shogunate"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[none]]
+of = "Trucial States"
+topic = "flag"
+years = [1914, 1938]
+why = "The only common flag, that of the council, is from 1968"
+
+[[flag]]
+of = "Union of South Africa"
+years = [1914]
+file = "Red Ensign of South Africa (1912–1951).svg"
+sha1 = "30e01a41fc3cf3f9fcfa74e5cb896293a5fa85f4"
+revision = 1393402701
+
+[[flag]]
+of = "Union of South Africa"
+years = [1938]
+file = "Flag of South Africa (1928–1994, dark colors).svg"
+sha1 = "6b7ca46c7aa599a9fd0ec0b9ac5dbbcc28dde4f7"
+revision = 1393402701
+
+[[flag]]
+of = "Union of Soviet Socialist Republics"
+years = [1938]
+file = "Flag of the Soviet Union (1936 – 1955).svg"
+sha1 = "b4d45224eabe3f55f8f456da2b54e5bbb7291467"
+revision = 1392936739
+
+[[flag]]
+of = "Unitary State of Brazil"
+years = [1938]
+file = "Flag of Brazil (1889–1960).svg"
+sha1 = "312c5b9cbc40d7c4957d020f514f3b5803ddfe9b"
+revision = 1392845837
+
+[[flag]]
+of = "United Kingdom"
+years = [1815, 1914]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1390312349
+
+[[flag]]
+of = "United Kingdom"
+years = [1938]
+file = "Flag of the United Kingdom (3-5).svg"
+sha1 = "18b6a6db1e9d736dbf26182edbe63b299134fd7c"
+revision = 1393107572
+
+[[flag]]
+of = "United Kingdoms of Sweden and Norway"
+years = [1815]
+file = "Ensign of Sweden and Norway (1815–1844).svg"
+sha1 = "e565d1b428374c27883af6a9450f371552533623"
+revision = 1375246437
+
+[[flag]]
+of = "United States of America"
+years = [1815]
+file = "Flag of the United States (1795-1818).svg"
+sha1 = "32f9d51600f91db456a7a04873a3cafe4b758a8a"
+revision = 1392697736
+
+[[flag]]
+of = "United States of America"
+years = [1914, 1938]
+file = "Flag of the United States (1912-1959).svg"
+sha1 = "3106fe4f9da4d21fd5aba2deb4dcb199555ba928"
+revision = 1392697736
+
+[[flag]]
+of = "Vatican City"
+years = [1938]
+file = "Flag of Vatican City (1929–2001).svg"
+sha1 = "301a80176d1feab03c0894d60003cd7ea0eb671c"
+revision = 1393281182
+
+[[flag]]
+of = "Venezuela"
+years = [1914]
+file = "Flag of Venezuela (1905–1930).svg"
+sha1 = "f0e458dfa3e2eff04a52981a070766898b27b52a"
+revision = 1393422123
+
+[[flag]]
+of = "Venezuela"
+years = [1938]
+file = "Flag of Venezuela (1930–2006).svg"
+sha1 = "b736dc7cc70a2949a39ea6b739982613cfee2f05"
+revision = 1393422123
+
+[[none]]
+of = "Wadai Empire"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"
+
+[[flag]]
+of = "Éire"
+years = [1938]
+file = "Flag of Ireland.svg"
+sha1 = "fb73800615b9414c8f48323c96b121898523fea0"
+revision = 1380622637
+
+[[none]]
+of = "Đại Việt"
+topic = "flag"
+years = [1815]
+why = "Its article shows no flag"

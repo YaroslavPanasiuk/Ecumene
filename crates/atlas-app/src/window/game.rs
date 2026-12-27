@@ -246,11 +246,12 @@ impl Window {
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
         }
-        let key = atlas.catalogs.of(setup.year).key(&setup);
+        let catalog = atlas.catalogs.of(setup.year);
+        let key = catalog.key(&setup);
         let best_before = settings::best(&self.settings, &key);
-        let asked = setup.effective();
+        let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
-        let has_flags = asked.topics.contains(&Topic::Flag);
+        let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
         self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.lives > 1);
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());

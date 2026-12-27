@@ -178,6 +178,22 @@ pub struct Past {
     pub description: String,
     /// Empty in years whose states are not sorted into continents.
     pub continents: Vec<Continent>,
+    /// In the year of the map, as the flag. See `Place::capital`.
+    pub capital: Option<String>,
+    pub flag_png: Option<Vec<u8>>,
+}
+
+impl Place {
+    /// For games: that of the year of the map. `facts.capital` stays empty on old maps, so that nothing else
+    /// shows it.
+    pub fn capital(&self) -> Option<&str> {
+        self.past.as_ref().map_or(&self.facts.capital, |past| &past.capital).as_deref()
+    }
+
+    /// For games: that of the year of the map. `flag_png` stays empty on old maps.
+    pub fn flag(&self) -> Option<&[u8]> {
+        self.past.as_ref().map_or(&self.flag_png, |past| &past.flag_png).as_deref()
+    }
 }
 
 /// What a world of an earlier year has besides its states.
