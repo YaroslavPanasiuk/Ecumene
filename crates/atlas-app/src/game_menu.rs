@@ -9,11 +9,13 @@ use atlas_core::geography::Group;
 use atlas_core::history::YEARS_WITH_CONTINENTS;
 use atlas_core::lists::CountryList;
 use atlas_core::setup::{Catalog, Setup, Topic};
+use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
 use crate::advanced::{list_name, map_names};
+use crate::game_ui::score_text;
 use crate::i18n::{tr, trf};
-use crate::settings;
+use crate::settings::{self, MAX_LIVES, MAX_SECONDS};
 use crate::store::Catalogs;
 
 fn name(continent: Continent) -> String {
@@ -55,25 +57,42 @@ fn group_name(group: Group) -> String {
 
 /// The numbers of questions to choose from, between "All" and "Custom".
 const LIMITS: [u32; 4] = [10, 20, 50, 100];
-/// The row for a number that is typed.
-const CUSTOM: u32 = LIMITS.len() as u32 + 1;
+/// As good as any larger number of questions, as there can never be so many.
+const MAX_QUESTIONS: u32 = 99_999;
+/// The times per question to choose from, between "No Limit" and "Custom".
+const SECONDS: [u32; 5] = [5, 10, 20, 30, 60];
 
 /// Of the dialog, in pixels.
 const WIDTH: i32 = 460;
 
-fn limit_row(limit: Option<u32>) -> u32 {
-    let Some(limit) = limit else { return 0 };
-    LIMITS.iter().position(|l| *l == limit).map_or(CUSTOM, |i| i as u32 + 1)
+/// The row for a number that is typed, after those for no number and for each choice.
+const fn custom_row(choices: &[u32]) -> u32 {
+    choices.len() as u32 + 1
 }
 
-/// A number of questions as it is typed. Anything beyond what there can be is as good as the largest number.
-fn parse_limit(text: &str) -> Option<u32> {
+/// The row for a number or for none.
+fn choice_row(choices: &[u32], number: Option<u32>) -> u32 {
+    let Some(number) = number else { return 0 };
+    choices.iter().position(|c| *c == number).map_or(custom_row(choices), |i| i as u32 + 1)
+}
+
+/// What a row means, which can be no number. Nothing if one has to be typed and makes no sense.
+fn chosen(choices: &[u32], row: u32, typed: &str, max: u32) -> Option<Option<u32>> {
+    match row {
+        0 => Some(None),
+        row if row == custom_row(choices) => parse_number(typed, max).map(Some),
+        row => Some(choices.get(row as usize - 1).copied()),
+    }
+}
+
+/// A number above zero as it is typed. Larger ones than `max` become that.
+fn parse_number(text: &str, max: u32) -> Option<u32> {
     let text = text.trim();
     if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     // Only numbers that are too large fail here.
-    let number = text.parse().unwrap_or(u32::MAX).min(99_999);
+    let number = text.parse().unwrap_or(u32::MAX).min(max);
     (number > 0).then_some(number)
 }
 
@@ -104,11 +123,14 @@ fn visible(year: Option<i32>, topics: &[Topic]) -> Parts {
     Parts { continents: YEARS_WITH_CONTINENTS.contains(&year), ..Parts::default() }
 }
 
-/// How many questions the game will have or what is missing, and whether it can start. Without a setup, the
-/// number of questions makes no sense.
-fn summary(catalog: &Catalog, setup: Option<&Setup>, best: u32) -> (String, bool) {
+/// How many questions the game will have or what is missing, and whether it can start. Instead of a setup
+/// there can be a text that says what is missing for one.
+fn summary(catalog: &Catalog, setup: Result<&Setup, String>, best: Score) -> (String, bool) {
     let missing = |text: String| (text, false);
-    let Some(setup) = setup else { return missing(tr("Enter a number of questions")) };
+    let setup = match setup {
+        Ok(setup) => setup,
+        Err(text) => return missing(text),
+    };
     let parts = visible(setup.year, &setup.topics);
     if parts.other_topics && setup.topics.is_empty() {
         return missing(tr("Choose what to guess"));
@@ -124,8 +146,8 @@ fn summary(catalog: &Catalog, setup: Option<&Setup>, best: u32) -> (String, bool
         // Translators: such as "50 of 170 questions", if the player wants fewer than there are.
         _ => trf("{} of {} questions", &[&total.to_string(), &available.to_string()]),
     };
-    if best > 0 {
-        text = format!("{text} · {}", trf("Best: {}", &[&best.to_string()]));
+    if best.points > 0 {
+        text = format!("{text} · {}", trf("Best: {}", &[&score_text(best)]));
     }
     (text, true)
 }
@@ -188,6 +210,9 @@ struct Form {
     continents: [(Continent, gtk::ToggleButton); 7],
     limit: adw::ComboRow,
     number: adw::EntryRow,
+    time: adw::ComboRow,
+    seconds: adw::EntryRow,
+    lives: adw::SpinRow,
     gray_out: adw::SwitchRow,
 }
 
@@ -213,12 +238,23 @@ impl Form {
         limits.extend(LIMITS.map(|n| n.to_string()));
         // Translators: a number of questions that the player types.
         limits.push(tr("Custom"));
-        let number = adw::EntryRow::builder()
-            .title(tr("Number of Questions"))
-            .input_purpose(gtk::InputPurpose::Digits)
-            .text(last.limit.unwrap_or(25).to_string())
-            .activates_default(true)
-            .build();
+        // Translators: there is no limit for the time.
+        let mut times = vec![tr("No Limit")];
+        times.extend(SECONDS.map(|n| trf("{} seconds", &[&n.to_string()])));
+        times.push(tr("Custom"));
+        let entry = |title: String, number: u32| {
+            adw::EntryRow::builder()
+                .title(title)
+                .input_purpose(gtk::InputPurpose::Digits)
+                .text(number.to_string())
+                .activates_default(true)
+                .build()
+        };
+        let lives = adw::SpinRow::with_range(1.0, f64::from(MAX_LIVES), 1.0);
+        // Translators: how many mistakes a player can make in a game.
+        lives.set_title(&tr("Lives"));
+        lives.set_subtitle(&tr("How many mistakes end the game"));
+        lives.set_value(f64::from(last.lives));
         let topic = |t: Topic| (t, choice(topic_name(t), last.topics.contains(&t)));
         let topics = Topic::COUNTRIES.map(topic);
         let nature = Group::ALL.map(|group| topic(Topic::Nature(group)));
@@ -253,8 +289,11 @@ impl Form {
             list,
             world,
             continents,
-            limit: combo(tr("Questions"), limits, limit_row(last.limit)),
-            number,
+            limit: combo(tr("Questions"), limits, choice_row(&LIMITS, last.limit)),
+            number: entry(tr("Number of Questions"), last.limit.unwrap_or(25)),
+            time: combo(tr("Time per Question"), times, choice_row(&SECONDS, last.seconds)),
+            seconds: entry(tr("Seconds per Question"), last.seconds.unwrap_or(15)),
+            lives,
             gray_out: adw::SwitchRow::builder()
                 .title(tr("Gray Out Guessed Places"))
                 .subtitle(tr("Without it, clicking one again is a mistake"))
@@ -272,8 +311,14 @@ impl Form {
             .margin_start(18)
             .margin_end(18)
             .build();
-        let game =
-            rows(&[self.limit.upcast_ref(), self.number.upcast_ref(), self.gray_out.upcast_ref()]);
+        let game = rows(&[
+            self.limit.upcast_ref(),
+            self.number.upcast_ref(),
+            self.time.upcast_ref(),
+            self.seconds.upcast_ref(),
+            self.lives.upcast_ref(),
+            self.gray_out.upcast_ref(),
+        ]);
         if !self.years.is_empty() {
             page.append(&rows(&[self.map.upcast_ref()]));
         }
@@ -303,14 +348,15 @@ impl Form {
         [on(&self.topics), on(&self.nature)].concat()
     }
 
-    /// What is chosen, or nothing if the number of questions makes no sense.
-    fn setup(&self) -> Option<Setup> {
-        let limit = match self.limit.selected() {
-            0 => None,
-            CUSTOM => Some(parse_limit(&self.number.text())?),
-            row => LIMITS.get(row as usize - 1).copied(),
-        };
-        Some(Setup {
+    /// What is chosen, or what is missing.
+    fn setup(&self) -> Result<Setup, String> {
+        let (row, typed) = (self.limit.selected(), self.number.text());
+        let limit = chosen(&LIMITS, row, &typed, MAX_QUESTIONS)
+            .ok_or_else(|| tr("Enter a number of questions"))?;
+        let (row, typed) = (self.time.selected(), self.seconds.text());
+        let seconds = chosen(&SECONDS, row, &typed, MAX_SECONDS)
+            .ok_or_else(|| tr("Enter a number of seconds"))?;
+        Ok(Setup {
             topics: self.ticked(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
             continents: on(&self.continents),
@@ -318,6 +364,8 @@ impl Form {
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
             year: self.year(),
+            seconds,
+            lives: self.lives.value() as u32,
         })
     }
 
@@ -332,7 +380,8 @@ impl Form {
         self.nature_section.set_visible(parts.nature);
         self.which_frame.set_visible(parts.which_ones);
         self.places_section.set_visible(parts.continents);
-        self.number.set_visible(self.limit.selected() == CUSTOM);
+        self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
+        self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
     }
 
     /// Calls back after every change. "World" and the continents follow each other.
@@ -377,11 +426,15 @@ impl Form {
                 changed();
             }
         ));
-        for row in [&self.map, &self.list, &self.which, &self.limit] {
+        for row in [&self.map, &self.list, &self.which, &self.limit, &self.time] {
             let changed = changed.clone();
             row.connect_selected_notify(move |_| changed());
         }
-        self.number.connect_changed(glib::clone!(
+        for entry in [&self.number, &self.seconds] {
+            let changed = changed.clone();
+            entry.connect_changed(move |_| changed());
+        }
+        self.lives.connect_value_notify(glib::clone!(
             #[strong]
             changed,
             move |_| changed()
@@ -419,24 +472,31 @@ pub fn present(
             form.tidy();
             let setup = form.setup();
             let catalog = catalogs.of(form.year());
-            let best = setup.as_ref().map_or(0, |s| settings::best(&settings, &catalog.key(s)));
-            let (line, can_start) = summary(catalog, setup.as_ref(), best);
+            let best = setup.as_ref().map(|s| settings::best(&settings, &catalog.key(s)));
+            let (line, can_start) =
+                summary(catalog, setup.as_ref().map_err(Clone::clone), best.unwrap_or_default());
             text.set_label(&line);
             button.set_sensitive(can_start);
         }
     );
-    form.limit.connect_selected_notify(glib::clone!(
-        #[weak(rename_to = number)]
-        form.number,
-        move |row| {
-            if row.selected() == CUSTOM {
-                // The list gives the focus back to its row when it closes, right after this.
-                glib::idle_add_local_once(move || {
-                    number.grab_focus();
-                });
+    let custom = [
+        (&form.limit, &form.number, custom_row(&LIMITS)),
+        (&form.time, &form.seconds, custom_row(&SECONDS)),
+    ];
+    for (row, entry, custom) in custom {
+        row.connect_selected_notify(glib::clone!(
+            #[weak]
+            entry,
+            move |row| {
+                if row.selected() == custom {
+                    // The list gives the focus back to its row when it closes, right after this.
+                    glib::idle_add_local_once(move || {
+                        entry.grab_focus();
+                    });
+                }
             }
-        }
-    ));
+        ));
+    }
 
     let scroll = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Never)
@@ -478,7 +538,8 @@ pub fn present(
         #[strong]
         form,
         move |_| {
-            let Some(setup) = form.setup() else { return };
+            form.lives.update(); // A number that is still being typed counts too.
+            let Ok(setup) = form.setup() else { return };
             settings::set_game(&settings, &setup);
             dialog.close();
             start(setup);
@@ -491,6 +552,9 @@ pub fn present(
 mod tests {
     use super::*;
     use atlas_core::fixtures::playable_world;
+
+    /// No score yet.
+    const NONE: Score = Score { points: 0, millis: None };
 
     /// Two places in Africa, two in Europe. A famous lake in Africa, and one that is not.
     fn catalog() -> Catalog {
@@ -513,30 +577,43 @@ mod tests {
             gray_out: true,
             famous: true,
             year: None,
+            seconds: None,
+            lives: 1,
         }
+    }
+
+    fn parse_questions(text: &str) -> Option<u32> {
+        parse_number(text, 99_999)
     }
 
     #[test]
     fn a_limit_is_a_whole_number_above_zero() {
-        assert_eq!(["10", " 25 ", "99999"].map(parse_limit), [Some(10), Some(25), Some(99999)]);
-        let huge = ["100000", "99999999999999999999"].map(parse_limit);
+        assert_eq!(["10", " 25 ", "99999"].map(parse_questions), [Some(10), Some(25), Some(99999)]);
+        let huge = ["100000", "99999999999999999999"].map(parse_questions);
         assert_eq!(huge, [Some(99999); 2], "more than there are is all of them");
         for wrong in ["", "0", "000", "-5", "ten", "1.5"] {
-            assert_eq!(parse_limit(wrong), None, "{wrong}");
+            assert_eq!(parse_questions(wrong), None, "{wrong}");
         }
+        assert_eq!(parse_number("9999", 3600), Some(3600));
     }
 
     #[test]
     fn the_summary_tells_how_many_questions_there_will_be() {
-        let of = |limit, best| summary(&catalog(), Some(&Setup { limit, ..setup() }), best);
+        let of = |limit, points| {
+            let best = Score { points, millis: None };
+            summary(&catalog(), Ok(&Setup { limit, ..setup() }), best)
+        };
         assert_eq!(of(None, 0), ("4 questions".into(), true));
         assert_eq!(of(Some(3), 0), ("3 of 4 questions".into(), true));
         assert_eq!(of(Some(4), 0), ("4 questions".into(), true));
         assert_eq!(of(Some(500), 0), ("4 questions".into(), true));
         assert_eq!(of(None, 2), ("4 questions · Best: 2".into(), true));
+        let timed = Score { points: 55, millis: Some(250_000) };
+        let line = summary(&catalog(), Ok(&setup()), timed).0;
+        assert_eq!(line, "4 questions · Best: 55 in 4:10");
         let one =
             Setup { topics: vec![Topic::Capital], continents: vec![Continent::Europe], ..setup() };
-        assert_eq!(summary(&catalog(), Some(&one), 0), ("1 question".into(), true));
+        assert_eq!(summary(&catalog(), Ok(&one), NONE), ("1 question".into(), true));
     }
 
     #[test]
@@ -544,7 +621,7 @@ mod tests {
         let of = |topics: &[Topic], famous| {
             let continents = vec![Continent::Africa];
             let setup = Setup { topics: topics.to_vec(), continents, famous, ..setup() };
-            summary(&catalog(), Some(&setup), 0).0
+            summary(&catalog(), Ok(&setup), NONE).0
         };
         let lakes = Topic::Nature(Group::Lakes);
         assert_eq!(of(&[lakes], true), "1 question");
@@ -554,22 +631,33 @@ mod tests {
 
     #[test]
     fn the_summary_tells_what_is_missing() {
-        let of = |setup: Option<Setup>| summary(&catalog(), setup.as_ref(), 9);
+        let of = |setup: Setup| summary(&catalog(), Ok(&setup), Score { points: 9, millis: None });
         let no = |text: &str| (text.to_string(), false);
-        assert_eq!(of(None), no("Enter a number of questions"));
+        let what = "Enter a number of seconds";
+        assert_eq!(summary(&catalog(), Err(what.into()), NONE), no(what));
         let nothing = Setup { topics: vec![], continents: vec![], ..setup() };
-        assert_eq!(of(Some(nothing)), no("Choose what to guess"));
+        assert_eq!(of(nothing), no("Choose what to guess"));
         let nowhere = Setup { continents: vec![], ..setup() };
-        assert_eq!(of(Some(nowhere)), no("Choose where to play"));
+        assert_eq!(of(nowhere), no("Choose where to play"));
         let empty = Setup { continents: vec![Continent::Antarctica], ..setup() };
-        assert_eq!(of(Some(empty)), no("There is nothing to ask here"));
+        assert_eq!(of(empty), no("There is nothing to ask here"));
     }
 
     #[test]
     fn a_saved_limit_is_a_choice_or_a_number() {
-        assert_eq!(limit_row(None), 0);
-        assert_eq!([10, 20, 50, 100].map(|n| limit_row(Some(n))), [1, 2, 3, 4]);
-        assert_eq!(limit_row(Some(25)), CUSTOM);
+        assert_eq!(choice_row(&LIMITS, None), 0);
+        assert_eq!([10, 20, 50, 100].map(|n| choice_row(&LIMITS, Some(n))), [1, 2, 3, 4]);
+        assert_eq!(choice_row(&LIMITS, Some(25)), 5);
+        assert_eq!([5, 10, 20, 30, 60].map(|n| choice_row(&SECONDS, Some(n))), [1, 2, 3, 4, 5]);
+        assert_eq!(choice_row(&SECONDS, Some(15)), 6);
+    }
+
+    #[test]
+    fn a_row_means_a_number() {
+        assert_eq!(chosen(&SECONDS, 0, "", 3600), Some(None));
+        assert_eq!(chosen(&SECONDS, 2, "", 3600), Some(Some(10)), "nothing has to be typed");
+        assert_eq!(chosen(&SECONDS, 6, "15", 3600), Some(Some(15)));
+        assert_eq!(chosen(&SECONDS, 6, "", 3600), None);
     }
 
     #[test]
@@ -592,8 +680,8 @@ mod tests {
         let catalog = Catalog::of_year(1279, &states);
         let nothing = Setup { topics: vec![], continents: vec![], ..setup() };
         let old = Setup { year: Some(1279), ..nothing.clone() };
-        assert_eq!(summary(&catalog, Some(&old), 0), ("121 questions".into(), true));
+        assert_eq!(summary(&catalog, Ok(&old), NONE), ("121 questions".into(), true));
         let modern = Setup { year: Some(1914), ..nothing };
-        assert_eq!(summary(&catalog, Some(&modern), 0), ("Choose where to play".into(), false));
+        assert_eq!(summary(&catalog, Ok(&modern), NONE), ("Choose where to play".into(), false));
     }
 }

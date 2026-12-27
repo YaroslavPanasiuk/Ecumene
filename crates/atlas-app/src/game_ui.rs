@@ -6,6 +6,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use atlas_core::game::{Prompt, Question};
 use atlas_core::geography::Kind;
+use atlas_core::timing::Score;
 use gtk::{glib, pango};
 
 use crate::hover_card::flag;
@@ -14,6 +15,9 @@ use crate::map::input::double_click_time;
 
 /// In pixels. Emblems have to be recognised.
 const FLAG_HEIGHT: f32 = 64.0;
+
+/// The part of a question's time that is left when the bar turns red.
+const SHORT: f64 = 0.25;
 
 /// Whole sentences, as a word put into one could not be translated well.
 fn feature_text(kind: Kind, name: &str) -> String {
@@ -46,7 +50,13 @@ pub struct Bar {
     /// Instead of the question, if that is a flag.
     flag: gtk::Picture,
     title: gtk::Box,
+    /// How much of the question's time is left. A top bar of its own, under the question.
+    pub time_left: gtk::ProgressBar,
+    /// Lives, count and stopwatch, which are below each other in narrow windows.
+    pub status: gtk::Box,
+    lives: gtk::Label,
     count: gtk::Label,
+    stopwatch: gtk::Label,
 }
 
 impl Bar {
@@ -64,7 +74,18 @@ impl Bar {
             .justify(gtk::Justification::Center)
             .css_classes(["heading"])
             .build();
-        let count = gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
+        let number = || gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
+        let (lives, count, stopwatch) = (number(), number(), number());
+
+        let status = gtk::Box::builder().spacing(12).valign(gtk::Align::Center).build();
+        for label in [&lives, &count, &stopwatch] {
+            label.set_halign(gtk::Align::End);
+            status.append(label);
+        }
+        let time_left =
+            gtk::ProgressBar::builder().css_classes(["time-left"]).visible(false).build();
+        // Translators: said of the bar that shows how much time there is for a question.
+        time_left.update_property(&[gtk::accessible::Property::Label(&tr("Time left"))]);
         let flag = gtk::Picture::builder()
             .can_shrink(false)
             .halign(gtk::Align::Center)
@@ -80,12 +101,14 @@ impl Bar {
         }
         let root = adw::HeaderBar::builder().title_widget(&title).visible(false).build();
         root.pack_start(&quit);
-        root.pack_end(&count);
-        Self { root, quit, question, flag, title, count }
+        root.pack_end(&status);
+        Self { root, quit, question, flag, title, time_left, status, lives, count, stopwatch }
     }
 
-    /// Makes room for flags from the start, so that the map does not move when one comes up.
-    pub fn begin(&self, has_flags: bool) {
+    /// Makes room for flags and for the time from the start, so that the map does not move later.
+    pub fn begin(&self, has_flags: bool, has_limit: bool, has_lives: bool) {
+        self.time_left.set_visible(has_limit);
+        self.lives.set_visible(has_lives);
         self.title.set_height_request(if has_flags { FLAG_HEIGHT as i32 } else { -1 });
     }
 
@@ -114,9 +137,37 @@ impl Bar {
     }
 
     pub fn over(&self) {
+        self.tell(&tr("Game over"));
+    }
+
+    /// Shows a text instead of the question.
+    pub fn tell(&self, text: &str) {
         self.flag.set_visible(false);
         self.question.set_visible(true);
-        self.question.set_label(&tr("Game over"));
+        self.question.set_label(text);
+    }
+
+    pub fn lives(&self, left: u32) {
+        let left = left.to_string();
+        self.lives.set_label(&format!("♥ {left}"));
+        // Translators: how many lives the player has left, for screen readers.
+        let spoken = trf("Lives: {}", &[&left]);
+        self.lives.update_property(&[gtk::accessible::Property::Label(&spoken)]);
+    }
+
+    /// Called on every frame. `left` is the part of the question's time.
+    pub fn clock(&self, elapsed: Duration, left: Option<f64>) {
+        let text = time_text(elapsed);
+        if self.stopwatch.label() != text {
+            self.stopwatch.set_label(&text);
+        }
+        let Some(left) = left else { return };
+        self.time_left.set_fraction(left.clamp(0.0, 1.0));
+        if left <= SHORT {
+            self.time_left.add_css_class("short");
+        } else {
+            self.time_left.remove_css_class("short");
+        }
     }
 
     pub fn count(&self, found: usize, total: usize) {
@@ -124,29 +175,79 @@ impl Bar {
     }
 }
 
+/// Such as 3:42, or 1:02:03 from an hour on. Rounded down.
+pub fn time_text(time: Duration) -> String {
+    let seconds = time.as_secs();
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    match hours {
+        0 => format!("{minutes}:{seconds:02}"),
+        _ => format!("{hours}:{minutes:02}:{seconds:02}"),
+    }
+}
+
+/// Such as "55 in 4:10", or "55" without a time.
+pub fn score_text(score: Score) -> String {
+    let points = score.points.to_string();
+    match score.millis {
+        // Translators: a score and the time it took, such as "55 in 4:10".
+        Some(millis) => trf("{} in {}", &[&points, &time_text(millis_time(millis))]),
+        None => points,
+    }
+}
+
+pub fn millis_time(millis: u32) -> Duration {
+    Duration::from_millis(millis.into())
+}
+
+/// What went wrong, by what was clicked, if anything was.
+pub fn mistake_text(clicked: Option<&str>) -> String {
+    match clicked {
+        Some(clicked) => trf("That was {}", &[clicked]),
+        None => tr("Time's up"),
+    }
+}
+
 /// How a game went.
 pub struct Ending {
-    /// The place that was clicked and the one that was asked for, unless everything was found.
-    pub mistake: Option<(String, String)>,
-    pub score: usize,
+    /// What was clicked, or nothing if time ran out, and what was asked for. Nothing if the last question was
+    /// answered.
+    pub mistake: Option<(Option<String>, String)>,
+    /// Whether every question was asked before the lives were lost.
+    pub reached_end: bool,
+    pub score: Score,
     pub total: usize,
-    pub best_before: u32,
+    pub best_before: Score,
 }
 
 fn result_lines(ending: &Ending) -> Vec<String> {
-    let mut lines = match &ending.mistake {
-        Some((clicked, answer)) => {
-            vec![trf("That was {}", &[clicked]), trf("{} is marked on the map", &[answer])]
-        }
-        None => vec![tr("You answered everything!")],
-    };
-    let (score, total) = (ending.score.to_string(), ending.total.to_string());
-    lines.push(trf("Score: {} of {}", &[&score, &total]));
-    if ending.score > ending.best_before as usize {
-        lines.push(tr("New best score!"));
-    } else if ending.best_before > 0 {
-        lines.push(trf("Best: {}", &[&ending.best_before.to_string()]));
+    let (score, best) = (ending.score, ending.best_before);
+    let mut lines = vec![];
+    if score.points as usize == ending.total {
+        lines.push(tr("You answered everything!"));
+    } else if ending.reached_end {
+        lines.push(tr("You reached the end"));
     }
+    if let Some((clicked, answer)) = &ending.mistake {
+        lines.push(mistake_text(clicked.as_deref()));
+        lines.push(trf("{} is marked on the map", &[answer]));
+    }
+    let total = ending.total.to_string();
+    let mut line = trf("Score: {} of {}", &[&score.points.to_string(), &total]);
+    if score.points == 0 {
+        lines.push(line);
+        return lines;
+    }
+    if let Some(millis) = score.millis {
+        line = format!("{line} · {}", time_text(millis_time(millis)));
+    }
+    lines.push(line);
+    lines.push(if score.points > best.points {
+        tr("New best score!")
+    } else if score.beats(best) {
+        tr("New best time!")
+    } else {
+        trf("Best: {}", &[&score_text(best)])
+    });
     lines
 }
 
@@ -233,29 +334,96 @@ impl Panel {
 mod tests {
     use super::*;
 
-    fn lines(mistake: bool, score: usize, best_before: u32) -> Vec<String> {
-        let mistake = mistake.then(|| ("Laos".to_string(), "Mongolia".to_string()));
-        result_lines(&Ending { mistake, score, total: 57, best_before })
+    fn of(points: u32, millis: u32) -> Score {
+        Score { points, millis: Some(millis) }
+    }
+
+    /// Nobody has played before.
+    fn ending(score: Score) -> Ending {
+        let best_before = Score::default();
+        Ending { mistake: None, reached_end: false, score, total: 57, best_before }
+    }
+
+    fn after(clicked: Option<&str>, score: Score) -> Ending {
+        let mistake = Some((clicked.map(String::from), "Mongolia".to_string()));
+        Ending { mistake, ..ending(score) }
+    }
+
+    #[test]
+    fn times_are_in_whole_seconds() {
+        let text = |millis| time_text(Duration::from_millis(millis));
+        assert_eq!([0, 59_900, 222_000].map(text), ["0:00", "0:59", "3:42"]);
+        assert_eq!(text(3_723_000), "1:02:03");
+    }
+
+    #[test]
+    fn a_score_tells_its_time_if_that_is_known() {
+        assert_eq!(score_text(of(55, 250_000)), "55 in 4:10");
+        assert_eq!(score_text(Score { points: 55, millis: None }), "55");
     }
 
     #[test]
     fn a_mistake_is_explained() {
-        let expected =
-            ["That was Laos", "Mongolia is marked on the map", "Score: 12 of 57", "Best: 31"];
-        assert_eq!(lines(true, 12, 31), expected);
+        let ending = Ending { best_before: of(31, 242_000), ..after(Some("Laos"), of(12, 65_000)) };
+        let expected = [
+            "That was Laos",
+            "Mongolia is marked on the map",
+            "Score: 12 of 57 · 1:05",
+            "Best: 31 in 4:02",
+        ];
+        assert_eq!(result_lines(&ending), expected);
+    }
+
+    #[test]
+    fn running_out_of_time_is_explained() {
+        let expected = [
+            "Time's up",
+            "Mongolia is marked on the map",
+            "Score: 12 of 57 · 1:05",
+            "New best score!",
+        ];
+        assert_eq!(result_lines(&after(None, of(12, 65_000))), expected);
     }
 
     #[test]
     fn finding_everything_is_celebrated() {
-        let expected = ["You answered everything!", "Score: 57 of 57", "New best score!"];
-        assert_eq!(lines(false, 57, 31), expected);
+        let ending =
+            Ending { reached_end: true, best_before: of(31, 242_000), ..ending(of(57, 222_000)) };
+        let expected = ["You answered everything!", "Score: 57 of 57 · 3:42", "New best score!"];
+        assert_eq!(result_lines(&ending), expected);
     }
 
     #[test]
-    fn only_a_higher_score_is_a_new_best() {
-        assert_eq!(lines(true, 32, 31)[3], "New best score!");
-        assert_eq!(lines(true, 31, 31)[3], "Best: 31");
-        assert_eq!(lines(true, 0, 0).len(), 3, "nothing to say about a best of 0");
+    fn the_end_can_be_reached_with_mistakes() {
+        let reached = Ending { reached_end: true, ..ending(of(55, 250_000)) };
+        let expected = ["You reached the end", "Score: 55 of 57 · 4:10", "New best score!"];
+        assert_eq!(result_lines(&reached), expected);
+        let last = Ending { reached_end: true, ..after(Some("Laos"), of(55, 250_000)) };
+        let expected = [
+            "You reached the end",
+            "That was Laos",
+            "Mongolia is marked on the map",
+            "Score: 55 of 57 · 4:10",
+            "New best score!",
+        ];
+        assert_eq!(result_lines(&last), expected);
+    }
+
+    #[test]
+    fn a_shorter_time_is_a_new_best() {
+        let last = |score, best_before| {
+            result_lines(&Ending { best_before, ..ending(score) }).last().cloned().unwrap()
+        };
+        assert_eq!(last(of(31, 8000), of(31, 9000)), "New best time!");
+        assert_eq!(last(of(31, 8000), Score { points: 31, millis: None }), "New best time!");
+        assert_eq!(last(of(31, 9000), of(31, 8000)), "Best: 31 in 0:08");
+        assert_eq!(last(of(32, 9000), of(31, 8000)), "New best score!");
+    }
+
+    #[test]
+    fn there_is_little_to_say_about_no_points() {
+        let expected = ["That was Laos", "Mongolia is marked on the map", "Score: 0 of 57"];
+        assert_eq!(result_lines(&after(Some("Laos"), of(0, 0))), expected);
     }
 
     #[test]

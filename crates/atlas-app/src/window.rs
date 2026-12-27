@@ -164,6 +164,7 @@ impl Window {
         view.add_top_bar(&header);
         let game_bar = game_ui::Bar::new();
         view.add_top_bar(&game_bar.root);
+        view.add_top_bar(&game_bar.time_left);
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&view));
         let window = adw::ApplicationWindow::builder()
@@ -178,6 +179,9 @@ impl Window {
         let narrow = adw::BreakpointCondition::parse("max-width: 720sp").expect("valid condition");
         let narrow = adw::Breakpoint::new(narrow);
         narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
+        let stacked = gtk::Orientation::Vertical.to_value();
+        narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
+        narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
         window.add_breakpoint(narrow);
         let settings = settings::open();
         map.start_in(settings::projection(&settings));

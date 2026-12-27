@@ -277,6 +277,8 @@ mod tests {
             gray_out: true,
             famous: true,
             year,
+            seconds: None,
+            lives: 1,
         }
     }
 
@@ -328,6 +330,8 @@ mod tests {
                 gray_out: true,
                 famous: true,
                 year: None,
+                seconds: None,
+                lives: 1,
             })
         };
         let list = CountryList::UnMembers;

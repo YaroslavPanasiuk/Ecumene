@@ -60,6 +60,10 @@ pub struct Setup {
     /// The year of an old map, or nothing for today's. Old states are only asked for their location, so that
     /// the topics, the list and `famous` say nothing about them.
     pub year: Option<i32>,
+    /// How long each question may take, or nothing for any time. Never 0.
+    pub seconds: Option<u32>,
+    /// How many mistakes end the game. Never 0.
+    pub lives: u32,
 }
 
 impl Setup {
@@ -233,6 +237,12 @@ impl Catalog {
         if !setup.gray_out {
             key += ":no-gray";
         }
+        if let Some(seconds) = setup.seconds {
+            key += &format!(":time-{seconds}");
+        }
+        if setup.lives > 1 {
+            key += &format!(":lives-{}", setup.lives);
+        }
         key
     }
 }
@@ -290,6 +300,8 @@ mod tests {
             gray_out: true,
             famous: true,
             year: None,
+            seconds: None,
+            lives: 1,
         }
     }
 
@@ -355,6 +367,18 @@ mod tests {
         assert_eq!(key(Setup { gray_out: false, ..africa() }), "find-places:africa:no-gray");
         let everything = Setup { list, limit: Some(1), gray_out: false, ..africa() };
         assert_eq!(key(everything), "find-places:africa:iso-3166:limit-1:no-gray");
+    }
+
+    #[test]
+    fn time_and_lives_have_records_of_their_own() {
+        let catalog = Catalog::new(&world());
+        let key = |seconds, lives, gray_out| {
+            catalog.key(&Setup { seconds, lives, gray_out, ..setup(&[Location], &[Africa]) })
+        };
+        assert_eq!(key(None, 1, true), "find-places:africa");
+        assert_eq!(key(Some(10), 1, true), "find-places:africa:time-10");
+        assert_eq!(key(None, 3, true), "find-places:africa:lives-3");
+        assert_eq!(key(Some(10), 3, false), "find-places:africa:no-gray:time-10:lives-3");
     }
 
     #[test]
@@ -435,6 +459,8 @@ mod tests {
             gray_out: false,
             famous: false,
             year: None,
+            seconds: None,
+            lives: 1,
         };
         let expected = "find-places+lakes:africa+north-america:all-ranks:iso-3166:limit-1:no-gray";
         assert_eq!(key(everything), expected);

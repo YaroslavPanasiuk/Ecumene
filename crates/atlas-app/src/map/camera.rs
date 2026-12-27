@@ -83,6 +83,13 @@ impl Camera {
         self.clamp(size);
     }
 
+    /// Whether the middle of a box is on the screen.
+    pub fn shows(&self, bbox: [f32; 4], size: (f32, f32)) -> bool {
+        let middle = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
+        let (x, y) = self.to_screen(middle, size);
+        (0.0..=size.0).contains(&x) && (0.0..=size.1).contains(&y)
+    }
+
     /// A point on the way to another view.
     pub fn between(self, to: Self, t: f32) -> Self {
         if t <= 0.0 || self == to {
@@ -247,6 +254,16 @@ mod tests {
         let (r, bottom) = c.to_screen([b[2], b[1]], SIZE);
         assert!(l > 0.0 && t > 0.0 && r < SIZE.0 && bottom < SIZE.1);
         assert!(bottom - t > SIZE.1 * 0.4, "and fills a good part of the view");
+    }
+
+    #[test]
+    fn a_box_is_in_view_if_its_middle_is() {
+        let mut c = Camera::fit(SIZE, EE);
+        let bbox = [0.1, 0.2, 0.3, 0.5];
+        c.frame(bbox, SIZE);
+        assert!(c.shows(bbox, SIZE));
+        c.pan(2.0 * SIZE.0, 0.0, SIZE);
+        assert!(!c.shows(bbox, SIZE));
     }
 
     #[test]

@@ -106,9 +106,21 @@
       <default>0</default>
       <summary>The year of the map of the last game, negative for years BC, or 0 for today's</summary>
     </key>
+    <key name="game-seconds" type="u">
+      <default>0</default>
+      <summary>How many seconds each question of the last game could take, or 0 for no limit</summary>
+    </key>
+    <key name="game-lives" type="u">
+      <default>1</default>
+      <summary>How many mistakes ended the last game</summary>
+    </key>
     <key name="best-scores" type="a{su}">
       <default>{}</default>
       <summary>Best score for each kind of game and set of continents</summary>
+    </key>
+    <key name="best-times" type="a{s(uu)}">
+      <default>{}</default>
+      <summary>The score and its time in milliseconds under each key of best-scores</summary>
     </key>
   </schema>
 </schemalist>
