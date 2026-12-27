@@ -123,6 +123,11 @@ button.over-map:hover,
   border-radius: 3px;
 }
 
+/* Pale ones would be lost on this background. */
+.swatch.step {
+  box-shadow: 0 0 0 1px alpha(currentColor, 0.3);
+}
+
 /* The same colours as in map/colors.rs. */
 .swatch.conflict {
   background: rgb(189 33 26);

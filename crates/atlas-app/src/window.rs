@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use adw::prelude::*;
+use atlas_core::progress::steps;
 use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
@@ -30,7 +31,7 @@ use crate::store::{self, Atlas};
 use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
 use crate::year_badge::YearBadge;
-use crate::{about, layers_ui, mode_ui, settings, updater};
+use crate::{about, layers_ui, mode_ui, progress_ui, settings, updater};
 
 pub struct Window {
     pub window: adw::ApplicationWindow,
@@ -45,6 +46,8 @@ pub struct Window {
     games_button: gtk::Button,
     search: Rc<Search>,
     legend: Legend,
+    /// Explains the colours of the map in Learn.
+    progress: progress_ui::Panel,
     /// Opens the choice of what the map shows.
     layers: gtk::MenuButton,
     card: HoverCard,
@@ -84,7 +87,7 @@ const MIN_POPOVER: i32 = 120;
 impl Window {
     pub fn new(app: &adw::Application, bench: bool) -> Rc<Self> {
         let this = Rc::new_cyclic(|this: &std::rc::Weak<Self>| {
-            let (this, this_again) = (this.clone(), this.clone());
+            let (this, this_again, learner) = (this.clone(), this.clone(), this.clone());
             let search = Search::new(move |found| {
                 if let Some(this) = this.upgrade() {
                     this.go_to(found);
@@ -96,7 +99,12 @@ impl Window {
                     this.play(choice);
                 }
             });
-            Self::build(app, search, games)
+            let progress = progress_ui::Panel::new(move || {
+                if let Some(this) = learner.upgrade() {
+                    this.show_progress();
+                }
+            });
+            Self::build(app, search, games, progress)
         });
         this.add_actions();
         this.connect_map();
@@ -114,7 +122,12 @@ impl Window {
         this
     }
 
-    fn build(app: &adw::Application, search: Rc<Search>, games: Games) -> Self {
+    fn build(
+        app: &adw::Application,
+        search: Rc<Search>,
+        games: Games,
+        progress: progress_ui::Panel,
+    ) -> Self {
         let menu = gio::Menu::new();
         let options = gio::Menu::new();
         let sounds = format!("win.{}", settings::SOUNDS);
@@ -147,6 +160,7 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
+        overlay.add_overlay(&progress.root);
         // Translators: what the map shows, such as borders, names and rivers.
         let layers = gtk::MenuButton::builder()
             .label(tr("Layers"))
@@ -241,6 +255,7 @@ impl Window {
             games_button,
             search,
             legend,
+            progress,
             layers,
             card,
             year,
@@ -474,6 +489,7 @@ impl Window {
 
     fn show_layers(&self) {
         let layers = Layers::read(&self.settings);
+        let layers = if self.is_learning() { layers.learning() } else { layers };
         self.map.set_layers(layers);
         let atlas = self.atlas.borrow();
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
@@ -514,6 +530,20 @@ impl Window {
         if let Some(atlas) = self.atlas.borrow().as_deref().filter(|_| is_learning) {
             self.games.update(&atlas.catalogs, &self.settings, &self.notebook.progress());
         }
+        self.show_progress();
+    }
+
+    /// Colours the map in Learn by what the player knows. An earlier map may still be there for a moment.
+    fn show_progress(&self) {
+        let atlas = self.atlas.borrow();
+        let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.year().is_none());
+        let topic = self.progress.topic();
+        let steps = atlas.map(|a| steps(&a.world, topic, &self.notebook.progress()));
+        self.progress.show(steps.as_deref());
+        if *self.map.progress() != steps {
+            self.map.set_progress(steps);
+            self.card.reset();
+        }
     }
 
     fn enable(&self, actions: &[&str], is_enabled: bool) {
@@ -530,6 +560,7 @@ impl Window {
         self.map.select(None);
         if self.is_learning() {
             self.side.set_visible_child(&self.games.root);
+            self.map.set_spotlight(None); // No natural places there.
         }
         self.split.set_show_sidebar(self.is_learning());
     }
@@ -708,6 +739,7 @@ impl Window {
         self.map.set_atlas(atlas.clone(), first);
         self.map.select(selected);
         self.search.set_atlas(atlas);
+        self.show_progress();
     }
 
     /// Reads the world on a worker thread, so that the window appears at once. The file is read again for

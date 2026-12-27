@@ -5,8 +5,9 @@ use atlas_core::model::{Place, World};
 use atlas_core::spatial::Hit;
 use gtk::{gdk, glib, graphene, gsk, prelude::*};
 
-use crate::hover::{card_text, feature_text};
+use crate::hover::{CardText, card_text, feature_text};
 use crate::map::{MapView, now};
+use crate::progress_ui::step_name;
 
 /// How far the card sits from the pointer.
 const GAP: i32 = 14;
@@ -100,9 +101,16 @@ impl HoverCard {
             return;
         };
         if self.shown.replace(Some(hovered)) != Some(hovered) {
-            let (text, place) = match hovered {
-                Shown::Hit(hit) => (card_text(world, &hit, now()), place_of(world, &hit)),
-                Shown::Feature(id) => (feature_text(&world.features[id.index()]), None),
+            let progress = map.progress();
+            let (text, place) = match (hovered, &*progress) {
+                // Only what the colours say, as the map asks for the rest.
+                (Shown::Hit(Hit::Place(id)), Some(steps)) => {
+                    let step = steps.get(id.index()).copied().flatten();
+                    let title = world.places[id.index()].name.clone();
+                    (CardText { title, lines: vec![step_name(step)] }, None)
+                }
+                (Shown::Hit(hit), _) => (card_text(world, &hit, now()), place_of(world, &hit)),
+                (Shown::Feature(id), _) => (feature_text(&world.features[id.index()]), None),
             };
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
@@ -127,6 +135,12 @@ impl HoverCard {
         let height = size.height() - self.root.margin_top();
         self.root.set_margin_start(place(x, width, map.width()));
         self.root.set_margin_top(place(y, height, map.height()));
+    }
+
+    /// The title, the lines, and whether there is a flag.
+    #[cfg(test)]
+    pub fn text(&self) -> (String, String, bool) {
+        (self.title.label().into(), self.lines.label().into(), self.flag.get_visible())
     }
 
     /// Forgets the current text, for when the data has changed.

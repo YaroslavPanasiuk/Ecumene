@@ -576,7 +576,9 @@ mod tests {
 
     use gtk::glib::translate::IntoGlib;
 
+    use crate::layers::Layers;
     use crate::settings::Mode;
+    use atlas_core::progress::Step;
     use atlas_core::spatial::Hit;
 
     use super::*;
@@ -1007,7 +1009,9 @@ mod tests {
     /// The one at the bottom and, in wide windows, the one in the top bar.
     fn switchers(w: &Window) -> Vec<adw::ToggleGroup> {
         fn collect(of: &gtk::Widget, found: &mut Vec<adw::ToggleGroup>) {
-            found.extend(of.downcast_ref().cloned());
+            let group = of.downcast_ref::<adw::ToggleGroup>();
+            // Learn has another one, for the topic.
+            found.extend(group.filter(|g| g.toggle_by_name("explore").is_some()).cloned());
             let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
             children.for_each(|child| collect(&child, found));
         }
@@ -1392,6 +1396,182 @@ mod tests {
         assert!(row.is_visible());
         w.forget_practice();
         assert!(!row.is_visible());
+        w.window.destroy();
+    }
+
+    /// The step of a place on the map, or nothing if the map shows no progress.
+    fn step_of(w: &Window, key: &str) -> Option<Option<Step>> {
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let i = atlas.world.places.iter().position(|p| p.key == key).unwrap();
+        w.map.progress().as_ref().map(|steps| {
+            assert_eq!(steps.len(), atlas.world.places.len());
+            steps[i]
+        })
+    }
+
+    fn know_france(w: &Window) {
+        (0..3).for_each(|_| w.notebook.note("find-places:FRA", true));
+        w.notebook.note("flag:FRA", false);
+        w.show_layers();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn learn_shows_progress() {
+        let w = open_learn("Progress");
+        know_france(&w);
+        w.settings.set_boolean("show-rivers", true).unwrap();
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        assert_eq!(step_of(&w, "DEU"), Some(Some(Step::NotAsked)));
+        let places = w.atlas.borrow().as_ref().unwrap().world.places.len();
+        assert_eq!(w.progress.counts(), [places - 1, 0, 0, 1]);
+        assert!(w.progress.root.is_mapped() && !w.legend.root.is_visible());
+        let saved = Layers::read(&w.settings);
+        assert!(saved.areas.conflicts && saved.geography[2]);
+        assert_eq!(w.map.layers(), saved.learning());
+
+        w.progress.choose(Topic::Flag);
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Practise)));
+        let asked = w.map.progress().as_ref().unwrap().iter().flatten().count();
+        assert!(asked < places, "some have no flag of their own");
+        assert_eq!(w.progress.counts(), [asked - 1, 1, 0, 0]);
+
+        set_mode(&w, "explore");
+        assert_eq!(*w.map.progress(), None);
+        assert!(!w.progress.root.is_visible() && w.legend.root.is_visible());
+        assert_eq!(w.map.layers(), saved);
+        let river = w
+            .atlas
+            .borrow()
+            .as_ref()
+            .unwrap()
+            .world
+            .features
+            .iter()
+            .position(|f| f.kind.group() == atlas_core::geography::Group::Rivers);
+        w.go_to(atlas_core::search::Found::Feature(FeatureId(river.unwrap() as u16)));
+        assert!(w.map.spotlight().is_some());
+        set_mode(&w, "learn");
+        assert_eq!(w.map.spotlight(), None, "nothing but countries");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn an_old_map_has_no_progress() {
+        let w = open_learn("OldProgress");
+        set_mode(&w, "history");
+        assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
+        assert_eq!(*w.map.progress(), None);
+        set_mode(&w, "learn");
+        assert!(is_shown(&w, 1914), "today's map is not there yet");
+        assert_eq!(*w.map.progress(), None);
+        assert!(!w.progress.root.is_visible());
+        let is_right = || {
+            let is_old = w.atlas.borrow().as_ref().unwrap().year().is_some();
+            assert!(!is_old || w.map.progress().is_none());
+            !is_old && w.map.progress().is_some()
+        };
+        assert!(wait(is_right, Duration::from_secs(20)));
+        assert!(w.progress.root.is_visible());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn progress_follows_the_map() {
+        let w = open_learn("ProgressMap");
+        know_france(&w);
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        let list = || w.atlas.borrow().as_ref().unwrap().list;
+        assert!(wait(|| list() == CountryList::UnMembers, Duration::from_secs(20)));
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
+        let projection = || w.atlas.borrow().as_ref().unwrap().projection;
+        let mercator = atlas_core::project::Projection::from_id("mercator");
+        assert!(wait(|| projection() == mercator, Duration::from_secs(20)));
+        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn progress_follows_the_player() {
+        let w = open_learn("ProgressPlay");
+        w.start_game(Ready::Europe.setup());
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        assert!(!w.progress.root.is_visible());
+        let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+        let Thing::Place(id) = asked else { panic!("a country") };
+        let key = w.atlas.borrow().as_ref().unwrap().world.places[id.index()].key.clone();
+        let click = atlas_core::spatial::Click { on: Some(asked), ..Default::default() };
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.judge(&click);
+        w.follow(verdict);
+        assert_eq!(*w.map.progress(), None, "not in a game");
+        w.leave_game();
+        assert_eq!(step_of(&w, &key), Some(Some(Step::Learning)));
+        assert!(w.progress.root.is_visible());
+        w.forget_practice();
+        assert_eq!(step_of(&w, &key), Some(Some(Step::NotAsked)));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_card_tells_the_step() {
+        let w = open_learn("Card");
+        know_france(&w);
+        let place = |key: &str| {
+            let atlas = w.atlas.borrow().clone().unwrap();
+            atlas.world.places.iter().find(|p| p.key == key).unwrap().id
+        };
+        w.map.point_at(Hit::Place(place("FRA")));
+        assert_eq!(w.card.text(), ("France".into(), "Known".into(), false));
+        w.progress.choose(Topic::Flag);
+        assert!(!w.card.root.is_visible(), "it was about another topic");
+        let bare = {
+            let steps = w.map.progress();
+            let i = steps.as_ref().unwrap().iter().position(|step| step.is_none()).unwrap();
+            atlas_core::model::PlaceId(i as u16)
+        };
+        w.map.point_at(Hit::Place(bare));
+        let (_, line, has_flag) = w.card.text();
+        assert_eq!((line.as_str(), has_flag), ("No question", false));
+        set_mode(&w, "explore");
+        w.map.point_at(Hit::Place(place("FRA")));
+        let (_, line, has_flag) = w.card.text();
+        assert!(line.contains("Paris") && has_flag, "{line}");
+        w.window.destroy();
+    }
+
+    /// Run with `SIZE=360x300`, too.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_panel_fits_a_narrow_window() {
+        let w = open_learn("NarrowPanel");
+        w.window.unfullscreen();
+        w.window.set_default_size(360, 300);
+        w.split.set_collapsed(true);
+        w.games.close.emit_clicked();
+        wait(|| false, Duration::from_millis(800));
+        let within = |inner: &gtk::Widget| inner.compute_bounds(&w.map).unwrap();
+        let (panel, button) =
+            (within(w.progress.root.upcast_ref()), within(w.games_button.upcast_ref()));
+        let map = gtk::graphene::Rect::new(0.0, 0.0, w.map.width() as f32, w.map.height() as f32);
+        assert!(map.contains_rect(&panel) && map.contains_rect(&button), "{panel:?} {button:?}");
+        assert!(panel.width() <= 336.0 && panel.height() <= 130.0, "{panel:?}");
+        assert!(panel.intersection(&button).is_none());
+        fn labels(of: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+            found.extend(of.downcast_ref().cloned());
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            children.for_each(|child| labels(&child, found));
+        }
+        let mut found = vec![];
+        labels(w.progress.root.upcast_ref(), &mut found);
+        assert!(found.len() >= 7);
+        for label in found {
+            assert!(!label.layout().is_ellipsized(), "{} is cut off", label.label());
+        }
         w.window.destroy();
     }
 
