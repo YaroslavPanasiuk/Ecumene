@@ -1048,6 +1048,70 @@ mod tests {
         w.window.destroy();
     }
 
+    /// Opens History in a year and selects a state there.
+    fn open_state(app: &str, year: i32, name: &str) -> Rc<Window> {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open(app);
+        w.settings.set_int(settings::YEAR, year).unwrap();
+        settings::set_mode(&w.settings, Mode::History);
+        w.window.present();
+        assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)), "the world loads");
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let id = atlas.world.places.iter().position(|place| place.name == name).unwrap();
+        w.select(Hit::Place(atlas_core::model::PlaceId(id as u16)));
+        w
+    }
+
+    fn is_shown(w: &Window, year: i32) -> bool {
+        w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.year() == Some(year))
+    }
+
+    /// The name of the place that the open pane tells about.
+    fn selected(w: &Window) -> Option<String> {
+        let Hit::Place(id) = w.map.selected().filter(|_| w.split.shows_sidebar())? else {
+            return None;
+        };
+        Some(w.atlas.borrow().as_ref()?.world.places[id.index()].name.clone())
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_state_stays_selected() {
+        let w = open_state("Stays", 1880, "French Third Republic");
+        for (year, name) in [
+            (1914, Some("French Third Republic")),
+            (1938, Some("French Third Republic")),
+            (1989, None),
+        ] {
+            w.settings.set_int(settings::YEAR, year).unwrap();
+            assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)));
+            assert_eq!(selected(&w).as_deref(), name, "in {year}");
+            assert_eq!(w.split.shows_sidebar(), name.is_some(), "in {year}");
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_timeline_keeps_the_keyboard() {
+        let w = open_state("TimelineKeys", 1914, "French Third Republic");
+        w.timeline.stop(1914).grab_focus();
+        for (year, is_open) in [(1938, true), (1989, false)] {
+            press(&w.timeline.stops, gdk::Key::Right);
+            assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)));
+            wait(|| false, Duration::from_millis(500));
+            assert_eq!(w.split.shows_sidebar(), is_open, "in {year}");
+            assert!(w.timeline.stop(year).is_focus(), "in {year}");
+        }
+        // Closing the pane from inside leads back to the map.
+        w.open(Hit::Place(atlas_core::model::PlaceId(0)));
+        assert!(wait(|| w.pane.close.grab_focus(), Duration::from_secs(5)));
+        assert!(w.pane.close.is_focus());
+        w.pane.close.emit_clicked();
+        assert!(wait(|| w.map.is_focus(), Duration::from_secs(5)), "back to the map");
+        w.window.destroy();
+    }
+
     #[test]
     fn the_map_is_only_loaded_again_if_another_is_wanted() {
         let (iso, un) = (CountryList::Iso, CountryList::UnMembers);

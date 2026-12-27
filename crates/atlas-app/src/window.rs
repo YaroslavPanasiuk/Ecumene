@@ -318,7 +318,10 @@ impl Window {
         self.pane.close.connect_clicked(glib::clone!(
             #[weak(rename_to = this)]
             self,
-            move |_| this.close()
+            move |_| {
+                this.close();
+                this.map.grab_focus();
+            }
         ));
         let keys = gtk::EventControllerKey::new();
         keys.connect_key_pressed(glib::clone!(
@@ -331,6 +334,7 @@ impl Window {
                     return glib::Propagation::Proceed;
                 }
                 this.close();
+                this.map.grab_focus();
                 glib::Propagation::Stop
             }
         ));
@@ -342,8 +346,9 @@ impl Window {
             move |split| {
                 if !split.shows_sidebar() {
                     this.map.select(None);
-                    // Another map also closes the pane, while the popover that chose it stays in use.
-                    if !this.layers.popover().is_some_and(|layers| layers.is_visible()) {
+                    // Another map also closes the pane, while what chose it stays in use.
+                    let focus = gtk::prelude::GtkWindowExt::focus(&this.window);
+                    if focus.is_none_or(|focus| focus.is_ancestor(&this.pane.root)) {
                         this.map.grab_focus();
                     }
                 }
@@ -532,9 +537,15 @@ impl Window {
         // Stored first, because the map announces what is under the pointer straight away.
         let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.split.shows_sidebar());
-        // States of another year are others, even if some have the same names.
-        let old = old.filter(|old| old.year() == atlas.year());
-        let selected = selected.and_then(|hit| store::same_in(hit, &old?.world, &atlas.world));
+        let selected = selected.and_then(|hit| {
+            let old = old?;
+            if old.year() == atlas.year() {
+                return store::same_in(hit, &old.world, &atlas.world);
+            }
+            // Between two years only states go on, and nothing does between today and another year.
+            let Hit::Place(id) = hit else { return None };
+            store::same_state(id, &old.world, &atlas.world).map(Hit::Place)
+        });
         self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
         // world until now.
