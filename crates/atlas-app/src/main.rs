@@ -8,6 +8,7 @@ mod hover_card;
 mod i18n;
 mod layers;
 mod layers_ui;
+mod learn_ui;
 mod legend;
 mod map;
 mod mode_ui;
@@ -42,6 +43,7 @@ fn main() -> glib::ExitCode {
     app.set_accels_for_action("win.search", &["<Control>f"]);
     app.set_accels_for_action("win.mode::explore", &["<Control>1"]);
     app.set_accels_for_action("win.mode::history", &["<Control>2"]);
+    app.set_accels_for_action("win.mode::learn", &["<Control>3"]);
     app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {

@@ -20,7 +20,7 @@ use crate::layers_ui::{list_name, map_choices};
 use crate::settings::{self, MAX_LIVES, MAX_SECONDS};
 use crate::store::Catalogs;
 
-fn name(continent: Continent) -> String {
+pub fn continent_name(continent: Continent) -> String {
     match continent {
         Continent::Africa => tr("Africa"),
         Continent::Antarctica => tr("Antarctica"),
@@ -32,7 +32,7 @@ fn name(continent: Continent) -> String {
     }
 }
 
-fn topic_name(topic: Topic) -> String {
+pub fn topic_name(topic: Topic) -> String {
     match topic {
         // Translators: a game about where countries are.
         Topic::Location => tr("Location"),
@@ -57,7 +57,7 @@ fn group_name(group: Group) -> String {
     }
 }
 
-fn pick_name(pick: Pick) -> String {
+pub fn pick_name(pick: Pick) -> String {
     match pick {
         // Translators: a game that asks questions in any order.
         Pick::Random => tr("Random"),
@@ -75,6 +75,27 @@ fn pick_text(pick: Pick) -> String {
         Pick::WeakFirst => tr("What you know less tends to come sooner"),
         Pick::Mistakes => tr("Until you get each one right three times in a row"),
     }
+}
+
+/// The rules that differ from those of most games, such as "3 lives · 10 seconds".
+pub fn rules(setup: &Setup) -> Option<String> {
+    let count = |number: u32| number.to_string();
+    let questions = setup.limit.map(|limit| match limit {
+        1 => tr("1 question"),
+        _ => trf("{} questions", &[&count(limit)]),
+    });
+    // Lives mean nothing while mistakes are practised.
+    let has_lives = setup.lives > 1 && setup.pick != Pick::Mistakes;
+    let lives = has_lives.then(|| trf("{} lives", &[&count(setup.lives)]));
+    let seconds = setup.seconds.map(|seconds| match seconds {
+        // Translators: how long each question of a game may take.
+        1 => tr("1 second"),
+        _ => trf("{} seconds", &[&count(seconds)]),
+    });
+    // Translators: a rule of a game, in which places do not turn gray once they are guessed.
+    let coloured = (!setup.gray_out).then(|| tr("Places stay coloured"));
+    let parts: Vec<String> = [questions, lives, seconds, coloured].into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 /// The numbers of questions to choose from, between "All" and "Custom".
@@ -306,7 +327,8 @@ impl Form {
         );
         // Translators: all continents.
         let world = choice(tr("World"), Continent::ALL.iter().all(|c| last.continents.contains(c)));
-        let continents = Continent::ALL.map(|c| (c, choice(name(c), last.continents.contains(&c))));
+        let continents =
+            Continent::ALL.map(|c| (c, choice(continent_name(c), last.continents.contains(&c))));
         let places = choices(std::iter::once(&world).chain(continents.iter().map(|(_, b)| b)));
         // Translators: heading for the choice of continents.
         let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
@@ -667,6 +689,17 @@ mod tests {
             lives: 1,
             pick: Pick::Random,
         }
+    }
+
+    #[test]
+    fn rules_say_what_is_unusual() {
+        assert_eq!(rules(&setup()), None);
+        let hard = Setup { lives: 3, seconds: Some(10), ..setup() };
+        assert_eq!(rules(&hard).as_deref(), Some("3 lives · 10 seconds"));
+        let short = Setup { limit: Some(20), gray_out: false, ..setup() };
+        assert_eq!(rules(&short).as_deref(), Some("20 questions · Places stay coloured"));
+        let mistakes = Setup { pick: Pick::Mistakes, lives: 3, ..setup() };
+        assert_eq!(rules(&mistakes), None, "lives mean nothing");
     }
 
     fn parse_questions(text: &str) -> Option<u32> {
