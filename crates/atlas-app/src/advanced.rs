@@ -6,7 +6,8 @@ use atlas_core::history::YEARS;
 use atlas_core::lists::CountryList;
 use gtk::gio;
 
-use crate::hover::year;
+use crate::choice::{self, Choice};
+use crate::hover::{year, year_note};
 use crate::i18n::tr;
 use crate::layers::{self, key};
 use crate::{settings as saved, store};
@@ -80,14 +81,10 @@ pub fn list_name(list: CountryList) -> String {
 
 /// The choice of which places count as countries.
 fn countries(settings: &gio::Settings) -> adw::ComboRow {
-    let names = CountryList::ALL.map(list_name);
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let row = adw::ComboRow::builder()
-        // Translators: which countries the map shows.
-        .title(tr("Countries"))
-        .subtitle(tr("Territories that are not listed join their country"))
-        .model(&gtk::StringList::new(&names))
-        .build();
+    let lists = CountryList::ALL.map(|list| list_name(list).into()).to_vec();
+    // Translators: which countries the map shows.
+    let row = choice::combo(tr("Countries"), lists);
+    row.set_subtitle(&tr("Territories that are not listed join their country"));
     settings
         .bind(saved::LIST, &row, "selected")
         .no_sensitivity()
@@ -111,17 +108,15 @@ fn countries(settings: &gio::Settings) -> adw::ComboRow {
     row
 }
 
-/// Today's map, then those of some years.
-pub fn map_names(years: &[i32]) -> Vec<String> {
-    std::iter::once(tr("Today")).chain(years.iter().map(|y| year(*y))).collect()
+/// Today's map, then those of some years and what they stand for.
+pub fn map_choices(years: &[i32]) -> Vec<Choice> {
+    let old = years.iter().map(|y| Choice { name: year(*y), note: year_note(*y) });
+    std::iter::once(tr("Today").into()).chain(old).collect()
 }
 
 /// The choice between today's map and those of earlier years.
 fn history(settings: &gio::Settings) -> adw::PreferencesGroup {
-    let names = map_names(&YEARS);
-    let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let map =
-        adw::ComboRow::builder().title(tr("Map")).model(&gtk::StringList::new(&names)).build();
+    let map = choice::combo(tr("Map"), map_choices(&YEARS));
     settings
         .bind(saved::YEAR, &map, "selected")
         .no_sensitivity()

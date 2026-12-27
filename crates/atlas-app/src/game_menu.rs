@@ -13,7 +13,8 @@ use atlas_core::setup::{Catalog, Pick, Setup, Topic};
 use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
-use crate::advanced::{list_name, map_names};
+use crate::advanced::{list_name, map_choices};
+use crate::choice::{self, Choice};
 use crate::game_ui::score_text;
 use crate::i18n::{tr, trf};
 use crate::settings::{self, MAX_LIVES, MAX_SECONDS};
@@ -255,10 +256,13 @@ struct Form {
 impl Form {
     /// `years` have a map.
     fn new(last: &Setup, years: Vec<i32>) -> Self {
+        let noted = |title: String, choices: Vec<Choice>, selected: u32| {
+            let row = choice::combo(title, choices);
+            row.set_selected(selected);
+            row
+        };
         let combo = |title: String, names: Vec<String>, selected: u32| {
-            let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            let model = gtk::StringList::new(&names);
-            adw::ComboRow::builder().title(title).model(&model).selected(selected).build()
+            noted(title, names.into_iter().map(Choice::from).collect(), selected)
         };
         let list = combo(
             // Translators: which list of countries a game uses.
@@ -308,7 +312,7 @@ impl Form {
         let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
         let row = years.iter().position(|y| Some(*y) == last.year).map_or(0, |i| i + 1);
         Self {
-            map: combo(tr("Map"), map_names(&years), row as u32),
+            map: noted(tr("Map"), map_choices(&years), row as u32),
             years,
             countries: heading(tr("Countries")),
             own_location: Cell::new(None),
@@ -328,8 +332,9 @@ impl Form {
                 Pick::ALL.map(pick_name).to_vec(),
                 Pick::ALL.iter().position(|p| *p == last.pick).unwrap_or(0) as u32,
             ),
-            limit: combo(tr("Questions"), limits, choice_row(&LIMITS, last.limit)),
-            number: entry(tr("Number of Questions"), last.limit.unwrap_or(25)),
+            limit: combo(tr("Number of Questions"), limits, choice_row(&LIMITS, last.limit)),
+            // Translators: a number of questions that is not among those to choose from.
+            number: entry(tr("Custom Number"), last.limit.unwrap_or(25)),
             time: combo(tr("Time per Question"), times, choice_row(&SECONDS, last.seconds)),
             seconds: entry(tr("Seconds per Question"), last.seconds.unwrap_or(15)),
             lives,

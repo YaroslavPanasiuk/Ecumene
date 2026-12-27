@@ -87,6 +87,29 @@ pub fn year(year: i32) -> String {
     }
 }
 
+/// What a year with a map stands for in history. Nothing for other years.
+pub fn year_note(year: i32) -> String {
+    // Translators: each of these explains why there is a map of a year, which is shown next to it.
+    match year {
+        -1250 => tr("Bronze Age empires, before their collapse"),
+        -500 => tr("Before the wars between Persia and Greece"),
+        -323 => tr("The death of Alexander the Great"),
+        117 => tr("The Roman Empire at its largest"),
+        565 => tr("The death of Justinian, before the rise of Islam"),
+        800 => tr("Charlemagne is crowned emperor"),
+        1279 => tr("The Mongols complete their conquest of China"),
+        1492 => tr("Columbus reaches the Americas"),
+        1650 => tr("After the Thirty Years' War"),
+        1783 => tr("The United States wins its independence"),
+        1815 => tr("After the defeat of Napoleon"),
+        1880 => tr("Before the Scramble for Africa"),
+        1914 => tr("Before the First World War"),
+        1938 => tr("Before the Second World War"),
+        1989 => tr("Before the collapse of the Soviet Union"),
+        _ => String::new(),
+    }
+}
+
 pub fn population(n: u64) -> String {
     let short = |v: f64, digits: usize| {
         let text = format!("{v:.digits$}");
@@ -156,8 +179,11 @@ pub fn grouped(n: u64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use atlas_core::fixtures::{tiny_era, tiny_world};
+    use atlas_core::history::YEARS;
     use atlas_core::model::*;
 
     const DAY: i64 = 86_400;
@@ -250,6 +276,16 @@ mod tests {
         ] {
             assert_eq!(year(n), text);
         }
+    }
+
+    #[test]
+    fn every_year_with_a_map_says_what_it_stands_for() {
+        let notes: Vec<String> = YEARS.iter().map(|y| year_note(*y)).collect();
+        assert!(notes.iter().all(|note| !note.is_empty()));
+        assert_eq!(notes.iter().collect::<BTreeSet<_>>().len(), YEARS.len(), "each has its own");
+        assert_eq!(year_note(1938), "Before the Second World War");
+        assert_eq!(year_note(1989), "Before the collapse of the Soviet Union");
+        assert_eq!(year_note(2000), "");
     }
 
     #[test]

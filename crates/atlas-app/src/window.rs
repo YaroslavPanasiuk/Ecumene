@@ -13,7 +13,6 @@ use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
-use crate::hover::year;
 use crate::hover_card::HoverCard;
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
@@ -27,6 +26,7 @@ use crate::search_ui::Search;
 use crate::sound::Player;
 use crate::store::{self, Atlas};
 use crate::updater::{Https, Outcome};
+use crate::year_badge::YearBadge;
 use crate::{about, advanced, settings, updater};
 
 pub struct Window {
@@ -38,8 +38,7 @@ pub struct Window {
     search: Rc<Search>,
     legend: Legend,
     card: HoverCard,
-    /// Names the year of an old map.
-    year: gtk::Label,
+    year: YearBadge,
     toasts: adw::ToastOverlay,
     atlas: RefCell<Option<Arc<Atlas>>>,
     /// Set while a check for updates runs.
@@ -147,15 +146,8 @@ impl Window {
         let legend = Legend::new();
         let overlay = gtk::Overlay::builder().child(&map).build();
         overlay.add_overlay(&legend.root);
-        let year = gtk::Label::builder()
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Start)
-            .margin_top(12)
-            .can_target(false)
-            .visible(false)
-            .css_classes(["osd", "year", "heading"])
-            .build();
-        overlay.add_overlay(&year);
+        let year = YearBadge::new();
+        overlay.add_overlay(&year.root);
         overlay.add_overlay(&card.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
@@ -324,8 +316,7 @@ impl Window {
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
-        self.year.set_visible(shown.is_some());
-        self.year.set_label(&shown.map(year).unwrap_or_default());
+        self.year.show(shown, game);
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
             disputes: layers.areas.disputes && !game && shown.is_none(),

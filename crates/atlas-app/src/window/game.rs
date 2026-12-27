@@ -698,6 +698,31 @@ mod tests {
         w.window.destroy();
     }
 
+    /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_year_is_not_explained_in_a_game() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("Year");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        assert_eq!(w.year.text(), "");
+        w.settings.set_int(settings::YEAR, 117).unwrap();
+        let explained = "AD 117\nThe Roman Empire at its largest\nBorders are estimates";
+        assert!(wait(|| w.year.text() == explained, s(20)), "{}", w.year.text());
+        w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.year.text(), "AD 117\nBorders are estimates");
+        w.leave_game();
+        assert_eq!(w.year.text(), explained);
+        w.settings.set_int(settings::YEAR, 1914).unwrap();
+        let later = "1914\nBefore the First World War";
+        assert!(wait(|| w.year.text() == later, s(20)), "{}", w.year.text());
+        w.settings.set_int(settings::YEAR, 0).unwrap();
+        w.window.destroy();
+    }
+
     #[test]
     fn the_map_is_only_loaded_again_if_another_is_wanted() {
         let (iso, un) = (CountryList::Iso, CountryList::UnMembers);

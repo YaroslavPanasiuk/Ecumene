@@ -1,6 +1,7 @@
 mod about;
 mod advanced;
 mod bench;
+mod choice;
 mod game_menu;
 mod game_ui;
 mod hover;
@@ -18,6 +19,7 @@ mod sound;
 mod store;
 mod updater;
 mod window;
+mod year_badge;
 
 use std::time::Instant;
 
