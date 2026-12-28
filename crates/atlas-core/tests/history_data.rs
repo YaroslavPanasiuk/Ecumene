@@ -107,7 +107,7 @@ fn the_index_fits_the_maps() {
     let index = index(&bytes).unwrap();
     assert_eq!(index.years.iter().map(|(year, _)| *year).collect::<Vec<_>>(), YEARS);
     let counts: Vec<usize> = index.years.iter().map(|(_, states)| states.len()).collect();
-    assert_eq!(counts, [8, 44, 36, 36, 64, 76, 121, 128, 115, 127, 139, 106, 84, 95, 178]);
+    assert_eq!(counts, [8, 44, 36, 36, 64, 76, 121, 128, 115, 127, 139, 106, 84, 95, 177]);
     for (year, known) in index.years {
         let era = decode(&bytes, year).unwrap();
         assert_eq!(era.known(), known, "{year}");

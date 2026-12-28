@@ -95,8 +95,8 @@ const AFRICA: &[&str] = &[
     "AGO", "BDI", "BEN", "BFA", "BRT", "BWA", "CAF", "CIV", "CMR", "COD", "COG", "COM", "CPV",
     "DJI", "DZA", "EGY", "ERI", "ESH", "ETH", "GAB", "GHA", "GIN", "GMB", "GNB", "GNQ", "KEN",
     "LBR", "LBY", "LSO", "MAR", "MDG", "MLI", "MOZ", "MRT", "MUS", "MWI", "MYT", "NAM", "NER",
-    "NGA", "REU", "RWA", "SDN", "SEN", "SHN", "SLE", "SOL", "SOM", "SSD", "STP", "SWZ", "SYC",
-    "TCD", "TGO", "TUN", "TZA", "UGA", "ZAF", "ZMB", "ZWE",
+    "NGA", "REU", "RWA", "SDN", "SEN", "SHN", "SLE", "SOM", "SSD", "STP", "SWZ", "SYC", "TCD",
+    "TGO", "TUN", "TZA", "UGA", "ZAF", "ZMB", "ZWE",
 ];
 
 #[rustfmt::skip]
@@ -106,20 +106,20 @@ const ANTARCTICA: &[&str] = &[
 
 #[rustfmt::skip]
 const ASIA: &[&str] = &[
-    "ABK", "AFG", "ARE", "ARM", "AZE", "BGD", "BHR", "BRN", "BTN", "CHN", "CYN", "CYP", "EGY",
-    "ESB", "GEO", "HKG", "IDN", "IND", "IOT", "IRN", "IRQ", "ISR", "JOR", "JPN", "KAZ", "KGZ",
-    "KHM", "KOR", "KWT", "LAO", "LBN", "LKA", "MAC", "MDV", "MMR", "MNG", "MYS", "NPL", "OMN",
-    "OSS", "PAK", "PGA", "PHL", "PRK", "PSE", "QAT", "RUS", "SAU", "SCR", "SGP", "SYR", "THA",
-    "TJK", "TKM", "TLS", "TUR", "TWN", "UZB", "VNM", "WSB", "YEM",
+    "AFG", "ARE", "ARM", "AZE", "BGD", "BHR", "BRN", "BTN", "CHN", "CYP", "EGY", "ESB", "GEO",
+    "HKG", "IDN", "IND", "IOT", "IRN", "IRQ", "ISR", "JOR", "JPN", "KAZ", "KGZ", "KHM", "KOR",
+    "KWT", "LAO", "LBN", "LKA", "MAC", "MDV", "MMR", "MNG", "MYS", "NPL", "OMN", "PAK", "PGA",
+    "PHL", "PRK", "PSE", "QAT", "RUS", "SAU", "SCR", "SGP", "SYR", "THA", "TJK", "TKM", "TLS",
+    "TUR", "TWN", "UZB", "VNM", "WSB", "YEM",
 ];
 
 #[rustfmt::skip]
 const EUROPE: &[&str] = &[
-    "ABK", "ALA", "ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BGR", "BIH", "BLR", "CHE", "CYN",
-    "CYP", "CZE", "DEU", "DNK", "ESB", "ESP", "EST", "FIN", "FRA", "FRO", "GBR", "GEO", "GGY",
-    "GIB", "GRC", "HRV", "HUN", "IMN", "IRL", "ISL", "ITA", "JEY", "KAZ", "KOS", "LIE", "LTU",
-    "LUX", "LVA", "MCO", "MDA", "MKD", "MLT", "MNE", "NLD", "NOR", "OSS", "POL", "PRT", "ROU",
-    "RUS", "SJM", "SMR", "SRB", "SVK", "SVN", "SWE", "TRN", "TUR", "UKR", "VAT", "WSB",
+    "ALA", "ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BGR", "BIH", "BLR", "CHE", "CYP", "CZE",
+    "DEU", "DNK", "ESB", "ESP", "EST", "FIN", "FRA", "FRO", "GBR", "GEO", "GGY", "GIB", "GRC",
+    "HRV", "HUN", "IMN", "IRL", "ISL", "ITA", "JEY", "KAZ", "KOS", "LIE", "LTU", "LUX", "LVA",
+    "MCO", "MDA", "MKD", "MLT", "MNE", "NLD", "NOR", "POL", "PRT", "ROU", "RUS", "SJM", "SMR",
+    "SRB", "SVK", "SVN", "SWE", "TUR", "UKR", "VAT", "WSB",
 ];
 
 #[rustfmt::skip]

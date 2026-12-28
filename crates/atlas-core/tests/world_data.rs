@@ -74,10 +74,12 @@ fn contested_cities_are_where_the_design_says() {
         ("Simferopol", 34.10, 44.95, "UKR"),
         ("Donetsk", 37.80, 48.00, "UKR"),
         ("Pristina", 21.16, 42.66, "KOS"),
-        ("Hargeisa", 44.06, 9.56, "SOL"),
+        ("Hargeisa", 44.06, 9.56, "SOM"),
         ("Mogadishu", 45.34, 2.05, "SOM"),
-        ("Sukhumi", 41.02, 43.01, "ABK"),
-        ("Tiraspol", 29.60, 46.84, "TRN"),
+        ("Sukhumi", 41.02, 43.01, "GEO"),
+        ("Tskhinvali", 43.97, 42.23, "GEO"),
+        ("Kyrenia", 33.32, 35.33, "CYP"),
+        ("Tiraspol", 29.60, 46.84, "MDA"),
         ("Ramallah", 35.20, 31.90, "PSE"),
         ("Gaza", 34.45, 31.50, "PSE"),
         ("Laayoune", -13.20, 27.15, "ESH"),
@@ -86,6 +88,28 @@ fn contested_cities_are_where_the_design_says() {
         ("Maseru", 27.50, -29.32, "LSO"),
     ] {
         assert_eq!(place_at(lon, lat), Some(key), "{city}");
+    }
+}
+
+/// They belong to the country that most states recognise, and are marked as disputed or held by others.
+#[test]
+fn breakaway_regions_are_marked_parts_of_their_country() {
+    let w = world();
+    let index = SpatialIndex::new(&w);
+    for (key, country) in [
+        ("ABKHAZIA", "GEO"),
+        ("SOUTH_OSSETIA", "GEO"),
+        ("TRANSNISTRIA", "MDA"),
+        ("NORTHERN_CYPRUS", "CYP"),
+        ("SOMALILAND", "SOM"),
+    ] {
+        let d = w.disputes.iter().find(|d| d.key == key).expect(key);
+        let owner = w.places.iter().find(|p| p.key == country).unwrap();
+        assert_eq!((d.covers, &d.places[..]), (None, &[owner.id][..]), "{key}");
+        let hit = index.hit(&w, d.shape.label_at, 0.0, BORDERS);
+        let on_it = |id, under| id == d.id && under == Some(owner.id);
+        assert!(matches!(hit, Some(Hit::Dispute { id, under }) if on_it(id, under)), "{key}");
+        assert!(!w.places.iter().any(|p| p.name == d.name), "{key} is also a place");
     }
 }
 
@@ -430,7 +454,7 @@ fn lists_have_the_right_places() {
     let count = |list| of(list).places.len();
     assert_eq!(count(CountryList::UnMembers), 193);
     assert_eq!(count(CountryList::UnStates), 195);
-    assert_eq!(count(CountryList::States), 203);
+    assert_eq!(count(CountryList::States), 198);
     assert_eq!(count(CountryList::Everything), world().places.len());
 }
 

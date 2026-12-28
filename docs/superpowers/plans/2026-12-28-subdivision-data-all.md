@@ -38,15 +38,9 @@ Bahrain, Barbados, Dominica, Grenada, Kiribati, Liechtenstein, Maldives, Malta, 
 Nauru, Palau, Saint Kitts and Nevis, Saint Lucia, Saint Vincent, San Marino, Seychelles, Singapore, Tonga, Tuvalu.
 The size is that of the shape on the map, not Wikidata's: that says 10 km² for Bosnia and Herzegovina.
 
-**Places with a government of their own that few recognise.** They are places of their own on the map, and the spec
-uses the divisions of the recognised state. So that state's units are fitted to its shape joined with theirs:
-
-| Country | Joined with |
-|---|---|
-| Georgia | Abkhazia, South Ossetia |
-| Cyprus | Northern Cyprus |
-| Moldova | Transnistria |
-| Somalia | Somaliland |
+**Regions with a government of their own that few recognise.** The owner decided that Abkhazia, South Ossetia,
+Northern Cyprus, Transnistria and Somaliland are parts of their countries, and since 2026-12-28 they are on the map.
+So the units of Georgia, Cyprus, Moldova and Somalia are fitted to the whole country, like any other.
 
 Kosovo gets its own seven districts, and Serbia's list has none there. Western Sahara has none. Both are for the owner
 to confirm in Task 7. Crimea and Sevastopol are in Ukraine on the map, as in the trial.
@@ -81,7 +75,7 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
    source on the present law, and a unit that ended according to Wikidata is a finding. (Tasks 3 and 4)
 2. A country lies on both sides of 180°, such as Russia, Fiji or the USA: no unit gets land or a strip on the wrong
    side, and areas are right. (Task 2)
-3. A border shared by two places, such as Famagusta in Cyprus and Northern Cyprus: the unit stays whole. (Task 2)
+3. A line of control through a unit, such as Famagusta in Cyprus: the unit stays whole. (Task 4)
 4. The file is cut off, or from a later version: an error, never a crash or half a country. (Task 5)
 5. Overpass is busy or refuses for an hour: finished countries stay cached, and the next run goes on from there.
    (Task 3)
@@ -140,21 +134,19 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
 **Interfaces — produces:**
 - `List` gains `second: Vec<Second>`, used by countries that name none (Natural Earth), and
   `none: Vec<Without { places: Vec<String>, reason, source }>`.
-- `Country` gains `with: Vec<String>` (keys of places its shape is joined with), `kind: String`,
-  `kinds: BTreeMap<String, String>` (types by code), and `quiz: BTreeMap<String, Vec<String>>` (joined sets).
-- `pub fn missing(list: &List, places: &[String]) -> Vec<String>`: places that are in no country, `with` or `none`.
+- `Country` gains `kind: String`, `kinds: BTreeMap<String, String>` (types by code), and `quiz: BTreeMap<String, Vec<String>>` (joined sets).
+- `pub fn missing(list: &List, places: &[String]) -> Vec<String>`: places that are neither a country nor in `none`.
 
 - [ ] **Step 1: Write the failing tests**
-  - `a_place_is_in_the_list_once`: a key that is both a country and in `none` or in a `with` is an error naming it.
+  - `a_place_is_in_the_list_once`: a key that is both a country and in `none` is an error naming it.
   - `every_place_is_accounted_for`: `missing` returns the one place left out.
-  - `a_unit_across_two_places_stays_whole`: two squares joined by `with`, and a unit over both, give one area.
   - `fit::land_on_both_sides_of_the_date_line_stays_apart`: a country at 175–180 and −180–−175 with a unit on each side
     gives each its own half; `is_exact` holds.
   - `a_quiz_set_has_every_unit_once`: a unit missing from it or in two groups is an error with its code.
 - [ ] **Step 2: Run.** Expected: they fail.
-- [ ] **Step 3: Implement**, then add the four `with` entries, `second` and `none` from the decisions above.
+- [ ] **Step 3: Implement**, then add `second` and `none` from the decisions above.
 - [ ] **Step 4: Run the tests and the trial.** Expected: pass; the seven countries are unchanged.
-- [ ] **Step 5: Commit** "Let subdivisions reach into places with their own government".
+- [ ] **Step 5: Commit** "Let the list of subdivisions account for every place".
 
 ### Task 3: Proposed entries
 
@@ -251,7 +243,7 @@ pub fn decode(bytes: &[u8], place: &str) -> Result<Units, FormatError>;
   finding goes to the owner with links. It is an engineer's reading, not legal advice.
 - [ ] **Step 5: Commit** "Add the subdivisions of all countries". **Stop and show the owner** the pages, how many
   countries are checked, unchecked and none, the size, and one list of political and unclear cases, with Kosovo, Western
-  Sahara and the four joined countries first.
+  Sahara and Georgia, Cyprus, Moldova and Somalia first.
 
 ### Task 8: Watching for changes
 

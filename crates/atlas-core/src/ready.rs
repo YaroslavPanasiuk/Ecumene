@@ -91,13 +91,13 @@ mod tests {
     fn mistakes_are_all_there() {
         let mut world = playable_world();
         world.places[0].key = "KEN".into();
-        world.places[1].key = "SOL".into();
-        world.places[1].status = crate::model::Status::Unrecognised;
+        world.places[1].key = "KOS".into();
+        world.places[1].status = crate::model::Status::PartlyRecognised;
         assert!(!CountryList::Iso.has(&world.places[1]));
         world.features[4].rank = 9;
         let sea = format!("{}:{}", Group::Seas.id(), world.features[4].key);
         let mut progress = Progress::default();
-        for id in ["find-places:SOL", &sea] {
+        for id in ["find-places:KOS", &sea] {
             progress.note(id, false, 0);
         }
         progress.note("find-places:KEN", true, 0);
@@ -108,7 +108,7 @@ mod tests {
         let sea_id = Thing::Feature(crate::geography::FeatureId(4));
         assert_eq!(asked(&progress), [Thing::Place(world.places[1].id), sea_id]);
         for _ in 0..3 {
-            progress.note("find-places:SOL", true, 0);
+            progress.note("find-places:KOS", true, 0);
         }
         assert_eq!(asked(&progress), [sea_id]);
     }

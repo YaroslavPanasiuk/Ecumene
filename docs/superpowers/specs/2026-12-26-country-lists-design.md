@@ -16,7 +16,7 @@ Advanced → Political gets a choice, "Countries":
 | ISO country codes (default) | the 249 places with a code in ISO 3166-1 |
 | UN members | 193 states |
 | UN members and observers | also Palestine and Vatican City |
-| All states | also the 8 partly recognised and unrecognised ones |
+| All states | also Kosovo, Taiwan and Western Sahara (8 places until 2026-12-28) |
 | Everything | every place in the data, as before |
 
 - A place that is not on the list but belongs to one that is **joins** it: same colour, no border or name of

@@ -21,7 +21,7 @@ government = true
 
 [[parties]]
 name = "Somaliland"
-red_shade = 2
+government = true # Not red: it is shown as a dispute, and hardly anything is fought over there.
 
 [[parties]]
 name = "Al-Shabaab"

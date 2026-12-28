@@ -2,6 +2,9 @@
 
 Date: 2026-12-26. Status: approved 2026-12-26.
 
+Since 2026-12-28 Abkhazia, South Ossetia, Transnistria, Northern Cyprus and Somaliland are parts of their countries
+and no longer places, so there are 261 places: Africa 59, Asia 58, Europe 60. The lists below are the original ones.
+
 Items marked **(call)** are proposals the owner has not discussed.
 
 ## Intent
