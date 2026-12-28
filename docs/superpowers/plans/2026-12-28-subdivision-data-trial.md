@@ -95,8 +95,8 @@ fn the_real_list_has_the_trial() {
 
 - [ ] **Step 2: Run** `nix develop -c cargo test -p atlas-build subdivisions`. Expected: it does not compile.
 - [ ] **Step 3: Implement** with `serde(deny_unknown_fields)`; an empty `reason` or `source` is an error with the key.
-  Write the real file. OpenStreetMap levels: Latvia 5 for all 42; Slovenia is whatever its 212 `SI-` relations have (allow
-  several levels as `"7 8"`, separated by spaces); the others 4. Norway drops `NO-21` and `NO-22`, as Svalbard and Jan
+  Write the real file. OpenStreetMap levels: Latvia 5, Slovenia 8, the others 4. A country
+  may name several, separated by spaces. Norway drops `NO-21` and `NO-22`, as Svalbard and Jan
   Mayen are a place of their own. The second source is geoBoundaries ADM1, with the `gjDownloadURL` that
   `https://www.geoboundaries.org/api/current/gbOpen/<key>/ADM1/` gives, except for Slovenia: there it is Natural Earth
   v5.1.2 `ne_10m_admin_1_states_provinces.geojson`, as geoBoundaries has only two regions.
