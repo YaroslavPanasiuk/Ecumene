@@ -1,6 +1,6 @@
 # Data about first-level subdivisions: design
 
-Date: 2026-12-28. Status: waiting for approval.
+Date: 2026-12-28. Status: approved 2026-12-28.
 
 The owner approved the approach, OpenStreetMap as the main source and its licence for the new file. Items marked
 **(call)** were settled while writing this up and not discussed.
