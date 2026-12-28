@@ -15,6 +15,8 @@ second = [
 ]
 
 [country.IDN]
+# Those that the articles about the provinces name. Others are former seats or the largest city.
+capitals = { "ID-BA" = "Denpasar", "ID-PE" = "Jayawijaya", "ID-PS" = "Salor Indah", "ID-PT" = "Wanggar", "ID-SG" = "Kendari" }
 wikidata = { "ID-SU" = "Q2140" }
 iso = "ID"
 level = "4"
@@ -29,54 +31,63 @@ second = [
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PA"
+amount = 25.7
 reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
 source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PE"
+amount = 17.0
 reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
 source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PS"
+amount = 36.9
 reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
 source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PT"
+amount = 19.3
 reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
 source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PB"
+amount = 57.1
 reason = "West Papua was split into two in 2022. Together they share 96% with its border from before"
 source = "https://en.wikipedia.org/wiki/Southwest_Papua"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-PD"
+amount = 40.6
 reason = "West Papua was split into two in 2022. Together they share 96% with its border from before"
 source = "https://en.wikipedia.org/wiki/Southwest_Papua"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-KI"
+amount = 62.4
 reason = "North Kalimantan was split from East Kalimantan in 2012. Together they share 98% with the border from before"
 source = "https://en.wikipedia.org/wiki/North_Kalimantan"
 
 [[country.IDN.approve]]
 check = "shape"
 unit = "ID-KU"
+amount = 36.1
 reason = "North Kalimantan was split from East Kalimantan in 2012. Together they share 98% with the border from before"
 source = "https://en.wikipedia.org/wiki/North_Kalimantan"
 
 [[country.IDN.approve]]
 check = "area"
 unit = "ID-PE"
+amount = 22.9
 reason = "Wikidata is wrong: it has 52,506 km²"
 source = "https://en.wikipedia.org/wiki/Highland_Papua"
 
@@ -95,8 +106,9 @@ source = "https://en.wikipedia.org/wiki/Central_Papua"
 [[country.IDN.approve]]
 check = "area"
 unit = "ID-RI"
-reason = "Sources differ about its area. Natural Earth has the same border, 96% shared"
-source = "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/"
+amount = 18.3
+reason = "It has 89,901 km², which fits"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Indonesia"
 
 [country.LVA]
 iso = "LV"
@@ -129,6 +141,8 @@ reason = "Its seat is the state city Daugavpils, which is a unit of its own"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
 
 [country.NOR]
+# The seats of the councils, as the articles about the counties say.
+capitals = { "NO-42" = "Kristiansand", "NO-50" = "Steinkjer" }
 iso = "NO"
 level = "4"
 count = 15
@@ -190,34 +204,41 @@ second = [
 [[country.SVN.approve]]
 check = "area"
 unit = "SI-028"
+amount = 52.5
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [[country.SVN.approve]]
 check = "area"
 unit = "SI-054"
+amount = 16.3
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [[country.SVN.approve]]
 check = "area"
 unit = "SI-079"
+amount = 36.0
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [[country.SVN.approve]]
 check = "area"
 unit = "SI-085"
+amount = 19.9
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [[country.SVN.approve]]
 check = "area"
 unit = "SI-130"
+amount = 16.2
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [country.UKR]
+# By law. Kramatorsk has only stood in for it since 2014.
+capitals = { "UA-14" = "Donetsk" }
 wikidata = { "UA-40" = "Q7525" }
 iso = "UA"
 level = "4"
@@ -239,12 +260,14 @@ source = "https://en.wikipedia.org/wiki/Kyiv_Oblast"
 [[country.UKR.approve]]
 check = "shape"
 unit = "UA-30"
+amount = 48.0
 reason = "Natural Earth draws the city roughly. Its area fits, and with the oblast it shares 96%"
 source = "https://en.wikipedia.org/wiki/Kyiv"
 
 [[country.UKR.approve]]
 check = "shape"
 unit = "UA-40"
+amount = 77.0
 reason = "Natural Earth draws the city roughly. Its area fits, and with Crimea it shares 99%"
 source = "https://en.wikipedia.org/wiki/Sevastopol"
 

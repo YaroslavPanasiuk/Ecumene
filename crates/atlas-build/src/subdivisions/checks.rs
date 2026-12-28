@@ -12,7 +12,7 @@ use super::osm::Unit;
 use super::{Country, Second, SecondKind};
 use crate::http;
 use crate::natural_earth::Geometry;
-use crate::wikidata::Subdivision;
+use crate::wikidata::{Capital, Subdivision};
 
 /// The most of a country that may be in no unit, before that is mended. Its frontier is simpler on the map.
 const MOST_GAPS: f64 = 0.025;
@@ -20,6 +20,8 @@ const MOST_GAPS: f64 = 0.025;
 const MOST_OVERLAPS: f64 = 0.005;
 const MOST_AREA_CHANGE: f64 = 0.10;
 const LEAST_SHARE: f64 = 0.80;
+/// How many percent worse than approved something may get, as sources change a little all the time.
+const APPROVED_CHANGE: f64 = 2.0;
 /// In degrees, as coasts are simpler here than they are.
 const CAPITAL_REACH: f64 = 0.02;
 
@@ -28,6 +30,7 @@ pub enum Check {
     List,
     Date,
     Cover,
+    Overlap,
     Area,
     Shape,
     Name,
@@ -35,8 +38,16 @@ pub enum Check {
 }
 
 impl Check {
-    pub const ALL: [Self; 7] =
-        [Self::List, Self::Date, Self::Cover, Self::Area, Self::Shape, Self::Name, Self::Capital];
+    pub const ALL: [Self; 8] = [
+        Self::List,
+        Self::Date,
+        Self::Cover,
+        Self::Overlap,
+        Self::Area,
+        Self::Shape,
+        Self::Name,
+        Self::Capital,
+    ];
 
     /// The name used in the list.
     pub fn id(self) -> &'static str {
@@ -44,10 +55,22 @@ impl Check {
             Self::List => "list",
             Self::Date => "date",
             Self::Cover => "cover",
+            Self::Overlap => "overlap",
             Self::Area => "area",
             Self::Shape => "shape",
             Self::Name => "name",
             Self::Capital => "capital",
+        }
+    }
+
+    /// Whether an approval still counts. Of shapes, less is worse, and of all else, more.
+    fn is_covered(self, amount: Option<f64>, approved: Option<f64>) -> bool {
+        match (amount, approved) {
+            (None, None) => true,
+            (Some(is), Some(was)) if self == Self::Shape => is >= was - APPROVED_CHANGE,
+            // Far beyond a hundred percent, two points would be nothing.
+            (Some(is), Some(was)) => is <= was + APPROVED_CHANGE.max(was * APPROVED_CHANGE / 100.0),
+            _ => false,
         }
     }
 }
@@ -58,7 +81,11 @@ pub struct Finding {
     /// The code of a unit, or empty for the whole country.
     pub unit: String,
     pub message: String,
+    /// How bad it is, in percent: what is shared, in no unit or in several, or how far an area is off.
+    pub amount: Option<f64>,
     pub approved: bool,
+    /// The reason and source of its approval.
+    pub why: Option<(String, String)>,
 }
 
 pub struct Input<'a> {
@@ -73,59 +100,69 @@ pub struct Input<'a> {
 
 pub fn check(input: &Input) -> Result<Vec<Finding>> {
     let mut found: Vec<Finding> = Vec::new();
-    let mut add = |check: Check, unit: &str, message: String| {
-        found.push(Finding { check, unit: unit.into(), message, approved: false });
+    let mut add = |check: Check, unit: &str, amount: Option<f64>, message: String| {
+        let unit = unit.into();
+        found.push(Finding { check, unit, message, amount, approved: false, why: None });
     };
     let (is, expected) = (input.units.len(), input.country.count);
     if is != expected {
-        add(Check::List, "", format!("There are {is} units instead of {expected}"));
+        add(Check::List, "", None, format!("There are {is} units instead of {expected}"));
     }
     let covers = [
-        (input.fitted.gaps, MOST_GAPS, "no unit"),
-        (input.fitted.overlaps, MOST_OVERLAPS, "several units"),
+        (Check::Cover, input.fitted.gaps, MOST_GAPS, "no unit"),
+        (Check::Overlap, input.fitted.overlaps, MOST_OVERLAPS, "several units"),
     ];
-    for (share, most, what) in covers {
+    for (check, share, most, what) in covers {
         if share > most {
-            add(Check::Cover, "", format!("{:.2}% of the country was in {what}", share * 100.0));
+            let percent = share * 100.0;
+            add(check, "", Some(percent), format!("{percent:.2}% of the country was in {what}"));
         }
     }
     let names: Vec<String> = input.units.iter().map(|unit| name(unit, input)).collect();
     for (i, unit) in input.units.iter().enumerate() {
         let facts = input.facts.get(&unit.qid);
         if facts.is_some_and(|f| f.ended) {
-            add(Check::Date, &unit.code, "It no longer exists, says Wikidata".into());
+            add(Check::Date, &unit.code, None, "It no longer exists, says Wikidata".into());
         }
-        let is = size(&input.fitted.geoms[i]);
-        match facts.and_then(|f| nearest_area(f, is)) {
-            Some(known) if (is - known).abs() <= known * MOST_AREA_CHANGE => {}
-            Some(known) => {
-                let before = size(&unit.geom);
+        let (is, before) = (size(&input.fitted.geoms[i]), size(&unit.geom));
+        // Small units may be distorted by the cut, so what they were before it counts too.
+        let off = |area: f64| {
+            let known = facts.and_then(|f| nearest_area(f, area))?;
+            Some(((area - known).abs() / known, known))
+        };
+        match [is, before].into_iter().filter_map(off).min_by(|a, b| a.0.total_cmp(&b.0)) {
+            Some((off, _)) if off <= MOST_AREA_CHANGE => {}
+            Some((off, known)) => {
                 let message = format!(
                     "It has {is:.0} km² here, {before:.0} km² before it was cut and {known:.0} km² in \
                      Wikidata"
                 );
-                add(Check::Area, &unit.code, message);
+                add(Check::Area, &unit.code, Some(off * 100.0), message);
             }
-            None => add(Check::Area, &unit.code, "Its area is unknown to Wikidata".into()),
+            None => add(Check::Area, &unit.code, None, "Its area is unknown to Wikidata".into()),
         }
         if input.shares[i] < LEAST_SHARE {
             let share = input.shares[i] * 100.0;
-            add(Check::Shape, &unit.code, format!("Only {share:.0}% is shared with other borders"));
+            let message = format!("Only {share:.1}% is shared with other borders");
+            add(Check::Shape, &unit.code, Some(share), message);
         }
         if names[i].is_empty() {
-            add(Check::Name, &unit.code, "It has no name".into());
+            add(Check::Name, &unit.code, None, "It has no name".into());
         } else if names.iter().filter(|name| **name == names[i]).count() > 1 {
-            add(Check::Name, &unit.code, format!("Another unit is called {} too", names[i]));
+            let message = format!("Another unit is called {} too", names[i]);
+            add(Check::Name, &unit.code, None, message);
         }
-        if let Some(at) = facts.and_then(|f| f.capital_at) {
+        let several = facts.map(|f| &f.capitals).filter(|all| all.len() > 1);
+        let several = several.filter(|_| !input.country.capitals.contains_key(&unit.code));
+        if let Some(all) = several {
+            let all: Vec<&str> = all.iter().map(|(name, _)| name.as_str()).collect();
+            let message = format!("Wikidata has several capitals: {}", all.join(", "));
+            add(Check::Capital, &unit.code, None, message);
+        } else if let Some((capital, Some(at))) = capital(unit, input.country, facts) {
             let away = Euclidean.distance(&Point::from(at), &input.fitted.geoms[i]);
             if away > CAPITAL_REACH {
-                let capital = facts.and_then(|f| f.capital.as_deref()).unwrap_or_default();
-                add(
-                    Check::Capital,
-                    &unit.code,
-                    format!("Its capital {capital} is {away:.2}° outside"),
-                );
+                let message = format!("Its capital {capital} is {away:.2}° outside");
+                add(Check::Capital, &unit.code, None, message);
             }
         }
     }
@@ -138,16 +175,35 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
         ensure!(is_there, "there is no unit {unit} to approve {id} for");
         let mut is_needed = false;
         for finding in found.iter_mut().filter(|f| f.check == check && f.unit == *unit) {
-            finding.approved = true;
             is_needed = true;
+            if check.is_covered(finding.amount, approved.amount) {
+                finding.approved = true;
+                finding.why = Some((approved.reason.clone(), approved.source.clone()));
+            } else {
+                let was = approved.amount.map_or("no amount".into(), |a| format!("{a}"));
+                finding.message += &format!(". It was approved for {was}");
+            }
         }
         if !is_needed {
             // Sources get better, which must not stop the build.
             let message = "It passes now, so its approval can go".into();
-            found.push(Finding { check, unit: unit.clone(), message, approved: false });
+            let unit = unit.clone();
+            found.push(Finding { check, unit, message, amount: None, approved: false, why: None });
         }
     }
     Ok(found)
+}
+
+/// Its name and position. That of the list wins, and otherwise the first of Wikidata counts.
+pub fn capital(unit: &Unit, country: &Country, facts: Option<&Subdivision>) -> Option<Capital> {
+    let known = facts.map(|f| f.capitals.as_slice()).unwrap_or_default();
+    match country.capitals.get(&unit.code) {
+        Some(named) => {
+            let at = known.iter().find(|(name, _)| name == named).and_then(|(_, at)| *at);
+            Some((named.clone(), at))
+        }
+        None => known.first().cloned(),
+    }
 }
 
 /// Of the areas that Wikidata states, the one nearest to another. The preferred one often has the sea.
@@ -298,8 +354,7 @@ mod tests {
             let facts = Subdivision {
                 name: name.into(),
                 areas: vec![size(&geoms[i - 1])],
-                capital: Some("City".into()),
-                capital_at: Some((i as f64 - 0.5, 0.5)),
+                capitals: vec![("City".into(), Some((i as f64 - 0.5, 0.5)))],
                 ..Subdivision::default()
             };
             (format!("Q{i}"), facts)
@@ -359,7 +414,7 @@ mod tests {
     #[test]
     fn gaps_may_be_larger_than_overlaps() {
         assert_eq!(change(|c| c.fitted.gaps = 0.026), [("cover", String::new())]);
-        assert_eq!(change(|c| c.fitted.overlaps = 0.006), [("cover", String::new())]);
+        assert_eq!(change(|c| c.fitted.overlaps = 0.006), [("overlap", String::new())]);
         assert_eq!(change(|c| (c.fitted.gaps, c.fitted.overlaps) = (0.024, 0.004)), []);
     }
 
@@ -390,7 +445,7 @@ mod tests {
     fn an_area_says_what_it_was_before_the_cut() {
         let mut case = good();
         case.units[0].geom = area([-1.0, 0.0, 1.0, 1.0]);
-        case.facts.get_mut("Q1").unwrap().areas[0] *= 2.0;
+        case.facts.get_mut("Q1").unwrap().areas[0] *= 3.0;
         let whole = format!("{:.0} km² before", size(&case.units[0].geom));
         let message = &case.findings()[0].message;
         assert!(message.contains(&whole), "{message}");
@@ -415,7 +470,7 @@ mod tests {
 
     #[test]
     fn the_capital_must_be_inside() {
-        let at = |x: f64| change(|c| c.facts.get_mut("Q1").unwrap().capital_at = Some((x, 0.5)));
+        let at = |x: f64| change(|c| c.facts.get_mut("Q1").unwrap().capitals[0].1 = Some((x, 0.5)));
         assert_eq!(at(1.5), [("capital", "AA-1".into())]);
         assert_eq!(at(-0.01), [], "a harbour");
     }
@@ -434,16 +489,87 @@ mod tests {
         }
     }
 
-    fn approve(check: &str, unit: &str) -> crate::subdivisions::Approved {
+    fn approve(check: &str, unit: &str, amount: Option<f64>) -> crate::subdivisions::Approved {
         let [check, unit, reason, source] = [check, unit, "r", "s"].map(String::from);
-        crate::subdivisions::Approved { check, unit, reason, source }
+        crate::subdivisions::Approved { check, unit, amount, reason, source }
+    }
+
+    #[test]
+    fn an_area_that_fits_before_the_cut_is_fine() {
+        // Squares with the given sizes in km².
+        let of = |km2: f64| {
+            let side = (km2 / size(&area([0.0, 0.0, 0.1, 0.1]))).sqrt() * 0.1;
+            area([0.0, 0.0, side, side])
+        };
+        let found = |before: f64| {
+            change(|c| {
+                c.units[0].geom = of(before);
+                c.fitted.geoms[0] = of(56.0);
+                let facts = c.facts.get_mut("Q1").unwrap();
+                facts.areas = vec![36.0];
+                facts.capitals.clear();
+            })
+        };
+        assert_eq!(found(36.0), []);
+        assert_eq!(found(50.0), [("area", "AA-1".into())]);
+    }
+
+    #[test]
+    fn an_approval_does_not_cover_what_got_worse() {
+        let covers = |share: f64, amount: Option<f64>| {
+            let mut case = good();
+            case.shares[0] = share;
+            case.country.approve = vec![approve("shape", "AA-1", amount)];
+            let findings = case.findings();
+            assert_eq!(findings.len(), 1);
+            findings[0].approved
+        };
+        assert!(covers(0.37, Some(37.0)) && covers(0.36, Some(37.0)) && covers(0.5, Some(37.0)));
+        assert!(!covers(0.20, Some(37.0)));
+        assert!(!covers(0.37, None), "it has to say how much");
+        let mut case = good();
+        case.facts.get_mut("Q1").unwrap().areas.clear();
+        case.country.approve = vec![approve("area", "AA-1", Some(12.0))];
+        assert!(!case.findings()[0].approved, "what is unknown has no amount");
+        case.country.approve = vec![approve("area", "AA-1", None)];
+        assert!(case.findings()[0].approved);
+    }
+
+    #[test]
+    fn an_approved_gap_does_not_cover_overlaps() {
+        let mut case = good();
+        (case.fitted.gaps, case.fitted.overlaps) = (0.05, 0.03);
+        case.country.approve = vec![approve("cover", "", Some(5.0))];
+        let approved: Vec<bool> = case.findings().iter().map(|f| f.approved).collect();
+        assert_eq!(approved, [true, false]);
+    }
+
+    #[test]
+    fn several_capitals_are_a_finding() {
+        let mut case = good();
+        let capitals = &mut case.facts.get_mut("Q1").unwrap().capitals;
+        capitals.push(("Town".into(), Some((0.2, 0.5))));
+        let findings = case.findings();
+        assert_eq!(case.found(), [("capital", "AA-1".into())]);
+        let message = &findings[0].message;
+        assert!(message.contains("City") && message.contains("Town"), "{message}");
+        case.country.capitals.insert("AA-1".into(), "Town".into());
+        assert_eq!(case.found(), []);
+    }
+
+    #[test]
+    fn shares_have_a_decimal() {
+        let mut case = good();
+        case.shares[0] = 0.798;
+        let message = &case.findings()[0].message;
+        assert!(message.contains("79.8%"), "{message}");
     }
 
     #[test]
     fn an_approved_finding_stays_visible() {
         let mut case = good();
         case.shares = vec![0.5, 0.5];
-        case.country.approve = vec![approve("shape", "AA-1")];
+        case.country.approve = vec![approve("shape", "AA-1", Some(50.0))];
         let approved: Vec<bool> = case.findings().iter().map(|f| f.approved).collect();
         assert_eq!(approved, [true, false]);
     }
@@ -451,7 +577,7 @@ mod tests {
     #[test]
     fn an_approval_that_is_not_needed_any_more_is_a_finding() {
         let mut case = good();
-        case.country.approve = vec![approve("shape", "AA-1")];
+        case.country.approve = vec![approve("shape", "AA-1", Some(50.0))];
         let findings = case.findings();
         assert_eq!(case.found(), [("shape", "AA-1".into())]);
         assert!(!findings[0].approved && findings[0].message.contains("approval"));
@@ -461,7 +587,7 @@ mod tests {
     fn an_approval_of_what_does_not_exist_is_an_error() {
         for (id, unit) in [("shpae", "AA-1"), ("shape", "AA-9")] {
             let mut case = good();
-            case.country.approve = vec![approve(id, unit)];
+            case.country.approve = vec![approve(id, unit, None)];
             let error = check(&case.input()).unwrap_err().to_string();
             assert!(error.contains(id) && error.contains(unit), "{error}");
         }

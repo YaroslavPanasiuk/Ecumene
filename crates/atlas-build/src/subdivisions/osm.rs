@@ -92,7 +92,7 @@ fn area(members: &[Member]) -> Result<MultiPolygon<f64>> {
         let lines = match member.role.as_str() {
             "outer" | "" => &mut outer,
             "inner" => &mut inner,
-            _ => continue,
+            role => bail!("a line has the role {role}"),
         };
         let points = member.geometry.iter().flatten().copied().collect::<Option<Vec<_>>>();
         let points = points.filter(|p| p.len() >= 2).context("a line has no points")?;
@@ -101,12 +101,13 @@ fn area(members: &[Member]) -> Result<MultiPolygon<f64>> {
     let mut parts: Vec<Polygon<f64>> =
         rings(outer)?.into_iter().map(|ring| Polygon::new(ring, vec![])).collect();
     ensure!(!parts.is_empty(), "it has no lines");
-    // Each hole belongs to the smallest part around it.
+    // Each hole belongs to the smallest part around it, which is not an island in the hole.
     parts.sort_by(|a, b| a.unsigned_area().total_cmp(&b.unsigned_area()));
     for hole in rings(inner)? {
-        let inside = Polygon::new(hole.clone(), vec![]).interior_point();
-        let inside = inside.context("a hole is empty")?;
-        let around = parts.iter_mut().find(|p| p.contains(&inside));
+        let whole = Polygon::new(hole.clone(), vec![]);
+        let inside = whole.interior_point().context("a hole is empty")?;
+        let is_larger = |p: &Polygon<f64>| p.unsigned_area() > whole.unsigned_area();
+        let around = parts.iter_mut().find(|p| is_larger(p) && p.contains(&inside));
         around.context("a hole is outside")?.interiors_push(hole);
     }
     Ok(MultiPolygon(parts))
@@ -265,6 +266,29 @@ mod tests {
             [("inner", &hole), ("outer", &square(0.0, 4.0)), ("", &square(9.0, 1.0))];
         let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!((units[0].geom.unsigned_area(), units[0].geom.0.len()), (16.0, 2));
+    }
+
+    #[test]
+    fn a_hole_with_an_island_stays_in_the_land_around_it() {
+        let hole = [[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0], [2.0, 2.0]];
+        let island = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0], [4.0, 4.0]];
+        let lines: [(&str, &[[f64; 2]]); 3] =
+            [("outer", &square(0.0, 10.0)), ("inner", &hole), ("outer", &island)];
+        let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
+        assert_eq!(units[0].geom.unsigned_area(), 68.0);
+    }
+
+    #[test]
+    fn a_line_with_an_unknown_role_is_an_error() {
+        let lines: [(&str, &[[f64; 2]]); 2] =
+            [("outer", &square(0.0, 1.0)), ("exclave", &square(3.0, 1.0))];
+        let error = error(&[relation("AA-1", &lines)]);
+        assert!(error.contains("AA-1") && error.contains("exclave"), "{error}");
+    }
+
+    #[test]
+    fn former_units_are_not_asked_for() {
+        assert!(query("SI", "8", "x").contains("\"boundary\"=\"administrative\""));
     }
 
     #[test]

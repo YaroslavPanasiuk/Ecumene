@@ -5,10 +5,11 @@ use std::fmt::Write;
 
 use geo::{BoundingRect, InteriorPoint, LineString, MultiPolygon, Rect, Simplify};
 
+use super::Dropped;
 use super::checks::{Finding, nearest_area};
 use super::fit::{Fitted, size};
 use super::osm::Unit;
-use crate::wikidata::Subdivision;
+use crate::wikidata::{Capital, Subdivision};
 
 const WIDTH: f64 = 900.0;
 const FILLS: [&str; 6] = ["#cfe3c4", "#f3dfb0", "#c9d9ee", "#ecc9c4", "#d9cbe8", "#c5e4e0"];
@@ -20,7 +21,10 @@ pub struct Done {
     pub name: String,
     /// Where its list comes from.
     pub source: String,
+    pub dropped: Vec<Dropped>,
     pub units: Vec<Unit>,
+    /// Of each unit, if it is known.
+    pub capitals: Vec<Option<Capital>>,
     pub fitted: Fitted,
     pub names: Vec<String>,
     /// By Wikidata id.
@@ -58,6 +62,27 @@ pub fn page(all: &[(String, Result<Done, String>)], snapshot: &str) -> String {
         }
     }
     out.push_str(CREDITS);
+    out
+}
+
+/// Every finding in a line of its own, separated by tabs, to be searched and sorted.
+pub fn table(all: &[(String, Result<Done, String>)]) -> String {
+    let mut out = String::new();
+    let mut line = |cells: [&str; 6]| {
+        let _ = writeln!(out, "{}", cells.map(|c| c.replace(['\t', '\n'], " ")).join("\t"));
+    };
+    for (key, result) in all {
+        match result {
+            Ok(done) => {
+                for f in &done.findings {
+                    let amount = f.amount.map_or(String::new(), |a| format!("{a:.1}"));
+                    let state = if f.approved { "approved" } else { "open" };
+                    line([key, f.check.id(), &f.unit, &amount, state, &f.message]);
+                }
+            }
+            Err(error) => line([key, "failed", "", "", "open", error]),
+        }
+    }
     out
 }
 
@@ -112,11 +137,18 @@ fn country(out: &mut String, key: &str, d: &Done) {
         for f in &d.findings {
             let unit = d.units.iter().position(|u| u.code == f.unit);
             let unit = unit.map_or(String::new(), |i| format!("{} {}: ", f.unit, d.names[i]));
-            let approved = if f.approved { " (approved)" } else { "" };
+            let approved = f.why.as_ref().map_or(String::new(), |(reason, source)| {
+                let (reason, source) = (escape(reason), escape(source));
+                format!(" (approved: {reason}, <a href=\"{source}\">source</a>)")
+            });
             let text = escape(&format!("{unit}{}", f.message));
             let _ = writeln!(out, "<li><b>{}</b> {text}{approved}", f.check.id());
         }
         out.push_str("</ul>\n");
+    }
+    for d in &d.dropped {
+        let [code, reason, source] = [&d.code, &d.reason, &d.source].map(|t| escape(t));
+        let _ = writeln!(out, "<p>Without {code}: {reason}, <a href=\"{source}\">source</a>.</p>");
     }
     out.push_str(
         "<details><summary>All units</summary><table><tr><th>Code<th>Name<th>Capital<th>km²\
@@ -132,7 +164,7 @@ fn country(out: &mut String, key: &str, d: &Done) {
             "<tr><td>{}<td>{}<td>{}<td>{is:.0}<td>{known}<td>{:.0}%</tr>",
             escape(&unit.code),
             escape(&d.names[i]),
-            escape(facts.and_then(|f| f.capital.as_deref()).unwrap_or("unknown")),
+            escape(d.capitals[i].as_ref().map_or("unknown", |(name, _)| name)),
             d.shares[i] * 100.0,
         );
     }
@@ -252,11 +284,15 @@ mod tests {
             neighbours: vec![vec![1], vec![0]],
             points: [4, 6, 8],
             seconds: 1.0,
+            dropped: vec![],
+            capitals: vec![None, None],
         }
     }
 
     fn finding(message: &str, approved: bool) -> Finding {
-        Finding { check: Check::Area, unit: "AA-1".into(), message: message.into(), approved }
+        let why = approved.then(|| ("It is old".into(), "https://example.org/why".into()));
+        let [unit, message] = ["AA-1", message].map(String::from);
+        Finding { check: Check::Area, unit, message, amount: None, approved, why }
     }
 
     fn page_of(findings: Vec<Finding>) -> String {
@@ -271,6 +307,34 @@ mod tests {
         assert!(line.contains("approved"), "{line}");
         let line = html.lines().find(|l| l.contains("too large")).unwrap();
         assert!(!line.contains("approved"), "{line}");
+    }
+
+    #[test]
+    fn an_approval_says_why() {
+        let mut done = done(vec![finding("old source", true)]);
+        let [code, reason, source] =
+            ["AA-9", "It is an island", "https://example.org/island"].map(String::from);
+        done.dropped = vec![Dropped { code, reason, source }];
+        let html = page(&[("AAA".into(), Ok(done))], "2026-12-01T00:00:00Z");
+        for part in [
+            "It is old",
+            "href=\"https://example.org/why\"",
+            "AA-9",
+            "It is an island",
+            "href=\"https://example.org/island\"",
+        ] {
+            assert!(html.contains(part), "{part}");
+        }
+    }
+
+    #[test]
+    fn the_findings_are_also_a_table() {
+        let mut open = finding("too\tlarge", false);
+        open.amount = Some(12.345);
+        let all = [("AAA".into(), Ok(done(vec![open]))), ("BBB".into(), Err("it is open".into()))];
+        let expected =
+            "AAA\tarea\tAA-1\t12.3\topen\ttoo large\nBBB\tfailed\t\t\topen\tit is open\n";
+        assert_eq!(table(&all), expected);
     }
 
     #[test]

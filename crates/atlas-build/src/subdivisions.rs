@@ -46,6 +46,9 @@ pub struct Country {
     /// Wikidata ids by code, where OpenStreetMap has none or that of something else.
     #[serde(default)]
     pub wikidata: BTreeMap<String, String>,
+    /// Names of capitals by code, where Wikidata has several.
+    #[serde(default)]
+    pub capitals: BTreeMap<String, String>,
     /// Words for the type of a unit, which names lose: at their end, or at their start if a word ends in a
     /// space. The first that fits counts.
     #[serde(default)]
@@ -74,6 +77,8 @@ pub struct Approved {
     pub check: String,
     /// The code of a unit, or empty for the whole country.
     pub unit: String,
+    /// What the finding was when it was approved, in percent. Those without a number have none.
+    pub amount: Option<f64>,
     pub reason: String,
     pub source: String,
 }
@@ -127,6 +132,12 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
         let unit = units.iter_mut().find(|u| u.code == *code);
         unit.with_context(|| format!("{key} has no {code}"))?.qid = qid.clone();
     }
+    for code in country.capitals.keys() {
+        ensure!(
+            units.iter().any(|u| u.code == *code),
+            "{key} names a capital of {code}, which is not there"
+        );
+    }
     Ok(units)
 }
 
@@ -157,6 +168,7 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
         checks::Input { country, units: &units, fitted: &fitted, facts: &facts, shares: &shares };
     let findings = checks::check(&input)?;
     let names = units.iter().map(|unit| checks::name(unit, &input)).collect();
+    let capitals = units.iter().map(|u| checks::capital(u, country, facts.get(&u.qid))).collect();
     let built = topology::build_shapes(&fitted.geoms);
     let points = [0, 1, 2].map(|level| {
         let polygons = built.shapes.iter().flat_map(|s| &s.lods[level]);
@@ -165,7 +177,9 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     Ok(Done {
         name: name.into(),
         source: country.source.clone(),
+        dropped: country.drop.clone(),
         units,
+        capitals,
         fitted,
         names,
         facts,
@@ -178,10 +192,15 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     })
 }
 
-/// Builds every country of the list and writes a page about them. Says whether all could be built.
-pub fn trial(out: &Path) -> Result<bool> {
+/// Builds every country of the list, or only those named, and writes a page about them. Says whether all could be
+/// built.
+pub fn trial(out: &Path, only: &[String]) -> Result<bool> {
     let text = std::fs::read_to_string(repo().join("data/subdivisions.toml"))?;
-    let list = read_list(&text)?;
+    let mut list = read_list(&text)?;
+    for key in only {
+        ensure!(list.country.contains_key(key), "there is no {key} in the list");
+    }
+    list.country.retain(|key, _| only.is_empty() || only.contains(key));
     let places = world::drafts()?.places;
     // One request at a time, as OpenStreetMap asks for.
     let asked = list.country.iter().map(|(key, c)| (key, c, ask(key, c, &list.snapshot)));
@@ -197,6 +216,7 @@ pub fn trial(out: &Path) -> Result<bool> {
     std::fs::create_dir_all(out)?;
     let file = out.join("index.html");
     std::fs::write(&file, page::page(&done, &list.snapshot))?;
+    std::fs::write(out.join("findings.tsv"), page::table(&done))?;
     println!("{}", file.display());
     for (key, result) in &done {
         match result {

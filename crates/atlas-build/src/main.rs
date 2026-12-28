@@ -78,7 +78,7 @@ const USAGE: &str = "usage:
   atlas-build history --out <file>
   atlas-build descriptions
   atlas-build proposals --year <year> --topic capital|flag
-  atlas-build subdivisions --trial <dir>
+  atlas-build subdivisions --trial <dir> [--only <country>]...
 
 `geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
 `history` writes the maps of earlier years.
@@ -178,7 +178,8 @@ fn main() -> Result<ExitCode> {
         }
         (Some("subdivisions"), None, None, None) => {
             let dir = option("--trial").context(USAGE)?;
-            u8::from(!subdivisions::trial(Path::new(dir))?)
+            let only: Vec<String> = options(&args, "--only").cloned().collect();
+            u8::from(!subdivisions::trial(Path::new(dir), &only)?)
         }
         _ => {
             eprintln!("{USAGE}");

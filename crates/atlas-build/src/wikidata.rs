@@ -5,10 +5,13 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use atlas_core::model::{Facts, Pt};
-use atlas_core::project::{project, unproject};
+use atlas_core::project::project;
 use serde::Deserialize;
 
 use crate::http;
+
+/// Its name, longitude and latitude.
+pub type Capital = (String, Option<(f64, f64)>);
 
 /// What Wikidata says about one place.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -16,6 +19,8 @@ pub struct Entity {
     pub facts: Facts,
     /// Where `facts.capital` is, in Equal Earth.
     pub capital_at: Option<Pt>,
+    /// All that are as good as `facts.capital`, each with its longitude and latitude.
+    pub capitals: Vec<Capital>,
     /// The flag's file name on Wikimedia Commons.
     pub flag: Option<String>,
 }
@@ -76,9 +81,8 @@ pub struct Subdivision {
     /// In km², each that is stated of the whole or of its land and has not ended, the smallest first.
     pub areas: Vec<f64>,
     pub population: Option<u64>,
-    pub capital: Option<String>,
-    /// Longitude and latitude.
-    pub capital_at: Option<(f64, f64)>,
+    /// All that are equally good, each with its longitude and latitude.
+    pub capitals: Vec<Capital>,
     pub ended: bool,
 }
 
@@ -158,8 +162,7 @@ fn join(
     for (qid, part) in &mut basics {
         if let Some(entity) = entities.get(qid) {
             part.population = entity.facts.population;
-            part.capital = entity.facts.capital.clone();
-            part.capital_at = entity.capital_at.and_then(unproject);
+            part.capitals = entity.capitals.clone();
         }
     }
     basics
@@ -288,13 +291,15 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
     };
     let mut time_zones = labels("P421");
     time_zones.sort_by_key(|z| offset_minutes(z));
-    let capital = label("P36");
     // A city may have several positions, and answers come in any order.
-    let capital_at = best("P36")
-        .into_iter()
-        .filter(|s| Some(&s.label) == capital.as_ref())
-        .filter_map(|s| s.at)
-        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let position = |name: &String| {
+        let all = best("P36").into_iter().filter(|s| s.label == *name).filter_map(|s| s.at);
+        all.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))
+    };
+    let capitals: Vec<Capital> =
+        labels("P36").into_iter().map(|c| (c.clone(), position(&c))).collect();
+    let (capital, capital_at) = capitals.first().cloned().unzip();
+    let capital_at = capital_at.flatten();
     let government = some_labels("P122", 2).join(", ");
     Entity {
         facts: Facts {
@@ -315,6 +320,7 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
             time_zones,
         },
         capital_at: capital_at.map(|(lon, lat)| project(lon, lat)),
+        capitals,
         flag: best("P41").first().map(|s| id(&s.value).to_string()),
     }
 }
@@ -466,10 +472,11 @@ mod tests {
         ];
         let json = json!({"results": {"bindings": rows}}).to_string();
         let facts = Facts { area_km2: Some(5.0), capital: Some("C".into()), ..Facts::default() };
-        let entity = Entity { facts, capital_at: Some(project(30.5, 50.4)), flag: None };
+        let capitals = vec![("C".into(), Some((30.5, 50.4)))];
+        let entity = Entity { facts, capitals, ..Entity::default() };
         let found =
             join(parse_basics(json.as_bytes()).unwrap(), &[("Q1".to_string(), entity)].into());
-        let (lon, lat) = found["Q1"].capital_at.unwrap();
+        let (lon, lat) = found["Q1"].capitals[0].1.unwrap();
         assert!((lon - 30.5).abs() < 1e-3 && (lat - 50.4).abs() < 1e-3);
         assert_eq!((found["Q1"].name.as_str(), &found["Q1"].areas[..]), ("West", &[7.0, 9.0][..]));
         assert_eq!(["Q1", "Q2", "Q3"].map(|id| found[id].ended), [false, true, false]);
