@@ -15,6 +15,8 @@ mod natural_earth;
 mod old_facts;
 mod publish;
 mod shading;
+#[allow(dead_code)] // Until the command uses it.
+mod subdivisions;
 mod topology;
 mod wikidata;
 mod world;
