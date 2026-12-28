@@ -1,5 +1,6 @@
 //! First-level subdivisions of countries: what each country should have, and how that is built.
 
+mod fit;
 mod osm;
 
 use std::collections::BTreeMap;
@@ -102,6 +103,8 @@ pub fn read_list(text: &str) -> Result<List> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::corrections::PlaceDraft;
+    use geo::{Contains, MultiPolygon};
 
     const GOOD: &str = r#"
 snapshot = "2026-12-01T00:00:00Z"
@@ -188,5 +191,49 @@ sha256 = "00"
                 assert!(has("UA-43") && has("UA-40"), "Crimea and Sevastopol");
             }
         }
+    }
+
+    /// The units of a country that count, and its shape on the map.
+    fn real(list: &List, places: &[PlaceDraft], key: &str) -> (Vec<osm::Unit>, MultiPolygon<f64>) {
+        let country = &list.country[key];
+        let mut units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
+        units.retain(|u| country.drop.iter().all(|d| d.code != u.code));
+        let place = places.iter().find(|p| p.key == key).unwrap();
+        (units, place.geom.clone())
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn real_units_fill_their_country() {
+        let (list, places) = (real_list(), crate::world::drafts().unwrap().places);
+        let points = [
+            ("UKR", "UA-43", (34.10, 44.95), "Simferopol"),
+            ("UKR", "UA-40", (33.52, 44.60), "Sevastopol"),
+            ("NOR", "NO-03", (10.75, 59.91), "Oslo"),
+            ("VNM", "VN-SG", (106.70, 10.78), "Ho Chi Minh City"),
+        ];
+        let keys: Vec<&String> = list.country.keys().collect();
+        crate::http::parallel(&keys, 4, |key| {
+            let started = std::time::Instant::now();
+            let (units, shape) = real(&list, &places, key);
+            let read = started.elapsed();
+            let fitted = fit::fit(&shape, &units)?;
+            println!(
+                "{key}: read {read:.1?}, all {:.1?}, gaps {:.3}%, overlaps {:.3}%",
+                started.elapsed(),
+                fitted.gaps * 100.0,
+                fitted.overlaps * 100.0
+            );
+            assert!(fit::is_exact(&shape, &fitted, 1e-4), "{key}");
+            for (_, code, at, name) in points.iter().filter(|p| p.0 == key.as_str()) {
+                let at = geo::Point::from(*at);
+                let holds = |i: &usize| fitted.geoms[*i].contains(&at);
+                let found: Vec<&str> =
+                    (0..units.len()).filter(holds).map(|i| units[i].code.as_str()).collect();
+                assert_eq!(found, [*code], "{name}");
+            }
+            Ok(())
+        })
+        .unwrap();
     }
 }
