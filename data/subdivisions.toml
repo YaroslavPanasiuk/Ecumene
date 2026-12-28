@@ -3,9 +3,52 @@
 
 snapshot = "2026-12-01T00:00:00Z"
 
+# To compare with, for the countries that name nothing else.
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+]
+
+# Places without subdivisions.
+[[none]]
+places = ["ESH"]
+reason = "Morocco and the Sahrawi Republic each have divisions of their own there, and most states recognise neither's rule"
+source = "https://en.wikipedia.org/wiki/Western_Sahara"
+
+[[none]]
+places = ["VAT"]
+reason = "A city state without subdivisions"
+source = "https://en.wikipedia.org/wiki/Vatican_City"
+
+[[none]]
+places = ["GUF", "GLP", "MTQ", "REU", "MYT"]
+reason = "Each is a single region of France, with one level of government between the communes and the state"
+source = "https://en.wikipedia.org/wiki/Overseas_departments_and_regions_of_France"
+
+[[none]]
+places = ["ESB", "WSB", "USG"]
+reason = "A military base"
+source = "https://en.wikipedia.org/wiki/List_of_countries_with_overseas_military_bases"
+
+[[none]]
+places = [
+  "ATA", "ATF", "BVT", "HMD", "SGS", "CLP", "CSI", "ATC", "SJM", "IOT", "PGA", "SCR", "BJN", "SER", "BRT",
+]
+reason = "Nobody lives there, or only staff, or it has a single settlement or two under one administration"
+source = "https://en.wikipedia.org/wiki/List_of_uninhabited_regions"
+
+[[none]]
+places = [
+  "MAF", "SXM", "GIB", "HKG", "NCL", "CUW", "ABW", "TCA", "SPM", "PCN", "PYF", "MSR", "VIR", "BLM", "PRI",
+  "AIA", "VGB", "CYM", "BMU", "JEY", "GGY", "IMN", "ALA", "FRO", "NFK", "COK", "FLK", "NIU", "ASM", "GUM",
+  "MNP", "MAC", "TKL", "CXR", "CCK",
+]
+reason = "A territory of another state, or in free association with one, for whose divisions ISO 3166-2 has no codes"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2"
+
 [country.GBR]
 iso = "GB"
 level = "4"
+kind = "country"
 count = 4
 sha256 = "17855466d4437efa354a49c9b1b04a2566e30b7158ba9f5ab1cd6e55f64cee73"
 reason = "The four countries. The districts below them are of several kinds and do not have one level"
@@ -20,13 +63,11 @@ capitals = { "ID-BA" = "Denpasar", "ID-PE" = "Jayawijaya", "ID-PS" = "Salor Inda
 wikidata = { "ID-SU" = "Q2140" }
 iso = "ID"
 level = "4"
+kind = "province"
 count = 38
 sha256 = "6ff6d1e345863e72e6787468c65c3e5638aad9b7af6faa549d60d2d0632e9672"
 reason = "The provinces. ISO's top level is seven groups of islands without a government"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Indonesia"
-second = [
-  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
-]
 
 [[country.IDN.approve]]
 check = "shape"
@@ -113,6 +154,8 @@ source = "https://en.wikipedia.org/wiki/Provinces_of_Indonesia"
 [country.LVA]
 iso = "LV"
 level = "5"
+kind = "municipality"
+kinds = { "LV-DGV" = "state city", "LV-JEL" = "state city", "LV-JUR" = "state city", "LV-LPX" = "state city", "LV-REZ" = "state city", "LV-RIX" = "state city", "LV-VEN" = "state city" }
 count = 42
 sha256 = "91e1ca5ca14aaf22dcab10ae5254d2e922b8e3d566fb57e36dd6734e4d3c0f0a"
 strip = [" Municipality"]
@@ -145,6 +188,7 @@ source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
 capitals = { "NO-42" = "Kristiansand", "NO-50" = "Steinkjer" }
 iso = "NO"
 level = "4"
+kind = "county"
 count = 15
 sha256 = "cf3d47784533ca203d673d62567d7b5a776ca214f68645892b6563f75d27e117"
 reason = "The counties since 2024, when three were split again"
@@ -192,6 +236,7 @@ source = "https://en.wikipedia.org/wiki/Vadsø"
 names = { "SI-135" = "Videm" }
 iso = "SI"
 level = "8"
+kind = "municipality"
 count = 212
 sha256 = "fe5829316a6208c8394847761e94bb7f11bfebe1f6df27986a3d1656de9d9c80"
 strip = ["City Municipality of ", "Municipality of ", " City Municipality", " Municipality"]
@@ -242,14 +287,13 @@ capitals = { "UA-14" = "Donetsk" }
 wikidata = { "UA-40" = "Q7525" }
 iso = "UA"
 level = "4"
+kind = "oblast"
+kinds = { "UA-30" = "city", "UA-40" = "city", "UA-43" = "autonomous republic" }
 count = 27
 sha256 = "064e73b3e2c00dec82efc6bfdfd807cb56f7beea7a6b325f6212b4afd84a0426"
 strip = [" Oblast"]
 reason = "24 oblasts, the Autonomous Republic of Crimea, Kyiv and Sevastopol"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Ukraine"
-second = [
-  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
-]
 
 [[country.UKR.approve]]
 check = "capital"
@@ -274,6 +318,8 @@ source = "https://en.wikipedia.org/wiki/Sevastopol"
 [country.VNM]
 iso = "VN"
 level = "4"
+kind = "province"
+kinds = { "VN-26" = "municipality", "VN-CT" = "municipality", "VN-DN" = "municipality", "VN-HN" = "municipality", "VN-HP" = "municipality", "VN-SG" = "municipality" }
 count = 34
 sha256 = "85bcec47c471aa7190591551cc4db6d6f9f739c433b577ae4981c49e77940c29"
 strip = [" Province"]

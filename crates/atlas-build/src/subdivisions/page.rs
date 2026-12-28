@@ -25,6 +25,10 @@ pub struct Done {
     pub units: Vec<Unit>,
     /// Of each unit, if it is known.
     pub capitals: Vec<Option<Capital>>,
+    /// The type of each unit.
+    pub kinds: Vec<String>,
+    /// Units joined for the quiz: names and positions.
+    pub quiz: Vec<(String, Vec<usize>)>,
     pub fitted: Fitted,
     pub names: Vec<String>,
     /// By Wikidata id.
@@ -151,7 +155,7 @@ fn country(out: &mut String, key: &str, d: &Done) {
         let _ = writeln!(out, "<p>Without {code}: {reason}, <a href=\"{source}\">source</a>.</p>");
     }
     out.push_str(
-        "<details><summary>All units</summary><table><tr><th>Code<th>Name<th>Capital<th>km²\
+        "<details><summary>All units</summary><table><tr><th>Code<th>Name<th>Type<th>Capital<th>km²\
          <th>km² in Wikidata<th>Shape shared</tr>\n",
     );
     for (i, unit) in d.units.iter().enumerate() {
@@ -161,14 +165,19 @@ fn country(out: &mut String, key: &str, d: &Done) {
         let known = known.map_or("unknown".into(), |a| format!("{a:.0}"));
         let _ = writeln!(
             out,
-            "<tr><td>{}<td>{}<td>{}<td>{is:.0}<td>{known}<td>{:.0}%</tr>",
+            "<tr><td>{}<td>{}<td>{}<td>{}<td>{is:.0}<td>{known}<td>{:.0}%</tr>",
             escape(&unit.code),
             escape(&d.names[i]),
+            escape(&d.kinds[i]),
             escape(d.capitals[i].as_ref().map_or("unknown", |(name, _)| name)),
             d.shares[i] * 100.0,
         );
     }
     out.push_str("</table></details>\n");
+    for (name, units) in &d.quiz {
+        let units: Vec<&str> = units.iter().map(|i| d.names[*i].as_str()).collect();
+        let _ = writeln!(out, "<p>{}: {}</p>", escape(name), escape(&units.join(", ")));
+    }
 }
 
 /// Each unit in the first colour that no neighbour has yet.
@@ -286,6 +295,8 @@ mod tests {
             seconds: 1.0,
             dropped: vec![],
             capitals: vec![None, None],
+            kinds: vec!["province".into(), "city".into()],
+            quiz: vec![],
         }
     }
 

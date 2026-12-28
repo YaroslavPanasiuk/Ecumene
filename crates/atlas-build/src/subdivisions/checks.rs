@@ -336,6 +336,7 @@ mod tests {
             [country.AAA]
             iso = "AA"
             level = "4"
+            kind = "province"
             count = 2
             strip = [" Province"]
             reason = "r"

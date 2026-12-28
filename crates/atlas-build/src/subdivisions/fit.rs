@@ -138,8 +138,13 @@ fn nearest(part: &MultiPolygon<f64>, edges: &RTree<Edge>) -> Option<usize> {
             else {
                 continue;
             };
-            if closest.is_none_or(|(_, best)| distance2 < best) {
-                closest = Some((edge.data, distance2));
+            // What is near may be on the other side of the date line.
+            let across = [at[0] - 360.0f64.copysign(at[0]), at[1]];
+            let across = edges.nearest_neighbor_iter_with_distance_2(across).next();
+            for (edge, distance2) in across.into_iter().chain([(edge, distance2)]) {
+                if closest.is_none_or(|(_, best)| distance2 < best) {
+                    closest = Some((edge.data, distance2));
+                }
             }
             if distance2 <= TOUCHES * TOUCHES {
                 match touched.iter_mut().find(|(unit, _)| *unit == edge.data) {
@@ -257,6 +262,31 @@ mod tests {
         assert!(is_near(fitted.geoms[1].unsigned_area(), 1.0));
         assert!(is_near(fitted.overlaps, 0.5 / 3.0), "{}", fitted.overlaps);
         assert!(fitted.gaps < 1e-6);
+    }
+
+    #[test]
+    fn land_on_both_sides_of_the_date_line_stays_apart() {
+        let halves = [[175.0, 0.0, 180.0, 1.0], [-180.0, 0.0, -175.0, 1.0]];
+        let country = MultiPolygon(halves.iter().flat_map(|c| area(*c).0).collect());
+        // Neither reaches the line, so that a strip is left on both sides of it.
+        let fitted =
+            fit(&country, &units(&[[174.0, -1.0, 179.9, 2.0], [-179.9, -1.0, -174.0, 2.0]]));
+        let fitted = fitted.unwrap();
+        assert!(is_exact(&country, &fitted, 1e-6));
+        for (geom, half) in fitted.geoms.iter().zip(halves) {
+            assert!(is_near(size(geom) / size(&area(half)), 1.0), "{}", size(geom));
+            assert_eq!(geom.bounding_rect(), area(half).bounding_rect());
+        }
+    }
+
+    #[test]
+    fn an_island_goes_to_the_nearest_unit_across_the_date_line() {
+        let island = area([-179.5, 0.0, -179.0, 0.5]);
+        let sides = [[178.0, 0.0, 180.0, 1.0], [-170.0, 0.0, -168.0, 1.0]];
+        let country = sides.iter().flat_map(|c| area(*c).0).chain(island.0.clone()).collect();
+        let fitted = fit(&MultiPolygon(country), &units(&sides)).unwrap();
+        assert_eq!(fitted.geoms[0].0.len(), 2);
+        assert_eq!(fitted.geoms[1].0.len(), 1);
     }
 
     #[test]

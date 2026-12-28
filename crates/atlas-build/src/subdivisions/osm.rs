@@ -340,7 +340,7 @@ mod tests {
         let units = ["AA-1", "AA-2"].map(|c| relation(c, &[("outer", &square(0.0, 1.0))]));
         let (whole, short) = (answer(&units), answer(&units[..1]));
         let text = format!(
-            "snapshot = \"x\"\n[country.AAA]\niso = \"AA\"\nlevel = \"4\"\ncount = 2\nsha256 = \"{}\"\n\
+            "snapshot = \"x\"\n[country.AAA]\niso = \"AA\"\nlevel = \"4\"\nkind = \"k\"\ncount = 2\nsha256 = \"{}\"\n\
              second = []\nreason = \"r\"\nsource = \"s\"",
             checksum(&whole).unwrap()
         );

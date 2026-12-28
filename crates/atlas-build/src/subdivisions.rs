@@ -5,7 +5,7 @@ mod fit;
 mod osm;
 mod page;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
@@ -23,7 +23,22 @@ use page::Done;
 pub struct List {
     /// The date at which OpenStreetMap is read.
     pub snapshot: String,
+    /// Other borders for the countries that name none.
+    #[serde(default)]
+    pub second: Vec<Second>,
+    /// Places without subdivisions.
+    #[serde(default)]
+    pub none: Vec<Without>,
     pub country: BTreeMap<String, Country>,
+}
+
+/// Places that have no subdivisions, all for the same reason.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Without {
+    pub places: Vec<String>,
+    pub reason: String,
+    pub source: String,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -33,6 +48,11 @@ pub struct Country {
     pub iso: String,
     /// OpenStreetMap's administrative levels, separated by spaces.
     pub level: String,
+    /// What most of its units are, such as "province".
+    pub kind: String,
+    /// What the others are, by code.
+    #[serde(default)]
+    pub kinds: BTreeMap<String, String>,
     /// How many units there are, without those that are dropped.
     pub count: usize,
     /// Of what OpenStreetMap answers. Empty until it is known.
@@ -53,12 +73,22 @@ pub struct Country {
     /// space. The first that fits counts.
     #[serde(default)]
     pub strip: Vec<String>,
+    /// Units joined to larger ones for the quiz, by name.
+    #[serde(default)]
+    pub quiz: BTreeMap<String, Vec<String>>,
     /// Other borders. A unit has to fit those of one source.
+    #[serde(default)]
     pub second: Vec<Second>,
     #[serde(default)]
     pub approve: Vec<Approved>,
     pub reason: String,
     pub source: String,
+}
+
+impl Country {
+    pub fn kind_of(&self, code: &str) -> &str {
+        self.kinds.get(code).unwrap_or(&self.kind)
+    }
 }
 
 /// A unit of the source that is not a subdivision of this country on the map.
@@ -103,22 +133,64 @@ pub enum SecondKind {
 }
 
 pub fn read_list(text: &str) -> Result<List> {
-    let list: List = toml::from_str(text).context("reading the list of subdivisions")?;
-    for (key, c) in &list.country {
-        let explained = |what: &str, reason: &str, source: &str| {
-            let is_there = !reason.trim().is_empty() && !source.trim().is_empty();
-            ensure!(is_there, "{key}{what} needs a reason and a source");
-            Ok(())
-        };
-        explained("", &c.reason, &c.source)?;
+    let mut list: List = toml::from_str(text).context("reading the list of subdivisions")?;
+    let explained = |what: &str, reason: &str, source: &str| {
+        let is_there = !reason.trim().is_empty() && !source.trim().is_empty();
+        ensure!(is_there, "{what} needs a reason and a source");
+        Ok(())
+    };
+    for (key, c) in &mut list.country {
+        explained(key, &c.reason, &c.source)?;
         for d in &c.drop {
-            explained(&format!(": dropping {}", d.code), &d.reason, &d.source)?;
+            explained(&format!("{key}: dropping {}", d.code), &d.reason, &d.source)?;
         }
         for a in &c.approve {
-            explained(&format!(": approving {} {}", a.check, a.unit), &a.reason, &a.source)?;
+            let what = format!("{key}: approving {} {}", a.check, a.unit);
+            explained(&what, &a.reason, &a.source)?;
+        }
+        ensure!(!c.kind.is_empty(), "{key} does not say what its units are");
+        if c.second.is_empty() {
+            c.second = list.second.clone();
+        }
+    }
+    let mut seen: BTreeSet<&String> = list.country.keys().collect();
+    for without in &list.none {
+        explained(&without.places.join(" "), &without.reason, &without.source)?;
+        for place in &without.places {
+            ensure!(seen.insert(place), "{place} is in the list twice");
         }
     }
     Ok(list)
+}
+
+/// Those of the places that the list says nothing about.
+pub fn missing(list: &List, places: &[String]) -> Vec<String> {
+    let has_none = |place: &String| list.none.iter().any(|w| w.places.contains(place));
+    let is_missing = |place: &&String| !list.country.contains_key(*place) && !has_none(place);
+    places.iter().filter(is_missing).cloned().collect()
+}
+
+/// The positions of the units in each set. Together the sets have every unit once.
+fn quiz_sets(
+    quiz: &BTreeMap<String, Vec<String>>,
+    units: &[Unit],
+) -> Result<Vec<(String, Vec<usize>)>> {
+    let mut left: BTreeMap<&str, usize> =
+        units.iter().enumerate().map(|(i, u)| (u.code.as_str(), i)).collect();
+    let mut sets = Vec::new();
+    for (name, codes) in quiz {
+        let mut take = |code: &String| {
+            let taken = left.remove(code.as_str());
+            taken.with_context(|| format!("{code} in {name} is no unit, or in two sets"))
+        };
+        let mut set = codes.iter().map(&mut take).collect::<Result<Vec<_>>>()?;
+        set.sort_unstable();
+        sets.push((name.clone(), set));
+    }
+    if let Some(code) = left.keys().next().filter(|_| !quiz.is_empty()) {
+        anyhow::bail!("{code} is in no quiz set");
+    }
+    Ok(sets)
 }
 
 /// The units that count, with the Wikidata ids of the list. Units that it names must be there.
@@ -132,11 +204,9 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
         let unit = units.iter_mut().find(|u| u.code == *code);
         unit.with_context(|| format!("{key} has no {code}"))?.qid = qid.clone();
     }
-    for code in country.capitals.keys() {
-        ensure!(
-            units.iter().any(|u| u.code == *code),
-            "{key} names a capital of {code}, which is not there"
-        );
+    for code in country.capitals.keys().chain(country.kinds.keys()).chain(country.names.keys()) {
+        let is_there = units.iter().any(|u| u.code == *code);
+        ensure!(is_there, "{key} says something about {code}, which is not there");
     }
     Ok(units)
 }
@@ -169,6 +239,8 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     let findings = checks::check(&input)?;
     let names = units.iter().map(|unit| checks::name(unit, &input)).collect();
     let capitals = units.iter().map(|u| checks::capital(u, country, facts.get(&u.qid))).collect();
+    let kinds = units.iter().map(|u| country.kind_of(&u.code).to_string()).collect();
+    let quiz = quiz_sets(&country.quiz, &units)?;
     let built = topology::build_shapes(&fitted.geoms);
     let points = [0, 1, 2].map(|level| {
         let polygons = built.shapes.iter().flat_map(|s| &s.lods[level]);
@@ -180,6 +252,8 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
         dropped: country.drop.clone(),
         units,
         capitals,
+        kinds,
+        quiz,
         fitted,
         names,
         facts,
@@ -197,11 +271,13 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
 pub fn trial(out: &Path, only: &[String]) -> Result<bool> {
     let text = std::fs::read_to_string(repo().join("data/subdivisions.toml"))?;
     let mut list = read_list(&text)?;
+    let places = world::drafts()?.places;
+    let keys: Vec<String> = places.iter().map(|p| p.key.clone()).collect();
+    println!("not in the list: {}", missing(&list, &keys).join(" "));
     for key in only {
         ensure!(list.country.contains_key(key), "there is no {key} in the list");
     }
     list.country.retain(|key, _| only.is_empty() || only.contains(key));
-    let places = world::drafts()?.places;
     // One request at a time, as OpenStreetMap asks for.
     let asked = list.country.iter().map(|(key, c)| (key, c, ask(key, c, &list.snapshot)));
     let asked: Vec<_> = asked.map(|(key, c, a)| (key, c, std::sync::Mutex::new(Some(a)))).collect();
@@ -242,6 +318,7 @@ snapshot = "2026-12-01T00:00:00Z"
 [country.AAA]
 iso = "AA"
 level = "4"
+kind = "province"
 count = 2
 reason = "Eastern half"
 source = "https://example.org/list"
@@ -272,6 +349,77 @@ sha256 = "00"
             let error = read_list(&format!("{GOOD}\n{entry}")).unwrap_err().to_string();
             assert!(error.contains("AAA") && error.contains("AA-9"), "{error}");
         }
+    }
+
+    const NONE: &str = r#"
+[[none]]
+places = ["BBB", "CCC"]
+reason = "They are tiny"
+source = "https://example.org/tiny"
+"#;
+
+    #[test]
+    fn a_place_is_in_the_list_once() {
+        assert!(read_list(&format!("{GOOD}{NONE}")).is_ok());
+        for twice in ["AAA", "BBB"] {
+            let error = read_list(&format!("{GOOD}{}", NONE.replace("CCC", twice)));
+            assert!(error.unwrap_err().to_string().contains(twice));
+        }
+        let unexplained = NONE.replace("They are tiny", "");
+        assert!(read_list(&format!("{GOOD}{unexplained}")).is_err());
+    }
+
+    #[test]
+    fn every_place_is_accounted_for() {
+        let list = read_list(&format!("{GOOD}{NONE}")).unwrap();
+        let places = ["AAA", "BBB", "CCC", "DDD"].map(String::from);
+        assert_eq!(missing(&list, &places), ["DDD"]);
+        assert!(missing(&list, &places[..3]).is_empty());
+    }
+
+    #[test]
+    fn countries_without_other_borders_use_those_of_the_list() {
+        let own = GOOD.split("[[country").next().unwrap();
+        let shared = own.replace(
+            "[country",
+            "second = [{ kind = \"natural-earth\", url = \"u\", sha256 = \"0\" }]\n[country",
+        );
+        let kind = |text: &str| read_list(text).unwrap().country["AAA"].second[0].kind;
+        assert_eq!(kind(&shared), SecondKind::NaturalEarth);
+        assert_eq!(kind(GOOD), SecondKind::GeoBoundaries);
+    }
+
+    fn unit(code: &str) -> Unit {
+        let geom = MultiPolygon(vec![]);
+        Unit { code: code.into(), name: String::new(), qid: String::new(), geom }
+    }
+
+    #[test]
+    fn a_quiz_set_has_every_unit_once() {
+        let units = ["AA-1", "AA-2", "AA-3"].map(unit);
+        let sets = |west: &[&str], east: &[&str]| {
+            let set = |codes: &[&str]| codes.iter().map(|c| c.to_string()).collect();
+            let quiz = [("West".to_string(), set(west)), ("East".to_string(), set(east))];
+            quiz_sets(&BTreeMap::from(quiz), &units)
+        };
+        let good = sets(&["AA-1", "AA-3"], &["AA-2"]).unwrap();
+        assert_eq!(good, [("East".to_string(), vec![1]), ("West".to_string(), vec![0, 2])]);
+        for (west, east, wrong) in [
+            (vec!["AA-1"], vec!["AA-2"], "AA-3"),
+            (vec!["AA-1", "AA-2"], vec!["AA-2", "AA-3"], "AA-2"),
+            (vec!["AA-1", "AA-2"], vec!["AA-3", "AA-9"], "AA-9"),
+        ] {
+            assert!(sets(&west, &east).unwrap_err().to_string().contains(wrong));
+        }
+        assert!(quiz_sets(&BTreeMap::new(), &units).unwrap().is_empty(), "most have none");
+    }
+
+    #[test]
+    fn a_unit_can_have_another_type_than_the_rest() {
+        let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
+        country.kinds.insert("AA-2".into(), "city".into());
+        assert_eq!(["AA-1", "AA-2"].map(|c| country.kind_of(c).to_string()), ["province", "city"]);
+        assert!(counted("AAA", &country, vec![unit("AA-1")]).is_err(), "there is no such unit");
     }
 
     #[test]
