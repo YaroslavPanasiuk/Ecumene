@@ -100,6 +100,18 @@ pub fn daily(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) -
     Ok(bytes)
 }
 
+/// Keeps the result of a source that never changes. `fetch` must check it, as only what it returns is kept.
+pub fn kept(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) -> Result<Vec<u8>> {
+    let file = cache_file(key, cache);
+    if let Ok(bytes) = std::fs::read(&file) {
+        return Ok(bytes);
+    }
+    let bytes = fetch()?;
+    std::fs::create_dir_all(cache)?;
+    std::fs::write(&file, &bytes)?;
+    Ok(bytes)
+}
+
 /// Runs `f` over the items on a few threads, keeping their order.
 pub fn parallel<T: Sync, R: Send>(
     items: &[T],
@@ -150,6 +162,14 @@ mod tests {
         let fails = |n: &u64| if *n == 7 { Err(anyhow!("seven")) } else { Ok(*n) };
         assert_eq!(parallel(&items, 4, fails).unwrap_err().to_string(), "seven");
         assert!(parallel(&[], 4, slow_first).unwrap().is_empty());
+    }
+
+    #[test]
+    fn what_fails_is_not_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(kept("query", dir.path(), || Err(anyhow!("busy"))).is_err());
+        assert_eq!(kept("query", dir.path(), || Ok(b"good".to_vec())).unwrap(), b"good");
+        assert_eq!(kept("query", dir.path(), || Err(anyhow!("asked again"))).unwrap(), b"good");
     }
 
     #[test]

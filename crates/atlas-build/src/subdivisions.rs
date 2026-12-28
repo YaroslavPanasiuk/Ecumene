@@ -1,5 +1,7 @@
 //! First-level subdivisions of countries: what each country should have, and how that is built.
 
+mod osm;
+
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
@@ -147,8 +149,7 @@ sha256 = "00"
 
     #[test]
     fn the_real_list_has_the_trial() {
-        let text = std::fs::read_to_string(crate::repo().join("data/subdivisions.toml")).unwrap();
-        let list = read_list(&text).unwrap();
+        let list = real_list();
         let counts: Vec<_> = list.country.iter().map(|(k, c)| (k.as_str(), c.count)).collect();
         let expected = [
             ("GBR", 4),
@@ -160,5 +161,32 @@ sha256 = "00"
             ("VNM", 34),
         ];
         assert_eq!(counts, expected);
+    }
+
+    fn real_list() -> List {
+        read_list(&std::fs::read_to_string(crate::repo().join("data/subdivisions.toml")).unwrap())
+            .unwrap()
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn the_trial_has_the_listed_units() {
+        let list = real_list();
+        for (key, country) in &list.country {
+            let mut units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
+            for dropped in &country.drop {
+                assert!(
+                    units.iter().any(|u| u.code == dropped.code),
+                    "{} is not there",
+                    dropped.code
+                );
+            }
+            units.retain(|u| country.drop.iter().all(|d| d.code != u.code));
+            assert_eq!(units.len(), country.count, "{key}");
+            if key == "UKR" {
+                let has = |code: &str| units.iter().any(|u| u.code == code);
+                assert!(has("UA-43") && has("UA-40"), "Crimea and Sevastopol");
+            }
+        }
     }
 }
