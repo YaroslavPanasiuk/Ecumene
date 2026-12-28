@@ -20,7 +20,7 @@ use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, Group, Layer};
 use atlas_core::model::{Place, PlaceId};
-use atlas_core::progress::Step;
+use atlas_core::progress::Level;
 use atlas_core::project::Projection;
 use atlas_core::spatial::{Click, DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::Thing;
@@ -102,7 +102,7 @@ mod imp {
         pub look: RefCell<Option<Look>>,
         /// How well the player knows each place, by its number, while the map shows that. Nothing for places
         /// without a question.
-        pub progress: RefCell<Option<Vec<Option<Step>>>>,
+        pub progress: RefCell<Option<Vec<Option<Level>>>>,
         /// What was last clicked in a game.
         pub clicked: RefCell<Click>,
         pub clicks: Cell<press::Clicks>,
@@ -316,7 +316,7 @@ impl MapView {
         // The colours that places have now instead of their usual ones, by their number.
         let own: Vec<Option<colors::Rgb>> = match (&*look, &*progress) {
             (Some(look), _) => look.marks.iter().map(|mark| theme.mark(*mark)).collect(),
-            (None, Some(steps)) => steps.iter().map(|step| Some(theme.progress(*step))).collect(),
+            (None, Some(levels)) => levels.iter().map(|l| Some(theme.progress(*l))).collect(),
             (None, None) => vec![],
         };
         let marks: Vec<_> = own.iter().map(|color| color.map(|c| c.alpha(1.0))).collect();
@@ -630,15 +630,15 @@ impl MapView {
     }
 
     /// Colours places by how well the player knows them, or as usual again. A game goes before it.
-    pub fn set_progress(&self, steps: Option<Vec<Option<Step>>>) {
-        if *self.imp().progress.borrow() != steps {
-            self.imp().progress.replace(steps);
+    pub fn set_progress(&self, levels: Option<Vec<Option<Level>>>) {
+        if *self.imp().progress.borrow() != levels {
+            self.imp().progress.replace(levels);
             self.redraw();
         }
     }
 
     /// What `set_progress` was given for this world.
-    pub fn progress(&self) -> Ref<'_, Option<Vec<Option<Step>>>> {
+    pub fn progress(&self) -> Ref<'_, Option<Vec<Option<Level>>>> {
         self.imp().progress.borrow()
     }
 
@@ -865,11 +865,11 @@ mod tests {
         let atlas =
             || Arc::new(Atlas::of_today(tiny_world(), Projection::default(), Default::default()));
         map.set_atlas(atlas(), None);
-        let steps = Some(vec![Some(Step::Known), None]);
-        map.set_progress(steps.clone());
+        let levels = Some(vec![Some(Level::Asked(10)), None]);
+        map.set_progress(levels.clone());
         map.set_look(Some(Look::default()));
         map.set_look(None);
-        assert_eq!(*map.progress(), steps, "a game only covers it");
+        assert_eq!(*map.progress(), levels, "a game only covers it");
         map.set_atlas(atlas(), None);
         assert_eq!(*map.progress(), None, "places may have other numbers");
     }

@@ -613,7 +613,7 @@ mod tests {
 
     use crate::layers::Layers;
     use crate::settings::Mode;
-    use atlas_core::progress::Step;
+    use atlas_core::progress::Level;
     use atlas_core::spatial::Hit;
 
     use super::*;
@@ -1602,17 +1602,17 @@ mod tests {
     }
 
     /// The step of a place on the map, or nothing if the map shows no progress.
-    fn step_of(w: &Window, key: &str) -> Option<Option<Step>> {
+    fn level_of(w: &Window, key: &str) -> Option<Option<Level>> {
         let atlas = w.atlas.borrow().clone().unwrap();
         let i = atlas.world.places.iter().position(|p| p.key == key).unwrap();
-        w.map.progress().as_ref().map(|steps| {
-            assert_eq!(steps.len(), atlas.world.places.len());
-            steps[i]
+        w.map.progress().as_ref().map(|levels| {
+            assert_eq!(levels.len(), atlas.world.places.len());
+            levels[i]
         })
     }
 
     fn know_france(w: &Window) {
-        (0..3).for_each(|_| w.notebook.note("find-places:FRA", true));
+        (0..10).for_each(|_| w.notebook.note("find-places:FRA", true));
         w.notebook.note("flag:FRA", false);
         w.show_layers();
     }
@@ -1623,8 +1623,8 @@ mod tests {
         let w = open_learn("Progress");
         know_france(&w);
         w.settings.set_boolean("show-rivers", true).unwrap();
-        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
-        assert_eq!(step_of(&w, "DEU"), Some(Some(Step::NotAsked)));
+        assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(10))));
+        assert_eq!(level_of(&w, "DEU"), Some(Some(Level::NotAsked)));
         let places = w.atlas.borrow().as_ref().unwrap().world.places.len();
         assert_eq!(w.progress.counts(), [places - 1, 0, 0, 1]);
         assert!(w.progress.root.is_mapped() && !w.legend.root.is_visible());
@@ -1633,7 +1633,7 @@ mod tests {
         assert_eq!(w.map.layers(), saved.learning());
 
         w.progress.choose(Topic::Flag);
-        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Practise)));
+        assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(0))));
         let asked = w.map.progress().as_ref().unwrap().iter().flatten().count();
         assert!(asked < places, "some have no flag of their own");
         assert_eq!(w.progress.counts(), [asked - 1, 1, 0, 0]);
@@ -1655,6 +1655,21 @@ mod tests {
         assert!(w.map.spotlight().is_some());
         set_mode(&w, "learn");
         assert_eq!(w.map.spotlight(), None, "nothing but countries");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn each_right_answer_changes_the_map() {
+        let w = open_learn("Shades");
+        for score in [4, 5] {
+            while w.notebook.progress().score("find-places:FRA") < score {
+                w.notebook.note("find-places:FRA", true);
+            }
+            w.show_layers();
+            assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(score))));
+            assert_eq!(w.progress.counts()[1..], [0, 1, 0], "still Learning");
+        }
         w.window.destroy();
     }
 
@@ -1687,12 +1702,12 @@ mod tests {
         w.settings.set_string(settings::LIST, "un-members").unwrap();
         let list = || w.atlas.borrow().as_ref().unwrap().list;
         assert!(wait(|| list() == CountryList::UnMembers, Duration::from_secs(20)));
-        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(10))));
         w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
         let projection = || w.atlas.borrow().as_ref().unwrap().projection;
         let mercator = atlas_core::project::Projection::from_id("mercator");
         assert!(wait(|| projection() == mercator, Duration::from_secs(20)));
-        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::Known)));
+        assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(10))));
         w.window.destroy();
     }
 
@@ -1711,10 +1726,10 @@ mod tests {
         w.follow(verdict);
         assert_eq!(*w.map.progress(), None, "not in a game");
         w.leave_game();
-        assert_eq!(step_of(&w, &key), Some(Some(Step::Learning)));
+        assert_eq!(level_of(&w, &key), Some(Some(Level::Asked(1))));
         assert!(w.progress.root.is_visible());
         w.forget_practice();
-        assert_eq!(step_of(&w, &key), Some(Some(Step::NotAsked)));
+        assert_eq!(level_of(&w, &key), Some(Some(Level::NotAsked)));
         w.window.destroy();
     }
 
@@ -1728,12 +1743,12 @@ mod tests {
             atlas.world.places.iter().find(|p| p.key == key).unwrap().id
         };
         w.map.point_at(Hit::Place(place("FRA")));
-        assert_eq!(w.card.text(), ("France".into(), "Known".into(), false));
+        assert_eq!(w.card.text(), ("France".into(), "Known, 10 of 10".into(), false));
         w.progress.choose(Topic::Flag);
         assert!(!w.card.root.is_visible(), "it was about another topic");
         let bare = {
-            let steps = w.map.progress();
-            let i = steps.as_ref().unwrap().iter().position(|step| step.is_none()).unwrap();
+            let levels = w.map.progress();
+            let i = levels.as_ref().unwrap().iter().position(|level| level.is_none()).unwrap();
             atlas_core::model::PlaceId(i as u16)
         };
         w.map.point_at(Hit::Place(bare));
@@ -1866,7 +1881,7 @@ mod tests {
         assert!(wait(is_new, s(20)) && w.loads.get() > before);
         wait(|| false, Duration::from_millis(300));
         assert!(!is_gone(), "the same map was only read again, as when Learn opens");
-        assert_eq!(step_of(&w, "FRA"), Some(Some(Step::NotAsked)));
+        assert_eq!(level_of(&w, "FRA"), Some(Some(Level::NotAsked)));
         w.settings.set_string(settings::PROJECTION, "mercator").unwrap();
         assert!(wait(is_gone, s(20)), "another projection");
         click_country(&w, "FRA");

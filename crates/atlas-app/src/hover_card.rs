@@ -7,7 +7,7 @@ use gtk::{gdk, glib, graphene, gsk, prelude::*};
 
 use crate::hover::{CardText, card_text, feature_text};
 use crate::map::{MapView, now};
-use crate::progress_ui::step_name;
+use crate::progress_ui::level_text;
 
 /// How far the card sits from the pointer.
 const GAP: i32 = 14;
@@ -104,10 +104,10 @@ impl HoverCard {
             let progress = map.progress();
             let (text, place) = match (hovered, &*progress) {
                 // Only what the colours say, as the map asks for the rest.
-                (Shown::Hit(Hit::Place(id)), Some(steps)) => {
-                    let step = steps.get(id.index()).copied().flatten();
+                (Shown::Hit(Hit::Place(id)), Some(levels)) => {
+                    let level = levels.get(id.index()).copied().flatten();
                     let title = world.places[id.index()].name.clone();
-                    (CardText { title, lines: vec![step_name(step)] }, None)
+                    (CardText { title, lines: vec![level_text(level)] }, None)
                 }
                 (Shown::Hit(hit), _) => (card_text(world, &hit, now()), place_of(world, &hit)),
                 (Shown::Feature(id), _) => (feature_text(&world.features[id.index()]), None),

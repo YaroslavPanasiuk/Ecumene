@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 23:55+0200\n"
+"POT-Creation-Date: 2026-12-28 15:03+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1179,42 +1179,49 @@ msgid "Source: {}"
 msgstr ""
 
 #. Translators: how well the player knows a country: no question about it was answered yet.
-#: crates/atlas-app/src/progress_ui.rs:21
+#: crates/atlas-app/src/progress_ui.rs:20
 msgid "Not asked"
 msgstr ""
 
 #. Translators: how well the player knows a country: it needs practice.
-#: crates/atlas-app/src/progress_ui.rs:23
+#: crates/atlas-app/src/progress_ui.rs:22
 msgid "Practise"
 msgstr ""
 
-#. Translators: how well the player knows a country: some answers were right.
-#: crates/atlas-app/src/progress_ui.rs:25
+#. Translators: how well the player knows a country: several answers were right.
+#: crates/atlas-app/src/progress_ui.rs:24
 msgid "Learning"
 msgstr ""
 
 #. Translators: how well the player knows a country: well.
-#: crates/atlas-app/src/progress_ui.rs:27
+#: crates/atlas-app/src/progress_ui.rs:26
 msgid "Known"
 msgstr ""
 
+#. Translators: how well the player knows a country, then the score and the highest one:
+#. "Learning, 6 of 10".
+#: crates/atlas-app/src/progress_ui.rs:37
+#, rust-format
+msgid "{}, {} of {}"
+msgstr ""
+
 #. Translators: a country that has, for example, no flag of its own to ask about.
-#: crates/atlas-app/src/progress_ui.rs:29
+#: crates/atlas-app/src/progress_ui.rs:41
 msgid "No question"
 msgstr ""
 
-#: crates/atlas-app/src/progress_ui.rs:63
+#: crates/atlas-app/src/progress_ui.rs:75
 msgid "Show Progress For"
 msgstr ""
 
-#. Translators: what the player is asked about, then how well they know it: "Flag: Learning".
-#: crates/atlas-app/src/progress_ui.rs:194
+#. Translators: what the player is asked about, then how well they know it: "Flag: Learning, 6 of 10".
+#: crates/atlas-app/src/progress_ui.rs:213
 #, rust-format
 msgid "{}: {}"
 msgstr ""
 
 #. Translators: starts a game about a continent.
-#: crates/atlas-app/src/progress_ui.rs:201
+#: crates/atlas-app/src/progress_ui.rs:220
 #, rust-format
 msgid "Play {}"
 msgstr ""

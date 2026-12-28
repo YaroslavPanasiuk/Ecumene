@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use atlas_core::game::Mark;
 use atlas_core::geography::{FeatureId, Form};
 use atlas_core::model::{Place, PlaceId, Shape};
-use atlas_core::progress::Step;
+use atlas_core::progress::Level;
 use atlas_core::spatial::{DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::Thing;
 use gtk::cairo::{FontOptions, HintMetrics};
@@ -58,7 +58,7 @@ pub struct Scene<'a> {
     /// How a game shows the map, if one is on.
     pub look: Option<&'a Look>,
     /// How well the player knows each place, if the map shows that.
-    pub progress: Option<&'a [Option<Step>]>,
+    pub progress: Option<&'a [Option<Level>]>,
     /// A feature that has the accent colour around it in a game.
     pub bright: Option<FeatureId>,
     pub layers: Layers,
@@ -94,17 +94,17 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) -> bool {
         if Some(Hit::Place(p.id)) == scene.selected {
             dot(snapshot, at, DOT_RADIUS + 2.5, theme.accent.alpha(1.0));
         }
-        let step = scene.progress.filter(|_| scene.look.is_none());
-        let step = step.map(|steps| theme.progress(steps.get(p.id.index()).copied().flatten()));
+        let levels = scene.progress.filter(|_| scene.look.is_none());
+        let shade = levels.map(|l| theme.progress(l.get(p.id.index()).copied().flatten()));
         // A pale dot would be lost on the sea without a strong ring.
-        let ring = step.map_or(theme.border, |color| theme.coast(color));
+        let ring = shade.map_or(theme.border, |color| theme.coast(color));
         dot(snapshot, at, DOT_RADIUS + 0.8, ring.alpha(1.0));
         let color = match scene.look {
             // Darker than usual, to tell them from the grey ones that are found.
             Some(look) => {
                 theme.mark(look.mark(Thing::Place(p.id))).unwrap_or(theme.text).alpha(1.0)
             }
-            None => step.map_or(theme.text.alpha(0.55), |color| color.alpha(1.0)),
+            None => shade.map_or(theme.text.alpha(0.55), |color| color.alpha(1.0)),
         };
         dot(snapshot, at, DOT_RADIUS, color);
     }

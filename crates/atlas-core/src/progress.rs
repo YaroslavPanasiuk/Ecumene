@@ -7,18 +7,17 @@ use serde::{Deserialize, Serialize};
 use crate::model::World;
 use crate::setup::{Topic, can_ask};
 
-/// How far a right answer moves the confidence towards 1.
-const GAIN: f64 = 0.4;
-/// What a mistake leaves of it.
-const KEPT: f64 = 1.0 / 3.0;
+/// The score from which on something is known. A right answer adds 1 to it, up to this.
+pub const FULL: u8 = 10;
+/// What a mistake divides the score by.
+const LOSS: u8 = 3;
 /// After so many right answers in a row a mistake is learnt.
 const LEARNT: u32 = 3;
 
-/// The confidence from which on something is being learnt, and from which on it is known.
-const LEARNING: f64 = 0.4;
-const KNOWN: f64 = 0.75;
+/// The score from which on something is being learnt.
+const LEARNING: u8 = 4;
 
-/// How well the player knows something, in few enough steps to tell their colours apart.
+/// How well the player knows something, in few enough steps to name them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     NotAsked,
@@ -29,6 +28,31 @@ pub enum Step {
 
 impl Step {
     pub const ALL: [Self; 4] = [Self::NotAsked, Self::Practise, Self::Learning, Self::Known];
+
+    /// All levels of this step, from low to high.
+    pub fn levels(self) -> Vec<Level> {
+        let all = [Level::NotAsked].into_iter().chain((0..=FULL).map(Level::Asked));
+        all.filter(|level| level.step() == self).collect()
+    }
+}
+
+/// How well the player knows something, exactly.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    NotAsked,
+    /// The score, from 0 to `FULL`.
+    Asked(u8),
+}
+
+impl Level {
+    pub fn step(self) -> Step {
+        match self {
+            Self::NotAsked => Step::NotAsked,
+            Self::Asked(FULL..) => Step::Known,
+            Self::Asked(LEARNING..) => Step::Learning,
+            Self::Asked(_) => Step::Practise,
+        }
+    }
 }
 
 /// The answers to one question.
@@ -39,10 +63,19 @@ struct Record {
     wrong: u32,
     /// Right answers since the last mistake.
     in_a_row: u32,
-    /// From 0 to 1.
-    confidence: f64,
+    /// From 0 to `FULL`. Files from before there were scores have none.
+    score: Option<u8>,
     /// When it was answered last, in Unix seconds. Not used yet.
     last: i64,
+}
+
+impl Record {
+    /// Without a score of its own, it is the current run of right answers.
+    fn score(&self) -> u8 {
+        let run = || self.in_a_row.min(FULL.into()) as u8;
+        // The file may have been changed by hand.
+        self.score.unwrap_or_else(run).min(FULL)
+    }
 }
 
 /// The answers to every question that was ever asked, by its `id`.
@@ -65,21 +98,21 @@ impl Progress {
     pub fn note(&mut self, id: &str, is_right: bool, now: i64) {
         let record = self.questions.entry(id.into()).or_default();
         record.last = now;
+        let score = record.score();
         if is_right {
             record.right += 1;
             record.in_a_row += 1;
-            record.confidence += GAIN * (1.0 - record.confidence);
+            record.score = Some((score + 1).min(FULL));
         } else {
             record.wrong += 1;
             record.in_a_row = 0;
-            record.confidence *= KEPT;
+            record.score = Some(score / LOSS);
         }
     }
 
-    /// How sure the player is, from 0 to 1. Without any answer it is 0.
-    pub fn confidence(&self, id: &str) -> f64 {
-        // The file may have been changed by hand.
-        self.questions.get(id).map_or(0.0, |r| r.confidence.clamp(0.0, 1.0))
+    /// How well the player knows it, from 0 to `FULL`. Without any answer it is 0.
+    pub fn score(&self, id: &str) -> u8 {
+        self.questions.get(id).map_or(0, Record::score)
     }
 
     /// Whether it was missed and is not learnt yet.
@@ -87,25 +120,21 @@ impl Progress {
         self.questions.get(id).is_some_and(|r| r.wrong > 0 && r.in_a_row < LEARNT)
     }
 
-    pub fn step(&self, id: &str) -> Step {
-        // An answer that was wrong leaves the same confidence as none.
-        if self.questions.get(id).is_none_or(|r| r.right == 0 && r.wrong == 0) {
-            return Step::NotAsked;
-        }
-        match self.confidence(id) {
-            KNOWN.. => Step::Known,
-            LEARNING.. => Step::Learning,
-            _ => Step::Practise,
+    pub fn level(&self, id: &str) -> Level {
+        // An answer that was wrong leaves the same score as none.
+        match self.questions.get(id) {
+            Some(record) if record.right > 0 || record.wrong > 0 => Level::Asked(record.score()),
+            _ => Level::NotAsked,
         }
     }
 }
 
 /// How well the player knows each of today's places, by its number. Nothing for those that have no question
 /// on the topic.
-pub fn steps(world: &World, topic: Topic, progress: &Progress) -> Vec<Option<Step>> {
-    let step = |key: &str| progress.step(&id(topic, None, key));
+pub fn levels(world: &World, topic: Topic, progress: &Progress) -> Vec<Option<Level>> {
+    let level = |key: &str| progress.level(&id(topic, None, key));
     let places = world.places.iter();
-    places.map(|place| can_ask(world, place, topic).then(|| step(&place.key))).collect()
+    places.map(|place| can_ask(world, place, topic).then(|| level(&place.key))).collect()
 }
 
 #[cfg(test)]
@@ -120,13 +149,16 @@ mod tests {
     }
 
     #[test]
-    fn confidence_grows_slowly_and_falls_fast() {
-        let of = |answers: &[bool]| (after(answers).confidence("flag:FRA") * 100.0).round();
-        assert_eq!(of(&[]), 0.0);
-        assert_eq!([of(&[true]), of(&[true; 2]), of(&[true; 3])], [40.0, 64.0, 78.0]);
-        assert_eq!(of(&[true, true, true, false]), 26.0);
-        assert_eq!(of(&[false]), 0.0);
-        assert_eq!(after(&[true]).confidence("flag:DEU"), 0.0, "each question by itself");
+    fn a_mistake_leaves_a_third_of_the_score() {
+        let of = |right: usize, then: &[bool]| {
+            after(&[&vec![true; right], then].concat()).score("flag:FRA")
+        };
+        let right = [0, 1, 9, 10, 30].map(|right| of(right, &[]));
+        assert_eq!(right, [0, 1, 9, 10, 10]);
+        let missed = [0, 2, 9, 30].map(|right| of(right, &[false]));
+        assert_eq!(missed, [0, 0, 3, 3]);
+        assert_eq!(of(9, &[false, true]), 4);
+        assert_eq!(after(&[true]).score("flag:DEU"), 0, "each question by itself");
     }
 
     #[test]
@@ -147,30 +179,42 @@ mod tests {
     }
 
     #[test]
-    fn steps_follow_the_confidence() {
-        let step = |answers: &[bool]| after(answers).step("flag:FRA");
-        assert_eq!(step(&[]), Step::NotAsked);
-        assert_eq!(step(&[false]), Step::Practise, "its confidence is also 0");
-        assert_eq!(step(&[true, true, true, false]), Step::Practise);
-        assert_eq!([step(&[true]), step(&[true; 2]), step(&[false, true])], [Step::Learning; 3]);
-        assert_eq!(step(&[true; 3]), Step::Known);
+    fn known_takes_ten() {
+        let step = |right| after(&vec![true; right]).level("flag:FRA").step();
+        assert_eq!([step(1), step(3)], [Step::Practise; 2]);
+        assert_eq!([step(4), step(9)], [Step::Learning; 2]);
+        assert_eq!(step(10), Step::Known);
+        assert_eq!(after(&[]).level("flag:FRA"), Level::NotAsked);
+        assert_eq!(after(&[false]).level("flag:FRA"), Level::Asked(0));
     }
 
     #[test]
-    fn limits_belong_to_the_higher_step() {
-        let step = |record: Record| {
-            Progress { questions: [("flag:FRA".into(), record)].into() }.step("flag:FRA")
+    fn every_level_belongs_to_its_step() {
+        let all: Vec<Level> = Step::ALL.into_iter().flat_map(Step::levels).collect();
+        let expected = [Level::NotAsked].into_iter().chain((0..=FULL).map(Level::Asked));
+        assert_eq!(all, expected.collect::<Vec<_>>());
+        assert!(Step::ALL.into_iter().all(|step| step.levels().iter().all(|l| l.step() == step)));
+    }
+
+    #[test]
+    fn earlier_files_start_from_the_run_of_right_answers() {
+        let read = |record: &str| -> Progress {
+            serde_json::from_str(&format!(r#"{{"questions":{{"flag:FRA":{record}}}}}"#)).unwrap()
         };
-        let of = |confidence| step(Record { right: 1, confidence, ..Record::default() });
-        assert_eq!(of(0.39), Step::Practise);
-        assert_eq!([of(0.4), of(0.74)], [Step::Learning; 2]);
-        assert_eq!([of(0.75), of(7.0)], [Step::Known; 2]);
-        let unanswered = Record { confidence: 0.9, ..Record::default() };
-        assert_eq!(step(unanswered), Step::NotAsked);
+        let mut old = read(r#"{"right":8,"wrong":1,"in_a_row":7,"confidence":0.97,"last":5}"#);
+        assert_eq!(old.level("flag:FRA"), Level::Asked(7));
+        old.note("flag:FRA", false, 9);
+        assert_eq!(old.score("flag:FRA"), 2);
+        assert_eq!(read(r#"{"right":400,"in_a_row":400}"#).score("flag:FRA"), 10);
+        let mut edited = read(r#"{"right":1,"score":99}"#);
+        assert_eq!(edited.score("flag:FRA"), 10);
+        edited.note("flag:FRA", false, 9);
+        assert_eq!(edited.score("flag:FRA"), 3);
+        assert_eq!(read(r#"{"score":9}"#).level("flag:FRA"), Level::NotAsked, "never answered");
     }
 
     #[test]
-    fn each_place_has_the_step_of_its_question() {
+    fn each_place_has_the_level_of_its_question() {
         let mut world = playable_world();
         for (place, key) in world.places.iter_mut().zip(["KEN", "TZA", "FRA", "ATA"]) {
             place.key = key.into();
@@ -182,7 +226,7 @@ mod tests {
         for id in ["flag:FRA", "find-places:KEN", "flag@1914:KEN", "flag:TZA"] {
             progress.note(id, true, 0);
         }
-        let expected = [Some(Step::NotAsked), None, Some(Step::Learning), None];
-        assert_eq!(steps(&world, Topic::Flag, &progress), expected);
+        let expected = [Some(Level::NotAsked), None, Some(Level::Asked(1)), None];
+        assert_eq!(levels(&world, Topic::Flag, &progress), expected);
     }
 }

@@ -4,7 +4,7 @@
 
 use adw::prelude::*;
 use atlas_core::game::Mark;
-use atlas_core::progress::Step;
+use atlas_core::progress::{Level, Step};
 use gtk::gdk::RGBA;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -128,24 +128,31 @@ impl Theme {
         }
     }
 
-    /// The colour of a country by how well the player knows it, from pale to strong. Always green, as blue
-    /// would look like water.
-    pub fn step(&self, step: Step) -> Rgb {
-        let green = |day: (f32, f32), night: (f32, f32)| {
-            let (light, chroma) = if self.dark { night } else { day };
-            oklch(light, chroma, 150.0)
-        };
-        match step {
-            Step::NotAsked => self.empty_land(),
-            Step::Practise => green((0.79, 0.08), (0.40, 0.05)),
-            Step::Learning => green((0.70, 0.12), (0.49, 0.09)),
-            Step::Known => green((0.60, 0.13), (0.58, 0.13)),
+    /// The colour of a country by how well the player knows it: from yellow to green, with a shade for every
+    /// score. Red would mean a mistake or a conflict, and blue would look like water.
+    pub fn level(&self, level: Level) -> Rgb {
+        if level == Level::NotAsked {
+            return self.empty_land();
         }
+        // Lightness, strength and hue of the first and the last score of the step.
+        let (first, last) = match (level.step(), self.dark) {
+            (Step::NotAsked | Step::Practise, false) => ((0.90, 0.11, 100.0), (0.85, 0.14, 115.0)),
+            (Step::NotAsked | Step::Practise, true) => ((0.38, 0.075, 98.0), (0.405, 0.08, 113.0)),
+            (Step::Learning, false) => ((0.79, 0.12, 135.0), (0.69, 0.14, 147.0)),
+            (Step::Learning, true) => ((0.45, 0.09, 137.0), (0.505, 0.105, 147.0)),
+            (Step::Known, false) => return oklch(0.59, 0.15, 150.0),
+            (Step::Known, true) => return oklch(0.575, 0.16, 150.0),
+        };
+        let scores = level.step().levels();
+        let place = scores.iter().position(|l| *l == level).unwrap_or(0);
+        let t = place as f32 / (scores.len() - 1) as f32;
+        let between = |a: f32, b: f32| a + (b - a) * t;
+        oklch(between(first.0, last.0), between(first.1, last.1), between(first.2, last.2))
     }
 
     /// The same for a place that may have no question. It looks as if it was never asked.
-    pub fn progress(&self, step: Option<Step>) -> Rgb {
-        self.step(step.unwrap_or(Step::NotAsked))
+    pub fn progress(&self, level: Option<Level>) -> Rgb {
+        self.level(level.unwrap_or(Level::NotAsked))
     }
 
     /// The same for a natural place, which may be blue.
@@ -480,32 +487,44 @@ mod tests {
     }
 
     #[test]
-    fn steps_can_be_told_apart() {
+    fn levels_can_be_told_apart() {
         let bright = |c| ((lightness(c) + 16.0) / 116.0).powi(3) + 0.05;
+        let levels: Vec<Level> = Step::ALL.into_iter().flat_map(Step::levels).collect();
         for (name, theme) in themes() {
-            let steps = Step::ALL.map(|step| theme.step(step));
-            for (i, a) in steps.iter().enumerate() {
-                for b in steps[i + 1..].iter().chain([&theme.ocean]) {
-                    let d = distance(*a, *b);
-                    assert!(d >= 0.06, "{name}: {d} between {a:?} and {b:?}");
+            let empty = theme.level(Level::NotAsked);
+            let shades: Vec<(Level, Rgb)> =
+                levels[1..].iter().map(|level| (*level, theme.level(*level))).collect();
+            assert!(distance(empty, theme.ocean) >= 0.06, "{name}: like the sea");
+            for (level, color) in &shades {
+                for other in [empty, theme.ocean] {
+                    let d = distance(*color, other);
+                    assert!(d >= 0.06, "{name}: {d} between {level:?} and {other:?}");
                 }
-                // The first is land without a state, which is on every map beside conflicts.
-                for (shade, old) in (0..4).flat_map(|s| [(s, false), (s, true)]).filter(|_| i > 0) {
-                    let d = distance(*a, conflict(shade, old, theme.dark));
-                    assert!(d >= 0.1, "{name}: {a:?} is like a conflict");
+                for (shade, old) in (0..4).flat_map(|s| [(s, false), (s, true)]) {
+                    let d = distance(*color, conflict(shade, old, theme.dark));
+                    assert!(d >= 0.1, "{name}: {level:?} is like a conflict");
                 }
-                let (text, ground) = (bright(theme.text), bright(*a));
+                let hue = to_oklch(*color).2;
+                assert!((90.0..170.0).contains(&hue), "{name}: hue {hue} of {level:?}");
+            }
+            for (level, color) in levels.iter().map(|level| (level, theme.level(*level))) {
+                let (text, ground) = (bright(theme.text), bright(color));
                 let contrast = text.max(ground) / text.min(ground);
-                assert!(contrast >= 3.0, "{name}: {contrast} on {a:?}");
+                assert!(contrast >= 3.0, "{name}: {contrast} on {level:?}");
             }
-            let lch = steps.map(to_oklch);
-            for pair in lch.windows(2) {
-                let grows = pair[1].0 - pair[0].0;
-                let stronger = if theme.dark { grows } else { -grows };
-                assert!(stronger >= 0.05, "{name}: {stronger}");
+            for pair in shades.windows(2) {
+                let [(low, a), (high, b)] = [pair[0], pair[1]];
+                let limit = match (low.step() == high.step(), high.step()) {
+                    (true, _) => 0.01,
+                    (false, Step::Known) => 0.08,
+                    (false, _) => 0.045,
+                };
+                let d = distance(a, b);
+                assert!(d >= limit, "{name}: {d} between {low:?} and {high:?}");
+                let grows = to_oklch(b).0 - to_oklch(a).0;
+                assert!((grows > 0.0) == theme.dark, "{name}: {grows} from {low:?} to {high:?}");
             }
-            assert!(lch[0].1 < 0.02, "{name}: no hue");
-            assert!(lch[1..].iter().all(|(_, _, hue)| (130.0..170.0).contains(hue)), "{name}");
+            assert!(to_oklch(empty).1 < 0.02, "{name}: no hue");
         }
     }
 }

@@ -21,8 +21,9 @@ offline, and refreshes its data once a month.
 - Practise: the game remembers which questions you got right and wrong. It can ask what you know less sooner, or
   only your mistakes until you have learnt them. With Repeat Mistakes, any game asks what you missed again and ends
   once you got everything right.
-- See what you know: under Learn, the map shows in green how well you know each country by location, flag or capital.
-  Click one to play a game about its continent.
+- See what you know: under Learn, the map shows from yellow to green how well you know each country by location,
+  flag or capital. One is known after ten right answers, and a mistake takes away two thirds of its score. Click one to
+  play a game about its continent.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

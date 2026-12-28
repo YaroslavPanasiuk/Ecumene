@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use atlas_core::model::PlaceId;
-use atlas_core::progress::steps;
+use atlas_core::progress::levels;
 use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
@@ -557,10 +557,10 @@ impl Window {
         let atlas = self.atlas.borrow();
         let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.year().is_none());
         let topic = self.progress.topic();
-        let steps = atlas.map(|a| steps(&a.world, topic, &self.notebook.progress()));
-        self.progress.show(steps.as_deref());
-        if *self.map.progress() != steps {
-            self.map.set_progress(steps);
+        let levels = atlas.map(|a| levels(&a.world, topic, &self.notebook.progress()));
+        self.progress.show(levels.as_deref());
+        if *self.map.progress() != levels {
+            self.map.set_progress(levels);
             self.card.reset();
         }
     }
@@ -668,13 +668,13 @@ impl Window {
     /// Offers games about the continents of a country, on the topic of the colours.
     fn offer_games(&self, id: PlaceId) {
         let atlas = self.atlas.borrow();
-        let (Some(atlas), Some(steps)) = (atlas.as_deref(), &*self.map.progress()) else { return };
+        let (Some(atlas), Some(levels)) = (atlas.as_deref(), &*self.map.progress()) else { return };
         let (width, height) = self.map.size();
         let at = self.map.pointer().unwrap_or((width / 2.0, height / 2.0));
         let (place, topic) = (&atlas.world.places[id.index()], self.progress.topic());
         let offers = offers(atlas.catalogs.of(None), &place.key, topic, atlas.list);
         self.card.reset();
-        self.offer.present(at, &place.name, topic, steps[id.index()], offers);
+        self.offer.present(at, &place.name, topic, levels[id.index()], offers);
     }
 
     /// Tells about what was clicked. In Learn the games have the place of the details.
