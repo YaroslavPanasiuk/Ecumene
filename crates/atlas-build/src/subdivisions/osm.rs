@@ -81,8 +81,12 @@ pub fn parse(json: &[u8], relations: &BTreeMap<String, u64>) -> Result<Vec<Unit>
         bail!("OpenStreetMap's answer is not complete: {remark}");
     }
     ensure!(!answer.elements.is_empty(), "OpenStreetMap has no such units");
-    let mut units =
-        answer.elements.into_iter().map(|r| unit(r, relations)).collect::<Result<Vec<_>>>()?;
+    let is_replaced = |r: &Relation| {
+        let is_named = relations.values().any(|id| *id == r.id);
+        !is_named && r.tags.get("ISO3166-2").is_some_and(|code| relations.contains_key(code))
+    };
+    let elements = answer.elements.into_iter().filter(|r| !is_replaced(r));
+    let mut units = elements.map(|r| unit(r, relations)).collect::<Result<Vec<_>>>()?;
     units.sort_by(|a, b| a.code.cmp(&b.code));
     for pair in units.windows(2) {
         ensure!(pair[0].code != pair[1].code, "OpenStreetMap has {} twice", pair[0].code);
@@ -408,6 +412,17 @@ mod tests {
     fn a_code_that_is_there_twice_is_an_error() {
         let one = relation("AA-1", &[("outer", &square(0.0, 1.0))]);
         assert!(error(&[one.clone(), one]).contains("AA-1"));
+    }
+
+    #[test]
+    fn a_relation_by_code_wins_over_others_with_its_code() {
+        let one = relation("AA-1", &[("outer", &square(0.0, 1.0))]);
+        let mut other = relation("AA-1", &[("outer", &square(5.0, 2.0))]);
+        other["id"] = json!(8);
+        let relations = [("AA-1".to_string(), 8)].into();
+        let units = parse(&answer(&[one, other]), &relations).unwrap();
+        assert_eq!(units.len(), 1);
+        assert!((units[0].geom.unsigned_area() - 4.0).abs() < 1e-9, "{:?}", units[0].geom);
     }
 
     #[test]
