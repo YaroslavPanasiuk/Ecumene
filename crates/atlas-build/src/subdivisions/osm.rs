@@ -180,23 +180,39 @@ fn ask(query: &str) -> Result<Vec<u8>> {
 
 /// All units that the source has, also those that the list drops.
 pub fn fetch(key: &str, country: &Country, snapshot: &str, cache: &Path) -> Result<Vec<Unit>> {
+    fetch_with(key, country, snapshot, cache, ask)
+}
+
+fn fetch_with(
+    key: &str,
+    country: &Country,
+    snapshot: &str,
+    cache: &Path,
+    ask: impl Fn(&str) -> Result<Vec<u8>>,
+) -> Result<Vec<Unit>> {
     let query = query(&country.iso, &country.level, snapshot);
+    let verify = |json: &[u8]| {
+        let found = checksum(json)?;
+        if country.sha256.is_empty() {
+            println!("{key}: sha256 = \"{found}\"");
+        } else {
+            let expected = &country.sha256;
+            ensure!(
+                found == *expected,
+                "checksum mismatch for {key}: expected {expected}, got {found}"
+            );
+        }
+        anyhow::Ok(())
+    };
     let json = http::kept(&query, cache, || {
         let json = ask(&query)?;
         parse(&json)?;
+        // Before it is kept, as an answer can be cut short and still look right.
+        verify(&json)?;
         Ok(json)
     });
     let json = json.with_context(|| format!("the subdivisions of {key}"))?;
-    let found = checksum(&json)?;
-    if country.sha256.is_empty() {
-        println!("{key}: sha256 = \"{found}\"");
-    } else {
-        let expected = &country.sha256;
-        ensure!(
-            found == *expected,
-            "checksum mismatch for {key}: expected {expected}, got {found}"
-        );
-    }
+    verify(&json)?;
     parse(&json).with_context(|| format!("the subdivisions of {key}"))
 }
 
@@ -293,6 +309,24 @@ mod tests {
         assert!(parse(late).unwrap_err().to_string().contains("timed out"));
         assert!(parse(br#"{"elements":[]}"#).is_err());
         assert!(parse(b"<html>busy</html>").is_err());
+    }
+
+    #[test]
+    fn a_short_answer_is_refused_and_not_kept() {
+        let units = ["AA-1", "AA-2"].map(|c| relation(c, &[("outer", &square(0.0, 1.0))]));
+        let (whole, short) = (answer(&units), answer(&units[..1]));
+        let text = format!(
+            "snapshot = \"x\"\n[country.AAA]\niso = \"AA\"\nlevel = \"4\"\ncount = 2\nsha256 = \"{}\"\n\
+             second = []\nreason = \"r\"\nsource = \"s\"",
+            checksum(&whole).unwrap()
+        );
+        let country = &crate::subdivisions::read_list(&text).unwrap().country["AAA"];
+        let cache = tempfile::tempdir().unwrap();
+        let fetch =
+            |json: &[u8]| fetch_with("AAA", country, "x", cache.path(), |_| Ok(json.to_vec()));
+        assert!(format!("{:#}", fetch(&short).unwrap_err()).contains("checksum mismatch"));
+        assert_eq!(fetch(&whole).unwrap().len(), 2, "it is asked for again");
+        assert_eq!(fetch(&short).unwrap().len(), 2, "what is right is kept");
     }
 
     #[test]

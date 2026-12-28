@@ -108,7 +108,10 @@ pub fn kept(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) ->
     }
     let bytes = fetch()?;
     std::fs::create_dir_all(cache)?;
-    std::fs::write(&file, &bytes)?;
+    // In one step, so that nothing is left half written.
+    let part = file.with_extension("part");
+    std::fs::write(&part, &bytes)?;
+    std::fs::rename(&part, &file)?;
     Ok(bytes)
 }
 

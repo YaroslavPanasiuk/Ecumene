@@ -73,7 +73,7 @@ fn query(qids: &[String]) -> String {
 pub struct Subdivision {
     /// In English, or empty.
     pub name: String,
-    /// In km², each that is stated of the whole or of its land, the smallest first.
+    /// In km², each that is stated of the whole or of its land and has not ended, the smallest first.
     pub areas: Vec<f64>,
     pub population: Option<u64>,
     pub capital: Option<String>,
@@ -104,6 +104,7 @@ fn basics_query(qids: &[String]) -> String {
   OPTIONAL {{
     ?item p:P2046 ?st . ?st wikibase:rank ?rank ; psn:P2046/wikibase:quantityAmount ?area .
     FILTER(?rank != wikibase:DeprecatedRank)
+    FILTER NOT EXISTS {{ ?st pq:P582 ?until }}
     FILTER(NOT EXISTS {{ ?st pq:P518 ?part }} || EXISTS {{
       ?st pq:P518/rdfs:label ?of
       FILTER(LANG(?of) = \"en\" && STR(?of) IN (\"whole\", \"land\", \"landmass\"))
@@ -483,5 +484,15 @@ mod tests {
         let areas = &parse_basics(&ask(&query).unwrap()).unwrap()["Q50614"].areas;
         assert!(areas.iter().any(|a| (4100.0..4300.0).contains(a)), "the land: {areas:?}");
         assert!(areas.iter().all(|a| *a > 4000.0), "no forest: {areas:?}");
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn areas_from_before_a_reform_do_not_count() {
+        // Gia Lai had 15,510 km² until it was merged with another province in 2025.
+        let query = basics_query(&["Q36662".into()]);
+        let areas = &parse_basics(&ask(&query).unwrap()).unwrap()["Q36662"].areas;
+        assert!(areas.iter().any(|a| (21_000.0..22_000.0).contains(a)), "{areas:?}");
+        assert!(areas.iter().all(|a| *a > 20_000.0), "{areas:?}");
     }
 }

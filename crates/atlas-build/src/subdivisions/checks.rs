@@ -33,6 +33,9 @@ pub enum Check {
 }
 
 impl Check {
+    pub const ALL: [Self; 7] =
+        [Self::List, Self::Date, Self::Cover, Self::Area, Self::Shape, Self::Name, Self::Capital];
+
     /// The name used in the list.
     pub fn id(self) -> &'static str {
         match self {
@@ -122,13 +125,22 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
         }
     }
     for approved in &input.country.approve {
-        let mut fitting = found
-            .iter_mut()
-            .filter(|f| f.check.id() == approved.check && f.unit == approved.unit)
-            .peekable();
-        let what = format!("{} {}", approved.check, approved.unit);
-        ensure!(fitting.peek().is_some(), "nothing to approve: {what}");
-        fitting.for_each(|f| f.approved = true);
+        let (id, unit) = (&approved.check, &approved.unit);
+        let check = Check::ALL.into_iter().find(|check| check.id() == id);
+        let check =
+            check.with_context(|| format!("there is no check {id} to approve for {unit}"))?;
+        let is_there = unit.is_empty() || input.units.iter().any(|u| u.code == *unit);
+        ensure!(is_there, "there is no unit {unit} to approve {id} for");
+        let mut is_needed = false;
+        for finding in found.iter_mut().filter(|f| f.check == check && f.unit == *unit) {
+            finding.approved = true;
+            is_needed = true;
+        }
+        if !is_needed {
+            // Sources get better, which must not stop the build.
+            let message = "It passes now, so its approval can go".into();
+            found.push(Finding { check, unit: unit.clone(), message, approved: false });
+        }
     }
     Ok(found)
 }
@@ -432,11 +444,21 @@ mod tests {
     }
 
     #[test]
-    fn an_approval_that_fits_nothing_is_an_error() {
-        for (check_id, unit) in [("shape", "AA-1"), ("shpae", "")] {
+    fn an_approval_that_is_not_needed_any_more_is_a_finding() {
+        let mut case = good();
+        case.country.approve = vec![approve("shape", "AA-1")];
+        let findings = case.findings();
+        assert_eq!(case.found(), [("shape", "AA-1".into())]);
+        assert!(!findings[0].approved && findings[0].message.contains("approval"));
+    }
+
+    #[test]
+    fn an_approval_of_what_does_not_exist_is_an_error() {
+        for (id, unit) in [("shpae", "AA-1"), ("shape", "AA-9")] {
             let mut case = good();
-            case.country.approve = vec![approve(check_id, unit)];
-            assert!(check(&case.input()).unwrap_err().to_string().contains(check_id));
+            case.country.approve = vec![approve(id, unit)];
+            let error = check(&case.input()).unwrap_err().to_string();
+            assert!(error.contains(id) && error.contains(unit), "{error}");
         }
     }
 
