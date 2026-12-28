@@ -14,10 +14,12 @@ use crate::http;
 use crate::natural_earth::Geometry;
 use crate::wikidata::Subdivision;
 
-/// The most of a country that may be in no unit or in several, before that is mended.
-const MOST_UNCOVERED: f64 = 0.005;
+/// The most of a country that may be in no unit, before that is mended. Its frontier is simpler on the map.
+const MOST_GAPS: f64 = 0.025;
+/// The most that may be in several units.
+const MOST_OVERLAPS: f64 = 0.005;
 const MOST_AREA_CHANGE: f64 = 0.10;
-const LEAST_SHARE: f64 = 0.90;
+const LEAST_SHARE: f64 = 0.80;
 /// In degrees, as coasts are simpler here than they are.
 const CAPITAL_REACH: f64 = 0.02;
 
@@ -78,9 +80,12 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
     if is != expected {
         add(Check::List, "", format!("There are {is} units instead of {expected}"));
     }
-    for (share, what) in [(input.fitted.gaps, "no unit"), (input.fitted.overlaps, "several units")]
-    {
-        if share > MOST_UNCOVERED {
+    let covers = [
+        (input.fitted.gaps, MOST_GAPS, "no unit"),
+        (input.fitted.overlaps, MOST_OVERLAPS, "several units"),
+    ];
+    for (share, most, what) in covers {
+        if share > most {
             add(Check::Cover, "", format!("{:.2}% of the country was in {what}", share * 100.0));
         }
     }
@@ -352,10 +357,10 @@ mod tests {
     }
 
     #[test]
-    fn gaps_and_overlaps_may_be_half_a_percent() {
-        assert_eq!(change(|c| c.fitted.gaps = 0.006), [("cover", String::new())]);
+    fn gaps_may_be_larger_than_overlaps() {
+        assert_eq!(change(|c| c.fitted.gaps = 0.026), [("cover", String::new())]);
         assert_eq!(change(|c| c.fitted.overlaps = 0.006), [("cover", String::new())]);
-        assert_eq!(change(|c| (c.fitted.gaps, c.fitted.overlaps) = (0.004, 0.004)), []);
+        assert_eq!(change(|c| (c.fitted.gaps, c.fitted.overlaps) = (0.024, 0.004)), []);
     }
 
     #[test]
@@ -392,9 +397,9 @@ mod tests {
     }
 
     #[test]
-    fn nine_tenths_of_the_shape_must_be_shared() {
-        assert_eq!(change(|c| c.shares[1] = 0.85), [("shape", "AA-2".into())]);
-        assert_eq!(change(|c| c.shares[1] = 0.91), []);
+    fn four_fifths_of_the_shape_must_be_shared() {
+        assert_eq!(change(|c| c.shares[1] = 0.79), [("shape", "AA-2".into())]);
+        assert_eq!(change(|c| c.shares[1] = 0.81), []);
     }
 
     #[test]

@@ -112,20 +112,23 @@ will depend on keys, so they never change their meaning. **(call)**
 |---|---|
 | List | a unit is missing, extra or there twice |
 | Date | Wikidata says a unit ended, or OpenStreetMap and ISO disagree about a code |
-| Cover | gaps or overlaps are over 0.5% of the country **(call)** |
+| Cover | gaps are over 2.5% of the country, or overlaps over 0.5% |
 | Area | it differs from Wikidata by over 10% **(call)** |
-| Shape | under 90% is shared with the same unit in geoBoundaries or Natural Earth **(call)** |
+| Shape | under 80% is shared with the same unit in another source |
 | Name | there is no English name, or two units of a country share one |
 | Capital | it is outside its unit, unless that is approved |
 
-The limits are first guesses and are set after the trial. A second source that is itself older causes false alarms;
+The owner set the limits for gaps and shapes after the trial, on 2026-12-28. A second source that is itself older causes false alarms;
 those are approved by hand with a reason.
 
 Each country ends as one of:
 
 - **Checked:** everything passed or was approved. Only these can be in the quiz.
 - **Unchecked:** it has data, but something is open. The layer may show it if it says so.
-- **None:** it has no subdivisions.
+- **None:** it has no subdivisions. The owner allows very small countries as an exception, even if they have some.
+
+Small units on a frontier may be distorted, as the outlines of countries stay as simple as they are. The owner accepted
+this after the trial.
 
 ## Order of work
 
