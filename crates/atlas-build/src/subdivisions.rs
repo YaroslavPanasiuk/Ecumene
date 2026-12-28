@@ -1,5 +1,6 @@
 //! First-level subdivisions of countries: what each country should have, and how that is built.
 
+mod checks;
 mod fit;
 mod osm;
 

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use atlas_core::model::{Facts, Pt};
-use atlas_core::project::project;
+use atlas_core::project::{project, unproject};
 use serde::Deserialize;
 
 use crate::http;
@@ -66,6 +66,91 @@ fn query(qids: &[String]) -> String {
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language \"en,mul\". }}
 }}"
     )
+}
+
+/// What Wikidata says about a part of a country.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Subdivision {
+    /// In English, or empty.
+    pub name: String,
+    pub area_km2: Option<f64>,
+    pub population: Option<u64>,
+    pub capital: Option<String>,
+    /// Longitude and latitude.
+    pub capital_at: Option<(f64, f64)>,
+    pub ended: bool,
+}
+
+pub fn subdivisions(qids: &[String], cache: &Path) -> Result<HashMap<String, Subdivision>> {
+    let entities = fetch(qids, cache)?;
+    let batches: Vec<&[String]> = qids.chunks(BATCH).collect();
+    let basics = http::parallel(&batches, 3, |batch| {
+        let query = basics_query(batch);
+        parse_basics(&http::daily(&query, cache, || ask(&query))?)
+    })?;
+    Ok(join(basics.into_iter().flatten().collect(), &entities))
+}
+
+fn basics_query(qids: &[String]) -> String {
+    let items: Vec<String> = qids.iter().map(|id| format!("wd:{id}")).collect();
+    format!(
+        "SELECT ?item ?label ?end WHERE {{
+  VALUES ?item {{ {} }}
+  OPTIONAL {{ ?item rdfs:label ?en FILTER(LANG(?en) = \"en\") }}
+  OPTIONAL {{ ?item rdfs:label ?any FILTER(LANG(?any) = \"mul\") }}
+  BIND(COALESCE(?en, ?any) AS ?label)
+  OPTIONAL {{ ?item wdt:P576 ?end }}
+}}",
+        items.join(" ")
+    )
+}
+
+#[derive(Deserialize)]
+struct Basics {
+    results: BasicRows,
+}
+
+#[derive(Deserialize)]
+struct BasicRows {
+    bindings: Vec<BasicRow>,
+}
+
+#[derive(Deserialize)]
+struct BasicRow {
+    item: Value,
+    label: Option<Value>,
+    end: Option<Value>,
+}
+
+/// The name of each and whether it ended.
+fn parse_basics(json: &[u8]) -> Result<HashMap<String, (String, bool)>> {
+    let answer: Basics = serde_json::from_slice(json).context("reading Wikidata's answer")?;
+    let mut found: HashMap<String, (String, bool)> = HashMap::new();
+    for row in answer.results.bindings {
+        let (name, ended) = found.entry(id(&row.item.value).into()).or_default();
+        *name = row.label.map(|l| l.value).unwrap_or_default();
+        *ended |= row.end.is_some();
+    }
+    Ok(found)
+}
+
+fn join(
+    basics: HashMap<String, (String, bool)>,
+    entities: &HashMap<String, Entity>,
+) -> HashMap<String, Subdivision> {
+    let whole = |(qid, (name, ended)): (String, (String, bool))| {
+        let entity = entities.get(&qid).cloned().unwrap_or_default();
+        let part = Subdivision {
+            name,
+            area_km2: entity.facts.area_km2,
+            population: entity.facts.population,
+            capital: entity.facts.capital,
+            capital_at: entity.capital_at.and_then(unproject),
+            ended,
+        };
+        (qid, part)
+    };
+    basics.into_iter().map(whole).collect()
 }
 
 #[derive(Deserialize)]
@@ -351,5 +436,30 @@ mod tests {
         assert_eq!(f.official_name.as_deref(), Some("Republic of X"));
         assert_eq!(f.time_zones, ["UTC−02:00", "UTC+03:00"]);
         assert_eq!((f.area_km2, f.tld.as_deref()), (Some(603_628.0), Some(".ua")));
+    }
+
+    #[test]
+    fn a_subdivision_has_its_label_and_whether_it_ended() {
+        let row = |id: &str, more: Value| {
+            let mut row =
+                json!({"item": {"value": format!("http://www.wikidata.org/entity/{id}")}});
+            row.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            row
+        };
+        let rows = [
+            row("Q1", json!({"label": {"value": "West"}})),
+            row("Q2", json!({"label": {"value": "Old"}, "end": {"value": "2025-07-01T00:00:00Z"}})),
+            row("Q3", json!({})),
+        ];
+        let json = json!({"results": {"bindings": rows}}).to_string();
+        let facts = Facts { area_km2: Some(5.0), capital: Some("C".into()), ..Facts::default() };
+        let entity = Entity { facts, capital_at: Some(project(30.5, 50.4)), flag: None };
+        let found =
+            join(parse_basics(json.as_bytes()).unwrap(), &[("Q1".to_string(), entity)].into());
+        let (lon, lat) = found["Q1"].capital_at.unwrap();
+        assert!((lon - 30.5).abs() < 1e-3 && (lat - 50.4).abs() < 1e-3);
+        assert_eq!((found["Q1"].name.as_str(), found["Q1"].area_km2), ("West", Some(5.0)));
+        assert_eq!(["Q1", "Q2", "Q3"].map(|id| found[id].ended), [false, true, false]);
+        assert_eq!(found["Q3"].name, "");
     }
 }

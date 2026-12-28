@@ -1,0 +1,419 @@
+//! Compares subdivisions with the list, Wikidata and other borders.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use anyhow::{Context, Result, ensure};
+use geo::{BooleanOps, BoundingRect, Distance, Euclidean, Intersects, MultiPolygon, Point};
+use serde::Deserialize;
+
+use super::fit::{Fitted, size};
+use super::osm::Unit;
+use super::{Country, Second, SecondKind};
+use crate::http;
+use crate::natural_earth::Geometry;
+use crate::wikidata::Subdivision;
+
+/// The most of a country that may be in no unit or in several, before that is mended.
+const MOST_UNCOVERED: f64 = 0.005;
+const MOST_AREA_CHANGE: f64 = 0.10;
+const LEAST_SHARE: f64 = 0.90;
+/// In degrees, as coasts are simpler here than they are.
+const CAPITAL_REACH: f64 = 0.02;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Check {
+    List,
+    Date,
+    Cover,
+    Area,
+    Shape,
+    Name,
+    Capital,
+}
+
+impl Check {
+    /// The name used in the list.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Date => "date",
+            Self::Cover => "cover",
+            Self::Area => "area",
+            Self::Shape => "shape",
+            Self::Name => "name",
+            Self::Capital => "capital",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Finding {
+    pub check: Check,
+    /// The code of a unit, or empty for the whole country.
+    pub unit: String,
+    pub message: String,
+    pub approved: bool,
+}
+
+pub struct Input<'a> {
+    pub country: &'a Country,
+    pub units: &'a [Unit],
+    pub fitted: &'a Fitted,
+    /// By Wikidata id.
+    pub facts: &'a HashMap<String, Subdivision>,
+    /// Of each unit with the second source, from `shares`.
+    pub shares: &'a [f64],
+}
+
+pub fn check(input: &Input) -> Result<Vec<Finding>> {
+    let mut found: Vec<Finding> = Vec::new();
+    let mut add = |check: Check, unit: &str, message: String| {
+        found.push(Finding { check, unit: unit.into(), message, approved: false });
+    };
+    let (is, expected) = (input.units.len(), input.country.count);
+    if is != expected {
+        add(Check::List, "", format!("There are {is} units instead of {expected}"));
+    }
+    for (share, what) in [(input.fitted.gaps, "no unit"), (input.fitted.overlaps, "several units")]
+    {
+        if share > MOST_UNCOVERED {
+            add(Check::Cover, "", format!("{:.2}% of the country was in {what}", share * 100.0));
+        }
+    }
+    let names: Vec<String> = input.units.iter().map(|unit| name(unit, input)).collect();
+    for (i, unit) in input.units.iter().enumerate() {
+        let facts = input.facts.get(&unit.qid);
+        if facts.is_some_and(|f| f.ended) {
+            add(Check::Date, &unit.code, "It no longer exists, says Wikidata".into());
+        }
+        let is = size(&input.fitted.geoms[i]);
+        match facts.and_then(|f| f.area_km2) {
+            Some(known) if (is - known).abs() <= known * MOST_AREA_CHANGE => {}
+            Some(known) => {
+                let message = format!("It has {is:.0} km² here and {known:.0} km² in Wikidata");
+                add(Check::Area, &unit.code, message);
+            }
+            None => add(Check::Area, &unit.code, "Its area is unknown to Wikidata".into()),
+        }
+        if input.shares[i] < LEAST_SHARE {
+            let share = input.shares[i] * 100.0;
+            add(Check::Shape, &unit.code, format!("Only {share:.0}% is shared with other borders"));
+        }
+        if names[i].is_empty() {
+            add(Check::Name, &unit.code, "It has no name".into());
+        } else if names.iter().filter(|name| **name == names[i]).count() > 1 {
+            add(Check::Name, &unit.code, format!("Another unit is called {} too", names[i]));
+        }
+        if let Some(at) = facts.and_then(|f| f.capital_at) {
+            let away = Euclidean.distance(&Point::from(at), &input.fitted.geoms[i]);
+            if away > CAPITAL_REACH {
+                let capital = facts.and_then(|f| f.capital.as_deref()).unwrap_or_default();
+                add(Check::Capital, &unit.code, format!("Its capital {capital} is outside"));
+            }
+        }
+    }
+    for approved in &input.country.approve {
+        let mut fitting = found
+            .iter_mut()
+            .filter(|f| f.check.id() == approved.check && f.unit == approved.unit)
+            .peekable();
+        let what = format!("{} {}", approved.check, approved.unit);
+        ensure!(fitting.peek().is_some(), "nothing to approve: {what}");
+        fitting.for_each(|f| f.approved = true);
+    }
+    Ok(found)
+}
+
+/// The name to show: from the list, Wikidata or OpenStreetMap. It loses the word for its type if it then still
+/// differs from the others.
+pub fn name(unit: &Unit, input: &Input) -> String {
+    let full = |unit: &Unit| {
+        let known = input.facts.get(&unit.qid).map(|f| f.name.clone());
+        known.filter(|name| !name.is_empty()).unwrap_or_else(|| unit.name.clone())
+    };
+    let listed = |unit: &Unit| input.country.names.get(&unit.code).cloned();
+    let short = |unit: &Unit| {
+        listed(unit).unwrap_or_else(|| {
+            let full = full(unit);
+            let mut words = input.country.strip.iter();
+            words.find_map(|word| full.strip_suffix(word.as_str())).unwrap_or(&full).to_string()
+        })
+    };
+    let name = short(unit);
+    let is_taken = input.units.iter().any(|u| u.code != unit.code && short(u) == name);
+    if is_taken { listed(unit).unwrap_or_else(|| full(unit)) } else { name }
+}
+
+/// How much of each shape is shared with the one that fits best: what both have, by what either has.
+pub fn shares(geoms: &[MultiPolygon<f64>], second: &[MultiPolygon<f64>]) -> Vec<f64> {
+    let share = |a: &MultiPolygon<f64>, b: &MultiPolygon<f64>| {
+        let meet = a.bounding_rect().zip(b.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b));
+        if !meet {
+            return 0.0;
+        }
+        let both = size(&a.intersection(b));
+        both / (size(a) + size(b) - both)
+    };
+    geoms.iter().map(|a| second.iter().map(|b| share(a, b)).fold(0.0, f64::max)).collect()
+}
+
+#[derive(Deserialize)]
+struct Collection {
+    features: Vec<Feature>,
+}
+
+#[derive(Deserialize)]
+struct Feature {
+    properties: serde_json::Map<String, serde_json::Value>,
+    geometry: Geometry,
+}
+
+fn read_second(
+    json: &[u8],
+    kind: SecondKind,
+    key: &str,
+    shape: &MultiPolygon<f64>,
+) -> Result<Vec<MultiPolygon<f64>>> {
+    let all: Collection = serde_json::from_slice(json).context("reading GeoJSON")?;
+    let is_here = |f: &Feature| {
+        kind == SecondKind::GeoBoundaries
+            || f.properties.get("adm0_a3").and_then(|v| v.as_str()) == Some(key)
+    };
+    let features = all.features.into_iter().filter(is_here);
+    Ok(features.map(|f| MultiPolygon::from(f.geometry).intersection(shape)).collect())
+}
+
+/// The borders to compare with, cut to the shape of the country, as their coasts differ.
+pub fn second(
+    second: &Second,
+    key: &str,
+    shape: &MultiPolygon<f64>,
+    cache: &Path,
+) -> Result<Vec<MultiPolygon<f64>>> {
+    let json = http::cached_get(&second.url, Some(&second.sha256), cache)?;
+    read_second(&json, second.kind, key, shape)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::subdivisions::{fit::size, read_list};
+    use geo::Rect;
+
+    fn area([x0, y0, x1, y1]: [f64; 4]) -> MultiPolygon<f64> {
+        MultiPolygon(vec![Rect::new((x0, y0), (x1, y1)).to_polygon()])
+    }
+
+    /// A country of two squares, about which everything is right.
+    struct Case {
+        country: Country,
+        units: Vec<Unit>,
+        fitted: Fitted,
+        facts: HashMap<String, Subdivision>,
+        shares: Vec<f64>,
+    }
+
+    fn good() -> Case {
+        let text = r#"
+            snapshot = "x"
+            [country.AAA]
+            iso = "AA"
+            level = "4"
+            count = 2
+            strip = [" Province"]
+            reason = "r"
+            source = "s"
+            second = { kind = "natural-earth", url = "u", sha256 = "0" }"#;
+        let country = read_list(text).unwrap().country.remove("AAA").unwrap();
+        let geoms = vec![area([0.0, 0.0, 1.0, 1.0]), area([1.0, 0.0, 2.0, 1.0])];
+        let unit = |i: usize, name: &str| Unit {
+            code: format!("AA-{i}"),
+            name: name.into(),
+            qid: format!("Q{i}"),
+            geom: geoms[i - 1].clone(),
+        };
+        let units = vec![unit(1, "West"), unit(2, "East")];
+        let fact = |i: usize, name: &str| {
+            let facts = Subdivision {
+                name: name.into(),
+                area_km2: Some(size(&geoms[i - 1])),
+                capital: Some("City".into()),
+                capital_at: Some((i as f64 - 0.5, 0.5)),
+                ..Subdivision::default()
+            };
+            (format!("Q{i}"), facts)
+        };
+        let facts = [fact(1, "West Province"), fact(2, "East Province")].into();
+        let fitted = Fitted { geoms, gaps: 0.0, overlaps: 0.0 };
+        Case { country, units, fitted, facts, shares: vec![1.0, 0.95] }
+    }
+
+    impl Case {
+        fn input(&self) -> Input<'_> {
+            Input {
+                country: &self.country,
+                units: &self.units,
+                fitted: &self.fitted,
+                facts: &self.facts,
+                shares: &self.shares,
+            }
+        }
+
+        fn findings(&self) -> Vec<Finding> {
+            check(&self.input()).unwrap()
+        }
+
+        /// Check and unit of each.
+        fn found(&self) -> Vec<(&'static str, String)> {
+            self.findings().into_iter().map(|f| (f.check.id(), f.unit)).collect()
+        }
+
+        fn names(&self) -> Vec<String> {
+            self.units.iter().map(|u| name(u, &self.input())).collect()
+        }
+    }
+
+    fn change(change: impl FnOnce(&mut Case)) -> Vec<(&'static str, String)> {
+        let mut case = good();
+        change(&mut case);
+        case.found()
+    }
+
+    #[test]
+    fn a_good_country_has_no_findings() {
+        assert_eq!(good().found(), []);
+    }
+
+    #[test]
+    fn the_number_of_units_must_fit() {
+        assert_eq!(change(|c| c.country.count = 3), [("list", String::new())]);
+    }
+
+    #[test]
+    fn units_that_ended_are_found() {
+        let ended = change(|c| c.facts.get_mut("Q2").unwrap().ended = true);
+        assert_eq!(ended, [("date", "AA-2".into())]);
+    }
+
+    #[test]
+    fn gaps_and_overlaps_may_be_half_a_percent() {
+        assert_eq!(change(|c| c.fitted.gaps = 0.006), [("cover", String::new())]);
+        assert_eq!(change(|c| c.fitted.overlaps = 0.006), [("cover", String::new())]);
+        assert_eq!(change(|c| (c.fitted.gaps, c.fitted.overlaps) = (0.004, 0.004)), []);
+    }
+
+    #[test]
+    fn the_area_may_differ_by_a_tenth() {
+        let says = |factor: f64| {
+            change(|c| {
+                let known = &mut c.facts.get_mut("Q1").unwrap().area_km2;
+                *known = known.map(|a| a * factor);
+            })
+        };
+        assert_eq!(says(1.12), [("area", "AA-1".into())]);
+        assert_eq!(says(0.88), [("area", "AA-1".into())]);
+        assert_eq!(says(1.09), []);
+    }
+
+    #[test]
+    fn nine_tenths_of_the_shape_must_be_shared() {
+        assert_eq!(change(|c| c.shares[1] = 0.85), [("shape", "AA-2".into())]);
+        assert_eq!(change(|c| c.shares[1] = 0.91), []);
+    }
+
+    #[test]
+    fn names_must_be_there_and_differ() {
+        let same = change(|c| c.facts.get_mut("Q1").unwrap().name = "East Province".into());
+        assert_eq!(same, [("name", "AA-1".into()), ("name", "AA-2".into())]);
+        let none = change(|c| {
+            c.facts.get_mut("Q1").unwrap().name.clear();
+            c.units[0].name.clear();
+        });
+        assert_eq!(none, [("name", "AA-1".into())]);
+    }
+
+    #[test]
+    fn the_capital_must_be_inside() {
+        let at = |x: f64| change(|c| c.facts.get_mut("Q1").unwrap().capital_at = Some((x, 0.5)));
+        assert_eq!(at(1.5), [("capital", "AA-1".into())]);
+        assert_eq!(at(-0.01), [], "a harbour");
+    }
+
+    #[test]
+    fn what_is_not_known_is_a_finding() {
+        for forget in [(|c: &mut Case| c.units[0].qid.clear()) as fn(&mut Case), |c| {
+            c.facts.get_mut("Q1").unwrap().area_km2 = None
+        }] {
+            let mut case = good();
+            forget(&mut case);
+            let findings = case.findings();
+            assert_eq!(findings.len(), 1);
+            assert_eq!((findings[0].check, findings[0].unit.as_str()), (Check::Area, "AA-1"));
+            assert!(findings[0].message.contains("unknown"));
+        }
+    }
+
+    fn approve(check: &str, unit: &str) -> crate::subdivisions::Approved {
+        let [check, unit, reason, source] = [check, unit, "r", "s"].map(String::from);
+        crate::subdivisions::Approved { check, unit, reason, source }
+    }
+
+    #[test]
+    fn an_approved_finding_stays_visible() {
+        let mut case = good();
+        case.shares = vec![0.5, 0.5];
+        case.country.approve = vec![approve("shape", "AA-1")];
+        let approved: Vec<bool> = case.findings().iter().map(|f| f.approved).collect();
+        assert_eq!(approved, [true, false]);
+    }
+
+    #[test]
+    fn an_approval_that_fits_nothing_is_an_error() {
+        for (check_id, unit) in [("shape", "AA-1"), ("shpae", "")] {
+            let mut case = good();
+            case.country.approve = vec![approve(check_id, unit)];
+            assert!(check(&case.input()).unwrap_err().to_string().contains(check_id));
+        }
+    }
+
+    #[test]
+    fn names_lose_the_word_for_their_type() {
+        assert_eq!(good().names(), ["West", "East"]);
+        let mut same = good();
+        same.facts.get_mut("Q1").unwrap().name = "East".into();
+        assert_eq!(same.names(), ["East", "East Province"], "they would share a name");
+        same.country.names.insert("AA-1".into(), "Far West".into());
+        assert_eq!(same.names(), ["Far West", "East"], "the list wins");
+        let mut unknown = good();
+        unknown.facts.clear();
+        assert_eq!(unknown.names(), ["West", "East"], "those of OpenStreetMap");
+    }
+
+    #[test]
+    fn a_share_is_that_of_the_best_partner() {
+        let second = [area([0.0, 0.0, 0.8, 1.0]), area([0.8, 0.0, 2.0, 1.0])];
+        let shares = shares(&good().fitted.geoms, &second);
+        assert!((shares[0] - 0.8).abs() < 1e-6, "{shares:?}");
+        assert!((shares[1] - 1.0 / 1.2).abs() < 1e-3, "{shares:?}");
+        assert_eq!(super::shares(&good().fitted.geoms, &[]), [0.0, 0.0]);
+    }
+
+    #[test]
+    fn other_borders_are_read_and_cut() {
+        let feature = |key: &str, x: f64| {
+            serde_json::json!({"type": "Feature", "properties": {"adm0_a3": key}, "geometry":
+                {"type": "Polygon", "coordinates": [[[x, 0], [x + 1.0, 0], [x + 1.0, 1], [x, 1], [x, 0]]]}})
+        };
+        let file = serde_json::json!({"features": [feature("AAA", 0.0), feature("BBB", 1.0)]});
+        let shape = area([0.5, 0.0, 2.0, 1.0]);
+        let read = |kind| read_second(file.to_string().as_bytes(), kind, "AAA", &shape).unwrap();
+        assert_eq!(read(SecondKind::NaturalEarth).len(), 1, "only this country");
+        assert_eq!(read(SecondKind::GeoBoundaries).len(), 2, "its files have one country");
+        assert!(
+            (size(&read(SecondKind::NaturalEarth)[0]) / size(&area([0.5, 0.0, 1.0, 1.0])) - 1.0)
+                .abs()
+                < 1e-6
+        );
+    }
+}
