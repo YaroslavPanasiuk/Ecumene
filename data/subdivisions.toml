@@ -54,6 +54,10 @@ sha256 = "5fdcfcb2a4061eb5285882237695efb7cb330690278729ebeac4d772c7a94280"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AF"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AFG/ADM1/geoBoundaries-AFG-ADM1.geojson", sha256 = "32982f17a1c8562201f74fe71bd7600770f19b913d9a8d6407ab0674a81fa87b" },
+]
 
 [country.ALB]
 iso = "AL"
@@ -64,6 +68,10 @@ sha256 = "5010f4fe144714cc56a0b2c83bc5048b1e007167c64fe284a46354133d6f4c3b"
 strip = [" County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AL"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ALB/ADM1/geoBoundaries-ALB-ADM1.geojson", sha256 = "4e1719493f7043433c71709266480befc0e91795059fc8c6256000ea8a143e20" },
+]
 
 [country.AND]
 iso = "AD"
@@ -74,6 +82,10 @@ sha256 = "cc9ea5620ea3233c0f91d6e62380f84bc986cfba99a8a511fe60419b0c5b490f"
 strip = [" Parish", "Parish of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AD"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AND/ADM1/geoBoundaries-AND-ADM1.geojson", sha256 = "e115549bf34ea7a3e745ce972f549948a2f34ea0d7e2c6c486dc0f56c7328a70" },
+]
 
 [country.ARE]
 iso = "AE"
@@ -95,6 +107,10 @@ sha256 = "9199e100f9c8fbd5db87ef4733400f970a3f3b6059dc73ce25a6338e9692d4d1"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AR"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ARG/ADM1/geoBoundaries-ARG-ADM1.geojson", sha256 = "e6c22c65a2201b59b0f6c834ddc7e6b31651aa028ba4b36946878a93b31b3702" },
+]
 
 [country.ARM]
 iso = "AM"
@@ -106,6 +122,10 @@ sha256 = "e1a14087162878b444908c27b0f37318c5985c8e23b1811bf5db10860a3c8fc9"
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ARM/ADM1/geoBoundaries-ARM-ADM1.geojson", sha256 = "9f03297c85acd55eb63e50eda8d8f8ee02304343e2d9dfcff01d52a3488e1703" },
+]
 
 [country.ATG]
 iso = "AG"
@@ -117,6 +137,10 @@ sha256 = "b3ec596ddb740eb97e269c905c820d5bbd1211702b76d4936c9b861cce3b440e"
 strip = [" Parish", "Parish of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AG"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ATG/ADM1/geoBoundaries-ATG-ADM1.geojson", sha256 = "7eb826a22b947ca8b58db0f7a9aebd0226f5f5ee746b0031d7d803c05475dbc2" },
+]
 
 [country.AUS]
 iso = "AU"
@@ -128,6 +152,10 @@ sha256 = "ef7bf2caf4738afbfc7f7d498b7abab3a03c05222a0197cb22c15036761a4e70"
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AU"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AUS/ADM1/geoBoundaries-AUS-ADM1.geojson", sha256 = "5ab7e1203aa05d478eee2c660b062cff689ec22db5d4a59cdb9a05eadb879f66" },
+]
 
 [country.AUT]
 iso = "AT"
@@ -138,6 +166,10 @@ sha256 = "931b857f28f3e77796f0719e8bc49dba03d8330d47b7a4d1b1f765ee595e6a6c"
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AT"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AUT/ADM1/geoBoundaries-AUT-ADM1.geojson", sha256 = "53863a92b1ecbb9b9e7f16e5a627d964e021529764200fceee7824a651bbe805" },
+]
 
 [country.BEN]
 iso = "BJ"
@@ -148,6 +180,10 @@ sha256 = "7e27c022a49fcdb086dc7ddbef7ccde5103c2b469238129985cd40779a8d8e7b"
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BJ"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BEN/ADM1/geoBoundaries-BEN-ADM1.geojson", sha256 = "93aa29177354bb198e8ed790cd7ad50fd5d923e1e68340ea9d173ad767def34c" },
+]
 
 [country.BES]
 iso = "BQ"
@@ -168,6 +204,10 @@ sha256 = "adabc4e970df3a5984fb0d8be7052e28992ac3fcde08efa3153e869299301d39"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BG"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR/ADM1/geoBoundaries-BGR-ADM1.geojson", sha256 = "1389b262e316a9d90e3810d9e7304589b7a869a499c258bfd691f622167174f8" },
+]
 
 [country.BHR]
 iso = "BH"
@@ -189,6 +229,10 @@ sha256 = "8862d086385012d99a7a3626234a980074b5e2a55590b6e0919e37729582e34d"
 strip = [" Entity", "Entity of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BIH/ADM1/geoBoundaries-BIH-ADM1.geojson", sha256 = "023ddca4c4e1c69634e754eb2ab2a16683fa59d8af6cd03939e0f99962558ee2" },
+]
 
 [country.BLR]
 iso = "BY"
@@ -200,6 +244,10 @@ sha256 = "bb15c1f0cbad7ca1326cbb3f481e4741ba28ddc91edce5821454d728c6b7389f"
 strip = [" Oblast", "Oblast of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BY"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BLR/ADM1/geoBoundaries-BLR-ADM1.geojson", sha256 = "5a7e90b98165a9bea58ccd471b5d11a104bc120f25ccbb0713b8496b0f551cd0" },
+]
 
 [country.BLZ]
 iso = "BZ"
@@ -210,6 +258,10 @@ sha256 = "cb6afc5887a589e83a185af606929e4c7cf04294bdd7932dea74e47a80aa81c0"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BZ"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BLZ/ADM1/geoBoundaries-BLZ-ADM1.geojson", sha256 = "0de8513de5f287087b84da741ff8230ddaf21862e7059d6c80575ba3b4fdb366" },
+]
 
 [country.BOL]
 iso = "BO"
@@ -220,6 +272,10 @@ sha256 = "3c761b71a7d4654a7dec9ec480d7eb05aff2fc92780f0d350cade8fcb2eb003f"
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BO"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BOL/ADM1/geoBoundaries-BOL-ADM1.geojson", sha256 = "83cd85a2866d1525bd898d8523ac75408e98e430820db589fce886132a988041" },
+]
 
 [country.BRA]
 iso = "BR"
@@ -231,6 +287,10 @@ sha256 = "b9a06f3806a1a7bd518c184b4d7203af9c74cbd9217bea70b917ce6d412beba4"
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BR"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BRA/ADM1/geoBoundaries-BRA-ADM1.geojson", sha256 = "eca5406d4e79a8214b0154dd5bda3580531b39aa7d99d5c5165d1192b74e4695" },
+]
 
 [country.BRB]
 iso = "BB"
@@ -241,6 +301,10 @@ sha256 = "f1b7638dbc798b25f4ab576aa80157c868156d4ebbb81105ff9e793e631df768"
 strip = [" Parish", "Parish of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BB"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BRB/ADM1/geoBoundaries-BRB-ADM1.geojson", sha256 = "6272fe75388ebda975a6f5b477d77f75d5906d85a3623f5b00470e12015dd9af" },
+]
 
 [country.BRN]
 iso = "BN"
@@ -251,6 +315,10 @@ sha256 = "7bbaa1d94d1d578e74c3c2d056209da508dff94d0fb700d492b929b729b9eb01"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BN"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BRN/ADM1/geoBoundaries-BRN-ADM1.geojson", sha256 = "6e83fcced36417a7d7b52ae93cae0543c5dc61cffbbb9e6cdea9837b6029f5e4" },
+]
 
 [country.BTN]
 iso = "BT"
@@ -261,6 +329,10 @@ sha256 = "c74f325deef872f6fc3b962b4148a3a62cbabb5f62f5440baf47027ee8e33c3c"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BT"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BTN/ADM1/geoBoundaries-BTN-ADM1.geojson", sha256 = "40a5a0fb728db067a1f1d0925838da132f6b4def10af8b0af0175227403fd32e" },
+]
 
 [country.CAN]
 iso = "CA"
@@ -272,6 +344,10 @@ sha256 = "9896aa20ae1ede06deb6e021da26a3bd0ac59e15f8d68a33a9da39fbb38806ee"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CAN/ADM1/geoBoundaries-CAN-ADM1.geojson", sha256 = "9080392356a61ebc3f4e7da47d918f6a25033fe4fe0454045506259ece08b40d" },
+]
 
 [country.CHE]
 iso = "CH"
@@ -282,6 +358,10 @@ sha256 = "c0bffb8aafd2e446ef3f1ee83665bb9623d74ffd207b3e77fb0a944ac1406064"
 strip = [" Canton", "Canton of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CH"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CHE/ADM1/geoBoundaries-CHE-ADM1.geojson", sha256 = "c1933d4f011b7b008b573a5aa0a7e32a9c96eb5be7d7a761c78206a02f553887" },
+]
 
 [country.CHL]
 iso = "CL"
@@ -292,6 +372,10 @@ sha256 = "e1fbb3060648a70ff177db7dda0b0c21a58572972f4cc2736e87e01942035bc1"
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CL"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CHL/ADM1/geoBoundaries-CHL-ADM1.geojson", sha256 = "3efdc2c6ba101623c670adc5f98837e8d1d5eb3bd92505f4ea62a60929f178ce" },
+]
 
 [country.CIV]
 iso = "CI"
@@ -303,6 +387,10 @@ sha256 = "16312b73003df233167571b5d516b5cdd13781b24a3349815b7450d1641ae94d"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CI"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CIV/ADM1/geoBoundaries-CIV-ADM1.geojson", sha256 = "5d071544aace8d4d0b4859b22221ae598b88cb3b9565c761ef63d365e60b75f5" },
+]
 
 [country.CMR]
 iso = "CM"
@@ -313,6 +401,10 @@ sha256 = "b9f06cb9f86d68d3ad09e3c5973c948e0925989c44290062ee413d58eaf7e677"
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CMR/ADM1/geoBoundaries-CMR-ADM1.geojson", sha256 = "5285548cf80184085ad8b34933cf0bb56ebcfca21bb83388ed3becede168684d" },
+]
 
 [country.COD]
 iso = "CD"
@@ -335,6 +427,10 @@ sha256 = "355274d8bb6c24c124e541a890f4657e83120ac55f76e2224bd86c7053f2c144"
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CO"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/COL/ADM1/geoBoundaries-COL-ADM1.geojson", sha256 = "541dc1948a9fe40b1f7cc7c39e64d6afe4a62a3dcc77718cfe60a34aa462dc70" },
+]
 
 [country.COM]
 iso = "KM"
@@ -386,6 +482,10 @@ sha256 = "d13c3c2453bf9beaaf5632e8d205bd0cc3abdaebd8c4fdead2b023eb7099236e"
 strip = [" Land", "Land of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:DE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DEU/ADM1/geoBoundaries-DEU-ADM1.geojson", sha256 = "0457051923e93185e423b1c3290684dc74a2e42f7c3dcf9bf5f88ca2d6c9e0bf" },
+]
 
 [country.DJI]
 iso = "DJ"
@@ -397,6 +497,10 @@ sha256 = "5394801d9c6183a4ad1b07dae9457ba5b0d1d89253e16a5476616862c9d889eb"
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:DJ"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DJI/ADM1/geoBoundaries-DJI-ADM1.geojson", sha256 = "b25768ba40d0d0706c97048b821f9d8f950d76cdbd8643149bd3c1101d01cb93" },
+]
 
 [country.DMA]
 iso = "DM"
@@ -407,6 +511,10 @@ sha256 = "b946d5aeb44a2c64718edadac7d6e6bf8cb0102ebe0ac29fed4a042d16f0b8c5"
 strip = [" Parish", "Parish of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:DM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DMA/ADM1/geoBoundaries-DMA-ADM1.geojson", sha256 = "4e32ed1dba0d1b35e200925875f1399736d0c258a9dd998dbf9511f335816860" },
+]
 
 [country.DNK]
 iso = "DK"
@@ -417,6 +525,10 @@ sha256 = "a69593303000e444ce3105f63561fb118fa525f21de238bcd6b17fa7c5e38213"
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:DK"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DNK/ADM1/geoBoundaries-DNK-ADM1.geojson", sha256 = "207e170205eb3fc9708d3b843e58ea16ec103cbf83eb27cbcc3a20fb3efb8693" },
+]
 
 [country.ECU]
 iso = "EC"
@@ -427,6 +539,10 @@ sha256 = "092fe0f680192cce3c7dcd5268f3cc23bb8d4b76e255e2ff3b831a2d50f08d3f"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:EC"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ECU/ADM1/geoBoundaries-ECU-ADM1.geojson", sha256 = "a2027fd0b56cfe45d556257b877a3a2bb7a93e4e98d8d78336134d9859d29a9b" },
+]
 
 [country.EGY]
 iso = "EG"
@@ -468,6 +584,10 @@ count = 4
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:FM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/FSM/ADM1/geoBoundaries-FSM-ADM1.geojson", sha256 = "91ffe5f1fc840cdbd6f8af3cef080647f5858b88f00d891170541f681e0ec057" },
+]
 
 [country.GAB]
 iso = "GA"
@@ -477,6 +597,10 @@ count = 9
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:GA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GAB/ADM1/geoBoundaries-GAB-ADM1.geojson", sha256 = "15a3d8c9a72dcfd3355860a4e2706b196842798f657b232c400ace6f715904c5" },
+]
 
 [country.GBR]
 iso = "GB"
@@ -499,6 +623,10 @@ count = 12
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:GE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GEO/ADM1/geoBoundaries-GEO-ADM1.geojson", sha256 = "32a48ed3b42f0a587e423ff5c31de822847b0b9be0c0ee7c88f7f7032373e1e6" },
+]
 
 [country.GHA]
 iso = "GH"
@@ -527,6 +655,10 @@ count = 5
 strip = [" Municipality", "Municipality of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:GL"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GRL/ADM1/geoBoundaries-GRL-ADM1.geojson", sha256 = "62e4129ea17907c3e7b6701dd92c711bbeb6315c5832972c0fe09a9670311c96" },
+]
 
 [country.GTM]
 iso = "GT"
@@ -677,6 +809,10 @@ count = 36
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:IN"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM1/geoBoundaries-IND-ADM1.geojson", sha256 = "dd6318049544f0d13df2c66a53698e98be4f8b08c13916cce31933cf08dd4c40" },
+]
 
 [country.IRN]
 iso = "IR"
@@ -695,6 +831,10 @@ count = 6
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:IL"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ISR/ADM1/geoBoundaries-ISR-ADM1.geojson", sha256 = "cab8595674982f011bd4687d7bdd91202d7608ac9f57a62c5480f2d81326ce21" },
+]
 
 [country.JAM]
 iso = "JM"
@@ -713,6 +853,10 @@ count = 12
 strip = [" Governorate", "Governorate of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:JO"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/JOR/ADM1/geoBoundaries-JOR-ADM1.geojson", sha256 = "83335e97bcfd4d048c1149f8cff3cdb1bebe24e47443828b21f4cd10a9303962" },
+]
 
 [country.JPN]
 iso = "JP"
@@ -741,6 +885,10 @@ count = 47
 strip = [" County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:KE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KEN/ADM1/geoBoundaries-KEN-ADM1.geojson", sha256 = "5daff5ae86c21c1b1ade354d03e33941cb248e67f460c5d74aaa4290a4bc6112" },
+]
 
 [country.KGZ]
 iso = "KG"
@@ -789,6 +937,10 @@ count = 15
 strip = [" County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:LR"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBR/ADM1/geoBoundaries-LBR-ADM1.geojson", sha256 = "9df61072eeea3c3ae28ee8e0918d737a5545193cf30150aa14c625d9316fd104" },
+]
 
 [country.LCA]
 iso = "LC"
@@ -798,6 +950,10 @@ count = 10
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:LC"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LCA/ADM1/geoBoundaries-LCA-ADM1.geojson", sha256 = "989e113e3eff50067ceb3cf4a18b6fc9ac76daad01200810b7397dee1333812a" },
+]
 
 [country.LIE]
 iso = "LI"
@@ -867,6 +1023,10 @@ count = 37
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MD"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MDA/ADM1/geoBoundaries-MDA-ADM1.geojson", sha256 = "9846ae0b21629c96528a6fc8fb9a4f5de9a29130898c79ba91ee364f38b2bafb" },
+]
 
 [country.MEX]
 iso = "MX"
@@ -877,6 +1037,10 @@ count = 32
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MX"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MEX/ADM1/geoBoundaries-MEX-ADM1.geojson", sha256 = "489f1590e188721a988e4157169aaf15266f8d165cf441caf709f0a3c3f78fdf" },
+]
 
 [country.MKD]
 iso = "MK"
@@ -886,6 +1050,10 @@ count = 80
 strip = [" Municipality", "Municipality of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MK"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MKD/ADM1/geoBoundaries-MKD-ADM1.geojson", sha256 = "04d08b182bf3507df3c1117f0b01d0c6b89d35f50c2506397fa26c5968dbdbf4" },
+]
 
 [country.MLT]
 iso = "MT"
@@ -895,6 +1063,10 @@ count = 68
 strip = [" Local council", "Local council of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MT"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MLT/ADM1/geoBoundaries-MLT-ADM1.geojson", sha256 = "5138702f782e956d60c804326351d2eaa9a36e820f40772dd77386a50d2e0443" },
+]
 
 [country.MMR]
 iso = "MM"
@@ -905,6 +1077,10 @@ count = 15
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MMR/ADM1/geoBoundaries-MMR-ADM1.geojson", sha256 = "1b13fa9e9ededfdb39c86943b7757e49bd26c1d10c9b67fc894fdabb2676f03f" },
+]
 
 [country.MNE]
 iso = "ME"
@@ -943,6 +1119,10 @@ count = 15
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MR"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MRT/ADM1/geoBoundaries-MRT-ADM1.geojson", sha256 = "66753d9337644383cb0d8d27540e71f5669da86cc7ca1a8c71427322c329e7cf" },
+]
 
 [country.MYS]
 iso = "MY"
@@ -962,6 +1142,10 @@ count = 14
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NAM/ADM1/geoBoundaries-NAM-ADM1.geojson", sha256 = "b83c374334aec9cf1a00d980a154bee0761a7452fb031c2cd7ea4010c40e8aab" },
+]
 
 [country.NER]
 iso = "NE"
@@ -972,6 +1156,10 @@ count = 8
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NER/ADM1/geoBoundaries-NER-ADM1.geojson", sha256 = "338abb80200213819930fc7f0d877272e8ba3e26479fde42ee68c7f4ab640dc2" },
+]
 
 [country.NGA]
 iso = "NG"
@@ -982,6 +1170,10 @@ count = 37
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NG"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NGA/ADM1/geoBoundaries-NGA-ADM1.geojson", sha256 = "8ee6ff535c6b56ff4455dd45c851bde96b91870255a1176c55457dfb4b4fc8d7" },
+]
 
 [country.NIC]
 iso = "NI"
@@ -1050,6 +1242,10 @@ count = 7
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NP"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NPL/ADM1/geoBoundaries-NPL-ADM1.geojson", sha256 = "83d4b7dcbc65700ecf150ccf515c0487a1222d3b7a28103f3b5542b03f575965" },
+]
 
 [country.NRU]
 iso = "NR"
@@ -1059,6 +1255,10 @@ count = 14
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NR"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NRU/ADM1/geoBoundaries-NRU-ADM1.geojson", sha256 = "ab70a686d32ce0a5a4459cabbad8718718d34183cbccb4cf79721911bb3cea63" },
+]
 
 [country.NZL]
 iso = "NZ"
@@ -1069,6 +1269,10 @@ count = 17
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NZ"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NZL/ADM1/geoBoundaries-NZL-ADM1.geojson", sha256 = "fa1a6b966e1a3269848949b9f8719a668419baab2689ad6f749547427aba3ce7" },
+]
 
 [country.OMN]
 iso = "OM"
@@ -1088,6 +1292,10 @@ count = 7
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:PK"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PAK/ADM1/geoBoundaries-PAK-ADM1.geojson", sha256 = "5cc2d67a2ed6457265bbca15b285182b339c98ee94e9b3ecac1d67f40113d8ef" },
+]
 
 [country.PAN]
 iso = "PA"
@@ -1117,6 +1325,10 @@ count = 22
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:PG"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PNG/ADM1/geoBoundaries-PNG-ADM1.geojson", sha256 = "b3ca89e3d409fff65c9e1e2f1b7149e022152345251451ebb1ef1a068ef1bc74" },
+]
 
 [country.POL]
 iso = "PL"
@@ -1136,6 +1348,10 @@ count = 13
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:KP"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRK/ADM1/geoBoundaries-PRK-ADM1.geojson", sha256 = "b3dc2e7e1632f75ddf0560193513c06b2378d75ee4ec6fb3a1f69379c0261224" },
+]
 
 [country.PRY]
 iso = "PY"
@@ -1146,6 +1362,10 @@ count = 18
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:PY"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRY/ADM1/geoBoundaries-PRY-ADM1.geojson", sha256 = "038cc71e2bd65087ddba7279012185a30acf758180f7ed887b13a79be3e5a45f" },
+]
 
 [country.QAT]
 iso = "QA"
@@ -1155,6 +1375,10 @@ count = 8
 strip = [" Municipality", "Municipality of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:QA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/QAT/ADM1/geoBoundaries-QAT-ADM1.geojson", sha256 = "db60998ce27618617942bef7e29fd9d72800c507b96db3eac2fc8daee035fcc4" },
+]
 
 [country.ROU]
 iso = "RO"
@@ -1165,6 +1389,10 @@ count = 42
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:RO"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ROU/ADM1/geoBoundaries-ROU-ADM1.geojson", sha256 = "646f26fa9afc168ddc3575168102973c54cffcf5cb05cea84fc91c03497b31cb" },
+]
 
 [country.RUS]
 iso = "RU"
@@ -1185,6 +1413,10 @@ count = 5
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:RW"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/RWA/ADM1/geoBoundaries-RWA-ADM1.geojson", sha256 = "607030d186df49a9ca92cee0d69bffeb6150b9d693f30c7e2a2601448ec7f341" },
+]
 
 [country.SAU]
 iso = "SA"
@@ -1203,6 +1435,10 @@ count = 18
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SD"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SDN/ADM1/geoBoundaries-SDN-ADM1.geojson", sha256 = "374b782927cd044ae3e2e19d5629ab4c0dbb56632804f29a58f4a4809182f041" },
+]
 
 [country.SEN]
 iso = "SN"
@@ -1212,6 +1448,10 @@ count = 14
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SN"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SEN/ADM1/geoBoundaries-SEN-ADM1.geojson", sha256 = "598fa48e2158402074c2ae96870441d8803419db03f02cf872d464e166ad3b0b" },
+]
 
 [country.SHN]
 iso = "SH"
@@ -1231,6 +1471,10 @@ count = 10
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SB"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SLB/ADM1/geoBoundaries-SLB-ADM1.geojson", sha256 = "397ef5b68a8ce6355d4bb8713bcb94d7893129bc9d5c5ef1fb485f40bfc43760" },
+]
 
 [country.SLE]
 iso = "SL"
@@ -1241,6 +1485,10 @@ count = 5
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SL"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SLE/ADM1/geoBoundaries-SLE-ADM1.geojson", sha256 = "fbe538a51905232d595727c178313551be5ad6f6772e4c2701a3ec826ffe8986" },
+]
 
 [country.SLV]
 iso = "SV"
@@ -1277,6 +1525,10 @@ count = 10
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SS"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SSD/ADM1/geoBoundaries-SSD-ADM1.geojson", sha256 = "20703f650e20337983e340c47ea7aebc523706c2af6e6855301b154746a2a530" },
+]
 
 [country.SUR]
 iso = "SR"
@@ -1353,6 +1605,10 @@ count = 21
 strip = [" County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SWE/ADM1/geoBoundaries-SWE-ADM1.geojson", sha256 = "e06314cae95811a04c7700ef3c638fae9f91261fd8e5c2bb10cb0c0afa6d280f" },
+]
 
 [country.SWZ]
 iso = "SZ"
@@ -1371,6 +1627,10 @@ count = 14
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SY"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SYR/ADM1/geoBoundaries-SYR-ADM1.geojson", sha256 = "345b2866c6910160434d4efb95099e12e9f656d623601439432e83ac44430ffa" },
+]
 
 [country.TCD]
 iso = "TD"
@@ -1380,6 +1640,10 @@ count = 23
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TD"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TCD/ADM1/geoBoundaries-TCD-ADM1.geojson", sha256 = "9117fd5ac9bb0d299c91dcc390ebc2ca5b278422c653a9dbe9d3520d456f7710" },
+]
 
 [country.TGO]
 iso = "TG"
@@ -1409,6 +1673,10 @@ count = 6
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TKM/ADM1/geoBoundaries-TKM-ADM1.geojson", sha256 = "6bc273b509ea13b5465be912b5125b4f0dd70eebb636e06928976570a2e04143" },
+]
 
 [country.TON]
 iso = "TO"
@@ -1465,6 +1733,10 @@ count = 31
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TZ"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TZA/ADM1/geoBoundaries-TZA-ADM1.geojson", sha256 = "ef5d54a6f948f146b5c8832b6f0146159fc7dc3a0cfbf481440cb150778f6aef" },
+]
 
 [country.UKR]
 # By law. Kramatorsk has only stood in for it since 2014.
@@ -1527,6 +1799,10 @@ count = 25
 strip = [" State", "State of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:VE"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/VEN/ADM1/geoBoundaries-VEN-ADM1.geojson", sha256 = "a5ec15dcc04f6fcd6fd8d8a1a34230039ae1786c1b9dd99cd864c0658c7ad2db" },
+]
 
 [country.VNM]
 iso = "VN"
@@ -1569,6 +1845,10 @@ count = 11
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:WS"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/WSM/ADM1/geoBoundaries-WSM-ADM1.geojson", sha256 = "0db2bc5dd5fea0002c96bff81962c3b3e60a39b7cf9b354c0fa6276121b874b6" },
+]
 
 [country.YEM]
 iso = "YE"
@@ -1588,6 +1868,10 @@ count = 9
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZA"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ZAF/ADM1/geoBoundaries-ZAF-ADM1.geojson", sha256 = "f616d51b9cdb38b464cf1fa6144ab68f58c321b515054bcda1940f1b62273685" },
+]
 
 [country.ZMB]
 iso = "ZM"
@@ -1597,6 +1881,10 @@ count = 10
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZM"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ZMB/ADM1/geoBoundaries-ZMB-ADM1.geojson", sha256 = "834e08c023e9269b7e620604c45e12dfe29d26a966f72b88e2c58c77c50672d9" },
+]
 
 [country.ZWE]
 iso = "ZW"
@@ -1606,3 +1894,7 @@ count = 10
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZW"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ZWE/ADM1/geoBoundaries-ZWE-ADM1.geojson", sha256 = "4932fae5e633730667e0c6de3bbfecfb25bd676c0b9b70dee8a9b1bb6097be33" },
+]

@@ -57,6 +57,9 @@ pub struct Country {
     /// ISO does not have begin with an x after the country.
     #[serde(default)]
     pub relations: BTreeMap<String, u64>,
+    /// New units that OpenStreetMap does not have yet, by code: the codes of the smaller ones that they join.
+    #[serde(default)]
+    pub join: BTreeMap<String, Vec<String>>,
     /// What most of its units are, such as "province".
     pub kind: String,
     /// What the others are, by code.
@@ -209,6 +212,25 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
         ensure!(is_there, "{key} drops {}, which is not there", dropped.code);
         units.retain(|u| u.code != dropped.code);
     }
+    for (code, parts) in &country.join {
+        for part in parts {
+            ensure!(
+                units.iter().any(|u| u.code == *part),
+                "{key} joins {part}, which is not there"
+            );
+        }
+        let (joined, rest): (Vec<_>, Vec<_>) =
+            units.into_iter().partition(|u| parts.contains(&u.code));
+        units = rest;
+        units.push(Unit {
+            code: code.clone(),
+            name: String::new(),
+            local: String::new(),
+            qid: String::new(),
+            geom: geo::unary_union(joined.iter().map(|u| &u.geom)),
+        });
+    }
+    units.sort_by(|a, b| a.code.cmp(&b.code));
     for (code, qid) in &country.wikidata {
         let unit = units.iter_mut().find(|u| u.code == *code);
         unit.with_context(|| format!("{key} has no {code}"))?.qid = qid.clone();
@@ -542,6 +564,27 @@ source = "https://example.org/tiny"
         let units = counted("AAA", &country, vec![unit("AA-1"), unit("AA-2")]).unwrap();
         assert_eq!([&units[0].qid, &units[1].qid], ["Q7", "Q1"]);
         assert!(counted("AAA", &country, vec![unit("AA-2")]).is_err(), "there is no such unit");
+    }
+
+    #[test]
+    fn a_new_unit_can_be_joined_from_smaller_ones() {
+        let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
+        let parts = ["AA-1", "AA-2"].map(String::from).to_vec();
+        country.join.insert("AA-xW".into(), parts);
+        country.names.insert("AA-xW".into(), "West".into());
+        country.wikidata.insert("AA-xW".into(), "Q9".into());
+        let square = |code: &str, x: f64| Unit {
+            geom: MultiPolygon(vec![geo::Rect::new((x, 0.0), (x + 1.0, 1.0)).to_polygon()]),
+            ..unit(code)
+        };
+        let units = vec![square("AA-1", 0.0), square("AA-2", 1.0), square("AA-3", 2.0)];
+        let joined = counted("AAA", &country, units.clone()).unwrap();
+        let codes: Vec<&str> = joined.iter().map(|u| u.code.as_str()).collect();
+        assert_eq!(codes, ["AA-3", "AA-xW"]);
+        assert_eq!((joined[1].geom.0.len(), joined[1].qid.as_str()), (1, "Q9"));
+        assert!((geo::Area::unsigned_area(&joined[1].geom) - 2.0).abs() < 1e-9);
+        let error = counted("AAA", &country, units[1..].to_vec()).unwrap_err().to_string();
+        assert!(error.contains("AA-1"), "{error}");
     }
 
     #[test]
