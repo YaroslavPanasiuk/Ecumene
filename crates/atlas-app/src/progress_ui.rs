@@ -5,7 +5,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use atlas_core::continents::Continent;
 use atlas_core::lists::CountryList;
-use atlas_core::progress::Step;
+use atlas_core::progress::{FULL, Level, Step};
 use atlas_core::ready::Ready;
 use atlas_core::setup::{Catalog, Setup, Topic};
 use gtk::{gdk, glib};
@@ -14,17 +14,29 @@ use crate::game_menu::{continent_name, topic_name};
 use crate::i18n::{tr, trf};
 use crate::map::colors::Theme;
 
-/// Nothing stands for a country that has no question.
-pub fn step_name(step: Option<Step>) -> String {
+fn step_name(step: Step) -> String {
     match step {
         // Translators: how well the player knows a country: no question about it was answered yet.
-        Some(Step::NotAsked) => tr("Not asked"),
+        Step::NotAsked => tr("Not asked"),
         // Translators: how well the player knows a country: it needs practice.
-        Some(Step::Practise) => tr("Practise"),
-        // Translators: how well the player knows a country: some answers were right.
-        Some(Step::Learning) => tr("Learning"),
+        Step::Practise => tr("Practise"),
+        // Translators: how well the player knows a country: several answers were right.
+        Step::Learning => tr("Learning"),
         // Translators: how well the player knows a country: well.
-        Some(Step::Known) => tr("Known"),
+        Step::Known => tr("Known"),
+    }
+}
+
+/// The step with the exact score. Nothing stands for a country that has no question.
+pub fn level_text(level: Option<Level>) -> String {
+    match level {
+        Some(level @ Level::Asked(score)) => {
+            let parts = [&step_name(level.step()), &score.to_string(), &FULL.to_string()];
+            // Translators: how well the player knows a country, then the score and the highest one:
+            // "Learning, 6 of 10".
+            trf("{}, {} of {}", &parts.map(String::as_str))
+        }
+        Some(level) => step_name(level.step()),
         // Translators: a country that has, for example, no flag of its own to ask about.
         None => tr("No question"),
     }
@@ -85,13 +97,14 @@ impl Panel {
         chosen.unwrap_or(Topic::Location)
     }
 
-    /// Counts the countries of each step, except those without a question. Without steps, there is nothing
+    /// Counts the countries of each step, except those without a question. Without levels, there is nothing
     /// to explain.
-    pub fn show(&self, steps: Option<&[Option<Step>]>) {
-        self.root.set_visible(steps.is_some());
+    pub fn show(&self, levels: Option<&[Option<Level>]>) {
+        self.root.set_visible(levels.is_some());
         for (step, label) in Step::ALL.into_iter().zip(&self.labels) {
-            let count = steps.unwrap_or_default().iter().filter(|s| **s == Some(step)).count();
-            label.set_label(&format!("{} {count}", step_name(Some(step))));
+            let asked = levels.unwrap_or_default().iter().flatten();
+            let count = asked.filter(|level| level.step() == step).count();
+            label.set_label(&format!("{} {count}", step_name(step)));
         }
     }
 
@@ -108,20 +121,26 @@ impl Panel {
     }
 }
 
-/// Has the same colour as countries on the map.
+/// Has the same colours as countries on the map: a stripe for every level of the step.
 fn swatch(step: Step) -> gtk::DrawingArea {
     let swatch = gtk::DrawingArea::builder()
-        .content_width(18)
+        .content_width(36)
         .content_height(12)
         .valign(gtk::Align::Center)
         .css_classes(["swatch", "step"])
         .overflow(gtk::Overflow::Hidden)
         .build();
-    swatch.set_draw_func(move |swatch, cairo, _, _| {
-        let color = Theme::of(swatch).step(step);
-        cairo.set_source_rgb(color.0.into(), color.1.into(), color.2.into());
-        if let Err(error) = cairo.paint() {
-            glib::g_warning!("ecumene", "cannot draw the legend: {error}");
+    swatch.set_draw_func(move |swatch, cairo, width, height| {
+        let theme = Theme::of(swatch);
+        let levels = step.levels();
+        let stripe = f64::from(width) / levels.len() as f64;
+        for (i, level) in levels.into_iter().enumerate() {
+            let color = theme.level(level);
+            cairo.set_source_rgb(color.0.into(), color.1.into(), color.2.into());
+            cairo.rectangle(i as f64 * stripe, 0.0, stripe, height.into());
+            if let Err(error) = cairo.fill() {
+                glib::g_warning!("ecumene", "cannot draw the legend: {error}");
+            }
         }
     });
     let redraw = glib::clone!(
@@ -186,12 +205,12 @@ impl Popover {
         (x, y): (f32, f32),
         name: &str,
         topic: Topic,
-        step: Option<Step>,
+        level: Option<Level>,
         offers: Vec<(Continent, Setup)>,
     ) {
         self.name.set_label(name);
-        // Translators: what the player is asked about, then how well they know it: "Flag: Learning".
-        self.line.set_label(&trf("{}: {}", &[&topic_name(topic), &step_name(step)]));
+        // Translators: what the player is asked about, then how well they know it: "Flag: Learning, 6 of 10".
+        self.line.set_label(&trf("{}: {}", &[&topic_name(topic), &level_text(level)]));
         while let Some(button) = self.buttons.first_child() {
             self.buttons.remove(&button);
         }
@@ -235,6 +254,17 @@ impl Popover {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_score_is_told() {
+        assert_eq!(level_text(Some(Level::Asked(6))), "Learning, 6 of 10");
+        assert_eq!(level_text(Some(Level::Asked(0))), "Practise, 0 of 10");
+        assert_eq!(level_text(Some(Level::Asked(10))), "Known, 10 of 10");
+        assert_eq!(
+            [level_text(Some(Level::NotAsked)), level_text(None)],
+            ["Not asked", "No question"]
+        );
+    }
 
     #[test]
     fn a_country_offers_its_continents() {

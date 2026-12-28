@@ -137,11 +137,6 @@ pub fn levels(world: &World, topic: Topic, progress: &Progress) -> Vec<Option<Le
     places.map(|place| can_ask(world, place, topic).then(|| level(&place.key))).collect()
 }
 
-/// The steps of `levels`.
-pub fn steps(world: &World, topic: Topic, progress: &Progress) -> Vec<Option<Step>> {
-    levels(world, topic, progress).into_iter().map(|level| level.map(Level::step)).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
