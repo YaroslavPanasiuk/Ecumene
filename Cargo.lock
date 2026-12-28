@@ -109,6 +109,7 @@ dependencies = [
  "postcard",
  "rstar",
  "serde",
+ "serde_json",
  "unicode-normalization",
  "zstd",
 ]

@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::geography::{Feature, FeatureId, Group, Kind};
 use crate::model::{Place, PlaceId, World};
-use crate::progress::{self, Progress};
+use crate::progress::{self, FULL, Progress};
 use crate::setup::{Catalog, Pick, Setup, Topic, same_flag};
 use crate::spatial::Click;
 use crate::thing::Thing;
@@ -110,7 +110,7 @@ impl Game {
         match setup.pick {
             Pick::Random | Pick::Mistakes => shuffle(&mut drawn, seed),
             Pick::WeakFirst => draw(&mut drawn, seed, |(thing, topic)| {
-                weight(progress.confidence(&id(world, *thing, *topic)))
+                weight(progress.score(&id(world, *thing, *topic)))
             }),
         }
         drawn.truncate(setup.limited(drawn.len()));
@@ -403,9 +403,9 @@ fn shuffle<T>(items: &mut [T], seed: u64) {
     }
 }
 
-/// How likely a question is to come next: ten times as likely if it is unknown as if it is well known.
-fn weight(confidence: f64) -> f64 {
-    1.0 - 0.9 * confidence
+/// How likely a question is to come next: ten times as likely if it is unknown as if it is known.
+fn weight(score: u8) -> f64 {
+    1.0 - 0.9 * f64::from(score) / f64::from(FULL)
 }
 
 /// Orders items as if each next one were drawn from the rest by its weight, which is above 0. This is the
@@ -747,7 +747,7 @@ mod tests {
     fn weak_spots_tend_to_come_first() {
         let mut progress = Progress::default();
         for id in ["find-places:KEN", "find-places:TZA", "find-places:FRA"] {
-            (0..20).for_each(|_| progress.note(id, true, 0));
+            (0..10).for_each(|_| progress.note(id, true, 0));
         }
         let weak = Setup { pick: Pick::WeakFirst, limit: Some(1), ..setup(&[Topic::Location]) };
         let firsts =
