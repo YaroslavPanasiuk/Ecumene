@@ -62,7 +62,7 @@ pub struct Input<'a> {
     pub fitted: &'a Fitted,
     /// By Wikidata id.
     pub facts: &'a HashMap<String, Subdivision>,
-    /// Of each unit with the second source, from `shares`.
+    /// Of each unit with other borders, from `best_shares`.
     pub shares: &'a [f64],
 }
 
@@ -186,6 +186,17 @@ pub fn shares(geoms: &[MultiPolygon<f64>], second: &[MultiPolygon<f64>]) -> Vec<
     geoms.iter().map(share).collect()
 }
 
+/// The shares with whichever source fits each shape best.
+pub fn best_shares(geoms: &[MultiPolygon<f64>], sources: &[Vec<MultiPolygon<f64>>]) -> Vec<f64> {
+    let mut best = vec![0.0; geoms.len()];
+    for source in sources {
+        for (best, share) in best.iter_mut().zip(shares(geoms, source)) {
+            *best = share.max(*best);
+        }
+    }
+    best
+}
+
 #[derive(Deserialize)]
 struct Collection {
     features: Vec<Feature>,
@@ -256,7 +267,7 @@ mod tests {
             strip = [" Province"]
             reason = "r"
             source = "s"
-            second = { kind = "natural-earth", url = "u", sha256 = "0" }"#;
+            second = [{ kind = "natural-earth", url = "u", sha256 = "0" }]"#;
         let country = read_list(text).unwrap().country.remove("AAA").unwrap();
         let geoms = vec![area([0.0, 0.0, 1.0, 1.0]), area([1.0, 0.0, 2.0, 1.0])];
         let unit = |i: usize, name: &str| Unit {
@@ -459,6 +470,16 @@ mod tests {
         assert!((shares[0] - 0.8).abs() < 1e-6, "{shares:?}");
         assert!((shares[1] - 1.0 / 1.2).abs() < 1e-3, "{shares:?}");
         assert_eq!(super::shares(&good().fitted.geoms, &[]), [0.0, 0.0]);
+    }
+
+    #[test]
+    fn the_source_that_fits_best_counts() {
+        let geoms = good().fitted.geoms;
+        let first = vec![geoms[0].clone(), area([1.5, 0.0, 2.0, 1.0])];
+        let second = vec![area([0.5, 0.0, 1.0, 1.0]), geoms[1].clone()];
+        let shares = best_shares(&geoms, &[first, second]);
+        assert!(shares.iter().all(|s| (s - 1.0).abs() < 1e-6), "{shares:?}");
+        assert_eq!(best_shares(&geoms, &[]), [0.0, 0.0]);
     }
 
     #[test]

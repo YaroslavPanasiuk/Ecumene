@@ -50,7 +50,8 @@ pub struct Country {
     /// space. The first that fits counts.
     #[serde(default)]
     pub strip: Vec<String>,
-    pub second: Second,
+    /// Other borders. A unit has to fit those of one source.
+    pub second: Vec<Second>,
     #[serde(default)]
     pub approve: Vec<Approved>,
     pub reason: String,
@@ -148,8 +149,10 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     let Asked { units, facts } = asked;
     let fitted = fit::fit(shape, &units)?;
     ensure!(fit::is_exact(shape, &fitted, 1e-4), "the units do not fill the country");
-    let second = checks::second(&country.second, &country.iso, shape, cache_dir())?;
-    let shares = checks::shares(&fitted.geoms, &second);
+    let second = country.second.iter();
+    let second = second.map(|s| checks::second(s, &country.iso, shape, cache_dir()));
+    let second = second.collect::<Result<Vec<_>>>()?;
+    let shares = checks::best_shares(&fitted.geoms, &second);
     let input =
         checks::Input { country, units: &units, fitted: &fitted, facts: &facts, shares: &shares };
     let findings = checks::check(&input)?;
@@ -167,7 +170,7 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
         names,
         facts,
         findings,
-        second,
+        second: second.into_iter().flatten().collect(),
         shares,
         neighbours: built.neighbours,
         points,
@@ -222,7 +225,7 @@ level = "4"
 count = 2
 reason = "Eastern half"
 source = "https://example.org/list"
-[country.AAA.second]
+[[country.AAA.second]]
 kind = "geoboundaries"
 url = "https://example.org/aaa.geojson"
 sha256 = "00"

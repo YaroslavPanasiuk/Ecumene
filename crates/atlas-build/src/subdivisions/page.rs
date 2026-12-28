@@ -221,8 +221,8 @@ text { font-size: 10px; text-anchor: middle; pointer-events: none }
 
 const CREDITS: &str = "<hr>
 <p>Coloured: borders © OpenStreetMap contributors, under the Open Database License, cut to the countries of Natural Earth.
-Dashed red, only to compare: Natural Earth; geoBoundaries for Latvia (Geoportal of Latvia) and the United Kingdom
-(Eurostat); © EuroGeographics for the administrative boundaries of Slovenia. Facts: Wikidata.</p>
+Dashed red, only to compare: Natural Earth; geoBoundaries for Latvia (Geoportal of Latvia), Norway (Kartverket),
+the United Kingdom (Eurostat) and Vietnam (Wikipedia); © EuroGeographics for the administrative boundaries of Slovenia. Facts: Wikidata.</p>
 ";
 
 #[cfg(test)]

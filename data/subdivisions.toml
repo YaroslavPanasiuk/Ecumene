@@ -10,9 +10,9 @@ count = 4
 sha256 = "17855466d4437efa354a49c9b1b04a2566e30b7158ba9f5ab1cd6e55f64cee73"
 reason = "The four countries. The districts below them are of several kinds and do not have one level"
 source = "https://en.wikipedia.org/wiki/Countries_of_the_United_Kingdom"
-second.kind = "geoboundaries"
-second.url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GBR/ADM1/geoBoundaries-GBR-ADM1.geojson"
-second.sha256 = "410d0924148419fe87cce4245b3a4565844c2f3e81653cf868509108d86834a9"
+second = [
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GBR/ADM1/geoBoundaries-GBR-ADM1.geojson", sha256 = "410d0924148419fe87cce4245b3a4565844c2f3e81653cf868509108d86834a9" },
+]
 
 [country.IDN]
 wikidata = { "ID-SU" = "Q2140" }
@@ -22,9 +22,81 @@ count = 38
 sha256 = "6ff6d1e345863e72e6787468c65c3e5638aad9b7af6faa549d60d2d0632e9672"
 reason = "The provinces. ISO's top level is seven groups of islands without a government"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Indonesia"
-second.kind = "natural-earth"
-second.url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson"
-second.sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+]
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PA"
+reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
+source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PE"
+reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
+source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PS"
+reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
+source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PT"
+reason = "Papua was split into four in 2022. Together they share 99% with its border from before"
+source = "https://en.wikipedia.org/wiki/Western_New_Guinea"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PB"
+reason = "West Papua was split into two in 2022. Together they share 96% with its border from before"
+source = "https://en.wikipedia.org/wiki/Southwest_Papua"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-PD"
+reason = "West Papua was split into two in 2022. Together they share 96% with its border from before"
+source = "https://en.wikipedia.org/wiki/Southwest_Papua"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-KI"
+reason = "North Kalimantan was split from East Kalimantan in 2012. Together they share 98% with the border from before"
+source = "https://en.wikipedia.org/wiki/North_Kalimantan"
+
+[[country.IDN.approve]]
+check = "shape"
+unit = "ID-KU"
+reason = "North Kalimantan was split from East Kalimantan in 2012. Together they share 98% with the border from before"
+source = "https://en.wikipedia.org/wiki/North_Kalimantan"
+
+[[country.IDN.approve]]
+check = "area"
+unit = "ID-PE"
+reason = "Wikidata is wrong: it has 52,506 km²"
+source = "https://en.wikipedia.org/wiki/Highland_Papua"
+
+[[country.IDN.approve]]
+check = "area"
+unit = "ID-PS"
+reason = "It has 117,849 km², which fits"
+source = "https://en.wikipedia.org/wiki/South_Papua"
+
+[[country.IDN.approve]]
+check = "area"
+unit = "ID-PT"
+reason = "It has 61,080 km², which fits"
+source = "https://en.wikipedia.org/wiki/Central_Papua"
+
+[[country.IDN.approve]]
+check = "area"
+unit = "ID-RI"
+reason = "Sources differ about its area. Natural Earth has the same border, 96% shared"
+source = "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/"
 
 [country.LVA]
 iso = "LV"
@@ -34,9 +106,27 @@ sha256 = "91e1ca5ca14aaf22dcab10ae5254d2e922b8e3d566fb57e36dd6734e4d3c0f0a"
 strip = [" Municipality"]
 reason = "The municipalities and state cities, since Varakļāni joined Madona in 2025"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
-second.kind = "geoboundaries"
-second.url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson"
-second.sha256 = "130acd13fcc02e82f8cf04b1000a10b6c36ac2fe5621a079aa8e2e0e3b468274"
+second = [
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson", sha256 = "130acd13fcc02e82f8cf04b1000a10b6c36ac2fe5621a079aa8e2e0e3b468274" },
+]
+
+[[country.LVA.approve]]
+check = "capital"
+unit = "LV-041"
+reason = "Its seat is the state city Jelgava, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
+
+[[country.LVA.approve]]
+check = "capital"
+unit = "LV-106"
+reason = "Its seat is the state city Ventspils, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
+
+[[country.LVA.approve]]
+check = "capital"
+unit = "LV-111"
+reason = "Its seat is the state city Daugavpils, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
 
 [country.NOR]
 iso = "NO"
@@ -45,9 +135,10 @@ count = 15
 sha256 = "cf3d47784533ca203d673d62567d7b5a776ca214f68645892b6563f75d27e117"
 reason = "The counties since 2024, when three were split again"
 source = "https://en.wikipedia.org/wiki/Counties_of_Norway"
-second.kind = "natural-earth"
-second.url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson"
-second.sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NOR/ADM1/geoBoundaries-NOR-ADM1.geojson", sha256 = "39225621ff133d484f97f660bfeaff69822750826a97d18110259c3e76cf7072" },
+]
 
 [[country.NOR.drop]]
 code = "NO-21"
@@ -59,7 +150,32 @@ code = "NO-22"
 reason = "Jan Mayen is in a place of its own on the map, SJM"
 source = "https://en.wikipedia.org/wiki/Jan_Mayen"
 
+[[country.NOR.approve]]
+check = "capital"
+unit = "NO-32"
+reason = "Its seat is in Oslo, which is a county of its own"
+source = "https://en.wikipedia.org/wiki/Akershus"
+
+[[country.NOR.approve]]
+check = "capital"
+unit = "NO-18"
+reason = "Bodø is by the sea, where the coast of the map is simpler than it is"
+source = "https://en.wikipedia.org/wiki/Bodø"
+
+[[country.NOR.approve]]
+check = "capital"
+unit = "NO-55"
+reason = "Tromsø is by the sea, where the coast of the map is simpler than it is"
+source = "https://en.wikipedia.org/wiki/Tromsø"
+
+[[country.NOR.approve]]
+check = "capital"
+unit = "NO-56"
+reason = "Vadsø is by the sea, where the coast of the map is simpler than it is"
+source = "https://en.wikipedia.org/wiki/Vadsø"
+
 [country.SVN]
+names = { "SI-135" = "Videm" }
 iso = "SI"
 level = "8"
 count = 212
@@ -67,9 +183,39 @@ sha256 = "fe5829316a6208c8394847761e94bb7f11bfebe1f6df27986a3d1656de9d9c80"
 strip = ["City Municipality of ", "Municipality of ", " City Municipality", " Municipality"]
 reason = "The municipalities. There is no government between them and the state"
 source = "https://en.wikipedia.org/wiki/Municipalities_of_Slovenia"
-second.kind = "eurostat"
-second.url = "https://gisco-services.ec.europa.eu/distribution/v2/lau/geojson/LAU_RG_01M_2023_4326.geojson"
-second.sha256 = "c0636cb1010ea5e1c6b336c60a469af80d7919033ccfac35a4aa4bdddf100e29"
+second = [
+  { kind = "eurostat", url = "https://gisco-services.ec.europa.eu/distribution/v2/lau/geojson/LAU_RG_01M_2023_4326.geojson", sha256 = "c0636cb1010ea5e1c6b336c60a469af80d7919033ccfac35a4aa4bdddf100e29" },
+]
+
+[[country.SVN.approve]]
+check = "area"
+unit = "SI-028"
+reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
+source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
+
+[[country.SVN.approve]]
+check = "area"
+unit = "SI-054"
+reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
+source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
+
+[[country.SVN.approve]]
+check = "area"
+unit = "SI-079"
+reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
+source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
+
+[[country.SVN.approve]]
+check = "area"
+unit = "SI-085"
+reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
+source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
+
+[[country.SVN.approve]]
+check = "area"
+unit = "SI-130"
+reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
+source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
 [country.UKR]
 wikidata = { "UA-40" = "Q7525" }
@@ -80,9 +226,27 @@ sha256 = "064e73b3e2c00dec82efc6bfdfd807cb56f7beea7a6b325f6212b4afd84a0426"
 strip = [" Oblast"]
 reason = "24 oblasts, the Autonomous Republic of Crimea, Kyiv and Sevastopol"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Ukraine"
-second.kind = "natural-earth"
-second.url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson"
-second.sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+]
+
+[[country.UKR.approve]]
+check = "capital"
+unit = "UA-32"
+reason = "Its seat is in Kyiv, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Kyiv_Oblast"
+
+[[country.UKR.approve]]
+check = "shape"
+unit = "UA-30"
+reason = "Natural Earth draws the city roughly. Its area fits, and with the oblast it shares 96%"
+source = "https://en.wikipedia.org/wiki/Kyiv"
+
+[[country.UKR.approve]]
+check = "shape"
+unit = "UA-40"
+reason = "Natural Earth draws the city roughly. Its area fits, and with Crimea it shares 99%"
+source = "https://en.wikipedia.org/wiki/Sevastopol"
 
 [country.VNM]
 iso = "VN"
@@ -92,6 +256,7 @@ sha256 = "85bcec47c471aa7190591551cc4db6d6f9f739c433b577ae4981c49e77940c29"
 strip = [" Province"]
 reason = "The provinces and municipalities since the reform of 2025, which merged 63 into 34"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Vietnam"
-second.kind = "natural-earth"
-second.url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson"
-second.sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/VNM/ADM1/geoBoundaries-VNM-ADM1.geojson", sha256 = "78ef56d20c555ec9ed39a9d8fb69004fb4eb02080ca26ec0ab08f45827a25eca" },
+]
