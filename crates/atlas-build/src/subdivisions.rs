@@ -14,7 +14,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, ensure};
 use atlas_core::subdivisions::{Entry, Index, State, encode};
-use geo::MultiPolygon;
+use geo::{MultiPolygon, Simplify};
 use serde::Deserialize;
 
 use crate::corrections::PlaceDraft;
@@ -243,7 +243,7 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
 }
 
 /// How many countries are built at once.
-const THREADS: usize = 5;
+const THREADS: usize = 7;
 /// Countries ask Wikidata one after another, each a few things at once, which is what it allows.
 static NETWORK: Mutex<()> = Mutex::new(());
 
@@ -271,8 +271,26 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     let second = second.map(|s| checks::second(s, &country.iso, shape, cache_dir()));
     let second = second.collect::<Result<Vec<_>>>()?;
     let shares = checks::best_shares(&fitted.geoms, &second);
-    let input =
-        checks::Input { country, units: &units, fitted: &fitted, facts: &facts, shares: &shares };
+    // Only a hint, for which less detail does, and it takes a tenth of the time.
+    let rough = |geoms: &Vec<MultiPolygon<f64>>| -> Vec<MultiPolygon<f64>> {
+        geoms.iter().map(|g| g.simplify(0.003)).collect()
+    };
+    let is_bad = |share: &f64| *share < checks::LEAST_SHARE;
+    let has_bad = shares.iter().any(is_bad);
+    let rough_units = if has_bad { rough(&fitted.geoms) } else { vec![] };
+    let rough_second: Vec<_> = if has_bad { second.iter().map(rough).collect() } else { vec![] };
+    let together = |(i, share): (usize, &f64)| {
+        is_bad(share).then(|| checks::together(i, &rough_units, &rough_second)).flatten()
+    };
+    let together: Vec<_> = shares.iter().enumerate().map(together).collect();
+    let input = checks::Input {
+        country,
+        units: &units,
+        fitted: &fitted,
+        facts: &facts,
+        shares: &shares,
+        together: &together,
+    };
     let findings = checks::check(&input)?;
     let names = units.iter().map(|unit| checks::name(unit, &input)).collect();
     let capitals = units.iter().map(|u| checks::capital(u, country, facts.get(&u.qid))).collect();

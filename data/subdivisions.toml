@@ -59,6 +59,41 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AFG/ADM1/geoBoundaries-AFG-ADM1.geojson", sha256 = "32982f17a1c8562201f74fe71bd7600770f19b913d9a8d6407ab0674a81fa87b" },
 ]
 
+[[country.AFG.approve]]
+check = "area"
+unit = "AF-BAM"
+amount = 26.2
+reason = "The number of its article fits: 18,029 km²"
+source = "https://en.wikipedia.org/wiki/Bamyan_Province"
+
+[[country.AFG.approve]]
+check = "area"
+unit = "AF-GHO"
+amount = 913.8
+reason = "The number of its article fits: 36,657 km²"
+source = "https://en.wikipedia.org/wiki/Ghor_Province"
+
+[[country.AFG.approve]]
+check = "area"
+unit = "AF-LOG"
+amount = 13.3
+reason = "The number of its article fits: 4,568 km²"
+source = "https://en.wikipedia.org/wiki/Logar_Province"
+
+[[country.AFG.approve]]
+check = "area"
+unit = "AF-PIA"
+amount = 17.5
+reason = "The number of its article fits: 5,583 km²"
+source = "https://en.wikipedia.org/wiki/Paktia_Province"
+
+[[country.AFG.approve]]
+check = "area"
+unit = "AF-SAM"
+amount = 14.9
+reason = "The number of its article fits: 13,438 km²"
+source = "https://en.wikipedia.org/wiki/Samangan_Province"
+
 [country.ALB]
 iso = "AL"
 level = "6"
@@ -73,6 +108,13 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ALB/ADM1/geoBoundaries-ALB-ADM1.geojson", sha256 = "4e1719493f7043433c71709266480befc0e91795059fc8c6256000ea8a143e20" },
 ]
 
+[[country.ALB.approve]]
+check = "area"
+unit = "AL-03"
+amount = 276.6
+reason = "The number of its article fits: 3,199 km²"
+source = "https://en.wikipedia.org/wiki/Elbasan_County"
+
 [country.AND]
 iso = "AD"
 level = "7"
@@ -86,6 +128,13 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AND/ADM1/geoBoundaries-AND-ADM1.geojson", sha256 = "e115549bf34ea7a3e745ce972f549948a2f34ea0d7e2c6c486dc0f56c7328a70" },
 ]
+
+[[country.AND.approve]]
+check = "area"
+unit = "AD-02"
+amount = 10.1
+reason = "The number of its article fits: 121 km²"
+source = "https://en.wikipedia.org/wiki/Canillo"
 
 [country.ARE]
 iso = "AE"
@@ -172,6 +221,7 @@ second = [
 ]
 
 [country.BEN]
+capitals = { "BJ-KO" = "Aplahoué" }
 iso = "BJ"
 level = "4"
 kind = "department"
@@ -208,6 +258,12 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGR/ADM1/geoBoundaries-BGR-ADM1.geojson", sha256 = "1389b262e316a9d90e3810d9e7304589b7a869a499c258bfd691f622167174f8" },
 ]
+
+[[country.BGR.approve]]
+check = "capital"
+unit = "BG-23"
+reason = "Its seat is in Sofia City Province, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Sofia_Province"
 
 [country.BHR]
 iso = "BH"
@@ -248,6 +304,12 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BLR/ADM1/geoBoundaries-BLR-ADM1.geojson", sha256 = "5a7e90b98165a9bea58ccd471b5d11a104bc120f25ccbb0713b8496b0f551cd0" },
 ]
+
+[[country.BLR.approve]]
+check = "capital"
+unit = "BY-MI"
+reason = "Its seat is in Minsk, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Minsk_region"
 
 [country.BLZ]
 iso = "BZ"
@@ -334,6 +396,48 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BTN/ADM1/geoBoundaries-BTN-ADM1.geojson", sha256 = "40a5a0fb728db067a1f1d0925838da132f6b4def10af8b0af0175227403fd32e" },
 ]
 
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-11"
+amount = 20.7
+reason = "The number of its article fits: 1,293 km²"
+source = "https://en.wikipedia.org/wiki/Paro_District"
+
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-22"
+amount = 26.2
+reason = "The number of its article fits: 1,713 km²"
+source = "https://en.wikipedia.org/wiki/Dagana_District"
+
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-23"
+amount = 31.5
+reason = "The number of its article fits: 1,110 km²"
+source = "https://en.wikipedia.org/wiki/Punakha_District"
+
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-34"
+amount = 13.0
+reason = "The number of its article fits: 2,421 km²"
+source = "https://en.wikipedia.org/wiki/Zhemgang_District"
+
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-43"
+amount = 73.4
+reason = "The number of its article fits: 1,030 km²"
+source = "https://en.wikipedia.org/wiki/Pemagatshel_District"
+
+[[country.BTN.approve]]
+check = "area"
+unit = "BT-45"
+amount = 15.2
+reason = "The number of its article fits: 1,878 km²"
+source = "https://en.wikipedia.org/wiki/Samdrup_Jongkhar_District"
+
 [country.CAN]
 iso = "CA"
 level = "4"
@@ -350,6 +454,7 @@ second = [
 ]
 
 [country.CHE]
+capitals = { "CH-AR" = "Herisau" }
 iso = "CH"
 level = "4"
 kind = "canton"
@@ -392,6 +497,27 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CIV/ADM1/geoBoundaries-CIV-ADM1.geojson", sha256 = "5d071544aace8d4d0b4859b22221ae598b88cb3b9565c761ef63d365e60b75f5" },
 ]
 
+[[country.CIV.approve]]
+check = "area"
+unit = "CI-LG"
+amount = 10.2
+reason = "The number of its article fits: 20,450 km²"
+source = "https://en.wikipedia.org/wiki/Lagunes_District"
+
+[[country.CIV.approve]]
+check = "area"
+unit = "CI-VB"
+amount = 38755.7
+reason = "The number of its article fits: 28,518 km²"
+source = "https://en.wikipedia.org/wiki/Vallée_du_Bandama_District"
+
+[[country.CIV.approve]]
+check = "area"
+unit = "CI-WR"
+amount = 27.3
+reason = "The number of its article fits: 31,100 km²"
+source = "https://en.wikipedia.org/wiki/Woroba_District"
+
 [country.CMR]
 iso = "CM"
 level = "4"
@@ -432,6 +558,12 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/COL/ADM1/geoBoundaries-COL-ADM1.geojson", sha256 = "541dc1948a9fe40b1f7cc7c39e64d6afe4a62a3dcc77718cfe60a34aa462dc70" },
 ]
 
+[[country.COL.approve]]
+check = "capital"
+unit = "CO-CUN"
+reason = "Its seat is in Bogotá, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Cundinamarca_Department"
+
 [country.COM]
 iso = "KM"
 level = "4"
@@ -441,6 +573,13 @@ sha256 = "c5bc18f1ae788c02d264d299f1c01797356288dff312a139cc98085dbd798587"
 strip = [" Island", "Island of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:KM"
+
+[[country.COM.approve]]
+check = "area"
+unit = "KM-M"
+amount = 27.2
+reason = "The number of its article fits: 211 km²"
+source = "https://en.wikipedia.org/wiki/Mohéli"
 
 [country.CRI]
 iso = "CR"
@@ -462,6 +601,13 @@ sha256 = "8a49d29b20bfbdb519c585be8294d01d75a9e7d48a23741cd028d5ff3275ab98"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CU"
+
+[[country.CUB.approve]]
+check = "area"
+unit = "CU-03"
+amount = 73.9
+reason = "The number of its article fits: 728 km²"
+source = "https://en.wikipedia.org/wiki/La_Habana_Province"
 
 [country.CYP]
 iso = "CY"

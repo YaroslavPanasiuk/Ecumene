@@ -5,7 +5,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, ensure};
-use geo::{BooleanOps, BoundingRect, Distance, Euclidean, Intersects, MultiPolygon, Point};
+use geo::{
+    BooleanOps, BoundingRect, Contains, Distance, Euclidean, Intersects, MultiPolygon, Point,
+    Simplify, unary_union,
+};
 use serde::Deserialize;
 
 use super::fit::{Fitted, size};
@@ -20,7 +23,11 @@ const MOST_GAPS: f64 = 0.025;
 /// The most that may be in several units.
 const MOST_OVERLAPS: f64 = 0.005;
 pub const MOST_AREA_CHANGE: f64 = 0.10;
-const LEAST_SHARE: f64 = 0.80;
+pub const LEAST_SHARE: f64 = 0.80;
+/// Other borders lose details smaller than this many degrees, about 50 m, as some files are huge.
+const COMPARED: f64 = 0.0005;
+/// Units that share this much of what they were before a split need no other explanation.
+const EXPLAINED: f64 = 0.95;
 /// How many percent worse than approved something may get, as sources change a little all the time.
 const APPROVED_CHANGE: f64 = 2.0;
 /// In degrees, as coasts are simpler here than they are.
@@ -97,6 +104,8 @@ pub struct Input<'a> {
     pub facts: &'a HashMap<String, Subdivision>,
     /// Of each unit with other borders, from `best_shares`.
     pub shares: &'a [f64],
+    /// Of each unit that fits badly, from `together`.
+    pub together: &'a [Option<(Vec<usize>, f64)>],
 }
 
 pub fn check(input: &Input) -> Result<Vec<Finding>> {
@@ -140,11 +149,22 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
                 );
                 add(Check::Area, &unit.code, Some(off * 100.0), message);
             }
-            None => add(Check::Area, &unit.code, None, "Its area is unknown to Wikidata".into()),
+            None => {
+                let message = format!(
+                    "It has {is:.0} km² here, {before:.0} km² before it was cut, and Wikidata's is unknown"
+                );
+                add(Check::Area, &unit.code, None, message);
+            }
         }
         if input.shares[i] < LEAST_SHARE {
             let share = input.shares[i] * 100.0;
-            let message = format!("Only {share:.1}% is shared with other borders");
+            let mut message = format!("Only {share:.1}% is shared with other borders");
+            if let Some((with, share)) = &input.together[i] {
+                let others = with.iter().filter(|other| **other != i);
+                let others: Vec<&str> = others.map(|o| input.units[*o].code.as_str()).collect();
+                message +=
+                    &format!(", but {:.1}% together with {}", share * 100.0, others.join(" "));
+            }
             add(Check::Shape, &unit.code, Some(share), message);
         }
         if names[i].is_empty() {
@@ -162,7 +182,12 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
         } else if let Some((capital, Some(at))) = capital(unit, input.country, facts) {
             let away = Euclidean.distance(&Point::from(at), &input.fitted.geoms[i]);
             if away > CAPITAL_REACH {
-                let message = format!("Its capital {capital} is {away:.2}° outside");
+                let at = Point::from(at);
+                let holder = input.fitted.geoms.iter().position(|g| g.contains(&at));
+                let holder = holder.map_or(String::new(), |h| {
+                    format!(", in {} {}", input.units[h].code, names[h])
+                });
+                let message = format!("Its capital {capital} is {away:.2}° outside{holder}");
                 add(Check::Capital, &unit.code, None, message);
             }
         }
@@ -271,6 +296,47 @@ pub fn best_shares(geoms: &[MultiPolygon<f64>], sources: &[Vec<MultiPolygon<f64>
     best
 }
 
+/// The units together with which one fits best, itself among them, and how well: those that others have as one, or
+/// one beside it, if only the border between them differs.
+pub fn together(
+    unit: usize,
+    geoms: &[MultiPolygon<f64>],
+    sources: &[Vec<MultiPolygon<f64>>],
+) -> Option<(Vec<usize>, f64)> {
+    let boxes: Vec<_> = geoms.iter().map(|g| g.bounding_rect()).collect();
+    let is_near = |i: &usize, other: &MultiPolygon<f64>| {
+        boxes[*i].zip(other.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b))
+    };
+    let own = &geoms[unit];
+    let fits = |set: Vec<usize>| {
+        let joined = unary_union(set.iter().map(|i| &geoms[*i]));
+        let share = best_shares(&[joined], sources)[0];
+        (set, share)
+    };
+    let better = |a: &(Vec<usize>, f64), b: &(Vec<usize>, f64)| a.1.total_cmp(&b.1);
+    let mut split: Vec<Vec<usize>> = Vec::new();
+    for source in sources {
+        let both = |b: &&MultiPolygon<f64>| size(&own.intersection(*b));
+        let near = source.iter().filter(|b| is_near(&unit, b));
+        let Some(whole) = near.max_by(|a, b| both(a).total_cmp(&both(b))) else { continue };
+        let is_inside = |i: &usize| {
+            is_near(i, whole) && size(&geoms[*i].intersection(whole)) > size(&geoms[*i]) / 2.0
+        };
+        let set: Vec<usize> = (0..geoms.len()).filter(|i| *i == unit || is_inside(i)).collect();
+        if set.len() > 1 && !split.contains(&set) {
+            split.push(set);
+        }
+    }
+    let best = split.into_iter().map(fits).max_by(better);
+    if best.as_ref().is_some_and(|(_, share)| *share > EXPLAINED) {
+        return best;
+    }
+    let beside = (0..geoms.len()).filter(|i| *i != unit && is_near(i, own));
+    let pairs = beside.filter(|i| geoms[*i].intersects(own));
+    let pairs = pairs.map(|i| fits(vec![unit.min(i), unit.max(i)]));
+    pairs.chain(best).max_by(better).filter(|(_, share)| *share > 0.0)
+}
+
 #[derive(Deserialize)]
 struct Collection {
     features: Vec<Feature>,
@@ -297,7 +363,8 @@ fn read_second(json: &[u8], kind: SecondKind) -> Result<Borders> {
         }
         SecondKind::Eurostat => text(f, "CNTR_CODE"),
     };
-    Ok(all.features.into_iter().map(|f| (iso(&f), f.geometry.into())).collect())
+    let shape = |f: Feature| MultiPolygon::from(f.geometry).simplify(COMPARED);
+    Ok(all.features.into_iter().map(|f| (iso(&f), shape(f))).collect())
 }
 
 fn cut(all: &Borders, iso: &str, shape: &MultiPolygon<f64>) -> Vec<MultiPolygon<f64>> {
@@ -346,6 +413,7 @@ mod tests {
         fitted: Fitted,
         facts: HashMap<String, Subdivision>,
         shares: Vec<f64>,
+        together: Vec<Option<(Vec<usize>, f64)>>,
     }
 
     fn good() -> Case {
@@ -381,7 +449,7 @@ mod tests {
         };
         let facts = [fact(1, "West Province"), fact(2, "East Province")].into();
         let fitted = Fitted { geoms, gaps: 0.0, overlaps: 0.0 };
-        Case { country, units, fitted, facts, shares: vec![1.0, 0.95] }
+        Case { country, units, fitted, facts, shares: vec![1.0, 0.95], together: vec![None, None] }
     }
 
     impl Case {
@@ -392,6 +460,7 @@ mod tests {
                 fitted: &self.fitted,
                 facts: &self.facts,
                 shares: &self.shares,
+                together: &self.together,
             }
         }
 
@@ -493,6 +562,10 @@ mod tests {
         let at = |x: f64| change(|c| c.facts.get_mut("Q1").unwrap().capitals[0].1 = Some((x, 0.5)));
         assert_eq!(at(1.5), [("capital", "AA-1".into())]);
         assert_eq!(at(-0.01), [], "a harbour");
+        let mut case = good();
+        case.facts.get_mut("Q1").unwrap().capitals[0].1 = Some((1.5, 0.5));
+        let message = &case.findings()[0].message;
+        assert!(message.ends_with("outside, in AA-2 East"), "{message}");
     }
 
     #[test]
@@ -663,6 +736,31 @@ mod tests {
         let shares = shares(&geoms, &old);
         assert!((shares[0] - 2.0 / 2.1).abs() < 1e-3, "{shares:?}");
         assert!((shares[1] - 0.9).abs() < 1e-3, "{shares:?}");
+    }
+
+    #[test]
+    fn units_that_were_split_fit_together() {
+        // The first two were one, and the third is as it was.
+        let geoms =
+            [[0.0, 0.0, 1.0, 1.0], [1.0, 0.0, 3.0, 1.0], [3.0, 0.0, 4.0, 1.0]].map(area).to_vec();
+        let old = vec![vec![area([0.0, 0.0, 3.0, 1.0]), area([3.0, 0.0, 4.0, 1.0])]];
+        let (with, share) = together(0, &geoms, &old).unwrap();
+        assert_eq!(with, [0, 1]);
+        assert!((share - 1.0).abs() < 1e-6);
+        // The border between the first two has moved.
+        let moved = [[0.0, 0.0, 2.0, 1.0], [2.0, 0.0, 3.0, 1.0], [3.0, 0.0, 4.0, 1.0]];
+        let (with, share) = together(0, &geoms, &[moved.map(area).to_vec()]).unwrap();
+        assert_eq!((with, (share - 1.0).abs() < 1e-6), (vec![0, 1], true));
+        assert!(together(0, &geoms[..1], &[]).is_none());
+    }
+
+    #[test]
+    fn a_shape_says_with_whom_it_would_fit() {
+        let mut case = good();
+        case.shares[0] = 0.4;
+        case.together[0] = Some((vec![0, 1], 0.97));
+        let message = &case.findings()[0].message;
+        assert!(message.contains("with AA-2") && message.contains("97.0%"), "{message}");
     }
 
     #[test]
