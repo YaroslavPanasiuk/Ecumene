@@ -2,9 +2,10 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use geo::{Area, Contains, Coord, InteriorPoint, LineString, MultiPolygon, Polygon};
 use serde::Deserialize;
 
@@ -18,7 +19,10 @@ const SERVER: &str = "https://overpass-api.de/api/interpreter";
 pub struct Unit {
     /// ISO 3166-2.
     pub code: String,
+    /// In English if it is there.
     pub name: String,
+    /// In the languages of the place.
+    pub local: String,
     /// Empty if there is none.
     pub qid: String,
     /// Longitude and latitude.
@@ -34,6 +38,7 @@ struct Answer {
 
 #[derive(Deserialize)]
 struct Relation {
+    id: u64,
     tags: BTreeMap<String, String>,
     members: Vec<Member>,
 }
@@ -52,37 +57,51 @@ struct Position {
     lat: f64,
 }
 
-pub fn query(iso: &str, levels: &str, snapshot: &str) -> String {
+pub fn query(iso: &str, levels: &str, relations: &BTreeMap<String, u64>, snapshot: &str) -> String {
     let levels = levels.split_whitespace().collect::<Vec<_>>().join("|");
     // Units that no longer exist keep their code, but have another kind of boundary.
-    format!(
-        "[out:json][timeout:170][date:\"{snapshot}\"];\n\
-         relation[\"boundary\"=\"administrative\"][\"admin_level\"~\"^({levels})$\"]\
-         [\"ISO3166-2\"~\"^{iso}-\"];out geom;"
-    )
+    let coded = format!(
+        "relation[\"boundary\"=\"administrative\"][\"admin_level\"~\"^({levels})$\"]\
+         [\"ISO3166-2\"~\"^{iso}-\"];"
+    );
+    let ids: Vec<String> = relations.values().map(u64::to_string).collect();
+    let named = format!("relation(id:{});", ids.join(","));
+    let all = match (levels.is_empty(), ids.is_empty()) {
+        (_, true) => coded,
+        (true, false) => named,
+        (false, false) => format!("({coded}{named});"),
+    };
+    format!("[out:json][timeout:170][date:\"{snapshot}\"];\n{all}out geom;")
 }
 
-/// The units in the order of their codes.
-pub fn parse(json: &[u8]) -> Result<Vec<Unit>> {
+/// The units in the order of their codes. Relations by code win over the codes that they have.
+pub fn parse(json: &[u8], relations: &BTreeMap<String, u64>) -> Result<Vec<Unit>> {
     let answer: Answer = serde_json::from_slice(json).context("reading OpenStreetMap's answer")?;
     if let Some(remark) = answer.remark {
         bail!("OpenStreetMap's answer is not complete: {remark}");
     }
     ensure!(!answer.elements.is_empty(), "OpenStreetMap has no such units");
-    let mut units = answer.elements.into_iter().map(unit).collect::<Result<Vec<_>>>()?;
+    let mut units =
+        answer.elements.into_iter().map(|r| unit(r, relations)).collect::<Result<Vec<_>>>()?;
     units.sort_by(|a, b| a.code.cmp(&b.code));
     for pair in units.windows(2) {
         ensure!(pair[0].code != pair[1].code, "OpenStreetMap has {} twice", pair[0].code);
     }
+    for code in relations.keys() {
+        ensure!(units.iter().any(|u| u.code == *code), "OpenStreetMap has no relation for {code}");
+    }
     Ok(units)
 }
 
-fn unit(relation: Relation) -> Result<Unit> {
+fn unit(relation: Relation, relations: &BTreeMap<String, u64>) -> Result<Unit> {
     let tag = |key: &str| relation.tags.get(key).cloned();
-    let code = tag("ISO3166-2").context("a unit has no code")?;
+    let named = relations.iter().find(|(_, id)| **id == relation.id).map(|(code, _)| code.clone());
+    let code = named.or_else(|| tag("ISO3166-2"));
+    let code = code.with_context(|| format!("the relation {} has no code", relation.id))?;
     let geom = area(&relation.members).with_context(|| format!("the border of {code}"))?;
     let name = tag("name:en").or_else(|| tag("name")).unwrap_or_default();
-    Ok(Unit { name, qid: tag("wikidata").unwrap_or_default(), geom, code })
+    let local = tag("name").unwrap_or_default();
+    Ok(Unit { name, local, qid: tag("wikidata").unwrap_or_default(), geom, code })
 }
 
 /// Joins the lines of a border.
@@ -170,13 +189,53 @@ pub fn checksum(json: &[u8]) -> Result<String> {
     Ok(http::sha256_hex(answer["elements"].take().to_string().as_bytes()))
 }
 
-fn ask(query: &str) -> Result<Vec<u8>> {
-    http::send(|| {
-        let request = http::agent().post(SERVER).config();
-        let request = request.timeout_global(Some(Duration::from_secs(180))).build();
-        request.send_form([("data", query)])
-    })
-    .context("asking OpenStreetMap")
+/// How long the server rests after each of our requests.
+const PAUSE: Duration = Duration::from_secs(20);
+
+/// Lets one request pass at a time, with a pause after each. Once the server has refused, no other passes, as
+/// asking again and again gets us blocked. The next run goes on from what is kept.
+struct Line {
+    pause: Duration,
+    state: Mutex<Waiting>,
+}
+
+struct Waiting {
+    last: Option<Instant>,
+    refusal: Option<String>,
+}
+
+impl Line {
+    const fn new(pause: Duration) -> Self {
+        Self { pause, state: Mutex::new(Waiting { last: None, refusal: None }) }
+    }
+
+    fn wait(&self, ask: impl FnOnce() -> Result<Vec<u8>>) -> Result<Vec<u8>> {
+        let mut state = self.state.lock().map_err(|_| anyhow!("another request failed"))?;
+        if let Some(refusal) = &state.refusal {
+            bail!("not asked, as it refused before: {refusal}");
+        }
+        if let Some(last) = state.last {
+            std::thread::sleep(self.pause.saturating_sub(last.elapsed()));
+        }
+        let answer = ask();
+        state.last = Some(Instant::now());
+        if let Err(error) = &answer {
+            state.refusal = Some(format!("{error:#}"));
+        }
+        answer
+    }
+}
+
+pub fn ask(query: &str) -> Result<Vec<u8>> {
+    static LINE: Line = Line::new(PAUSE);
+    let send = || {
+        http::send(|| {
+            let request = http::agent().post(SERVER).config();
+            let request = request.timeout_global(Some(Duration::from_secs(180))).build();
+            request.send_form([("data", query)])
+        })
+    };
+    LINE.wait(send).context("asking OpenStreetMap")
 }
 
 /// All units that the source has, also those that the list drops.
@@ -191,7 +250,7 @@ fn fetch_with(
     cache: &Path,
     ask: impl Fn(&str) -> Result<Vec<u8>>,
 ) -> Result<Vec<Unit>> {
-    let query = query(&country.iso, &country.level, snapshot);
+    let query = query(&country.iso, &country.level, &country.relations, snapshot);
     let verify = |json: &[u8]| {
         let found = checksum(json)?;
         if country.sha256.is_empty() {
@@ -207,14 +266,14 @@ fn fetch_with(
     };
     let json = http::kept(&query, cache, || {
         let json = ask(&query)?;
-        parse(&json)?;
+        parse(&json, &country.relations)?;
         // Before it is kept, as an answer can be cut short and still look right.
         verify(&json)?;
         Ok(json)
     });
     let json = json.with_context(|| format!("the subdivisions of {key}"))?;
     verify(&json)?;
-    parse(&json).with_context(|| format!("the subdivisions of {key}"))
+    parse(&json, &country.relations).with_context(|| format!("the subdivisions of {key}"))
 }
 
 #[cfg(test)]
@@ -240,12 +299,16 @@ mod tests {
         json!({"version": 0.6, "elements": relations}).to_string().into_bytes()
     }
 
+    fn read(json: &[u8]) -> Result<Vec<Unit>> {
+        parse(json, &BTreeMap::new())
+    }
+
     fn square(x: f64, size: f64) -> [[f64; 2]; 5] {
         [[x, 0.0], [x + size, 0.0], [x + size, size], [x, size], [x, 0.0]]
     }
 
     fn error(relations: &[Value]) -> String {
-        format!("{:#}", parse(&answer(relations)).unwrap_err())
+        format!("{:#}", read(&answer(relations)).unwrap_err())
     }
 
     #[test]
@@ -255,7 +318,7 @@ mod tests {
             ("outer", &[[0.0, 0.0], [0.0, 1.0]]),
             ("outer", &[[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]),
         ];
-        let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
+        let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!(units[0].geom.unsigned_area(), 1.0);
     }
 
@@ -264,7 +327,7 @@ mod tests {
         let hole = [[1.0, 1.0], [2.0, 1.0], [2.0, 2.0], [1.0, 2.0], [1.0, 1.0]];
         let lines: [(&str, &[[f64; 2]]); 3] =
             [("inner", &hole), ("outer", &square(0.0, 4.0)), ("", &square(9.0, 1.0))];
-        let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
+        let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!((units[0].geom.unsigned_area(), units[0].geom.0.len()), (16.0, 2));
     }
 
@@ -274,7 +337,7 @@ mod tests {
         let island = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0], [4.0, 4.0]];
         let lines: [(&str, &[[f64; 2]]); 3] =
             [("outer", &square(0.0, 10.0)), ("inner", &hole), ("outer", &island)];
-        let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
+        let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!(units[0].geom.unsigned_area(), 68.0);
     }
 
@@ -288,7 +351,9 @@ mod tests {
 
     #[test]
     fn former_units_are_not_asked_for() {
-        assert!(query("SI", "8", "x").contains("\"boundary\"=\"administrative\""));
+        assert!(
+            query("SI", "8", &BTreeMap::new(), "x").contains("\"boundary\"=\"administrative\"")
+        );
     }
 
     #[test]
@@ -299,7 +364,7 @@ mod tests {
             ("outer", &[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]),
             ("outer", &[[2.0, 2.0], [1.0, 2.0], [1.0, 1.0]]),
         ];
-        let units = parse(&answer(&[relation("AA-1", &lines)])).unwrap();
+        let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!((units[0].geom.unsigned_area(), units[0].geom.0.len()), (2.0, 2));
     }
 
@@ -322,6 +387,24 @@ mod tests {
     }
 
     #[test]
+    fn a_unit_can_be_named_by_its_relation() {
+        let relations = BTreeMap::from([("AA-xNEW".to_string(), 7)]);
+        let query_of = |level: &str| query("AA", level, &relations, "x");
+        assert!(query_of("4").contains("relation(id:7)") && query_of("4").contains("\"^AA-\""));
+        assert!(!query_of("").contains("^AA-"), "no level means that all are named");
+        let lines: [(&str, &[[f64; 2]]); 1] = [("outer", &square(0.0, 1.0))];
+        let mut new = relation("AA-1", &lines);
+        new["id"] = json!(7);
+        new["tags"].as_object_mut().unwrap().remove("ISO3166-2");
+        let units = parse(&answer(&[relation("AA-1", &lines), new.clone()]), &relations).unwrap();
+        let codes: Vec<&str> = units.iter().map(|u| u.code.as_str()).collect();
+        assert_eq!(codes, ["AA-1", "AA-xNEW"]);
+        let error = parse(&answer(&[relation("AA-1", &lines)]), &relations).unwrap_err();
+        assert!(error.to_string().contains("AA-xNEW"), "it is gone");
+        assert!(read(&answer(&[new])).is_err(), "nobody named it");
+    }
+
+    #[test]
     fn a_code_that_is_there_twice_is_an_error() {
         let one = relation("AA-1", &[("outer", &square(0.0, 1.0))]);
         assert!(error(&[one.clone(), one]).contains("AA-1"));
@@ -330,9 +413,9 @@ mod tests {
     #[test]
     fn an_answer_with_a_remark_is_refused() {
         let late = br#"{"remark":"runtime error: Query timed out","elements":[]}"#;
-        assert!(parse(late).unwrap_err().to_string().contains("timed out"));
-        assert!(parse(br#"{"elements":[]}"#).is_err());
-        assert!(parse(b"<html>busy</html>").is_err());
+        assert!(read(late).unwrap_err().to_string().contains("timed out"));
+        assert!(read(br#"{"elements":[]}"#).is_err());
+        assert!(read(b"<html>busy</html>").is_err());
     }
 
     #[test]
@@ -354,13 +437,41 @@ mod tests {
     }
 
     #[test]
+    fn after_a_refusal_nobody_asks_any_more() {
+        let line = Line::new(Duration::ZERO);
+        let asked = std::cell::Cell::new(0);
+        let ask = |answer: Result<Vec<u8>>| {
+            line.wait(|| {
+                asked.set(asked.get() + 1);
+                answer
+            })
+        };
+        assert!(ask(Ok(vec![])).is_ok());
+        assert!(ask(Err(anyhow!("busy"))).is_err());
+        let error = ask(Ok(vec![])).unwrap_err().to_string();
+        assert!(error.contains("busy"), "{error}");
+        assert_eq!(asked.get(), 2);
+    }
+
+    #[test]
+    fn requests_have_a_pause_between_them() {
+        let line = Line::new(Duration::from_millis(50));
+        let started = Instant::now();
+        for _ in 0..3 {
+            line.wait(|| Ok(vec![])).unwrap();
+        }
+        assert!(started.elapsed() >= Duration::from_millis(100));
+        assert!(started.elapsed() < Duration::from_millis(150), "not before the first");
+    }
+
+    #[test]
     fn names_prefer_english() {
         let mut relations =
             ["AA-2", "AA-1"].map(|code| relation(code, &[("outer", &square(0.0, 1.0))]));
         let tags = relations[0]["tags"].as_object_mut().unwrap();
         tags.remove("name:en");
         tags.remove("wikidata");
-        let units = parse(&answer(&relations)).unwrap();
+        let units = read(&answer(&relations)).unwrap();
         let found: Vec<_> =
             units.iter().map(|u| (u.code.as_str(), u.name.as_str(), u.qid.as_str())).collect();
         assert_eq!(found, [("AA-1", "One", "Q1"), ("AA-2", "Ein", "")]);
@@ -368,7 +479,7 @@ mod tests {
 
     #[test]
     fn the_query_names_the_date_the_level_and_the_country() {
-        let query = query("SI", "7 8", "2026-12-01T00:00:00Z");
+        let query = query("SI", "7 8", &BTreeMap::new(), "2026-12-01T00:00:00Z");
         for part in ["[date:\"2026-12-01T00:00:00Z\"]", "\"^(7|8)$\"", "\"^SI-\"", "out geom;"] {
             assert!(query.contains(part), "{part} in {query}");
         }

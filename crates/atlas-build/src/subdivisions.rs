@@ -1,18 +1,23 @@
 //! First-level subdivisions of countries: what each country should have, and how that is built.
 
 mod checks;
+mod file;
 mod fit;
 mod osm;
 mod page;
+pub mod propose;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Mutex;
 use std::time::Instant;
 
 use anyhow::{Context, Result, ensure};
+use atlas_core::subdivisions::{Entry, Index, State, encode};
 use geo::MultiPolygon;
 use serde::Deserialize;
 
+use crate::corrections::PlaceDraft;
 use crate::{cache_dir, http, repo, topology, wikidata, world};
 use osm::Unit;
 use page::Done;
@@ -46,8 +51,12 @@ pub struct Without {
 pub struct Country {
     /// ISO 3166-1 alpha-2, with which the codes of its units begin.
     pub iso: String,
-    /// OpenStreetMap's administrative levels, separated by spaces.
+    /// OpenStreetMap's administrative levels, separated by spaces. Empty if all units are named by relation.
     pub level: String,
+    /// Ids of OpenStreetMap's relations by code, where they have no code or that of something else. Codes that
+    /// ISO does not have begin with an x after the country.
+    #[serde(default)]
+    pub relations: BTreeMap<String, u64>,
     /// What most of its units are, such as "province".
     pub kind: String,
     /// What the others are, by code.
@@ -211,6 +220,11 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
     Ok(units)
 }
 
+/// How many countries are built at once.
+const THREADS: usize = 5;
+/// Countries ask Wikidata one after another, each a few things at once, which is what it allows.
+static NETWORK: Mutex<()> = Mutex::new(());
+
 /// What the network has about a country.
 struct Asked {
     units: Vec<Unit>,
@@ -220,6 +234,7 @@ struct Asked {
 fn ask(key: &str, country: &Country, snapshot: &str) -> Result<Asked> {
     let units = counted(key, country, osm::fetch(key, country, snapshot, cache_dir())?)?;
     let known = units.iter().map(|u| u.qid.clone()).filter(|qid| wikidata::is_id(qid));
+    let _alone = NETWORK.lock().map_err(|_| anyhow::anyhow!("another country failed"))?;
     let facts = wikidata::subdivisions(&known.collect::<Vec<_>>(), cache_dir())?;
     Ok(Asked { units, facts })
 }
@@ -242,10 +257,6 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     let kinds = units.iter().map(|u| country.kind_of(&u.code).to_string()).collect();
     let quiz = quiz_sets(&country.quiz, &units)?;
     let built = topology::build_shapes(&fitted.geoms);
-    let points = [0, 1, 2].map(|level| {
-        let polygons = built.shapes.iter().flat_map(|s| &s.lods[level]);
-        polygons.flat_map(|p| &p.rings).map(Vec::len).sum()
-    });
     Ok(Done {
         name: name.into(),
         source: country.source.clone(),
@@ -260,56 +271,115 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
         findings,
         second: second.into_iter().flatten().collect(),
         shares,
+        shapes: built.shapes,
         neighbours: built.neighbours,
-        points,
         seconds: started.elapsed().as_secs_f64(),
     })
 }
 
-/// Builds every country of the list, or only those named, and writes a page about them. Says whether all could be
+/// Builds countries and gives each to `finish`. Only a few are in memory at once, as their borders are large.
+fn each<T: Send>(
+    list: &List,
+    places: &[PlaceDraft],
+    finish: impl Fn(&str, Done) -> Result<T> + Sync,
+) -> Result<Vec<(String, Result<T, String>)>> {
+    let countries: Vec<_> = list.country.iter().collect();
+    http::parallel(&countries, THREADS, |(key, country)| {
+        let place = places.iter().find(|p| p.key == **key);
+        let done = place.context("it is no place of the map").and_then(|place| {
+            build(country, (&place.name, &place.geom), ask(key, country, &list.snapshot)?)
+        });
+        let result = match done {
+            Ok(done) => Ok(finish(key, done)?),
+            Err(error) => Err(format!("{error:#}")),
+        };
+        if let Err(error) = &result {
+            println!("{key}: failed: {error}");
+        }
+        Ok((key.to_string(), result))
+    })
+}
+
+/// The list and the places of the map.
+fn read() -> Result<(List, Vec<PlaceDraft>)> {
+    let text = std::fs::read_to_string(repo().join("data/subdivisions.toml"))?;
+    Ok((read_list(&text)?, world::drafts()?.places))
+}
+
+/// Those of the places that the list says nothing about.
+fn missing_places(list: &List, places: &[PlaceDraft]) -> Vec<String> {
+    missing(list, &places.iter().map(|p| p.key.clone()).collect::<Vec<_>>())
+}
+
+/// Builds every country of the list, or only those named, and writes pages about them. Says whether all could be
 /// built.
 pub fn trial(out: &Path, only: &[String]) -> Result<bool> {
-    let text = std::fs::read_to_string(repo().join("data/subdivisions.toml"))?;
-    let mut list = read_list(&text)?;
-    let places = world::drafts()?.places;
-    let keys: Vec<String> = places.iter().map(|p| p.key.clone()).collect();
-    println!("not in the list: {}", missing(&list, &keys).join(" "));
+    let (mut list, places) = read()?;
+    println!("not in the list: {}", missing_places(&list, &places).join(" "));
     for key in only {
         ensure!(list.country.contains_key(key), "there is no {key} in the list");
     }
     list.country.retain(|key, _| only.is_empty() || only.contains(key));
-    // One request at a time, as OpenStreetMap asks for.
-    let asked = list.country.iter().map(|(key, c)| (key, c, ask(key, c, &list.snapshot)));
-    let asked: Vec<_> = asked.map(|(key, c, a)| (key, c, std::sync::Mutex::new(Some(a)))).collect();
-    let done = http::parallel(&asked, 4, |(key, country, asked)| {
-        let asked = asked.lock().ok().and_then(|mut a| a.take()).context("asked twice")?;
-        let place = places.iter().find(|p| p.key == **key);
-        let result = place
-            .context("it is no place of the map")
-            .and_then(|place| build(country, (&place.name, &place.geom), asked?));
-        Ok((key.to_string(), result.map_err(|error| format!("{error:#}"))))
-    })?;
     std::fs::create_dir_all(out)?;
+    let done = each(&list, &places, |key, done| {
+        std::fs::write(out.join(format!("{key}.html")), page::page(key, &done))?;
+        let summary = page::Summary::from(done);
+        println!("{key}: {} units, {}", summary.units, summary.state);
+        Ok(summary)
+    })?;
     let file = out.join("index.html");
-    std::fs::write(&file, page::page(&done, &list.snapshot))?;
+    std::fs::write(&file, page::index(&done, &list.snapshot))?;
     std::fs::write(out.join("findings.tsv"), page::table(&done))?;
     println!("{}", file.display());
-    for (key, result) in &done {
-        match result {
-            Ok(d) => {
-                let open = d.findings.iter().filter(|f| !f.approved).count();
-                println!("{key}: {} units, {open} open findings", d.units.len());
-            }
-            Err(error) => println!("{key}: failed: {error}"),
-        }
-    }
     Ok(done.iter().all(|(_, result)| result.is_ok()))
+}
+
+/// Writes the file of the app, which has to say something about every place.
+pub fn write(out: &Path) -> Result<()> {
+    let (list, places) = read()?;
+    let missing = missing_places(&list, &places);
+    ensure!(missing.is_empty(), "the list says nothing about {}", missing.join(" "));
+    let built = each(&list, &places, |_, done| {
+        let state = if done.is_checked() { State::Checked } else { State::Unchecked };
+        Ok((state, file::units(&done)?))
+    })?;
+    let mut built: BTreeMap<String, Result<_, String>> = built.into_iter().collect();
+    let failed: Vec<&str> =
+        built.iter().filter(|(_, r)| r.is_err()).map(|(key, _)| key.as_str()).collect();
+    ensure!(failed.is_empty(), "could not build {}", failed.join(" "));
+    let mut keys: Vec<&String> = places.iter().map(|p| &p.key).collect();
+    keys.sort();
+    let (mut entries, mut countries) = (Vec::new(), Vec::new());
+    for key in keys {
+        let (state, units) = match built.remove(key) {
+            Some(Ok((state, units))) => {
+                units.validate().map_err(|error| anyhow::anyhow!("{key}: {error}"))?;
+                let count = units.units.len() as u32;
+                countries.push(units);
+                (state, count)
+            }
+            _ => (State::None, 0),
+        };
+        entries.push(Entry { place: key.clone(), state, units });
+    }
+    let count = |state: State| entries.iter().filter(|e| e.state == state).count();
+    println!(
+        "{} checked, {} unchecked, {} without subdivisions",
+        count(State::Checked),
+        count(State::Unchecked),
+        count(State::None)
+    );
+    let date = list.snapshot.split('T').next().unwrap_or_default().to_string();
+    let index = Index { date, entries, credits: file::CREDITS.map(String::from).to_vec() };
+    let bytes = encode(&index, &countries);
+    println!("{:.1} MB", bytes.len() as f64 / 1e6);
+    std::fs::write(out, bytes)?;
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::corrections::PlaceDraft;
     use geo::Contains;
 
     const GOOD: &str = r#"
@@ -391,7 +461,13 @@ source = "https://example.org/tiny"
 
     fn unit(code: &str) -> Unit {
         let geom = MultiPolygon(vec![]);
-        Unit { code: code.into(), name: String::new(), qid: String::new(), geom }
+        Unit {
+            code: code.into(),
+            name: String::new(),
+            local: String::new(),
+            qid: String::new(),
+            geom,
+        }
     }
 
     #[test]
@@ -441,7 +517,7 @@ source = "https://example.org/tiny"
             ("UKR", 27),
             ("VNM", 34),
         ];
-        assert_eq!(counts, expected);
+        assert!(expected.iter().all(|e| counts.contains(e)), "{counts:?}");
     }
 
     fn real_list() -> List {
@@ -455,7 +531,13 @@ source = "https://example.org/tiny"
         country.wikidata.insert("AA-1".into(), "Q7".into());
         let unit = |code: &str| {
             let geom = MultiPolygon(vec![]);
-            Unit { code: code.into(), name: String::new(), qid: "Q1".into(), geom }
+            Unit {
+                code: code.into(),
+                name: String::new(),
+                local: String::new(),
+                qid: "Q1".into(),
+                geom,
+            }
         };
         let units = counted("AAA", &country, vec![unit("AA-1"), unit("AA-2")]).unwrap();
         assert_eq!([&units[0].qid, &units[1].qid], ["Q7", "Q1"]);
@@ -469,7 +551,13 @@ source = "https://example.org/tiny"
         country.drop.push(Dropped { code, reason, source });
         let unit = |code: &str| {
             let geom = MultiPolygon(vec![]);
-            Unit { code: code.into(), name: String::new(), qid: String::new(), geom }
+            Unit {
+                code: code.into(),
+                name: String::new(),
+                local: String::new(),
+                qid: String::new(),
+                geom,
+            }
         };
         let left = counted("AAA", &country, vec![unit("AA-1"), unit("AA-2")]).unwrap();
         assert_eq!((left.len(), left[0].code.as_str()), (1, "AA-1"));

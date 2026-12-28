@@ -204,6 +204,7 @@ mod tests {
         let unit = |(i, c): (usize, &[f64; 4])| Unit {
             code: format!("AA-{}", i + 1),
             name: String::new(),
+            local: String::new(),
             qid: String::new(),
             geom: area(*c),
         };

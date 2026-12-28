@@ -1,7 +1,8 @@
 //! Compares subdivisions with the list, Wikidata and other borders.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, ensure};
 use geo::{BooleanOps, BoundingRect, Distance, Euclidean, Intersects, MultiPolygon, Point};
@@ -18,7 +19,7 @@ use crate::wikidata::{Capital, Subdivision};
 const MOST_GAPS: f64 = 0.025;
 /// The most that may be in several units.
 const MOST_OVERLAPS: f64 = 0.005;
-const MOST_AREA_CHANGE: f64 = 0.10;
+pub const MOST_AREA_CHANGE: f64 = 0.10;
 const LEAST_SHARE: f64 = 0.80;
 /// How many percent worse than approved something may get, as sources change a little all the time.
 const APPROVED_CHANGE: f64 = 2.0;
@@ -281,23 +282,27 @@ struct Feature {
     geometry: Geometry,
 }
 
-fn read_second(
-    json: &[u8],
-    kind: SecondKind,
-    iso: &str,
-    shape: &MultiPolygon<f64>,
-) -> Result<Vec<MultiPolygon<f64>>> {
+/// Borders with the letters of their country, which are empty where a file has one country.
+type Borders = Vec<(String, MultiPolygon<f64>)>;
+
+fn read_second(json: &[u8], kind: SecondKind) -> Result<Borders> {
     let all: Collection = serde_json::from_slice(json).context("reading GeoJSON")?;
     let text = |f: &Feature, key: &str| {
         f.properties.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string()
     };
-    let is_here = |f: &Feature| match kind {
-        SecondKind::GeoBoundaries => true,
-        SecondKind::NaturalEarth => text(f, "iso_3166_2").starts_with(&format!("{iso}-")),
-        SecondKind::Eurostat => text(f, "CNTR_CODE") == iso,
+    let iso = |f: &Feature| match kind {
+        SecondKind::GeoBoundaries => String::new(),
+        SecondKind::NaturalEarth => {
+            text(f, "iso_3166_2").split('-').next().unwrap_or_default().to_string()
+        }
+        SecondKind::Eurostat => text(f, "CNTR_CODE"),
     };
-    let features = all.features.into_iter().filter(is_here);
-    Ok(features.map(|f| MultiPolygon::from(f.geometry).intersection(shape)).collect())
+    Ok(all.features.into_iter().map(|f| (iso(&f), f.geometry.into())).collect())
+}
+
+fn cut(all: &Borders, iso: &str, shape: &MultiPolygon<f64>) -> Vec<MultiPolygon<f64>> {
+    let here = all.iter().filter(|(country, _)| country.is_empty() || country == iso);
+    here.map(|(_, geom)| geom.intersection(shape)).collect()
 }
 
 /// The borders to compare with, cut to the shape of the country, as their coasts differ.
@@ -307,8 +312,21 @@ pub fn second(
     shape: &MultiPolygon<f64>,
     cache: &Path,
 ) -> Result<Vec<MultiPolygon<f64>>> {
-    let json = http::cached_get(&second.url, Some(&second.sha256), cache)?;
-    read_second(&json, second.kind, iso, shape)
+    /// Files with all countries, which are large and read only once.
+    static SHARED: Mutex<BTreeMap<String, Arc<Borders>>> = Mutex::new(BTreeMap::new());
+    let read = || {
+        let json = http::cached_get(&second.url, Some(&second.sha256), cache)?;
+        read_second(&json, second.kind)
+    };
+    if second.kind == SecondKind::GeoBoundaries {
+        return Ok(cut(&read()?, iso, shape));
+    }
+    let mut shared = SHARED.lock().map_err(|_| anyhow::anyhow!("another country failed"))?;
+    let known = shared.get(&second.url).cloned();
+    let all = known.map_or_else(|| read().map(Arc::new), Ok)?;
+    shared.insert(second.url.clone(), all.clone());
+    drop(shared);
+    Ok(cut(&all, iso, shape))
 }
 
 #[cfg(test)]
@@ -347,6 +365,7 @@ mod tests {
         let unit = |i: usize, name: &str| Unit {
             code: format!("AA-{i}"),
             name: name.into(),
+            local: String::new(),
             qid: format!("Q{i}"),
             geom: geoms[i - 1].clone(),
         };
@@ -657,7 +676,8 @@ mod tests {
         let there = serde_json::json!({"adm0_a3": "BBB", "iso_3166_2": "BB-1", "CNTR_CODE": "BB"});
         let file = serde_json::json!({"features": [feature(here, 0.0), feature(there, 1.0)]});
         let shape = area([0.5, 0.0, 2.0, 1.0]);
-        let read = |kind| read_second(file.to_string().as_bytes(), kind, "AA", &shape).unwrap();
+        let read =
+            |kind| cut(&read_second(file.to_string().as_bytes(), kind).unwrap(), "AA", &shape);
         assert_eq!(read(SecondKind::NaturalEarth).len(), 1, "only this country");
         assert_eq!(read(SecondKind::Eurostat).len(), 1, "only this country");
         assert_eq!(read(SecondKind::GeoBoundaries).len(), 2, "its files have one country");

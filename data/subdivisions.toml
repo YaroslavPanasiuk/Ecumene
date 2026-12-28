@@ -45,6 +45,439 @@ places = [
 reason = "A territory of another state, or in free association with one, for whose divisions ISO 3166-2 has no codes"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2"
 
+[country.AFG]
+iso = "AF"
+level = "4"
+kind = "province"
+count = 34
+sha256 = "5fdcfcb2a4061eb5285882237695efb7cb330690278729ebeac4d772c7a94280"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AF"
+
+[country.ALB]
+iso = "AL"
+level = "6"
+kind = "county"
+count = 12
+sha256 = "5010f4fe144714cc56a0b2c83bc5048b1e007167c64fe284a46354133d6f4c3b"
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AL"
+
+[country.AND]
+iso = "AD"
+level = "7"
+kind = "parish"
+count = 7
+sha256 = "cc9ea5620ea3233c0f91d6e62380f84bc986cfba99a8a511fe60419b0c5b490f"
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AD"
+
+[country.ARE]
+iso = "AE"
+level = "4"
+kind = "emirate"
+count = 7
+sha256 = "b1e58c046684a8ad429e4dc4999493aa6d685b66ef0a37ea71ac481a39d27954"
+strip = [" Emirate", "Emirate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AE"
+
+[country.ARG]
+iso = "AR"
+level = "4"
+kind = "province"
+kinds = { "AR-C" = "city" }
+count = 24
+sha256 = "9199e100f9c8fbd5db87ef4733400f970a3f3b6059dc73ce25a6338e9692d4d1"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AR"
+
+[country.ARM]
+iso = "AM"
+level = "4"
+kind = "region"
+kinds = { "AM-ER" = "city" }
+count = 11
+sha256 = "e1a14087162878b444908c27b0f37318c5985c8e23b1811bf5db10860a3c8fc9"
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AM"
+
+[country.ATG]
+iso = "AG"
+level = "6"
+kind = "parish"
+kinds = { "AG-10" = "dependency", "AG-11" = "dependency" }
+count = 8
+sha256 = "b3ec596ddb740eb97e269c905c820d5bbd1211702b76d4936c9b861cce3b440e"
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AG"
+
+[country.AUS]
+iso = "AU"
+level = "4"
+kind = "state"
+kinds = { "AU-ACT" = "territory", "AU-NT" = "territory" }
+count = 8
+sha256 = "ef7bf2caf4738afbfc7f7d498b7abab3a03c05222a0197cb22c15036761a4e70"
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AU"
+
+[country.AUT]
+iso = "AT"
+level = "4"
+kind = "state"
+count = 9
+sha256 = "931b857f28f3e77796f0719e8bc49dba03d8330d47b7a4d1b1f765ee595e6a6c"
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:AT"
+
+[country.BEN]
+iso = "BJ"
+level = "4"
+kind = "department"
+count = 12
+sha256 = "7e27c022a49fcdb086dc7ddbef7ccde5103c2b469238129985cd40779a8d8e7b"
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BJ"
+
+[country.BES]
+iso = "BQ"
+level = "8"
+kind = "special municipality"
+count = 3
+sha256 = "9e37da6cd504d6d5e66a8caf7651cd858cebf6fa16a77fa491956483512f0580"
+strip = [" Special municipality", "Special municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BQ"
+
+[country.BGR]
+iso = "BG"
+level = "4"
+kind = "district"
+count = 28
+sha256 = "adabc4e970df3a5984fb0d8be7052e28992ac3fcde08efa3153e869299301d39"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BG"
+
+[country.BHR]
+iso = "BH"
+level = "4"
+kind = "governorate"
+count = 4
+sha256 = "18eb72f029e37a9b6e3e66972015d4e67c2caf4e58f1fdd3663dda2166cb94eb"
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BH"
+
+[country.BIH]
+iso = "BA"
+level = "4"
+kind = "entity"
+kinds = { "BA-BRC" = "district with special status" }
+count = 3
+sha256 = "8862d086385012d99a7a3626234a980074b5e2a55590b6e0919e37729582e34d"
+strip = [" Entity", "Entity of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BA"
+
+[country.BLR]
+iso = "BY"
+level = "4"
+kind = "oblast"
+kinds = { "BY-HM" = "city" }
+count = 7
+sha256 = "bb15c1f0cbad7ca1326cbb3f481e4741ba28ddc91edce5821454d728c6b7389f"
+strip = [" Oblast", "Oblast of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BY"
+
+[country.BLZ]
+iso = "BZ"
+level = "4"
+kind = "district"
+count = 6
+sha256 = "cb6afc5887a589e83a185af606929e4c7cf04294bdd7932dea74e47a80aa81c0"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BZ"
+
+[country.BOL]
+iso = "BO"
+level = "4"
+kind = "department"
+count = 9
+sha256 = "3c761b71a7d4654a7dec9ec480d7eb05aff2fc92780f0d350cade8fcb2eb003f"
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BO"
+
+[country.BRA]
+iso = "BR"
+level = "4"
+kind = "state"
+kinds = { "BR-DF" = "federal district" }
+count = 27
+sha256 = "b9a06f3806a1a7bd518c184b4d7203af9c74cbd9217bea70b917ce6d412beba4"
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BR"
+
+[country.BRB]
+iso = "BB"
+level = "6"
+kind = "parish"
+count = 11
+sha256 = "f1b7638dbc798b25f4ab576aa80157c868156d4ebbb81105ff9e793e631df768"
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BB"
+
+[country.BRN]
+iso = "BN"
+level = "4"
+kind = "district"
+count = 4
+sha256 = "7bbaa1d94d1d578e74c3c2d056209da508dff94d0fb700d492b929b729b9eb01"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BN"
+
+[country.BTN]
+iso = "BT"
+level = "4"
+kind = "district"
+count = 20
+sha256 = "c74f325deef872f6fc3b962b4148a3a62cbabb5f62f5440baf47027ee8e33c3c"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:BT"
+
+[country.CAN]
+iso = "CA"
+level = "4"
+kind = "province"
+kinds = { "CA-NT" = "territory", "CA-NU" = "territory", "CA-YT" = "territory" }
+count = 13
+sha256 = "9896aa20ae1ede06deb6e021da26a3bd0ac59e15f8d68a33a9da39fbb38806ee"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CA"
+
+[country.CHE]
+iso = "CH"
+level = "4"
+kind = "canton"
+count = 26
+sha256 = "c0bffb8aafd2e446ef3f1ee83665bb9623d74ffd207b3e77fb0a944ac1406064"
+strip = [" Canton", "Canton of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CH"
+
+[country.CHL]
+iso = "CL"
+level = "4"
+kind = "region"
+count = 16
+sha256 = "e1fbb3060648a70ff177db7dda0b0c21a58572972f4cc2736e87e01942035bc1"
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CL"
+
+[country.CIV]
+iso = "CI"
+level = "4"
+kind = "district"
+kinds = { "CI-AB" = "autonomous district", "CI-YM" = "autonomous district" }
+count = 14
+sha256 = "16312b73003df233167571b5d516b5cdd13781b24a3349815b7450d1641ae94d"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CI"
+
+[country.CMR]
+iso = "CM"
+level = "4"
+kind = "region"
+count = 10
+sha256 = "b9f06cb9f86d68d3ad09e3c5973c948e0925989c44290062ee413d58eaf7e677"
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CM"
+
+[country.COD]
+iso = "CD"
+level = "4"
+kind = "province"
+kinds = { "CD-KN" = "city" }
+count = 26
+sha256 = "e1c2dbed3d660ddca181394554b1f1fa721d2fec6f4c313c0f1a32272b359207"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CD"
+
+[country.COL]
+iso = "CO"
+level = "4"
+kind = "department"
+kinds = { "CO-DC" = "capital district" }
+count = 33
+sha256 = "355274d8bb6c24c124e541a890f4657e83120ac55f76e2224bd86c7053f2c144"
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CO"
+
+[country.COM]
+iso = "KM"
+level = "4"
+kind = "island"
+count = 3
+sha256 = "c5bc18f1ae788c02d264d299f1c01797356288dff312a139cc98085dbd798587"
+strip = [" Island", "Island of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KM"
+
+[country.CRI]
+iso = "CR"
+level = "4"
+kind = "province"
+count = 7
+sha256 = "95317eada5f46b06424c09ad467952340b4c2431c75715b8ba4d3c1c48147651"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CR"
+
+[country.CUB]
+iso = "CU"
+level = "4"
+kind = "province"
+kinds = { "CU-99" = "special municipality" }
+count = 16
+sha256 = "8a49d29b20bfbdb519c585be8294d01d75a9e7d48a23741cd028d5ff3275ab98"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CU"
+
+[country.CYP]
+iso = "CY"
+level = "5"
+kind = "district"
+count = 6
+sha256 = "b10f4c0faef7d3519af87eb46335b42a44737c84d99e343722852593525ff89f"
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:CY"
+
+[country.DEU]
+iso = "DE"
+level = "4"
+kind = "land"
+count = 16
+sha256 = "d13c3c2453bf9beaaf5632e8d205bd0cc3abdaebd8c4fdead2b023eb7099236e"
+strip = [" Land", "Land of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:DE"
+
+[country.DJI]
+iso = "DJ"
+level = "4"
+kind = "region"
+kinds = { "DJ-DJ" = "city" }
+count = 6
+sha256 = "5394801d9c6183a4ad1b07dae9457ba5b0d1d89253e16a5476616862c9d889eb"
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:DJ"
+
+[country.DMA]
+iso = "DM"
+level = "4"
+kind = "parish"
+count = 10
+sha256 = "b946d5aeb44a2c64718edadac7d6e6bf8cb0102ebe0ac29fed4a042d16f0b8c5"
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:DM"
+
+[country.DNK]
+iso = "DK"
+level = "4"
+kind = "region"
+count = 5
+sha256 = "a69593303000e444ce3105f63561fb118fa525f21de238bcd6b17fa7c5e38213"
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:DK"
+
+[country.ECU]
+iso = "EC"
+level = "4"
+kind = "province"
+count = 24
+sha256 = "092fe0f680192cce3c7dcd5268f3cc23bb8d4b76e255e2ff3b831a2d50f08d3f"
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:EC"
+
+[country.EGY]
+iso = "EG"
+level = "4"
+kind = "governorate"
+count = 27
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:EG"
+
+[country.ERI]
+iso = "ER"
+level = "4"
+kind = "region"
+count = 6
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:ER"
+
+[country.FIN]
+iso = "FI"
+level = "4"
+kind = "region"
+count = 18
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:FI"
+
+[[country.FIN.drop]]
+code = "FI-01"
+reason = "Åland is a place of its own on the map, ALA"
+source = "https://en.wikipedia.org/wiki/Åland"
+
+[country.FSM]
+iso = "FM"
+level = "4"
+kind = "state"
+count = 4
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:FM"
+
+[country.GAB]
+iso = "GA"
+level = "4"
+kind = "province"
+count = 9
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GA"
+
 [country.GBR]
 iso = "GB"
 level = "4"
@@ -56,6 +489,90 @@ source = "https://en.wikipedia.org/wiki/Countries_of_the_United_Kingdom"
 second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GBR/ADM1/geoBoundaries-GBR-ADM1.geojson", sha256 = "410d0924148419fe87cce4245b3a4565844c2f3e81653cf868509108d86834a9" },
 ]
+
+[country.GEO]
+iso = "GE"
+level = "4"
+kind = "region"
+kinds = { "GE-AB" = "autonomous republic", "GE-AJ" = "autonomous republic", "GE-TB" = "city" }
+count = 12
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GE"
+
+[country.GHA]
+iso = "GH"
+level = "4"
+kind = "region"
+count = 16
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GH"
+
+[country.GRD]
+iso = "GD"
+level = "6"
+kind = "parish"
+kinds = { "GD-10" = "dependency" }
+count = 7
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GD"
+
+[country.GRL]
+iso = "GL"
+level = "4"
+kind = "municipality"
+count = 5
+strip = [" Municipality", "Municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GL"
+
+[country.GTM]
+iso = "GT"
+level = "4"
+kind = "department"
+count = 22
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GT"
+
+[country.GUY]
+iso = "GY"
+level = "4"
+kind = "region"
+count = 10
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:GY"
+
+[country.HND]
+iso = "HN"
+level = "4"
+kind = "department"
+count = 18
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:HN"
+
+[country.HRV]
+iso = "HR"
+level = "4"
+kind = "county"
+kinds = { "HR-21" = "city" }
+count = 21
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:HR"
+
+[country.HTI]
+iso = "HT"
+level = "4"
+kind = "department"
+count = 10
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:HT"
 
 [country.IDN]
 # Those that the articles about the provinces name. Others are former seats or the largest city.
@@ -151,6 +668,164 @@ amount = 18.3
 reason = "It has 89,901 km², which fits"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Indonesia"
 
+[country.IND]
+iso = "IN"
+level = "4"
+kind = "state"
+kinds = { "IN-AN" = "union territory", "IN-CH" = "union territory", "IN-DH" = "union territory", "IN-DL" = "union territory", "IN-JK" = "union territory", "IN-LA" = "union territory", "IN-LD" = "union territory", "IN-PY" = "union territory" }
+count = 36
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:IN"
+
+[country.IRN]
+iso = "IR"
+level = "4"
+kind = "province"
+count = 31
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:IR"
+
+[country.ISR]
+iso = "IL"
+level = "4"
+kind = "district"
+count = 6
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:IL"
+
+[country.JAM]
+iso = "JM"
+level = "6"
+kind = "parish"
+count = 14
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:JM"
+
+[country.JOR]
+iso = "JO"
+level = "4"
+kind = "governorate"
+count = 12
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:JO"
+
+[country.JPN]
+iso = "JP"
+level = "4"
+kind = "prefecture"
+count = 47
+strip = [" Prefecture", "Prefecture of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:JP"
+
+[country.KAZ]
+iso = "KZ"
+level = "4"
+kind = "region"
+kinds = { "KZ-71" = "city", "KZ-75" = "city", "KZ-79" = "city" }
+count = 20
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KZ"
+
+[country.KEN]
+iso = "KE"
+level = "4"
+kind = "county"
+count = 47
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KE"
+
+[country.KGZ]
+iso = "KG"
+level = "4"
+kind = "region"
+kinds = { "KG-GB" = "city", "KG-GO" = "city" }
+count = 9
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KG"
+
+[country.KHM]
+iso = "KH"
+level = "4"
+kind = "province"
+kinds = { "KH-12" = "autonomous municipality" }
+count = 25
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KH"
+
+[country.KWT]
+iso = "KW"
+level = "4"
+kind = "governorate"
+count = 6
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KW"
+
+[country.LAO]
+iso = "LA"
+level = "4"
+kind = "province"
+kinds = { "LA-VT" = "prefecture" }
+count = 18
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LA"
+
+[country.LBR]
+iso = "LR"
+level = "4"
+kind = "county"
+count = 15
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LR"
+
+[country.LCA]
+iso = "LC"
+level = "4"
+kind = "district"
+count = 10
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LC"
+
+[country.LIE]
+iso = "LI"
+level = "8"
+kind = "commune"
+count = 11
+strip = [" Commune", "Commune of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LI"
+
+[country.LSO]
+iso = "LS"
+level = "5"
+kind = "district"
+count = 10
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LS"
+
+[country.LUX]
+iso = "LU"
+level = "6"
+kind = "canton"
+count = 12
+strip = [" Canton", "Canton of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:LU"
+
 [country.LVA]
 iso = "LV"
 level = "5"
@@ -182,6 +857,141 @@ check = "capital"
 unit = "LV-111"
 reason = "Its seat is the state city Daugavpils, which is a unit of its own"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
+
+[country.MDA]
+iso = "MD"
+level = "4"
+kind = "district"
+kinds = { "MD-BA" = "city", "MD-BD" = "city", "MD-CU" = "city", "MD-GA" = "autonomous territorial unit", "MD-SN" = "territorial unit" }
+count = 37
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MD"
+
+[country.MEX]
+iso = "MX"
+level = "4"
+kind = "state"
+kinds = { "MX-CMX" = "federal entity" }
+count = 32
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MX"
+
+[country.MKD]
+iso = "MK"
+level = "7"
+kind = "municipality"
+count = 80
+strip = [" Municipality", "Municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MK"
+
+[country.MLT]
+iso = "MT"
+level = "8"
+kind = "local council"
+count = 68
+strip = [" Local council", "Local council of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MT"
+
+[country.MMR]
+iso = "MM"
+level = "4"
+kind = "state"
+kinds = { "MM-01" = "region", "MM-02" = "region", "MM-03" = "region", "MM-04" = "region", "MM-05" = "region", "MM-06" = "region", "MM-07" = "region", "MM-18" = "union territory" }
+count = 15
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MM"
+
+[country.MNE]
+iso = "ME"
+level = "6"
+kind = "municipality"
+count = 25
+strip = [" Municipality", "Municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:ME"
+
+[country.MNG]
+iso = "MN"
+level = "4"
+kind = "province"
+kinds = { "MN-1" = "capital city" }
+count = 22
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MN"
+
+[country.MOZ]
+iso = "MZ"
+level = "4"
+kind = "province"
+kinds = { "MZ-MPM" = "city" }
+count = 11
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MZ"
+
+[country.MRT]
+iso = "MR"
+level = "4"
+kind = "region"
+count = 15
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MR"
+
+[country.MYS]
+iso = "MY"
+level = "4"
+kind = "state"
+kinds = { "MY-14" = "federal territory", "MY-15" = "federal territory", "MY-16" = "federal territory" }
+count = 16
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:MY"
+
+[country.NAM]
+iso = "NA"
+level = "4"
+kind = "region"
+count = 14
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NA"
+
+[country.NER]
+iso = "NE"
+level = "4"
+kind = "region"
+kinds = { "NE-8" = "urban community" }
+count = 8
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NE"
+
+[country.NGA]
+iso = "NG"
+level = "4"
+kind = "state"
+kinds = { "NG-FC" = "capital territory" }
+count = 37
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NG"
+
+[country.NIC]
+iso = "NI"
+level = "4"
+kind = "department"
+kinds = { "NI-AN" = "autonomous region", "NI-AS" = "autonomous region" }
+count = 17
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NI"
 
 [country.NOR]
 # The seats of the councils, as the articles about the counties say.
@@ -232,6 +1042,260 @@ unit = "NO-56"
 reason = "Vadsø is by the sea, where the coast of the map is simpler than it is"
 source = "https://en.wikipedia.org/wiki/Vadsø"
 
+[country.NPL]
+iso = "NP"
+level = "4"
+kind = "province"
+count = 7
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NP"
+
+[country.NRU]
+iso = "NR"
+level = "6"
+kind = "district"
+count = 14
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NR"
+
+[country.NZL]
+iso = "NZ"
+level = "4"
+kind = "region"
+kinds = { "NZ-CIT" = "special island authority" }
+count = 17
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:NZ"
+
+[country.OMN]
+iso = "OM"
+level = "4"
+kind = "governorate"
+count = 11
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:OM"
+
+[country.PAK]
+iso = "PK"
+level = "4"
+kind = "province"
+kinds = { "PK-GB" = "pakistan administered area", "PK-IS" = "federal capital territory", "PK-JK" = "pakistan administered area" }
+count = 7
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PK"
+
+[country.PAN]
+iso = "PA"
+level = "4"
+kind = "province"
+kinds = { "PA-EM" = "indigenous region", "PA-KY" = "indigenous region", "PA-NB" = "indigenous region", "PA-NT" = "indigenous region" }
+count = 14
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PA"
+
+[country.PLW]
+iso = "PW"
+level = "4"
+kind = "state"
+count = 16
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PW"
+
+[country.PNG]
+iso = "PG"
+level = "4"
+kind = "province"
+kinds = { "PG-NCD" = "district", "PG-NSB" = "autonomous region" }
+count = 22
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PG"
+
+[country.POL]
+iso = "PL"
+level = "4"
+kind = "voivodship"
+count = 16
+strip = [" Voivodship", "Voivodship of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PL"
+
+[country.PRK]
+iso = "KP"
+level = "4"
+kind = "province"
+kinds = { "KP-01" = "capital city", "KP-13" = "special city", "KP-14" = "metropolitan city", "KP-15" = "metropolitan city" }
+count = 13
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:KP"
+
+[country.PRY]
+iso = "PY"
+level = "4"
+kind = "department"
+kinds = { "PY-ASU" = "capital" }
+count = 18
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:PY"
+
+[country.QAT]
+iso = "QA"
+level = "4"
+kind = "municipality"
+count = 8
+strip = [" Municipality", "Municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:QA"
+
+[country.ROU]
+iso = "RO"
+level = "4"
+kind = "department"
+kinds = { "RO-B" = "municipality" }
+count = 42
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:RO"
+
+[country.RUS]
+iso = "RU"
+level = "4"
+kind = "administrative region"
+kinds = { "RU-AD" = "republic", "RU-AL" = "republic", "RU-ALT" = "administrative territory", "RU-BA" = "republic", "RU-BU" = "republic", "RU-CE" = "republic", "RU-CHU" = "autonomous district", "RU-CU" = "republic", "RU-DA" = "republic", "RU-IN" = "republic", "RU-KAM" = "administrative territory", "RU-KB" = "republic", "RU-KC" = "republic", "RU-KDA" = "administrative territory", "RU-KHA" = "administrative territory", "RU-KHM" = "autonomous district", "RU-KK" = "republic", "RU-KL" = "republic", "RU-KO" = "republic", "RU-KR" = "republic", "RU-KYA" = "administrative territory", "RU-ME" = "republic", "RU-MO" = "republic", "RU-MOW" = "autonomous city", "RU-NEN" = "autonomous district", "RU-PER" = "administrative territory", "RU-PRI" = "administrative territory", "RU-SA" = "republic", "RU-SE" = "republic", "RU-SPE" = "autonomous city", "RU-STA" = "administrative territory", "RU-TA" = "republic", "RU-TY" = "republic", "RU-UD" = "republic", "RU-YAN" = "autonomous district", "RU-YEV" = "autonomous region", "RU-ZAB" = "administrative territory" }
+count = 83
+strip = [" Administrative region", "Administrative region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:RU"
+
+[country.RWA]
+iso = "RW"
+level = "4"
+kind = "province"
+kinds = { "RW-01" = "city" }
+count = 5
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:RW"
+
+[country.SAU]
+iso = "SA"
+level = "4"
+kind = "region"
+count = 13
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SA"
+
+[country.SDN]
+iso = "SD"
+level = "4"
+kind = "state"
+count = 18
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SD"
+
+[country.SEN]
+iso = "SN"
+level = "4"
+kind = "region"
+count = 14
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SN"
+
+[country.SHN]
+iso = "SH"
+level = "3"
+kind = "geographical entity"
+count = 3
+strip = [" Geographical entity", "Geographical entity of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SH"
+
+[country.SLB]
+iso = "SB"
+level = "4"
+kind = "province"
+kinds = { "SB-CT" = "capital territory" }
+count = 10
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SB"
+
+[country.SLE]
+iso = "SL"
+level = "4"
+kind = "province"
+kinds = { "SL-W" = "area" }
+count = 5
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SL"
+
+[country.SLV]
+iso = "SV"
+level = "4"
+kind = "department"
+count = 14
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SV"
+
+[country.SMR]
+iso = "SM"
+level = "8"
+kind = "municipality"
+count = 9
+strip = [" Municipality", "Municipality of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SM"
+
+[country.SOM]
+iso = "SO"
+level = "5"
+kind = "region"
+count = 18
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SO"
+
+[country.SSD]
+iso = "SS"
+level = "4"
+kind = "state"
+count = 10
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SS"
+
+[country.SUR]
+iso = "SR"
+level = "4"
+kind = "district"
+count = 10
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SR"
+
+[country.SVK]
+iso = "SK"
+level = "4"
+kind = "region"
+count = 8
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SK"
+
 [country.SVN]
 names = { "SI-135" = "Videm" }
 iso = "SI"
@@ -281,6 +1345,127 @@ amount = 16.2
 reason = "Wikidata has an area from before other municipalities were split off. Eurostat's border of 2023 is the same"
 source = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units"
 
+[country.SWE]
+iso = "SE"
+level = "4"
+kind = "county"
+count = 21
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SE"
+
+[country.SWZ]
+iso = "SZ"
+level = "4"
+kind = "region"
+count = 4
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SZ"
+
+[country.SYR]
+iso = "SY"
+level = "4"
+kind = "province"
+count = 14
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:SY"
+
+[country.TCD]
+iso = "TD"
+level = "4"
+kind = "province"
+count = 23
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TD"
+
+[country.TGO]
+iso = "TG"
+level = "4"
+kind = "region"
+count = 5
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TG"
+
+[country.TJK]
+iso = "TJ"
+level = "4"
+kind = "region"
+kinds = { "TJ-DU" = "capital territory", "TJ-GB" = "autonomous region", "TJ-RA" = "districts under republic administration" }
+count = 5
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TJ"
+
+[country.TKM]
+iso = "TM"
+level = "4"
+kind = "region"
+kinds = { "TM-S" = "city" }
+count = 6
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TM"
+
+[country.TON]
+iso = "TO"
+level = "4"
+kind = "division"
+count = 5
+strip = [" Division", "Division of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TO"
+
+[country.TTO]
+iso = "TT"
+level = "4"
+kind = "region"
+kinds = { "TT-ARI" = "borough", "TT-CHA" = "borough", "TT-POS" = "city", "TT-PTF" = "borough", "TT-SFO" = "city", "TT-TOB" = "ward" }
+count = 15
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TT"
+
+[country.TUN]
+iso = "TN"
+level = "4"
+kind = "governorate"
+count = 24
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TN"
+
+[country.TUR]
+iso = "TR"
+level = "4"
+kind = "province"
+count = 81
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TR"
+
+[country.TWN]
+iso = "TW"
+level = "4"
+kind = "county"
+kinds = { "TW-CYI" = "city", "TW-HSZ" = "city", "TW-KEE" = "city", "TW-KHH" = "special municipality", "TW-NWT" = "special municipality", "TW-TAO" = "special municipality", "TW-TNN" = "special municipality", "TW-TPE" = "special municipality", "TW-TXG" = "special municipality" }
+count = 22
+strip = [" County", "County of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TW"
+
+[country.TZA]
+iso = "TZ"
+level = "4"
+kind = "region"
+count = 31
+strip = [" Region", "Region of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:TZ"
+
 [country.UKR]
 # By law. Kramatorsk has only stood in for it since 2014.
 capitals = { "UA-14" = "Donetsk" }
@@ -315,6 +1500,34 @@ amount = 77.0
 reason = "Natural Earth draws the city roughly. Its area fits, and with Crimea it shares 99%"
 source = "https://en.wikipedia.org/wiki/Sevastopol"
 
+[country.URY]
+iso = "UY"
+level = "4"
+kind = "department"
+count = 19
+strip = [" Department", "Department of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:UY"
+
+[country.VCT]
+iso = "VC"
+level = "6"
+kind = "parish"
+count = 6
+strip = [" Parish", "Parish of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:VC"
+
+[country.VEN]
+iso = "VE"
+level = "4"
+kind = "state"
+kinds = { "VE-A" = "capital district", "VE-W" = "federal dependency" }
+count = 25
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:VE"
+
 [country.VNM]
 iso = "VN"
 level = "4"
@@ -329,3 +1542,67 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/VNM/ADM1/geoBoundaries-VNM-ADM1.geojson", sha256 = "78ef56d20c555ec9ed39a9d8fb69004fb4eb02080ca26ec0ab08f45827a25eca" },
 ]
+
+[country.VUT]
+iso = "VU"
+level = "4"
+kind = "province"
+count = 6
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:VU"
+
+[country.WLF]
+iso = "WF"
+level = "8"
+kind = "administrative precinct"
+count = 3
+strip = [" Administrative precinct", "Administrative precinct of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:WF"
+
+[country.WSM]
+iso = "WS"
+level = "4"
+kind = "district"
+count = 11
+strip = [" District", "District of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:WS"
+
+[country.YEM]
+iso = "YE"
+level = "4"
+kind = "governorate"
+kinds = { "YE-SA" = "municipality" }
+count = 22
+strip = [" Governorate", "Governorate of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:YE"
+
+[country.ZAF]
+iso = "ZA"
+level = "4"
+kind = "province"
+count = 9
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZA"
+
+[country.ZMB]
+iso = "ZM"
+level = "4"
+kind = "province"
+count = 10
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZM"
+
+[country.ZWE]
+iso = "ZW"
+level = "4"
+kind = "province"
+count = 10
+strip = [" Province", "Province of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:ZW"
