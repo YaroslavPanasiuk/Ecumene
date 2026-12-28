@@ -54,6 +54,8 @@ GSETTINGS_BACKEND=memory cargo test -p atlas-app -- --ignored
 cargo run --release -p atlas-build -- build --out assets/world.ecu
 cargo run --release -p atlas-build -- history --out assets/history.ecu
 cargo run --release -p atlas-build -- descriptions      # fetches the texts about old states that are missing
+# builds the subdivisions of some countries and a page to look at them; needs the network
+cargo run --release -p atlas-build -- subdivisions --trial target/subdivisions
 ```
 
 | | |

@@ -73,7 +73,8 @@ fn query(qids: &[String]) -> String {
 pub struct Subdivision {
     /// In English, or empty.
     pub name: String,
-    pub area_km2: Option<f64>,
+    /// In km², each that is stated of the whole or of its land, the smallest first.
+    pub areas: Vec<f64>,
     pub population: Option<u64>,
     pub capital: Option<String>,
     /// Longitude and latitude.
@@ -94,12 +95,20 @@ pub fn subdivisions(qids: &[String], cache: &Path) -> Result<HashMap<String, Sub
 fn basics_query(qids: &[String]) -> String {
     let items: Vec<String> = qids.iter().map(|id| format!("wd:{id}")).collect();
     format!(
-        "SELECT ?item ?label ?end WHERE {{
+        "SELECT ?item ?label ?end ?area WHERE {{
   VALUES ?item {{ {} }}
   OPTIONAL {{ ?item rdfs:label ?en FILTER(LANG(?en) = \"en\") }}
   OPTIONAL {{ ?item rdfs:label ?any FILTER(LANG(?any) = \"mul\") }}
   BIND(COALESCE(?en, ?any) AS ?label)
   OPTIONAL {{ ?item wdt:P576 ?end }}
+  OPTIONAL {{
+    ?item p:P2046 ?st . ?st wikibase:rank ?rank ; psn:P2046/wikibase:quantityAmount ?area .
+    FILTER(?rank != wikibase:DeprecatedRank)
+    FILTER(NOT EXISTS {{ ?st pq:P518 ?part }} || EXISTS {{
+      ?st pq:P518/rdfs:label ?of
+      FILTER(LANG(?of) = \"en\" && STR(?of) IN (\"whole\", \"land\", \"landmass\"))
+    }})
+  }}
 }}",
         items.join(" ")
     )
@@ -120,37 +129,39 @@ struct BasicRow {
     item: Value,
     label: Option<Value>,
     end: Option<Value>,
+    area: Option<Value>,
 }
 
-/// The name of each and whether it ended.
-fn parse_basics(json: &[u8]) -> Result<HashMap<String, (String, bool)>> {
+/// Only what `basics_query` asks for.
+fn parse_basics(json: &[u8]) -> Result<HashMap<String, Subdivision>> {
     let answer: Basics = serde_json::from_slice(json).context("reading Wikidata's answer")?;
-    let mut found: HashMap<String, (String, bool)> = HashMap::new();
+    let mut found: HashMap<String, Subdivision> = HashMap::new();
     for row in answer.results.bindings {
-        let (name, ended) = found.entry(id(&row.item.value).into()).or_default();
-        *name = row.label.map(|l| l.value).unwrap_or_default();
-        *ended |= row.end.is_some();
+        let part = found.entry(id(&row.item.value).into()).or_default();
+        part.name = row.label.map(|l| l.value).unwrap_or_default();
+        part.ended |= row.end.is_some();
+        // Normalised areas are in square metres.
+        part.areas.extend(row.area.and_then(|a| a.value.parse::<f64>().ok()).map(|m2| m2 / 1e6));
+    }
+    for part in found.values_mut() {
+        part.areas.sort_by(f64::total_cmp);
+        part.areas.dedup();
     }
     Ok(found)
 }
 
 fn join(
-    basics: HashMap<String, (String, bool)>,
+    mut basics: HashMap<String, Subdivision>,
     entities: &HashMap<String, Entity>,
 ) -> HashMap<String, Subdivision> {
-    let whole = |(qid, (name, ended)): (String, (String, bool))| {
-        let entity = entities.get(&qid).cloned().unwrap_or_default();
-        let part = Subdivision {
-            name,
-            area_km2: entity.facts.area_km2,
-            population: entity.facts.population,
-            capital: entity.facts.capital,
-            capital_at: entity.capital_at.and_then(unproject),
-            ended,
-        };
-        (qid, part)
-    };
-    basics.into_iter().map(whole).collect()
+    for (qid, part) in &mut basics {
+        if let Some(entity) = entities.get(qid) {
+            part.population = entity.facts.population;
+            part.capital = entity.facts.capital.clone();
+            part.capital_at = entity.capital_at.and_then(unproject);
+        }
+    }
+    basics
 }
 
 #[derive(Deserialize)]
@@ -447,7 +458,8 @@ mod tests {
             row
         };
         let rows = [
-            row("Q1", json!({"label": {"value": "West"}})),
+            row("Q1", json!({"label": {"value": "West"}, "area": {"value": "9000000"}})),
+            row("Q1", json!({"label": {"value": "West"}, "area": {"value": "7000000"}})),
             row("Q2", json!({"label": {"value": "Old"}, "end": {"value": "2025-07-01T00:00:00Z"}})),
             row("Q3", json!({})),
         ];
@@ -458,8 +470,18 @@ mod tests {
             join(parse_basics(json.as_bytes()).unwrap(), &[("Q1".to_string(), entity)].into());
         let (lon, lat) = found["Q1"].capital_at.unwrap();
         assert!((lon - 30.5).abs() < 1e-3 && (lat - 50.4).abs() < 1e-3);
-        assert_eq!((found["Q1"].name.as_str(), found["Q1"].area_km2), ("West", Some(5.0)));
+        assert_eq!((found["Q1"].name.as_str(), &found["Q1"].areas[..]), ("West", &[7.0, 9.0][..]));
         assert_eq!(["Q1", "Q2", "Q3"].map(|id| found[id].ended), [false, true, false]);
         assert_eq!(found["Q3"].name, "");
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn areas_of_the_whole_and_the_land_are_asked_for() {
+        // Østfold also has areas of its forests, its sea and more.
+        let query = basics_query(&["Q50614".into()]);
+        let areas = &parse_basics(&ask(&query).unwrap()).unwrap()["Q50614"].areas;
+        assert!(areas.iter().any(|a| (4100.0..4300.0).contains(a)), "the land: {areas:?}");
+        assert!(areas.iter().all(|a| *a > 4000.0), "no forest: {areas:?}");
     }
 }

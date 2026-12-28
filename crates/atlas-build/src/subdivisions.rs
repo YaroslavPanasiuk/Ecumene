@@ -3,11 +3,19 @@
 mod checks;
 mod fit;
 mod osm;
+mod page;
 
 use std::collections::BTreeMap;
+use std::path::Path;
+use std::time::Instant;
 
 use anyhow::{Context, Result, ensure};
+use geo::MultiPolygon;
 use serde::Deserialize;
+
+use crate::{cache_dir, http, repo, topology, wikidata, world};
+use osm::Unit;
+use page::Done;
 
 /// What `data/subdivisions.toml` says, keyed like the places of the app.
 #[derive(Deserialize, Debug)]
@@ -35,7 +43,11 @@ pub struct Country {
     /// Names by code, which win over all sources.
     #[serde(default)]
     pub names: BTreeMap<String, String>,
-    /// Words for the type of a unit, which names lose.
+    /// Wikidata ids by code, where OpenStreetMap has none or that of something else.
+    #[serde(default)]
+    pub wikidata: BTreeMap<String, String>,
+    /// Words for the type of a unit, which names lose: at their end, or at their start if a word ends in a
+    /// space. The first that fits counts.
     #[serde(default)]
     pub strip: Vec<String>,
     pub second: Second,
@@ -80,6 +92,8 @@ pub enum SecondKind {
     #[serde(rename = "geoboundaries")]
     GeoBoundaries,
     NaturalEarth,
+    /// Municipalities of Europe, from Eurostat.
+    Eurostat,
 }
 
 pub fn read_list(text: &str) -> Result<List> {
@@ -101,11 +115,103 @@ pub fn read_list(text: &str) -> Result<List> {
     Ok(list)
 }
 
+/// The units that count, with the Wikidata ids of the list. Units that it names must be there.
+fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Unit>> {
+    for dropped in &country.drop {
+        let is_there = units.iter().any(|u| u.code == dropped.code);
+        ensure!(is_there, "{key} drops {}, which is not there", dropped.code);
+        units.retain(|u| u.code != dropped.code);
+    }
+    for (code, qid) in &country.wikidata {
+        let unit = units.iter_mut().find(|u| u.code == *code);
+        unit.with_context(|| format!("{key} has no {code}"))?.qid = qid.clone();
+    }
+    Ok(units)
+}
+
+/// What the network has about a country.
+struct Asked {
+    units: Vec<Unit>,
+    facts: std::collections::HashMap<String, wikidata::Subdivision>,
+}
+
+fn ask(key: &str, country: &Country, snapshot: &str) -> Result<Asked> {
+    let units = counted(key, country, osm::fetch(key, country, snapshot, cache_dir())?)?;
+    let known = units.iter().map(|u| u.qid.clone()).filter(|qid| wikidata::is_id(qid));
+    let facts = wikidata::subdivisions(&known.collect::<Vec<_>>(), cache_dir())?;
+    Ok(Asked { units, facts })
+}
+
+fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> Result<Done> {
+    let started = Instant::now();
+    let (name, shape) = place;
+    let Asked { units, facts } = asked;
+    let fitted = fit::fit(shape, &units)?;
+    ensure!(fit::is_exact(shape, &fitted, 1e-4), "the units do not fill the country");
+    let second = checks::second(&country.second, &country.iso, shape, cache_dir())?;
+    let shares = checks::shares(&fitted.geoms, &second);
+    let input =
+        checks::Input { country, units: &units, fitted: &fitted, facts: &facts, shares: &shares };
+    let findings = checks::check(&input)?;
+    let names = units.iter().map(|unit| checks::name(unit, &input)).collect();
+    let built = topology::build_shapes(&fitted.geoms);
+    let points = [0, 1, 2].map(|level| {
+        let polygons = built.shapes.iter().flat_map(|s| &s.lods[level]);
+        polygons.flat_map(|p| &p.rings).map(Vec::len).sum()
+    });
+    Ok(Done {
+        name: name.into(),
+        source: country.source.clone(),
+        units,
+        fitted,
+        names,
+        facts,
+        findings,
+        second,
+        shares,
+        neighbours: built.neighbours,
+        points,
+        seconds: started.elapsed().as_secs_f64(),
+    })
+}
+
+/// Builds every country of the list and writes a page about them. Says whether all could be built.
+pub fn trial(out: &Path) -> Result<bool> {
+    let text = std::fs::read_to_string(repo().join("data/subdivisions.toml"))?;
+    let list = read_list(&text)?;
+    let places = world::drafts()?.places;
+    // One request at a time, as OpenStreetMap asks for.
+    let asked = list.country.iter().map(|(key, c)| (key, c, ask(key, c, &list.snapshot)));
+    let asked: Vec<_> = asked.map(|(key, c, a)| (key, c, std::sync::Mutex::new(Some(a)))).collect();
+    let done = http::parallel(&asked, 4, |(key, country, asked)| {
+        let asked = asked.lock().ok().and_then(|mut a| a.take()).context("asked twice")?;
+        let place = places.iter().find(|p| p.key == **key);
+        let result = place
+            .context("it is no place of the map")
+            .and_then(|place| build(country, (&place.name, &place.geom), asked?));
+        Ok((key.to_string(), result.map_err(|error| format!("{error:#}"))))
+    })?;
+    std::fs::create_dir_all(out)?;
+    let file = out.join("index.html");
+    std::fs::write(&file, page::page(&done, &list.snapshot))?;
+    println!("{}", file.display());
+    for (key, result) in &done {
+        match result {
+            Ok(d) => {
+                let open = d.findings.iter().filter(|f| !f.approved).count();
+                println!("{key}: {} units, {open} open findings", d.units.len());
+            }
+            Err(error) => println!("{key}: failed: {error}"),
+        }
+    }
+    Ok(done.iter().all(|(_, result)| result.is_ok()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::corrections::PlaceDraft;
-    use geo::{Contains, MultiPolygon};
+    use geo::Contains;
 
     const GOOD: &str = r#"
 snapshot = "2026-12-01T00:00:00Z"
@@ -173,19 +279,40 @@ sha256 = "00"
     }
 
     #[test]
+    fn the_list_can_name_the_wikidata_item() {
+        let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
+        country.wikidata.insert("AA-1".into(), "Q7".into());
+        let unit = |code: &str| {
+            let geom = MultiPolygon(vec![]);
+            Unit { code: code.into(), name: String::new(), qid: "Q1".into(), geom }
+        };
+        let units = counted("AAA", &country, vec![unit("AA-1"), unit("AA-2")]).unwrap();
+        assert_eq!([&units[0].qid, &units[1].qid], ["Q7", "Q1"]);
+        assert!(counted("AAA", &country, vec![unit("AA-2")]).is_err(), "there is no such unit");
+    }
+
+    #[test]
+    fn what_is_dropped_must_be_there() {
+        let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
+        let [code, reason, source] = ["AA-2", "r", "s"].map(String::from);
+        country.drop.push(Dropped { code, reason, source });
+        let unit = |code: &str| {
+            let geom = MultiPolygon(vec![]);
+            Unit { code: code.into(), name: String::new(), qid: String::new(), geom }
+        };
+        let left = counted("AAA", &country, vec![unit("AA-1"), unit("AA-2")]).unwrap();
+        assert_eq!((left.len(), left[0].code.as_str()), (1, "AA-1"));
+        let error = counted("AAA", &country, vec![unit("AA-1")]).unwrap_err().to_string();
+        assert!(error.contains("AAA") && error.contains("AA-2"), "{error}");
+    }
+
+    #[test]
     #[ignore = "needs the network"]
     fn the_trial_has_the_listed_units() {
         let list = real_list();
         for (key, country) in &list.country {
             let mut units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
-            for dropped in &country.drop {
-                assert!(
-                    units.iter().any(|u| u.code == dropped.code),
-                    "{} is not there",
-                    dropped.code
-                );
-            }
-            units.retain(|u| country.drop.iter().all(|d| d.code != u.code));
+            units = counted(key, country, units).unwrap();
             assert_eq!(units.len(), country.count, "{key}");
             if key == "UKR" {
                 let has = |code: &str| units.iter().any(|u| u.code == code);
@@ -197,8 +324,8 @@ sha256 = "00"
     /// The units of a country that count, and its shape on the map.
     fn real(list: &List, places: &[PlaceDraft], key: &str) -> (Vec<osm::Unit>, MultiPolygon<f64>) {
         let country = &list.country[key];
-        let mut units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
-        units.retain(|u| country.drop.iter().all(|d| d.code != u.code));
+        let units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
+        let units = counted(key, country, units).unwrap();
         let place = places.iter().find(|p| p.key == key).unwrap();
         (units, place.geom.clone())
     }

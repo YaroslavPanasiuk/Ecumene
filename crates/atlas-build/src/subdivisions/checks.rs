@@ -88,10 +88,14 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
             add(Check::Date, &unit.code, "It no longer exists, says Wikidata".into());
         }
         let is = size(&input.fitted.geoms[i]);
-        match facts.and_then(|f| f.area_km2) {
+        match facts.and_then(|f| nearest_area(f, is)) {
             Some(known) if (is - known).abs() <= known * MOST_AREA_CHANGE => {}
             Some(known) => {
-                let message = format!("It has {is:.0} km² here and {known:.0} km² in Wikidata");
+                let before = size(&unit.geom);
+                let message = format!(
+                    "It has {is:.0} km² here, {before:.0} km² before it was cut and {known:.0} km² in \
+                     Wikidata"
+                );
                 add(Check::Area, &unit.code, message);
             }
             None => add(Check::Area, &unit.code, "Its area is unknown to Wikidata".into()),
@@ -109,7 +113,11 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
             let away = Euclidean.distance(&Point::from(at), &input.fitted.geoms[i]);
             if away > CAPITAL_REACH {
                 let capital = facts.and_then(|f| f.capital.as_deref()).unwrap_or_default();
-                add(Check::Capital, &unit.code, format!("Its capital {capital} is outside"));
+                add(
+                    Check::Capital,
+                    &unit.code,
+                    format!("Its capital {capital} is {away:.2}° outside"),
+                );
             }
         }
     }
@@ -125,6 +133,11 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
     Ok(found)
 }
 
+/// Of the areas that Wikidata states, the one nearest to another. The preferred one often has the sea.
+pub fn nearest_area(facts: &Subdivision, to: f64) -> Option<f64> {
+    facts.areas.iter().copied().min_by(|a, b| (a - to).abs().total_cmp(&(b - to).abs()))
+}
+
 /// The name to show: from the list, Wikidata or OpenStreetMap. It loses the word for its type if it then still
 /// differs from the others.
 pub fn name(unit: &Unit, input: &Input) -> String {
@@ -136,8 +149,12 @@ pub fn name(unit: &Unit, input: &Input) -> String {
     let short = |unit: &Unit| {
         listed(unit).unwrap_or_else(|| {
             let full = full(unit);
-            let mut words = input.country.strip.iter();
-            words.find_map(|word| full.strip_suffix(word.as_str())).unwrap_or(&full).to_string()
+            // A word that ends in a space comes first.
+            let without = |word: &String| {
+                let is_first = word.ends_with(' ');
+                if is_first { full.strip_prefix(&**word) } else { full.strip_suffix(&**word) }
+            };
+            input.country.strip.iter().find_map(without).unwrap_or(&full).to_string()
         })
     };
     let name = short(unit);
@@ -145,17 +162,28 @@ pub fn name(unit: &Unit, input: &Input) -> String {
     if is_taken { listed(unit).unwrap_or_else(|| full(unit)) } else { name }
 }
 
-/// How much of each shape is shared with the one that fits best: what both have, by what either has.
+/// How much of each shape is shared with the one that fits best: what both have, by what either has. All that are
+/// mostly inside a shape also count as one, as older borders are from before reforms that merged units.
 pub fn shares(geoms: &[MultiPolygon<f64>], second: &[MultiPolygon<f64>]) -> Vec<f64> {
-    let share = |a: &MultiPolygon<f64>, b: &MultiPolygon<f64>| {
-        let meet = a.bounding_rect().zip(b.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b));
-        if !meet {
-            return 0.0;
+    let others: Vec<_> = second.iter().map(|b| (b, b.bounding_rect(), size(b))).collect();
+    let share = |a: &MultiPolygon<f64>| {
+        let (bounds, own) = (a.bounding_rect(), size(a));
+        let mut best = 0.0f64;
+        let (mut inside, mut inside_both) = (0.0, 0.0);
+        for (b, other_bounds, other) in &others {
+            if !bounds.zip(*other_bounds).is_some_and(|(a, b)| a.intersects(&b)) {
+                continue;
+            }
+            let both = size(&a.intersection(*b));
+            best = best.max(both / (own + other - both));
+            if both > other / 2.0 {
+                inside += other;
+                inside_both += both;
+            }
         }
-        let both = size(&a.intersection(b));
-        both / (size(a) + size(b) - both)
+        best.max(inside_both / (own + inside - inside_both))
     };
-    geoms.iter().map(|a| second.iter().map(|b| share(a, b)).fold(0.0, f64::max)).collect()
+    geoms.iter().map(share).collect()
 }
 
 #[derive(Deserialize)]
@@ -172,13 +200,17 @@ struct Feature {
 fn read_second(
     json: &[u8],
     kind: SecondKind,
-    key: &str,
+    iso: &str,
     shape: &MultiPolygon<f64>,
 ) -> Result<Vec<MultiPolygon<f64>>> {
     let all: Collection = serde_json::from_slice(json).context("reading GeoJSON")?;
-    let is_here = |f: &Feature| {
-        kind == SecondKind::GeoBoundaries
-            || f.properties.get("adm0_a3").and_then(|v| v.as_str()) == Some(key)
+    let text = |f: &Feature, key: &str| {
+        f.properties.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string()
+    };
+    let is_here = |f: &Feature| match kind {
+        SecondKind::GeoBoundaries => true,
+        SecondKind::NaturalEarth => text(f, "iso_3166_2").starts_with(&format!("{iso}-")),
+        SecondKind::Eurostat => text(f, "CNTR_CODE") == iso,
     };
     let features = all.features.into_iter().filter(is_here);
     Ok(features.map(|f| MultiPolygon::from(f.geometry).intersection(shape)).collect())
@@ -187,12 +219,12 @@ fn read_second(
 /// The borders to compare with, cut to the shape of the country, as their coasts differ.
 pub fn second(
     second: &Second,
-    key: &str,
+    iso: &str,
     shape: &MultiPolygon<f64>,
     cache: &Path,
 ) -> Result<Vec<MultiPolygon<f64>>> {
     let json = http::cached_get(&second.url, Some(&second.sha256), cache)?;
-    read_second(&json, second.kind, key, shape)
+    read_second(&json, second.kind, iso, shape)
 }
 
 #[cfg(test)]
@@ -237,7 +269,7 @@ mod tests {
         let fact = |i: usize, name: &str| {
             let facts = Subdivision {
                 name: name.into(),
-                area_km2: Some(size(&geoms[i - 1])),
+                areas: vec![size(&geoms[i - 1])],
                 capital: Some("City".into()),
                 capital_at: Some((i as f64 - 0.5, 0.5)),
                 ..Subdivision::default()
@@ -307,13 +339,33 @@ mod tests {
     fn the_area_may_differ_by_a_tenth() {
         let says = |factor: f64| {
             change(|c| {
-                let known = &mut c.facts.get_mut("Q1").unwrap().area_km2;
-                *known = known.map(|a| a * factor);
+                c.facts.get_mut("Q1").unwrap().areas[0] *= factor;
             })
         };
         assert_eq!(says(1.12), [("area", "AA-1".into())]);
         assert_eq!(says(0.88), [("area", "AA-1".into())]);
         assert_eq!(says(1.09), []);
+    }
+
+    #[test]
+    fn any_area_that_wikidata_states_may_fit() {
+        let mut areas = good().facts["Q1"].areas.clone();
+        areas.insert(0, areas[0] * 1.6);
+        assert_eq!(
+            change(|c| c.facts.get_mut("Q1").unwrap().areas = areas.clone()),
+            [],
+            "with the sea"
+        );
+    }
+
+    #[test]
+    fn an_area_says_what_it_was_before_the_cut() {
+        let mut case = good();
+        case.units[0].geom = area([-1.0, 0.0, 1.0, 1.0]);
+        case.facts.get_mut("Q1").unwrap().areas[0] *= 2.0;
+        let whole = format!("{:.0} km² before", size(&case.units[0].geom));
+        let message = &case.findings()[0].message;
+        assert!(message.contains(&whole), "{message}");
     }
 
     #[test]
@@ -343,7 +395,7 @@ mod tests {
     #[test]
     fn what_is_not_known_is_a_finding() {
         for forget in [(|c: &mut Case| c.units[0].qid.clear()) as fn(&mut Case), |c| {
-            c.facts.get_mut("Q1").unwrap().area_km2 = None
+            c.facts.get_mut("Q1").unwrap().areas.clear()
         }] {
             let mut case = good();
             forget(&mut case);
@@ -391,6 +443,16 @@ mod tests {
     }
 
     #[test]
+    fn the_word_for_the_type_may_come_first() {
+        let mut case = good();
+        case.country.strip =
+            ["City Province of ", "Province of ", " Province"].map(String::from).into();
+        case.facts.get_mut("Q1").unwrap().name = "City Province of West".into();
+        case.facts.get_mut("Q2").unwrap().name = "Province of East".into();
+        assert_eq!(case.names(), ["West", "East"]);
+    }
+
+    #[test]
     fn a_share_is_that_of_the_best_partner() {
         let second = [area([0.0, 0.0, 0.8, 1.0]), area([0.8, 0.0, 2.0, 1.0])];
         let shares = shares(&good().fitted.geoms, &second);
@@ -400,20 +462,31 @@ mod tests {
     }
 
     #[test]
+    fn units_that_were_merged_are_compared_with_their_parts() {
+        let geoms = [area([0.0, 0.0, 2.0, 1.0]), area([2.0, 0.0, 3.0, 1.0])];
+        let old =
+            [area([0.0, 0.0, 0.9, 1.0]), area([0.9, 0.0, 2.1, 1.0]), area([2.1, 0.0, 3.0, 1.0])];
+        let shares = shares(&geoms, &old);
+        assert!((shares[0] - 2.0 / 2.1).abs() < 1e-3, "{shares:?}");
+        assert!((shares[1] - 0.9).abs() < 1e-3, "{shares:?}");
+    }
+
+    #[test]
     fn other_borders_are_read_and_cut() {
-        let feature = |key: &str, x: f64| {
-            serde_json::json!({"type": "Feature", "properties": {"adm0_a3": key}, "geometry":
+        let feature = |properties: serde_json::Value, x: f64| {
+            serde_json::json!({"type": "Feature", "properties": properties, "geometry":
                 {"type": "Polygon", "coordinates": [[[x, 0], [x + 1.0, 0], [x + 1.0, 1], [x, 1], [x, 0]]]}})
         };
-        let file = serde_json::json!({"features": [feature("AAA", 0.0), feature("BBB", 1.0)]});
+        // Natural Earth has Crimea in Russia, but with Ukraine's code.
+        let here = serde_json::json!({"adm0_a3": "BBB", "iso_3166_2": "AA-1", "CNTR_CODE": "AA"});
+        let there = serde_json::json!({"adm0_a3": "BBB", "iso_3166_2": "BB-1", "CNTR_CODE": "BB"});
+        let file = serde_json::json!({"features": [feature(here, 0.0), feature(there, 1.0)]});
         let shape = area([0.5, 0.0, 2.0, 1.0]);
-        let read = |kind| read_second(file.to_string().as_bytes(), kind, "AAA", &shape).unwrap();
+        let read = |kind| read_second(file.to_string().as_bytes(), kind, "AA", &shape).unwrap();
         assert_eq!(read(SecondKind::NaturalEarth).len(), 1, "only this country");
+        assert_eq!(read(SecondKind::Eurostat).len(), 1, "only this country");
         assert_eq!(read(SecondKind::GeoBoundaries).len(), 2, "its files have one country");
-        assert!(
-            (size(&read(SecondKind::NaturalEarth)[0]) / size(&area([0.5, 0.0, 1.0, 1.0])) - 1.0)
-                .abs()
-                < 1e-6
-        );
+        let half = size(&area([0.5, 0.0, 1.0, 1.0]));
+        assert!((size(&read(SecondKind::NaturalEarth)[0]) / half - 1.0).abs() < 1e-6);
     }
 }
