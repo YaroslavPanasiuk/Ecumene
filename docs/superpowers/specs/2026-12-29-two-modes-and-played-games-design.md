@@ -45,8 +45,10 @@ of one's own should be one click away the next time. The top bar holds only a fe
 - The area around the mode switcher moves the window when dragged, as dragging the map moves the map. **(call)**
 - In narrow windows the switcher floats at the bottom, above it the timeline, and History and Layers are icons with
   tooltips. **(call)**
-- In a game the question, score, lives and time left are a floating card at the top centre. The map does not change
-  size when a game starts. **(call)**
+- In a game the question is a pop-up card of its own at the top centre, and stays there while it is asked. "Quit" floats
+  at the top left, and lives, score and time at the top right. The map does not change size when a game starts.
+  **(call: the places)**
+- Flags in questions are larger: 120 px high instead of 64, and 72 px in narrow windows. **(call: the sizes)**
 
 ## Look
 

@@ -47,7 +47,7 @@ Every task ends with Unit, all Window tests and Lint passing, then a commit.
   During a game what is covered is measured once, when it begins, so a long explanation does not move the map.
 - In wide windows the side pane ends above the timeline. In narrow ones it is as wide as the window, between the top
   buttons and the switcher.
-- The year of a game on an old map is in the game card, below the question. The year label on the map goes away then.
+- The year of a game on an old map is in the card of the question, below it. The year label on the map goes away then.
 - Icons are bundled, as themes do not all have a flag, a mountain or layers.
 
 ## Review Focus
@@ -327,11 +327,12 @@ self.center[axis] = middle.clamp(-room, room) - shift;
   last layout.
 - [ ] **Step 5: Run Unit, Window, Lint, then commit** "Let the side pane float".
 
-### Task 7: No top bar, and a card for the game
+### Task 7: No top bar, and a pop-up for the question
 
 **Files:** `window.rs`, `window/game.rs`, `game_ui.rs`, `mode_ui.rs`, `year_badge.rs` (removed), `style.css`, `README.md`
 
-**Produces:** `game_ui::Bar { pub root: gtk::Box, .. }` with `begin(&self, has_flags: bool, has_limit: bool,
+**Produces:** `game_ui::Bar { pub quit: gtk::Button, pub card: gtk::Box, pub status: gtk::Box, .. }`, three overlay
+children of their own, with `begin(&self, has_flags: bool, has_limit: bool,
 has_lives: bool, year: Option<i32>)` and, for tests, `year_text(&self) -> String`.
 
 - [ ] **Step 1: Write failing tests**
@@ -339,7 +340,9 @@ has_lives: bool, year: Option<i32>)` and, for tests, `year_text(&self) -> String
     controls among search, History, switcher, Layers or Games, menu, timeline and legend meet, and all are inside the
     window. If the legend and timeline would meet, the legend is above the timeline.
   - `the_game_card_fits`: at 360 × 300, with a mistake that shows both flags, the longest country name, 3 lives and a time
-    limit, the card is inside the window and no label is ellipsized.
+    limit, the card, Quit and status are inside the window, do not meet, and no label is ellipsized.
+  - `flags_are_large`: the flag of a question is 120 px high at 1280 × 720 and 72 px in a narrow window, unless it is
+    wider than twice that, and both flags of a mistake have the same height as each other.
   - `the_map_does_not_move_when_a_mistake_is_explained`: the map's size and what is covered are the same before and after.
   - The test of the badge reads `year_text()`: `"1914"`, and `"AD 117 · Borders are estimates"`, and never the note.
 - [ ] **Step 2: Run them.** Expected: FAIL.
@@ -349,9 +352,10 @@ has_lives: bool, year: Option<i32>)` and, for tests, `year_text(&self) -> String
   it to the bottom and the timeline above it. In narrow windows History and Layers show only their icons,
   `document-open-recent-symbolic` and `ecumene-layers-symbolic`, and keep their names for screen readers.
 - [ ] **Step 4: Menu.** Add "_Quit" (`window.close`) as the last item. Ctrl+W and Ctrl+Q stay.
-- [ ] **Step 5: The game card.** At the top centre, 12 px from the edge, at most 720 px wide: Quit, the question, and
-  lives, count and time in one line, the year below the question, and the time left as a bar along the bottom edge. In
-  narrow windows the question is below the other two. `begin` measures it for `clear_map`.
+- [ ] **Step 5: The question pops up.** A card at the top centre, 12 px from the edge, at most 560 px wide, holds the
+  question or flag, the year below it, and the time left as a bar along its bottom edge. Quit floats at the top left, and
+  lives, count and time in a small card at the top right. In narrow windows the card is below these two. A question's
+  flag is 120 px high, in narrow windows 72 px, and at most twice as wide. `begin` measures the card for `clear_map`.
 - [ ] **Step 6: README.** Describe the History switch, "Played Before", and that the window has no top bar and closes
   with Ctrl+W.
 - [ ] **Step 7: Run Unit, Window, Lint, then commit** "Let all controls float on the map".
