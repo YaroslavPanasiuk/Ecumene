@@ -15,6 +15,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, ensure};
 use atlas_core::subdivisions::{Entry, Index, State, encode};
+use geo::orient::{Direction, Orient};
 use geo::{MultiPolygon, Simplify};
 use serde::Deserialize;
 
@@ -206,6 +207,12 @@ fn quiz_sets(
     Ok(sets)
 }
 
+/// The union counts how often lines wind around a point, so rings in different directions would cancel out.
+fn joined_shape(units: &[Unit]) -> MultiPolygon<f64> {
+    let parts: Vec<_> = units.iter().map(|u| u.geom.orient(Direction::Default)).collect();
+    geo::unary_union(&parts)
+}
+
 /// The units that count, with the Wikidata ids of the list. Units that it names must be there.
 fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Unit>> {
     for dropped in &country.drop {
@@ -228,7 +235,7 @@ fn counted(key: &str, country: &Country, mut units: Vec<Unit>) -> Result<Vec<Uni
             name: String::new(),
             local: String::new(),
             qid: String::new(),
-            geom: geo::unary_union(joined.iter().map(|u| &u.geom)),
+            geom: joined_shape(&joined),
         });
     }
     units.sort_by(|a, b| a.code.cmp(&b.code));
@@ -619,6 +626,22 @@ source = "https://example.org/tiny"
     }
 
     #[test]
+    fn joining_does_not_depend_on_the_direction_of_lines() {
+        let square = |x: f64, is_reversed: bool| {
+            let mut ring = geo::Rect::new((x, 0.0), (x + 1.0, 1.0)).to_polygon().exterior().clone();
+            if is_reversed {
+                ring.0.reverse();
+            }
+            let geom = MultiPolygon(vec![geo::Polygon::new(ring, vec![])]);
+            Unit { geom, ..unit("AA-1") }
+        };
+        // Neighbours of which one reaches a little into the other.
+        let whole = joined_shape(&[square(0.0, false), square(0.9, true)]);
+        let size = geo::Area::unsigned_area(&whole);
+        assert!((size - 1.9).abs() < 1e-6, "{size}");
+    }
+
+    #[test]
     fn what_is_dropped_must_be_there() {
         let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
         let [code, reason, source] = ["AA-2", "r", "s"].map(String::from);
@@ -650,6 +673,26 @@ source = "https://example.org/tiny"
             if key == "UKR" {
                 let has = |code: &str| units.iter().any(|u| u.code == code);
                 assert!(has("UA-43") && has("UA-40"), "Crimea and Sevastopol");
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn joined_units_lose_nothing() {
+        use geo::Area;
+        let list = real_list();
+        for (key, country) in list.country.iter().filter(|(_, c)| !c.join.is_empty()) {
+            let units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
+            let area = |units: &[Unit]| units.iter().map(|u| u.geom.unsigned_area()).sum::<f64>();
+            let joined = counted(key, country, units.clone()).unwrap();
+            for (code, parts) in &country.join {
+                let parts: Vec<Unit> =
+                    units.iter().filter(|u| parts.contains(&u.code)).cloned().collect();
+                let whole: Vec<Unit> = joined.iter().filter(|u| u.code == *code).cloned().collect();
+                let kept = area(&whole) / area(&parts);
+                println!("{code}: {kept:.4}");
+                assert!(kept > 0.99, "{code} keeps only {kept} of its parts");
             }
         }
     }

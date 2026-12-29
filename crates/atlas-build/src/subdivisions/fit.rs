@@ -185,10 +185,11 @@ fn cells(piece: Polygon<f64>) -> Vec<MultiPolygon<f64>> {
 }
 
 /// Whether the parts are the country, no more and no less, up to a share of its area.
+/// In square degrees, as the size on the globe differs if only one side of a long border has more points.
 pub fn is_exact(country: &MultiPolygon<f64>, fitted: &Fitted, tolerance: f64) -> bool {
-    let all = size(country);
-    let parts: f64 = fitted.geoms.iter().map(size).sum();
-    let together = size(&unary_union(&fitted.geoms));
+    let all = country.unsigned_area();
+    let parts: f64 = fitted.geoms.iter().map(|g| g.unsigned_area()).sum();
+    let together = unary_union(&fitted.geoms).unsigned_area();
     (parts - all).abs() <= all * tolerance && (together - all).abs() <= all * tolerance
 }
 
@@ -209,6 +210,19 @@ mod tests {
             geom: area(*c),
         };
         corners.iter().enumerate().map(unit).collect()
+    }
+
+    #[test]
+    fn a_long_border_with_more_points_on_one_side_is_exact() {
+        let country = area([0.0, 60.0, 40.0, 80.0]);
+        let part = |points: &[(f64, f64)]| {
+            MultiPolygon(vec![Polygon::new(LineString::from(points.to_vec()), vec![])])
+        };
+        let below = part(&[(0.0, 60.0), (40.0, 60.0), (40.0, 80.0)]);
+        let above = part(&[(0.0, 60.0), (20.0, 70.0), (40.0, 80.0), (0.0, 80.0)]);
+        let fitted = Fitted { geoms: vec![below, above.clone()], gaps: 0.0, overlaps: 0.0 };
+        assert!(is_exact(&country, &fitted, 1e-4));
+        assert!(!is_exact(&country, &Fitted { geoms: vec![above], ..fitted }, 1e-4));
     }
 
     fn is_near(a: f64, b: f64) -> bool {
