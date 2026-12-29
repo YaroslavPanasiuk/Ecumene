@@ -1,18 +1,19 @@
-# History in Explore, and games played before: design
+# Floating controls, History in Explore, and games played before: design
 
-Date: 2026-12-29. Status: waiting for approval.
+Date: 2026-12-29. Status: approved 2026-12-29.
 
 Items marked **(call)** were proposed or settled by the builder. The others are the owner's.
 
 ## Intent
 
 Looking at today's map and at old maps is one activity, so it gets one mode. A game that was played with settings
-of one's own should be one click away the next time.
+of one's own should be one click away the next time. The top bar holds only a few buttons, so the map gets its room.
 
 ## Goals
 
 - Two modes, Explore and Learn. Old maps are a switch in Explore.
 - The chosen year and what it stands for are always readable on the timeline, and only there.
+- The map fills the window, and everything on it looks like one family.
 - The games pane offers each combination of settings that was played, once.
 
 ## Non-goals
@@ -20,6 +21,7 @@ of one's own should be one click away the next time.
 - A log of games, with dates, results or progress over time.
 - Changes to the map data, the rules of games, best scores or practice progress.
 - Old maps in the progress colours of Learn.
+- Other colours for the map, or another font.
 
 ## Failure even if it works
 
@@ -27,22 +29,48 @@ of one's own should be one click away the next time.
 - The same game is listed twice, or two different games read the same.
 - Best scores, practice progress or the last year are lost.
 
-## History in Explore
+## No top bar
 
 ```
-┌ 🔍          [ Explore | Learn ]               ☰ ┐
-│ [History ●]                          [ Layers ] │
+┌─────────────────────────────────────────────────┐
+│ [🔍] [History ●]  [ Explore | Learn ] [Layers][☰]│
 │                      map                        │
-│ 1650 · After the Thirty Years' War · Borders…   │
+│ 1650  After the Thirty Years' War · Borders…    │
 │ ──○────○────○────●────○────○────○────○────○──   │
 └─────────────────────────────────────────────────┘
 ```
+
+- The top bar goes away. Its buttons float on the map, which fills the window.
+- There is no close button. Ctrl+W and Ctrl+Q close the window as now, and the main menu gets "Quit". **(call)**
+- The area around the mode switcher moves the window when dragged, as dragging the map moves the map. **(call)**
+- In narrow windows the switcher floats at the bottom, above it the timeline, and History and Layers are icons with
+  tooltips. **(call)**
+- In a game the question, score, lives and time left are a floating card at the top centre. The map does not change
+  size when a game starts. **(call)**
+
+## Look
+
+- Everything that floats has the same solid surface, corner radius and soft shadow: buttons, switcher, timeline,
+  legend, progress panel, hover card, game card, result and side pane.
+- The timeline has its line behind the dots. GTK rejects its style rule today, as a gradient needs two colours.
+- On the timeline the year is large and bold, its note is beside it in normal text, and "Borders are estimates" is
+  dimmed.
+- When zoomed out, the whole world fits between the controls at the top and at the bottom.
+- The side pane, with games or details, is a rounded card over the map and not a column beside it. What is brought
+  into view stays clear of it. **(call: the second sentence)**
+- Games have smaller rows, the best score on the right, and an icon for their kind: pin, flag or star. A game with
+  several kinds has the icon of its first; natural places have one of their own. **(call: the last sentence)**
+- The legend in Learn is one bar from yellow to green, from "Practise" to "Known", with "Not asked" beside it. The
+  four counts stay.
+- The colours of the map, the font, and following the desktop's accent and light or dark style stay as they are.
+
+## History in Explore
 
 - The switch is at the top left of the map, opposite Layers. **(call)**
 - Turning it on shows the timeline and the last year viewed, 1914 at first. Turning it off shows today's map. The
   view of the map stays and the details pane closes, as when changing modes now. **(call)**
 - It keeps its state when going to Learn and back, and when the app is closed. In Learn it is hidden. **(call)**
-- Ctrl+1 is Explore, Ctrl+2 is Learn, and Ctrl+H turns History on or off. **(call)**
+- Ctrl+1 is Explore, Ctrl+2 is Learn, and Ctrl+H turns History on or off. Ctrl+3 goes away. **(call)**
 - Without the file of old maps the switch cannot be used. If one map cannot be opened, the app says so and turns
   the switch off. **(call)**
 - The label at the top of the map goes away. The line on the timeline always shows the year and its note, and
@@ -110,8 +138,9 @@ Custom Game…
 
 1. History in Explore.
 2. The games pane.
+3. Floating controls and the look.
 
-Each works without the other.
+The app works after each.
 
 ## Testing
 
@@ -122,6 +151,9 @@ Each works without the other.
 - The same settings played twice give one entry, at the top. Choices that mean nothing for a game do not make a
   second one.
 - Removing an entry keeps its best score.
+- No style rule is rejected by GTK.
+- The world is clear of the controls at 1280 × 720 and 360 × 300, and nothing overlaps there, also in a game.
+- By hand: every mode in light and dark, wide and narrow, with the keyboard only.
 
 ## Left to the builder
 
