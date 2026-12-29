@@ -46,7 +46,7 @@ reason = "A territory of another state, or in free association with one, for who
 source = "https://en.wikipedia.org/wiki/ISO_3166-2"
 
 [[none]]
-places = ["MCO", "KNA", "SGP", "TUV", "MDV", "SYC", "KIR", "MHL", "AND", "ATG", "BHR", "BRB", "BES", "DMA", "FSM", "GRD", "LCA", "LIE", "MLT", "NRU", "PLW"]
+places = ["MCO", "KNA", "SGP", "TUV", "MDV", "SYC", "KIR", "MHL", "AND", "ATG", "BHR", "BRB", "BES", "DMA", "FSM", "GRD", "LCA", "LIE", "MLT", "NRU", "PLW", "WLF", "SMR", "STP", "VCT", "TON"]
 reason = "Under 1,000 km², and the sources do not have the same units or borders"
 source = "https://en.wikipedia.org/wiki/List_of_administrative_divisions_by_country"
 
@@ -299,6 +299,23 @@ source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
 code = "AZ-GAR"
 reason = "A raion of the city of Baku, which is shown whole"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[country.BDI]
+capitals = { "BI-xBJ" = "Bujumbura" }
+names = { "BI-xBH" = "Buhumuza", "BI-xBJ" = "Bujumbura", "BI-xBG" = "Burunga", "BI-xBT" = "Butanyerera", "BI-xGI" = "Gitega" }
+wikidata = { "BI-xBH" = "Q131844468", "BI-xBG" = "Q131844612", "BI-xBT" = "Q131844755", "BI-xGI" = "Q720843" }
+iso = "BI"
+level = "4"
+join = { "BI-xBH" = ["BI-CA", "BI-MY", "BI-RY"], "BI-xBJ" = ["BI-BB", "BI-BL", "BI-BM", "BI-CI"], "BI-xBG" = ["BI-BR", "BI-MA", "BI-RM", "BI-RT"], "BI-xBT" = ["BI-KI", "BI-KY", "BI-NG"], "BI-xGI" = ["BI-GI", "BI-KR", "BI-MU", "BI-MW"] }
+kind = "province"
+count = 5
+sha256 = "850c29a91f67eaa609233d94533aa1635052a871db3b2160f14eadd5e52e7e6d"
+reason = "The five provinces of 2025, joined from the 18 before. Rumonge and Muramvya were split between several, so borders are not exact there, and this stays unchecked"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Burundi"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BDI/ADM1/geoBoundaries-BDI-ADM1.geojson", sha256 = "84cbde0b91168167183df226a3b07653426034714bed28eb153399d1ca48698c" },
+]
 
 [country.BEL]
 iso = "BE"
@@ -619,6 +636,21 @@ amount = 15.7
 reason = "Its area fits its article, and together with BW-NW it shares 99.7% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Chobe_District"
 
+[country.CAF]
+iso = "CF"
+level = "4"
+kind = "prefecture"
+kinds = { "CF-BGF" = "capital city" }
+count = 20
+sha256 = "9272cf53062591c3cf22002247b988f246c0d0719f9075dbc9b3112065e90b40"
+strip = [" Prefecture", "Prefecture of "]
+reason = "The law of December 2020 has 20 prefectures. OpenStreetMap still has the 17 units from before and none of the new borders, so this stays unchecked"
+source = "https://en.wikipedia.org/wiki/Prefectures_of_the_Central_African_Republic"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CAF/ADM1/geoBoundaries-CAF-ADM1.geojson", sha256 = "a910e3704e7389b7e454df32f92e28d6c46a8396df1f536b29877a7d29171a87" },
+]
+
 [country.CAN]
 iso = "CA"
 level = "4"
@@ -884,6 +916,20 @@ unit = "CD-TU"
 amount = 33.0
 reason = "Its area fits its article, and together with CD-EQ CD-MO CD-NU CD-SU it shares 97.4% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Tshuapa"
+
+[country.COG]
+iso = "CG"
+level = "4"
+kind = "department"
+count = 15
+sha256 = "0b866e13a9fca1bf6c82d96220391cfe7cac9f2521e5bcbf22b6667eb0cfb428"
+strip = [" (department)", " (département)", " Department", "Department of "]
+reason = "The laws of October 2024 have 15 departments. OpenStreetMap still has the 12 from before and not the borders of the new ones, so this stays unchecked"
+source = "https://en.wikipedia.org/wiki/Departments_of_the_Republic_of_the_Congo"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/COG/ADM1/geoBoundaries-COG-ADM1.geojson", sha256 = "4e2f9a2195c6365192c3356e373c3b9814a521980443e24b06e8fa3f445d0738" },
+]
 
 [country.COL]
 iso = "CO"
@@ -4646,15 +4692,6 @@ amount = 78.5
 reason = "Its area fits its article, and together with SV-LI it shares 91.9% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/San_Salvador_Department"
 
-[country.SMR]
-iso = "SM"
-level = "8"
-kind = "municipality"
-count = 9
-strip = [" Municipality", "Municipality of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:SM"
-
 [country.SOM]
 iso = "SO"
 level = "5"
@@ -4749,51 +4786,6 @@ unit = "SS-WR"
 amount = 11.7
 reason = "One of the borders to compare with shares 97% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SSD/ADM1/geoBoundaries-SSD-ADM1.geojson"
-
-[country.STP]
-iso = "ST"
-level = "6 4"
-kind = "district"
-kinds = { "ST-P" = "autonomous region" }
-count = 7
-strip = [" District", "District of ", " Autonomous Region", "Autonomous Region of "]
-reason = "The six districts of São Tomé, and Príncipe, which governs itself"
-source = "https://en.wikipedia.org/wiki/Districts_of_São_Tomé_and_Príncipe"
-
-[[country.STP.approve]]
-check = "shape"
-unit = "ST-02"
-amount = 15.8
-reason = "Its area fits its article, and together with 5 others it shares 98.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Cantagalo_District"
-
-[[country.STP.approve]]
-check = "shape"
-unit = "ST-03"
-amount = 32.1
-reason = "Its area fits its article, and together with 5 others it shares 98.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Caué_District"
-
-[[country.STP.approve]]
-check = "shape"
-unit = "ST-04"
-amount = 24.0
-reason = "Its area fits its article, and together with 5 others it shares 98.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Lembá_District"
-
-[[country.STP.approve]]
-check = "shape"
-unit = "ST-05"
-amount = 10.2
-reason = "Its area fits its article, and together with 5 others it shares 98.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Lobata_District"
-
-[[country.STP.approve]]
-check = "shape"
-unit = "ST-06"
-amount = 14.3
-reason = "Its area fits its article, and together with 5 others it shares 98.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Mé-Zóchi_District"
 
 [country.SUR]
 iso = "SR"
@@ -5122,22 +5114,6 @@ strip = [" Municipality", "Municipality of "]
 reason = "The 14 municipalities, with Atauro, which left Dili in 2022"
 source = "https://en.wikipedia.org/wiki/Municipalities_of_Timor-Leste"
 
-[country.TON]
-iso = "TO"
-level = "4"
-kind = "division"
-count = 5
-strip = [" Division", "Division of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:TO"
-
-[[country.TON.approve]]
-check = "area"
-unit = "TO-03"
-amount = 42.3
-reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
-source = "https://www.naturalearthdata.com"
-
 [country.TTO]
 iso = "TT"
 level = "4"
@@ -5411,29 +5387,6 @@ strip = [" Region", "Region of ", " Autonomous Republic", "Autonomous Republic o
 reason = "The twelve regions, Karakalpakstan and Tashkent"
 source = "https://en.wikipedia.org/wiki/Regions_of_Uzbekistan"
 
-[country.VCT]
-iso = "VC"
-level = "6"
-kind = "parish"
-count = 6
-strip = [" Parish", "Parish of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:VC"
-
-[[country.VCT.approve]]
-check = "shape"
-unit = "VC-01"
-amount = 79.8
-reason = "Its area fits its article, and together with VC-04 it shares 94.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Charlotte_Parish,_Saint_Vincent_and_the_Grenadines"
-
-[[country.VCT.approve]]
-check = "shape"
-unit = "VC-04"
-amount = 63.9
-reason = "Its area fits its article, and together with VC-01 it shares 94.8% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Saint_George_Parish,_Saint_Vincent_and_the_Grenadines"
-
 [country.VEN]
 iso = "VE"
 level = "4"
@@ -5555,22 +5508,6 @@ count = 6
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:VU"
-
-[country.WLF]
-iso = "WF"
-level = "8"
-kind = "administrative precinct"
-count = 3
-strip = [" Administrative precinct", "Administrative precinct of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:WF"
-
-[[country.WLF.approve]]
-check = "area"
-unit = "WF-UV"
-amount = 20.4
-reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
-source = "https://www.naturalearthdata.com"
 
 [country.WSM]
 iso = "WS"

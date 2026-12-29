@@ -581,7 +581,9 @@ source = "https://example.org/tiny"
         assert!(list.snapshot.starts_with(&index.date));
         for entry in &index.entries {
             let expected = list.country.get(&entry.place).map_or(0, |c| c.count);
-            assert_eq!(entry.units as usize, expected, "{}", entry.place);
+            // Where the sources do not have all units yet, it must not say that they were checked.
+            let is_open = entry.state == State::Unchecked && entry.units > 0;
+            assert!(entry.units as usize == expected || is_open, "{}", entry.place);
         }
     }
 
