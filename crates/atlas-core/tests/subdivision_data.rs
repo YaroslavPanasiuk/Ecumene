@@ -74,10 +74,10 @@ fn places_are_in_the_units_that_most_states_recognise() {
         ("Hargeisa", 44.06, 9.56, "SOM", "SO-WO"),
         ("Oslo", 10.75, 59.91, "NOR", "NO-03"),
         ("Ho Chi Minh City", 106.70, 10.78, "VNM", "VN-SG"),
-        // The town is outside the outline of Russia, which has no such small headlands. This is just west of it.
+        // The centres of Anadyr and Ajaccio are outside the simple coast of the map. These are just inland.
         ("Anadyr", 177.45, 64.73, "RUS", "RU-CHU"),
         ("Honolulu", -157.85, 21.32, "USA", "US-HI"),
-        ("Ajaccio", 8.74, 41.93, "FRA", "FR-20R"),
+        ("Ajaccio", 8.75, 41.94, "FRA", "FR-20R"),
     ] {
         let at = project(lon, lat);
         let units = decode(&bytes, place).unwrap().units;
