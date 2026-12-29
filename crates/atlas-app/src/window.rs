@@ -524,7 +524,7 @@ impl Window {
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
-        self.year.show(shown, game);
+        self.year.show(shown.filter(|_| game));
         let is_history = settings::is_history(&self.settings);
         self.timeline.root.set_visible(is_history && !game);
         self.legend.explain(Areas {

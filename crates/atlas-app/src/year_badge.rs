@@ -1,16 +1,15 @@
-//! Tells which year an old map shows, so that it is never taken for today's.
+//! Tells which year an old map shows during a game, where there is no timeline.
+//! What the year stands for could give an answer away.
 
 use gtk::prelude::*;
 
-use crate::hover::{year, year_note};
+use crate::hover::year;
 use crate::i18n::tr;
 use crate::pane::GOOD_BORDERS;
 
 pub struct YearBadge {
     pub root: gtk::Box,
     year: gtk::Label,
-    /// What the year stands for.
-    note: gtk::Label,
     estimated: gtk::Label,
 }
 
@@ -23,8 +22,7 @@ impl YearBadge {
                 .css_classes(classes)
                 .build()
         };
-        let (year, note, estimated) =
-            (label(&["heading"]), label(&["caption"]), label(&["caption"]));
+        let (year, estimated) = (label(&["heading"]), label(&["caption"]));
         estimated.set_label(&tr("Borders are estimates"));
         let root = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -38,17 +36,14 @@ impl YearBadge {
             .visible(false)
             .css_classes(["osd", "year"])
             .build();
-        [&year, &note, &estimated].into_iter().for_each(|label| root.append(label));
-        Self { root, year, note, estimated }
+        [&year, &estimated].into_iter().for_each(|label| root.append(label));
+        Self { root, year, estimated }
     }
 
-    /// Nothing for today's map. In a game the note could give an answer away.
-    pub fn show(&self, shown: Option<i32>, in_game: bool) {
+    /// Nothing for today's map.
+    pub fn show(&self, shown: Option<i32>) {
         self.root.set_visible(shown.is_some());
         self.year.set_label(&shown.map(year).unwrap_or_default());
-        let note = shown.filter(|_| !in_game).map(year_note).unwrap_or_default();
-        self.note.set_visible(!note.is_empty());
-        self.note.set_label(&note);
         self.estimated.set_visible(shown.is_some_and(|year| year < GOOD_BORDERS));
     }
 
@@ -58,7 +53,7 @@ impl YearBadge {
         if !self.root.is_visible() {
             return String::new();
         }
-        let labels = [&self.year, &self.note, &self.estimated].into_iter();
+        let labels = [&self.year, &self.estimated].into_iter();
         let lines: Vec<_> = labels.filter(|l| l.is_visible()).map(|l| l.label()).collect();
         lines.join("\n")
     }

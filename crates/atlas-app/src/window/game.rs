@@ -923,16 +923,13 @@ mod tests {
         assert_eq!(w.year.text(), "");
         w.settings.set_int(settings::YEAR, 117).unwrap();
         settings::set_history(&w.settings, true);
-        let explained = "AD 117\nThe Roman Empire at its largest\nBorders are estimates";
-        assert!(wait(|| w.year.text() == explained, s(20)), "{}", w.year.text());
+        assert!(wait(|| is_shown(&w, 117), s(20)));
+        assert_eq!(w.year.text(), "", "the timeline says it");
         w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.year.text(), "AD 117\nBorders are estimates");
         w.leave_game();
-        assert_eq!(w.year.text(), explained);
-        w.settings.set_int(settings::YEAR, 1914).unwrap();
-        let later = "1914\nBefore the First World War";
-        assert!(wait(|| w.year.text() == later, s(20)), "{}", w.year.text());
+        assert_eq!(w.year.text(), "");
         w.window.destroy();
     }
 
@@ -1252,22 +1249,22 @@ mod tests {
         };
         let rows =
             || ["Countries", "Disputed Areas", "Conflict Areas", "Today's Borders"].map(shown);
-        assert_eq!((w.year.text().as_str(), rows()), ("", [true, true, true, false]));
+        assert_eq!(rows(), [true, true, true, false]);
         w.open(Hit::Place(atlas_core::model::PlaceId(0)));
 
         w.history.set_active(true);
         assert_eq!(rows(), [false, false, false, true], "at once");
-        let first = "1914\nBefore the First World War";
-        assert!(wait(|| w.year.text() == first, s(20)), "{}", w.year.text());
+        assert!(wait(|| is_shown(&w, 1914), s(20)));
+        assert_eq!(w.year.text(), "", "the timeline says it");
         assert!(!w.split.shows_sidebar(), "the pane closes");
         w.settings.set_int(settings::YEAR, 117).unwrap();
-        assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)));
+        assert!(wait(|| is_shown(&w, 117), s(20)));
 
         w.history.set_active(false);
-        assert!(wait(|| w.year.text().is_empty(), s(20)));
+        assert!(wait(|| !is_shown(&w, 117), s(20)));
         assert_eq!(rows(), [true, true, true, false]);
         w.history.set_active(true);
-        assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)), "the last year");
+        assert!(wait(|| is_shown(&w, 117), s(20)), "the last year");
         set_mode(&w, "learn");
         assert!(wait(|| !is_shown(&w, 117), s(20)), "today's map");
         assert!(
@@ -1295,7 +1292,6 @@ mod tests {
         set_mode(&w, "learn");
         wait(|| false, s(3));
         assert_eq!(w.atlas.borrow().as_ref().unwrap().year(), None);
-        assert_eq!(w.year.text(), "");
         for switcher in switchers(&w) {
             assert_eq!(switcher.active_name().as_deref(), Some("learn"));
         }
@@ -1347,7 +1343,9 @@ mod tests {
         explore(&w, true);
         assert!(w.timeline.root.is_visible(), "at once");
         assert_eq!(w.timeline.active(), Some(1914));
-        assert!(wait(|| w.year.text().starts_with("1914"), s(20)));
+        assert!(wait(|| is_shown(&w, 1914), s(20)));
+        let first = "1914 Before the First World War";
+        assert_eq!(w.timeline.explained(), first);
 
         // Nothing on the map is in the way of a click.
         assert!(wait(|| w.timeline.stop(1989).width() > 0, s(5)));
@@ -1368,15 +1366,18 @@ mod tests {
         };
         let motion: gtk::EventControllerMotion = pointer(1938);
         motion.emit_by_name::<()>("enter", &[&1.0, &1.0]);
-        assert_eq!(w.timeline.explained(), "1938 · Before the Second World War");
+        assert_eq!(w.timeline.explained(), "1938 Before the Second World War");
         motion.emit_by_name::<()>("leave", &[]);
-        assert_eq!(w.timeline.explained(), "");
+        assert_eq!(w.timeline.explained(), first);
         let motion: gtk::EventControllerMotion = pointer(1914);
         motion.emit_by_name::<()>("enter", &[&1.0, &1.0]);
-        assert_eq!(w.timeline.explained(), "", "the badge says it already");
+        assert_eq!(w.timeline.explained(), first);
         w.timeline.stop(1938).emit_clicked();
         assert_eq!(settings::history_year(&w.settings), 1938);
-        assert!(wait(|| w.year.text().starts_with("1938"), s(20)));
+        assert!(wait(|| is_shown(&w, 1938), s(20)));
+        w.settings.set_int(settings::YEAR, 1650).unwrap();
+        let estimated = "1650 After the Thirty Years' War · Borders are estimates";
+        assert_eq!(w.timeline.explained(), estimated);
         w.settings.set_int(settings::YEAR, 800).unwrap();
         assert_eq!(w.timeline.active(), Some(800));
         // Tab goes from the map to the timeline, where only the chosen year is a stop of it.
@@ -1425,13 +1426,13 @@ mod tests {
         settings::set_history(&w.settings, true);
         w.window.present();
         let s = Duration::from_secs;
-        assert!(wait(|| w.year.text().starts_with("1250 BC"), s(20)), "the world loads");
+        assert!(wait(|| is_shown(&w, -1250), s(20)), "the world loads");
         let before = w.loads.get();
         for _ in 0..14 {
             press(&w.timeline.stops, gdk::Key::Right);
             wait(|| false, Duration::from_millis(10));
         }
-        assert!(wait(|| w.year.text().starts_with("1989"), s(20)), "{}", w.year.text());
+        assert!(wait(|| is_shown(&w, 1989), s(20)));
         assert!(w.loads.get() - before <= 3, "{} loads", w.loads.get() - before);
         w.window.destroy();
     }
@@ -1450,7 +1451,6 @@ mod tests {
             press(&w.timeline.stops, gdk::Key::Left);
             wait(|| false, Duration::from_millis(1500));
             assert!(is_shown(&w, 1914), "after {gap} ms");
-            assert!(w.year.text().starts_with("1914"), "after {gap} ms: {}", w.year.text());
         }
         w.window.destroy();
     }

@@ -80,7 +80,8 @@ button.over-map:checked {
 
 /* The line behind the dots. */
 .timeline .stops {
-  background: linear-gradient(alpha(currentColor, 0.35)) no-repeat 0 11px / 100% 2px;
+  background: linear-gradient(alpha(currentColor, 0.35), alpha(currentColor, 0.35))
+    no-repeat 0 11px / 100% 2px;
 }
 
 .timeline stop {
