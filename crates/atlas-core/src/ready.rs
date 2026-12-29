@@ -9,20 +9,18 @@ use crate::setup::{Pick, Setup, Topic};
 pub enum Ready {
     /// Every open mistake on today's map.
     Mistakes,
-    Europe,
     World,
     Flags,
     Capitals,
 }
 
 impl Ready {
-    pub const ALL: [Self; 5] =
-        [Self::Mistakes, Self::Europe, Self::World, Self::Flags, Self::Capitals];
+    pub const ALL: [Self; 4] = [Self::Mistakes, Self::World, Self::Flags, Self::Capitals];
 
     /// With the rules that games have unless others are chosen, so that they share their best scores.
     pub fn setup(self) -> Setup {
         let topic = match self {
-            Self::Mistakes | Self::Europe | Self::World => Topic::Location,
+            Self::Mistakes | Self::World => Topic::Location,
             Self::Flags => Topic::Flag,
             Self::Capitals => Topic::Capital,
         };
@@ -47,7 +45,6 @@ impl Ready {
                 pick: Pick::Mistakes,
                 ..usual
             },
-            Self::Europe => Setup { continents: vec![Continent::Europe], ..usual },
             _ => usual,
         }
     }
@@ -64,16 +61,15 @@ mod tests {
     #[test]
     fn ready_games_use_the_usual_rules() {
         let games = [
-            (Ready::Europe, Topic::Location, vec![Continent::Europe]),
-            (Ready::World, Topic::Location, Continent::ALL.to_vec()),
-            (Ready::Flags, Topic::Flag, Continent::ALL.to_vec()),
-            (Ready::Capitals, Topic::Capital, Continent::ALL.to_vec()),
+            (Ready::World, Topic::Location),
+            (Ready::Flags, Topic::Flag),
+            (Ready::Capitals, Topic::Capital),
         ];
-        for (ready, topic, continents) in games {
+        for (ready, topic) in games {
             let expected = Setup {
                 topics: vec![topic],
                 list: CountryList::Iso,
-                continents,
+                continents: Continent::ALL.to_vec(),
                 limit: None,
                 gray_out: true,
                 famous: true,

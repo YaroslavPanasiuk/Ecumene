@@ -27,12 +27,7 @@ pub enum Choice {
 /// In the order of the pane, with a gap between groups.
 const GROUPS: [&[Choice]; 3] = [
     &[Choice::Ready(Ready::Mistakes), Choice::Last],
-    &[
-        Choice::Ready(Ready::Europe),
-        Choice::Ready(Ready::World),
-        Choice::Ready(Ready::Flags),
-        Choice::Ready(Ready::Capitals),
-    ],
+    &[Choice::Ready(Ready::World), Choice::Ready(Ready::Flags), Choice::Ready(Ready::Capitals)],
     &[Choice::Custom],
 ];
 
@@ -42,8 +37,6 @@ fn title(choice: Choice) -> String {
         Choice::Ready(Ready::Mistakes) => tr("Practise Mistakes"),
         // Translators: starts a new game with the same choices as last time.
         Choice::Last => tr("Play Last Game Again"),
-        // Translators: a game about where the countries are.
-        Choice::Ready(Ready::Europe) => tr("Countries of Europe"),
         // Translators: a game about where the countries are.
         Choice::Ready(Ready::World) => tr("Countries of the World"),
         // Translators: a game about the flags of all countries.

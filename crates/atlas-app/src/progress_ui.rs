@@ -271,7 +271,10 @@ mod tests {
         let world = atlas_core::format::decode(&crate::store::bundled()).unwrap();
         let catalog = Catalog::new(&world);
         let of = |key: &str, topic| offers(&catalog, key, topic, CountryList::Iso);
-        let europe = (Continent::Europe, Ready::Europe.setup());
+        let europe = (
+            Continent::Europe,
+            Setup { continents: vec![Continent::Europe], ..Ready::World.setup() },
+        );
         assert_eq!(of("FRA", Topic::Location), [europe]);
         let russia = of("RUS", Topic::Flag);
         let continents: Vec<Continent> = russia.iter().map(|(c, _)| *c).collect();

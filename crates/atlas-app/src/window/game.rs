@@ -1223,6 +1223,12 @@ mod tests {
         found
     }
 
+    /// Where the countries of Europe are.
+    fn europe() -> Setup {
+        let continents = vec![atlas_core::continents::Continent::Europe];
+        Setup { continents, ..Ready::World.setup() }
+    }
+
     fn set_mode(w: &Window, id: &str) {
         WidgetExt::activate_action(&w.window, "win.mode", Some(&id.to_variant())).unwrap();
     }
@@ -1482,7 +1488,7 @@ mod tests {
         use crate::learn_ui::Choice::{Last, Ready as One};
         assert!(!w.games.row(One(Ready::Mistakes)).is_visible(), "there are none");
         assert!(!w.games.row(Last).is_visible(), "nothing was played");
-        assert!(w.games.row(One(Ready::Europe)).is_visible());
+        assert!(w.games.row(One(Ready::World)).is_visible());
         let group = w.games.row(Last).ancestor(adw::PreferencesGroup::static_type()).unwrap();
         assert!(!group.get_visible(), "its frame would be seen");
         let atlas = w.atlas.borrow().clone().unwrap();
@@ -1734,7 +1740,7 @@ mod tests {
     #[ignore = "needs a display"]
     fn progress_follows_the_player() {
         let w = open_learn("ProgressPlay");
-        w.start_game(Ready::Europe.setup());
+        w.start_game(europe());
         assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
         assert!(!w.progress.root.is_visible());
         let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
@@ -1847,8 +1853,8 @@ mod tests {
 
         w.offer.play(0);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
-        assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Europe.setup());
-        assert_eq!(settings::last_game(&w.settings), Some(Ready::Europe.setup()));
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, europe());
+        assert_eq!(settings::last_game(&w.settings), Some(europe()));
         assert!(wait(|| !w.offer.root.is_mapped(), s(5)));
         w.leave_game();
         assert!(wait(|| has_games(&w), s(5)));
