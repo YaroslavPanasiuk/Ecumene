@@ -6,6 +6,7 @@ mod fit;
 mod osm;
 mod page;
 pub mod propose;
+pub mod watch;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

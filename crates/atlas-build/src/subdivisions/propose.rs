@@ -106,13 +106,15 @@ pub fn parse(json: &[u8]) -> Result<Vec<Tagged>> {
     Ok(answer.elements.into_iter().map(read).collect())
 }
 
-/// All units with a code, at a date or now.
-fn query(snapshot: Option<&str>) -> String {
+/// All units with a code, and the relations with these ids, at a date or now.
+pub fn query(snapshot: Option<&str>, relations: &BTreeSet<u64>) -> String {
     let date = snapshot.map_or(String::new(), |date| format!("[date:\"{date}\"]"));
-    format!(
-        "[out:json][timeout:170]{date};relation[\"boundary\"=\"administrative\"][\"admin_level\"]\
-         [\"ISO3166-2\"];out tags;"
-    )
+    let coded = "relation[\"boundary\"=\"administrative\"][\"admin_level\"][\"ISO3166-2\"];";
+    if relations.is_empty() {
+        return format!("[out:json][timeout:170]{date};{coded}out tags;");
+    }
+    let ids: Vec<String> = relations.iter().map(u64::to_string).collect();
+    format!("[out:json][timeout:170]{date};({coded}relation(id:{}););out tags;", ids.join(","))
 }
 
 /// An entry that both sources agree on.
@@ -192,7 +194,7 @@ fn levels<'a>(osm: &'a [Tagged], country: &str) -> BTreeMap<&'a str, Vec<&'a str
 pub fn write(out: &Path) -> Result<()> {
     let list = read_list(&std::fs::read_to_string(repo().join("data/subdivisions.toml"))?)?;
     let iso = Iso::fetch()?;
-    let query = query(Some(&list.snapshot));
+    let query = query(Some(&list.snapshot), &BTreeSet::new());
     let json = http::kept(&query, cache_dir(), || {
         let json = osm::ask(&query)?;
         parse(&json)?;

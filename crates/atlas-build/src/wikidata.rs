@@ -1,6 +1,6 @@
 //! Country facts from Wikidata.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -94,6 +94,19 @@ pub fn subdivisions(qids: &[String], cache: &Path) -> Result<HashMap<String, Sub
         parse_basics(&http::daily(&query, cache, || ask(&query))?)
     })?;
     Ok(join(basics.into_iter().flatten().collect(), &entities))
+}
+
+/// Those of the items that no longer exist, or have a date on which they end.
+pub fn ended(qids: &[String], cache: &Path) -> Result<HashSet<String>> {
+    let batches: Vec<&[String]> = qids.chunks(500).collect();
+    let found = http::parallel(&batches, 1, |batch| {
+        let items: Vec<String> = batch.iter().map(|id| format!("wd:{id}")).collect();
+        let items = items.join(" ");
+        let query =
+            format!("SELECT ?item ?end WHERE {{ VALUES ?item {{ {items} }} ?item wdt:P576 ?end }}");
+        parse_basics(&http::daily(&query, cache, || ask(&query))?)
+    })?;
+    Ok(found.into_iter().flatten().filter(|(_, s)| s.ended).map(|(qid, _)| qid).collect())
 }
 
 fn basics_query(qids: &[String]) -> String {
