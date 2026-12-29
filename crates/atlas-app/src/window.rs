@@ -52,11 +52,13 @@ pub struct Window {
     progress: progress_ui::Panel,
     /// Offers games about a country that was clicked there.
     offer: progress_ui::Popover,
+    /// Turns old maps on and off.
+    history: gtk::ToggleButton,
     /// Opens the choice of what the map shows.
     layers: gtk::MenuButton,
     card: HoverCard,
     year: YearBadge,
-    /// Chooses the year in History.
+    /// Chooses the year of old maps.
     timeline: Rc<Timeline>,
     /// Counts changes of the year, so that only the last of several is loaded.
     year_steps: Cell<u32>,
@@ -161,6 +163,7 @@ impl Window {
             .menu_model(&menu)
             .build();
         let settings = settings::open();
+        settings::migrate(&settings);
         // In the top bar, and at the bottom of narrow windows.
         let switchers = [(); 2].map(|()| mode_ui::switcher(&settings));
         let header = adw::HeaderBar::builder().title_widget(&switchers[0]).build();
@@ -185,6 +188,12 @@ impl Window {
             .popover(&layers_ui::popover(&settings))
             .build();
         overlay.add_overlay(&layers);
+        let history = mode_ui::history_button(&settings);
+        history.set_halign(gtk::Align::Start);
+        history.set_valign(gtk::Align::Start);
+        history.set_margin_top(12);
+        history.set_margin_start(12);
+        overlay.add_overlay(&history);
         let year = YearBadge::new();
         overlay.add_overlay(&year.root);
         let timeline = Timeline::new(&settings);
@@ -275,6 +284,7 @@ impl Window {
             legend,
             progress,
             offer,
+            history,
             layers,
             card,
             year,
@@ -310,14 +320,13 @@ impl Window {
         action("search", |this| this.search.button.popup());
         action("about", |this| about::present(&this.window, this.atlas.borrow().as_deref()));
         action("layers", |this| this.layers.popup());
+        action("history", |this| this.history.set_active(!this.history.is_active()));
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
         let mode = gio::SimpleAction::new("mode", Some(glib::VariantTy::STRING));
         let settings = self.settings.clone();
         mode.connect_activate(move |_, id| {
-            let mode = id.and_then(|id| Mode::from_id(id.str()?));
-            let is_there = |mode: &Mode| *mode != Mode::History || store::has_history();
-            if let Some(mode) = mode.filter(is_there) {
+            if let Some(mode) = id.and_then(|id| Mode::from_id(id.str()?)) {
                 settings::set_mode(&settings, mode);
             }
         });
@@ -338,17 +347,19 @@ impl Window {
         );
         self.show_layers();
         self.show_side();
-        self.settings.connect_changed(
-            Some(settings::MODE),
-            glib::clone!(
-                #[weak(rename_to = this)]
-                self,
-                move |_, _| {
-                    this.call_off_game();
-                    this.show_side();
-                }
-            ),
-        );
+        for key in [settings::MODE, settings::HISTORY] {
+            self.settings.connect_changed(
+                Some(key),
+                glib::clone!(
+                    #[weak(rename_to = this)]
+                    self,
+                    move |_, _| {
+                        this.call_off_game();
+                        this.show_side();
+                    }
+                ),
+            );
+        }
         self.settings.connect_changed(
             Some(settings::YEAR),
             glib::clone!(
@@ -357,7 +368,7 @@ impl Window {
                 move |_, _| this.load_year_soon()
             ),
         );
-        for key in [settings::PROJECTION, settings::MODE, settings::LIST] {
+        for key in [settings::PROJECTION, settings::MODE, settings::HISTORY, settings::LIST] {
             self.settings.connect_changed(
                 Some(key),
                 glib::clone!(
@@ -473,8 +484,7 @@ impl Window {
                 self,
                 move || {
                     // Also if the map shows this year, as another one can still be on its way.
-                    let is_history = settings::mode(&this.settings) == Mode::History;
-                    if this.year_steps.get() == step && is_history {
+                    if this.year_steps.get() == step && settings::is_history(&this.settings) {
                         glib::spawn_future_local(async move { this.load().await });
                     }
                 }
@@ -515,7 +525,7 @@ impl Window {
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
         self.year.show(shown, game);
-        let is_history = settings::mode(&self.settings) == Mode::History;
+        let is_history = settings::is_history(&self.settings);
         self.timeline.root.set_visible(is_history && !game);
         self.legend.explain(Areas {
             conflicts: layers.areas.conflicts && any && !game,
@@ -539,8 +549,10 @@ impl Window {
             self.search.button.popdown();
         }
         self.layers.set_visible(has_tools);
+        self.history.set_visible(has_tools);
         self.search.button.set_visible(has_tools);
         self.enable(&["layers", "search"], has_tools);
+        self.enable(&["history"], has_tools && self.history.is_sensitive());
         self.games_button.set_visible(is_learning && !self.split.shows_sidebar());
         self.games.close.set_visible(self.split.is_collapsed());
         // Otherwise a swipe would open an empty pane, or close the games where nothing opens them again.
@@ -835,7 +847,7 @@ impl Window {
                 if let Some(error) = problem {
                     glib::g_warning!("ecumene", "cannot open an old map: {error:#}");
                     self.toasts.add_toast(adw::Toast::new(&tr("This map could not be opened")));
-                    settings::set_mode(&self.settings, Mode::Explore);
+                    settings::set_history(&self.settings, false);
                 }
             }
             Ok(Err(error)) => glib::g_critical!("ecumene", "cannot load the world: {error:#}"),

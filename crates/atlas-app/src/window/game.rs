@@ -922,7 +922,7 @@ mod tests {
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
         assert_eq!(w.year.text(), "");
         w.settings.set_int(settings::YEAR, 117).unwrap();
-        settings::set_mode(&w.settings, Mode::History);
+        settings::set_history(&w.settings, true);
         let explained = "AD 117\nThe Roman Empire at its largest\nBorders are estimates";
         assert!(wait(|| w.year.text() == explained, s(20)), "{}", w.year.text());
         w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
@@ -1028,15 +1028,18 @@ mod tests {
         w.games.focus();
         let settle = || wait(|| false, Duration::from_millis(600));
         settle();
-        for mode in ["explore", "history"] {
-            set_mode(&w, mode);
+        for is_history in [false, true] {
+            explore(&w, is_history);
             let is_old = || w.atlas.borrow().as_ref().unwrap().year().is_some();
-            assert!(wait(|| is_old() == (mode == "history"), Duration::from_secs(20)));
+            assert!(wait(|| is_old() == is_history, Duration::from_secs(20)));
             settle();
             w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
             settle();
             let focus = gtk::prelude::GtkWindowExt::focus(&w.window).unwrap();
-            assert!(focus.is_mapped() && focus.is_ancestor(&w.pane.root), "{mode}: {focus:?}");
+            assert!(
+                focus.is_mapped() && focus.is_ancestor(&w.pane.root),
+                "{is_history}: {focus:?}"
+            );
             w.close();
             set_mode(&w, "learn");
             assert!(wait(|| !is_old() && has_games(&w), Duration::from_secs(20)));
@@ -1227,6 +1230,12 @@ mod tests {
         WidgetExt::activate_action(&w.window, "win.mode", Some(&id.to_variant())).unwrap();
     }
 
+    /// Goes to Explore, with old maps or without.
+    fn explore(w: &Window, is_history: bool) {
+        set_mode(w, "explore");
+        w.history.set_active(is_history);
+    }
+
     /// Run with `GSETTINGS_BACKEND=memory`, or it changes the user's map.
     #[gtk::test]
     #[ignore = "needs a display"]
@@ -1246,7 +1255,7 @@ mod tests {
         assert_eq!((w.year.text().as_str(), rows()), ("", [true, true, true, false]));
         w.open(Hit::Place(atlas_core::model::PlaceId(0)));
 
-        set_mode(&w, "history");
+        w.history.set_active(true);
         assert_eq!(rows(), [false, false, false, true], "at once");
         let first = "1914\nBefore the First World War";
         assert!(wait(|| w.year.text() == first, s(20)), "{}", w.year.text());
@@ -1254,13 +1263,21 @@ mod tests {
         w.settings.set_int(settings::YEAR, 117).unwrap();
         assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)));
 
-        set_mode(&w, "explore");
+        w.history.set_active(false);
         assert!(wait(|| w.year.text().is_empty(), s(20)));
         assert_eq!(rows(), [true, true, true, false]);
-        set_mode(&w, "history");
+        w.history.set_active(true);
         assert!(wait(|| w.year.text().starts_with("AD 117"), s(20)), "the last year");
-        set_mode(&w, "nonsense");
-        assert_eq!(settings::mode(&w.settings), Mode::History);
+        set_mode(&w, "learn");
+        assert!(wait(|| !is_shown(&w, 117), s(20)), "today's map");
+        assert!(
+            !w.history.is_visible() && !w.window.lookup_action("history").unwrap().is_enabled()
+        );
+        set_mode(&w, "history");
+        assert_eq!(settings::mode(&w.settings), Mode::Learn, "there is no such mode");
+        set_mode(&w, "explore");
+        assert!(w.history.is_visible() && w.history.is_active(), "still on");
+        assert!(wait(|| is_shown(&w, 117), s(20)));
         w.window.destroy();
     }
 
@@ -1272,15 +1289,17 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        for mode in ["history", "explore", "history", "explore"] {
-            set_mode(&w, mode);
+        for is_on in [true, false, true] {
+            w.history.set_active(is_on);
         }
+        set_mode(&w, "learn");
         wait(|| false, s(3));
         assert_eq!(w.atlas.borrow().as_ref().unwrap().year(), None);
         assert_eq!(w.year.text(), "");
         for switcher in switchers(&w) {
-            assert_eq!(switcher.active_name().as_deref(), Some("explore"));
+            assert_eq!(switcher.active_name().as_deref(), Some("learn"));
         }
+        assert!(w.settings.boolean(settings::HISTORY));
         w.window.destroy();
     }
 
@@ -1325,7 +1344,7 @@ mod tests {
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
         assert!(!w.timeline.root.is_visible());
-        set_mode(&w, "history");
+        explore(&w, true);
         assert!(w.timeline.root.is_visible(), "at once");
         assert_eq!(w.timeline.active(), Some(1914));
         assert!(wait(|| w.year.text().starts_with("1914"), s(20)));
@@ -1392,7 +1411,7 @@ mod tests {
         assert!(!w.timeline.root.is_visible());
         w.leave_game();
         assert!(w.timeline.root.is_visible());
-        set_mode(&w, "explore");
+        w.history.set_active(false);
         assert!(!w.timeline.root.is_visible());
         w.window.destroy();
     }
@@ -1403,7 +1422,7 @@ mod tests {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         let w = open("Steps");
         w.settings.set_int(settings::YEAR, -1250).unwrap();
-        settings::set_mode(&w.settings, Mode::History);
+        settings::set_history(&w.settings, true);
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.year.text().starts_with("1250 BC"), s(20)), "the world loads");
@@ -1422,7 +1441,7 @@ mod tests {
     fn stepping_away_and_back_shows_the_year() {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         let w = open("Back");
-        settings::set_mode(&w.settings, Mode::History);
+        settings::set_history(&w.settings, true);
         w.window.present();
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)), "the world loads");
         for gap in [40, 85, 100, 115, 130, 160, 250] {
@@ -1470,7 +1489,7 @@ mod tests {
         w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
         assert!(w.map.selected().is_none() && has_games(&w), "a click on the map selects nothing");
 
-        set_mode(&w, "history");
+        explore(&w, true);
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
         assert!(!w.split.shows_sidebar() && w.layers.is_visible());
         set_mode(&w, "learn");
@@ -1677,7 +1696,7 @@ mod tests {
     #[ignore = "needs a display"]
     fn an_old_map_has_no_progress() {
         let w = open_learn("OldProgress");
-        set_mode(&w, "history");
+        explore(&w, true);
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
         assert_eq!(*w.map.progress(), None);
         set_mode(&w, "learn");
@@ -1906,7 +1925,7 @@ mod tests {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         let w = open(app);
         w.settings.set_int(settings::YEAR, year).unwrap();
-        settings::set_mode(&w.settings, Mode::History);
+        settings::set_history(&w.settings, true);
         w.window.present();
         assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)), "the world loads");
         let atlas = w.atlas.borrow().clone().unwrap();

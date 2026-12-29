@@ -10,7 +10,7 @@ use crate::choice::{self, Choice};
 use crate::hover::{year, year_note};
 use crate::i18n::tr;
 use crate::layers::{self, key};
-use crate::settings::{self as saved, Mode};
+use crate::settings as saved;
 
 /// Of the popover's content, in pixels. It has to fit into the narrowest window.
 const WIDTH: i32 = 336;
@@ -25,8 +25,7 @@ pub struct Rows {
     pub areas: bool,
 }
 
-pub fn rows(mode: Mode) -> Rows {
-    let is_old = mode == Mode::History;
+pub fn rows(is_old: bool) -> Rows {
     Rows { todays_borders: is_old, list: !is_old, areas: !is_old }
 }
 
@@ -93,7 +92,7 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
     gtk::Popover::builder().child(&content).build()
 }
 
-/// Shows the rows that mean something, now and whenever the mode changes.
+/// Shows the rows that mean something, now and whenever old maps are turned on or off.
 fn show_rows(
     settings: &gio::Settings,
     borders: &adw::SwitchRow,
@@ -111,7 +110,7 @@ fn show_rows(
         #[weak]
         conflicts,
         move |settings: &gio::Settings| {
-            let shown = rows(saved::mode(settings));
+            let shown = rows(saved::is_history(settings));
             borders.set_visible(shown.todays_borders);
             countries.set_visible(shown.list);
             disputes.set_visible(shown.areas);
@@ -119,7 +118,10 @@ fn show_rows(
         }
     );
     update(settings);
-    settings.connect_changed(Some(saved::MODE), move |settings, _| update(settings));
+    for key in [saved::MODE, saved::HISTORY] {
+        let update = update.clone();
+        settings.connect_changed(Some(key), move |settings, _| update(settings));
+    }
 }
 
 pub fn list_name(list: CountryList) -> String {
@@ -202,8 +204,8 @@ mod tests {
     #[test]
     fn only_rows_that_mean_something_are_there() {
         let today = Rows { todays_borders: false, list: true, areas: true };
-        assert_eq!(rows(Mode::Explore), today);
+        assert_eq!(rows(false), today);
         let old = Rows { todays_borders: true, list: false, areas: false };
-        assert_eq!(rows(Mode::History), old);
+        assert_eq!(rows(true), old);
     }
 }

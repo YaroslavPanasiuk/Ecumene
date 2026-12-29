@@ -43,11 +43,15 @@
     </key>
     <key name="mode" type="s">
       <default>''</default>
-      <summary>What the window is used for: explore, history or learn; empty until it is chosen</summary>
+      <summary>What the window is used for: explore or learn; empty until it is chosen</summary>
+    </key>
+    <key name="history" type="b">
+      <default>false</default>
+      <summary>Whether Explore shows the map of an earlier year</summary>
     </key>
     <key name="history-year" type="i">
       <default>0</default>
-      <summary>The last year chosen in History, negative for BC, or 0 for none</summary>
+      <summary>The last year chosen on the timeline, negative for BC, or 0 for none</summary>
     </key>
     <key name="country-list" type="s">
       <choices>

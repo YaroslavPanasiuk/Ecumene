@@ -61,6 +61,11 @@ button.over-map:hover,
   background: color-mix(in srgb, var(--popover-bg-color) 88%, var(--popover-fg-color));
 }
 
+button.over-map:checked {
+  background: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
 .year {
   padding: 4px 14px;
   border-radius: 14px;

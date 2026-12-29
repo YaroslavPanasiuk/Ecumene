@@ -43,8 +43,8 @@ fn main() -> glib::ExitCode {
     app.connect_startup(|_| load_style());
     app.set_accels_for_action("win.search", &["<Control>f"]);
     app.set_accels_for_action("win.mode::explore", &["<Control>1"]);
-    app.set_accels_for_action("win.mode::history", &["<Control>2"]);
-    app.set_accels_for_action("win.mode::learn", &["<Control>3"]);
+    app.set_accels_for_action("win.mode::learn", &["<Control>2"]);
+    app.set_accels_for_action("win.history", &["<Control>h"]);
     app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
