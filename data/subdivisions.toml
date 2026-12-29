@@ -104,6 +104,19 @@ amount = 14.9
 reason = "The number of its article fits: 13,438 km²"
 source = "https://en.wikipedia.org/wiki/Samangan_Province"
 
+[country.AGO]
+iso = "AO"
+level = "4"
+relations = { "AO-xIB" = 21201637 }
+kind = "province"
+count = 21
+reason = "The 21 provinces of the law of August 2024"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Angola"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AGO/ADM1/geoBoundaries-AGO-ADM1.geojson", sha256 = "802c6f463cd6d0a880797d38b32bc2cc0db7ed8c3892c67c6195713e7020d674" },
+]
+
 [country.ALB]
 iso = "AL"
 level = "6"
@@ -758,14 +771,17 @@ reason = "The number of its article fits: 728 km²"
 source = "https://en.wikipedia.org/wiki/La_Habana_Province"
 
 [country.CYP]
+names = { "CY-01" = "Nicosia", "CY-04" = "Famagusta", "CY-06" = "Kyrenia" }
+wikidata = { "CY-01" = "Q59147", "CY-04" = "Q59148" }
 iso = "CY"
 level = "5"
+relations = { "CY-xLA" = 11974267, "CY-xGU" = 10090538, "CY-xLE" = 10090539, "CY-xGA" = 11974176, "CY-xIS" = 10090475 }
+join = { "CY-01" = ["CY-01", "CY-xLA", "CY-xGU", "CY-xLE"], "CY-04" = ["CY-04", "CY-xGA", "CY-xIS"] }
 kind = "district"
 count = 6
-sha256 = "b10f4c0faef7d3519af87eb46335b42a44737c84d99e343722852593525ff89f"
 strip = [" District", "District of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:CY"
+reason = "The six districts of the Republic. OpenStreetMap draws two of them only up to the line of control, so they are joined with the districts of Northern Cyprus that were once parts of them"
+source = "https://en.wikipedia.org/wiki/Districts_of_Cyprus"
 
 [country.CZE]
 iso = "CZ"
@@ -850,6 +866,15 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DOM/ADM1/geoBoundaries-DOM-ADM1.geojson", sha256 = "2d3c789c7497339092b878083cb19cb62c9af45958d828ee71646432cc50e0ec" },
 ]
 
+[country.DZA]
+iso = "DZ"
+level = "4"
+relations = { "DZ-x63" = 20815946 }
+kind = "province"
+count = 69
+reason = "The 69 wilayas, eleven of them from November 2025"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Algeria"
+
 [country.ECU]
 iso = "EC"
 level = "4"
@@ -904,6 +929,21 @@ kind = "county"
 count = 15
 reason = "The 15 counties, which are still the state's units, though they have had no governments since 2018"
 source = "https://en.wikipedia.org/wiki/Counties_of_Estonia"
+
+[country.ETH]
+names = { "ET-xCE" = "Central Ethiopia", "ET-xSE" = "South Ethiopia" }
+iso = "ET"
+level = "4"
+relations = { "ET-xCE" = 16827893, "ET-xSE" = 16827894 }
+kind = "region"
+kinds = { "ET-AA" = "chartered city", "ET-DD" = "chartered city" }
+count = 14
+reason = "The twelve regional states and the two chartered cities"
+source = "https://en.wikipedia.org/wiki/Regions_of_Ethiopia"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson", sha256 = "ed7ff037a7477f6e20350e4cb6997a04f62a6f64bcf2ac281be04c94756f0167" },
+]
 
 [country.FIN]
 iso = "FI"
@@ -1317,6 +1357,19 @@ strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:IR"
 
+[country.IRQ]
+iso = "IQ"
+level = "4"
+relations = { "IQ-xHA" = 3826029 }
+kind = "governorate"
+count = 19
+reason = "The 19 governorates, four of them in the Kurdistan Region, which covers only a part of the country"
+source = "https://en.wikipedia.org/wiki/Governorates_of_Iraq"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IRQ/ADM1/geoBoundaries-IRQ-ADM1.geojson", sha256 = "43de4938e909154c1d407ea6d683e2d59e76b8af862c487aa9b32b29f88ea4e2" },
+]
+
 [country.ISL]
 iso = "IS"
 level = "6"
@@ -1432,6 +1485,20 @@ strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:KH"
 
+[country.KOR]
+iso = "KR"
+level = "4"
+relations = { "KR-xJG" = 21039457 }
+kind = "province"
+kinds = { "KR-11" = "special city", "KR-xJG" = "special metropolitan city", "KR-50" = "special self-governing city", "KR-26" = "metropolitan city", "KR-27" = "metropolitan city", "KR-28" = "metropolitan city", "KR-30" = "metropolitan city", "KR-31" = "metropolitan city", "KR-42" = "special self-governing province", "KR-45" = "special self-governing province", "KR-49" = "special self-governing province" }
+count = 16
+reason = "The 16 divisions since Gwangju and South Jeolla became one in 2026"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_South_Korea"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KOR/ADM1/geoBoundaries-KOR-ADM1.geojson", sha256 = "1054a8cbec7ec0827e73ad4f05591a54d08f8b68354785f71574c73fae0aff2b" },
+]
+
 [country.KOS]
 names = { "XK-xF" = "Ferizaj", "XK-xG" = "Gjakova", "XK-xI" = "Gjilan", "XK-xM" = "Mitrovica", "XK-xE" = "Peja", "XK-xP" = "Pristina", "XK-xZ" = "Prizren" }
 iso = "XK"
@@ -1462,6 +1529,19 @@ sha256 = "a84f61a94f4f3991d39ea88db5236d0011992acf64c3748e6be3585437148f6c"
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:LA"
+
+[country.LBN]
+iso = "LB"
+level = "4"
+relations = { "LB-xKJ" = 12903506 }
+kind = "governorate"
+count = 9
+reason = "The nine governorates, with Keserwan-Jbeil, whose first governor came in 2020"
+source = "https://en.wikipedia.org/wiki/Governorates_of_Lebanon"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBN/ADM1/geoBoundaries-LBN-ADM1.geojson", sha256 = "74a0740949d60a53ab49283636daff740e3ff6cee3581ff4891307c224d4d696" },
+]
 
 [country.LBR]
 iso = "LR"
@@ -1613,6 +1693,15 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MDA/ADM1/geoBoundaries-MDA-ADM1.geojson", sha256 = "9846ae0b21629c96528a6fc8fb9a4f5de9a29130898c79ba91ee364f38b2bafb" },
 ]
+
+[country.MDG]
+iso = "MG"
+level = ""
+relations = { "MG-xAB" = 18135279, "MG-xAL" = 3204238, "MG-xAM" = 3204231, "MG-xAG" = 6951165, "MG-xAJ" = 3204230, "MG-xAD" = 6951223, "MG-xAY" = 5559852, "MG-xAF" = 6951222, "MG-xAA" = 6951283, "MG-xAT" = 3204237, "MG-xBE" = 6951071, "MG-xBO" = 6951070, "MG-xBG" = 6951166, "MG-xDI" = 3203755, "MG-xFI" = 17304873, "MG-xHM" = 6951284, "MG-xIH" = 3204232, "MG-xIT" = 6951167, "MG-xML" = 3204233, "MG-xMN" = 3204234, "MG-xSA" = 3203756, "MG-xSO" = 3247287, "MG-xVK" = 3204236, "MG-xVV" = 6951285 }
+kind = "region"
+count = 24
+reason = "The 24 regions. The six provinces above them, which ISO lists, have no governments"
+source = "https://en.wikipedia.org/wiki/Regions_of_Madagascar"
 
 [country.MEX]
 iso = "MX"
@@ -2061,6 +2150,19 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRY/ADM1/geoBoundaries-PRY-ADM1.geojson", sha256 = "038cc71e2bd65087ddba7279012185a30acf758180f7ed887b13a79be3e5a45f" },
 ]
 
+[country.PSE]
+iso = "PS"
+level = ""
+relations = { "PS-QQA" = 4733524, "PS-RBH" = 4733525, "PS-TKM" = 4733528, "PS-NBS" = 4733523, "PS-RFH" = 4731201, "PS-NGZ" = 4731200, "PS-BTH" = 4733518, "PS-HBN" = 4733519, "PS-JRH" = 4733521, "PS-JEN" = 4733520, "PS-TBS" = 4733527, "PS-KYS" = 4731199, "PS-JEM" = 4733522, "PS-DEB" = 4731198, "PS-GZA" = 3935814, "PS-SLT" = 4733526 }
+kind = "governorate"
+count = 16
+reason = "The 16 governorates of the Palestinian Authority, in the West Bank and Gaza"
+source = "https://en.wikipedia.org/wiki/Governorates_of_Palestine"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PSE/ADM1/geoBoundaries-PSE-ADM1.geojson", sha256 = "c6d83843307aa58adba4d4e8ab71f356667711e1f2ab11625a4b19b97f94cb4c" },
+]
+
 [country.QAT]
 iso = "QA"
 level = "4"
@@ -2417,6 +2519,15 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TKM/ADM1/geoBoundaries-TKM-ADM1.geojson", sha256 = "6bc273b509ea13b5465be912b5125b4f0dd70eebb636e06928976570a2e04143" },
 ]
 
+[country.TLS]
+iso = "TL"
+level = "4"
+relations = { "TL-xAT" = 12363798 }
+kind = "municipality"
+count = 14
+reason = "The 14 municipalities, with Atauro, which left Dili in 2022"
+source = "https://en.wikipedia.org/wiki/Municipalities_of_Timor-Leste"
+
 [country.TON]
 iso = "TO"
 level = "4"
@@ -2476,6 +2587,16 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TZA/ADM1/geoBoundaries-TZA-ADM1.geojson", sha256 = "ef5d54a6f948f146b5c8832b6f0146159fc7dc3a0cfbf481440cb150778f6aef" },
 ]
+
+[country.UGA]
+iso = "UG"
+level = "4"
+relations = { "UG-204" = 3498111, "UG-xTE" = 3501793 }
+kind = "district"
+kinds = { "UG-102" = "capital city" }
+count = 136
+reason = "The 135 districts and Kampala. The cities beside them are parts of districts here"
+source = "https://en.wikipedia.org/wiki/Districts_of_Uganda"
 
 [country.UKR]
 # By law. Kramatorsk has only stood in for it since 2014.
