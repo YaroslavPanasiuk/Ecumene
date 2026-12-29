@@ -41,7 +41,7 @@ pub struct Window {
     settings: gio::Settings,
     split: adw::OverlaySplitView,
     pane: Pane,
-    games: Games,
+    games: Rc<Games>,
     /// Holds the details and the games, of which one is shown.
     side: gtk::Stack,
     /// Opens the games again where they cover the map.
@@ -138,7 +138,7 @@ impl Window {
     fn build(
         app: &adw::Application,
         search: Rc<Search>,
-        games: Games,
+        games: Rc<Games>,
         progress: progress_ui::Panel,
         (overlay, offer): (gtk::Overlay, progress_ui::Popover),
     ) -> Self {

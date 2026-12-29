@@ -14,6 +14,7 @@ mod map;
 mod mode_ui;
 mod pane;
 mod pane_view;
+mod played;
 mod practice;
 mod progress_ui;
 mod search_ui;
@@ -68,7 +69,14 @@ fn main() -> glib::ExitCode {
 fn load_style() {
     let css = gtk::CssProvider::new();
     css.load_from_string(include_str!("style.css"));
+    let icons = include_bytes!(concat!(env!("OUT_DIR"), "/icons.gresource"));
+    match gio::Resource::from_data(&glib::Bytes::from_static(icons)) {
+        Ok(icons) => gio::resources_register(&icons),
+        Err(error) => glib::g_warning!("ecumene", "there are no icons: {error}"),
+    }
     if let Some(display) = gtk::gdk::Display::default() {
+        let icons = "/io/github/yaroslavpanasiuk/Ecumene/icons";
+        gtk::IconTheme::for_display(&display).add_resource_path(icons);
         let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
         gtk::style_context_add_provider_for_display(&display, &css, priority);
     }

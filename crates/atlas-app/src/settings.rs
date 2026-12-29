@@ -20,6 +20,7 @@ pub const HISTORY: &str = "history";
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
 pub const SOUNDS: &str = "game-sounds";
+const PLAYED: &str = "played-games";
 
 /// The old map that is shown at first.
 const FIRST_YEAR: i32 = 1914;
@@ -85,6 +86,9 @@ impl Mode {
 /// Brings settings of earlier versions up to date, once. Old maps were a mode of their own, and before there
 /// were modes, the year alone decided which map was shown.
 pub fn migrate(settings: &gio::Settings) {
+    if settings.user_value(PLAYED).is_none() {
+        set_played(settings, last_game(settings).as_slice());
+    }
     if settings.user_value(HISTORY).is_some() {
         return;
     }
@@ -167,6 +171,48 @@ impl SavedGame {
     }
 }
 
+/// A saved game by the names of its fields.
+type Entry = BTreeMap<String, glib::Variant>;
+
+impl SavedGame {
+    fn entry(self) -> Entry {
+        let fields = [
+            ("topics", self.topics.to_variant()),
+            ("list", self.list.to_variant()),
+            ("continents", self.continents.to_variant()),
+            ("limit", self.limit.to_variant()),
+            ("gray-out", self.gray_out.to_variant()),
+            ("famous", self.famous.to_variant()),
+            ("year", self.year.to_variant()),
+            ("seconds", self.seconds.to_variant()),
+            ("lives", self.lives.to_variant()),
+            ("repeat", self.repeat.to_variant()),
+            ("pick", self.pick.to_variant()),
+        ];
+        fields.into_iter().map(|(name, value)| (name.into(), value)).collect()
+    }
+
+    /// Nothing if anything is missing or of another kind.
+    fn from_entry(entry: &Entry) -> Option<Self> {
+        fn get<T: glib::variant::FromVariant>(entry: &Entry, name: &str) -> Option<T> {
+            entry.get(name)?.get()
+        }
+        Some(Self {
+            topics: get(entry, "topics")?,
+            list: get(entry, "list")?,
+            continents: get(entry, "continents")?,
+            limit: get(entry, "limit")?,
+            gray_out: get(entry, "gray-out")?,
+            famous: get(entry, "famous")?,
+            year: get(entry, "year")?,
+            seconds: get(entry, "seconds")?,
+            lives: get(entry, "lives")?,
+            repeat: get(entry, "repeat")?,
+            pick: get(entry, "pick")?,
+        })
+    }
+}
+
 impl From<&Setup> for SavedGame {
     fn from(setup: &Setup) -> Self {
         Self {
@@ -222,6 +268,18 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_uint("game-lives", saved.lives));
     warn(settings.set_boolean("game-repeat", saved.repeat));
     warn(settings.set_string("game-pick", &saved.pick));
+}
+
+/// The games that were played, the last one first.
+pub fn played(settings: &gio::Settings) -> Vec<Setup> {
+    let entries: Vec<Entry> = settings.value(PLAYED).get().unwrap_or_default();
+    let games = entries.iter().filter_map(SavedGame::from_entry).map(|saved| saved.setup());
+    games.filter(|setup| !setup.topics.is_empty()).collect()
+}
+
+pub fn set_played(settings: &gio::Settings, played: &[Setup]) {
+    let entries: Vec<Entry> = played.iter().map(|setup| SavedGame::from(setup).entry()).collect();
+    warn(settings.set_value(PLAYED, &entries.to_variant()));
 }
 
 /// The best score under a key from a `Catalog`, or 0 points.
@@ -394,6 +452,66 @@ mod tests {
         let usual = game(&settings);
         set_game(&settings, &usual);
         assert_eq!(last_game(&settings), Some(usual), "also if it was the usual one");
+    }
+
+    #[test]
+    fn the_last_game_begins_the_set() {
+        let settings = in_memory();
+        migrate(&settings);
+        assert_eq!(played(&settings), []);
+        let last = game(&settings);
+        set_game(&settings, &last);
+        migrate(&settings);
+        assert_eq!(played(&settings), [], "only once");
+
+        let settings = in_memory();
+        set_game(&settings, &last);
+        migrate(&settings);
+        assert_eq!(played(&settings), [last]);
+        set_played(&settings, &[]);
+        migrate(&settings);
+        assert_eq!(played(&settings), [], "it was removed");
+    }
+
+    /// Unlike the usual game in everything.
+    fn unusual() -> Setup {
+        Setup {
+            topics: vec![Topic::Flag, Topic::Nature(Group::Rivers)],
+            list: CountryList::UnMembers,
+            continents: vec![Continent::Asia, Continent::Europe],
+            limit: Some(20),
+            gray_out: false,
+            famous: false,
+            year: Some(-500),
+            seconds: Some(10),
+            lives: None,
+            repeat: true,
+            pick: Pick::WeakFirst,
+        }
+    }
+
+    #[test]
+    fn played_games_survive_saving() {
+        let settings = in_memory();
+        let usual = game(&settings);
+        let games = [unusual(), usual.clone(), Setup { lives: Some(3), ..usual }];
+        set_played(&settings, &games);
+        assert_eq!(played(&settings), games);
+    }
+
+    #[test]
+    fn a_damaged_entry_is_skipped() {
+        let settings = in_memory();
+        let entry = || SavedGame::from(&unusual()).entry();
+        let mut nothing = entry();
+        nothing.insert("topics".into(), ["dance".to_string()].to_variant());
+        let mut wrong = entry();
+        wrong.insert("limit".into(), "many".to_variant());
+        let mut missing = entry();
+        missing.remove("pick");
+        let entries = vec![entry(), nothing, wrong, missing, entry()];
+        settings.set_value(PLAYED, &entries.to_variant()).unwrap();
+        assert_eq!(played(&settings), [unusual(), unusual()]);
     }
 
     #[test]

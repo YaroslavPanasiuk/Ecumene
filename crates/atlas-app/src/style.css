@@ -142,3 +142,8 @@ button.over-map:checked {
 .swatch.disputed {
   background: repeating-linear-gradient(-45deg, rgb(125 125 125) 0 2px, rgb(205 205 205) 2px 5px);
 }
+
+/* More games fit without scrolling. */
+.games row.activatable > box.header {
+  min-height: 44px;
+}

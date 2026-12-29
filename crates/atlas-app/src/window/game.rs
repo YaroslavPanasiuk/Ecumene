@@ -26,6 +26,7 @@ use crate::map::camera::Camera;
 use crate::map::camera::with_surroundings;
 use crate::map::gl::Level;
 use crate::map::{self, Look};
+use crate::played;
 use crate::settings;
 use crate::sound::Sound;
 use crate::store::{self, Atlas, Known};
@@ -185,13 +186,23 @@ impl Window {
 
     /// Starts what was chosen in Learn.
     pub(super) fn play(self: &Rc<Self>, choice: Choice) {
-        let setup = match choice {
-            Choice::Custom => return self.choose_game(),
-            Choice::Ready(ready) => Some(ready.setup()),
-            Choice::Last => settings::last_game(&self.settings),
-        };
-        let Some(setup) = setup else { return };
-        self.play_setup(setup, choice != Choice::Ready(Ready::Mistakes));
+        match choice {
+            Choice::Ready(ready) => self.play_setup(ready.setup(), ready != Ready::Mistakes),
+            Choice::Again(setup) => self.play_setup(setup, true),
+            Choice::Edit(setup) => self.choose_game_from(&setup),
+            Choice::Remove(setup) => self.forget_game(&setup),
+            Choice::Custom => self.choose_game(),
+        }
+    }
+
+    /// No longer offers a game that was played. Its best score stays.
+    fn forget_game(&self, setup: &Setup) {
+        let Some(atlas) = self.atlas.borrow().clone() else { return };
+        let at = self.games.position(setup);
+        let played = settings::played(&self.settings);
+        settings::set_played(&self.settings, &played::without(played, setup, &atlas.catalogs));
+        self.arrange();
+        self.games.focus_entry(at.unwrap_or(0));
     }
 
     /// Starts a game that needs no more choices, unless another one is loading. It may count as the last game.
@@ -214,6 +225,11 @@ impl Window {
 
     /// Asks what to play, beginning with what is played now or was last.
     fn choose_game(self: &Rc<Self>) {
+        let played = self.round.borrow().as_ref().map(|round| round.setup.clone());
+        self.choose_game_from(&played.unwrap_or_else(|| settings::game(&self.settings)));
+    }
+
+    fn choose_game_from(self: &Rc<Self>, first: &Setup) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let start = glib::clone!(
             #[weak(rename_to = this)]
@@ -221,10 +237,8 @@ impl Window {
             move |setup| this.start_game(setup)
         );
         let progress = self.notebook.progress().clone();
-        let played = self.round.borrow().as_ref().map(|round| round.setup.clone());
-        let last = played.unwrap_or_else(|| settings::game(&self.settings));
         let catalogs = atlas.catalogs.clone();
-        game_menu::present(&self.window, &last, catalogs, &self.settings, progress, start);
+        game_menu::present(&self.window, first, catalogs, &self.settings, progress, start);
     }
 
     /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
@@ -285,6 +299,8 @@ impl Window {
             }
             return;
         };
+        let played = played::add(settings::played(&self.settings), &setup, &atlas.catalogs);
+        settings::set_played(&self.settings, &played);
         let earlier = self.round.take().map(|round| round.before);
         let before = earlier.unwrap_or_else(|| {
             let selected = self.map.selected().map(|hit| Known::new(hit, &shown.world));
@@ -1485,12 +1501,11 @@ mod tests {
         assert!(has_games(&w));
         assert!(!w.layers.is_visible() && !w.search.button.is_visible());
         assert!(!is_enabled("layers") && !is_enabled("search") && is_enabled("mode"));
-        use crate::learn_ui::Choice::{Last, Ready as One};
+        use crate::learn_ui::Choice::Ready as One;
         assert!(!w.games.row(One(Ready::Mistakes)).is_visible(), "there are none");
-        assert!(!w.games.row(Last).is_visible(), "nothing was played");
+        assert_eq!(w.games.entries(), Vec::<String>::new(), "nothing was played");
+        assert!(!w.games.has_heading());
         assert!(w.games.row(One(Ready::World)).is_visible());
-        let group = w.games.row(Last).ancestor(adw::PreferencesGroup::static_type()).unwrap();
-        assert!(!group.get_visible(), "its frame would be seen");
         let atlas = w.atlas.borrow().clone().unwrap();
         w.click(Some(Hit::Place(atlas_core::model::PlaceId(0))));
         assert!(w.map.selected().is_none() && has_games(&w), "a click on the map selects nothing");
@@ -1561,7 +1576,7 @@ mod tests {
     #[gtk::test]
     #[ignore = "needs a display"]
     fn a_ready_game_starts_and_comes_back() {
-        use crate::learn_ui::Choice::{Last, Ready as One};
+        use crate::learn_ui::Choice::Ready as One;
         let s = Duration::from_secs;
         let w = open_learn("Ready");
         w.settings.set_string(settings::LIST, "un-members").unwrap();
@@ -1580,13 +1595,13 @@ mod tests {
         assert!(wait(|| list() == CountryList::UnMembers, s(20)));
         assert!(wait(|| has_games(&w), s(5)));
         assert!(w.games.root.is_sensitive());
-        assert!(w.games.row(Last).is_visible());
-        assert_eq!(w.games.row(Last).subtitle().as_deref(), Some("Flag · World"));
+        assert_eq!(w.games.entries(), Vec::<String>::new(), "it is always there");
 
         // One about an old map leads back to today's.
-        settings::set_game(&w.settings, &Setup { year: Some(1914), ..Ready::World.setup() });
+        let old = Setup { year: Some(1914), ..Ready::World.setup() };
+        settings::set_played(&w.settings, &[old]);
         w.show_layers();
-        w.games.row(Last).emit_by_name::<()>("activated", &[]);
+        w.games.entry(0).emit_by_name::<()>("activated", &[]);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert!(is_shown(&w, 1914));
         w.leave_game();
@@ -1594,6 +1609,58 @@ mod tests {
         assert!(wait(is_today, s(20)));
         assert!(wait(|| has_games(&w), s(5)));
         assert_eq!(settings::mode(&w.settings), Mode::Learn);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_game_is_offered_again_once() {
+        let s = Duration::from_secs;
+        let w = open_learn("Again");
+        let flags = Setup { topics: vec![Topic::Flag], lives: Some(3), ..europe() };
+        for setup in [flags.clone(), europe(), Ready::World.setup(), flags.clone()] {
+            w.play_setup(setup.clone(), true);
+            assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+            w.leave_game();
+            assert!(wait(|| has_games(&w) && w.games.root.is_sensitive(), s(20)));
+        }
+        assert_eq!(w.games.entries(), ["Flag · Europe · 3 lives", "Location · Europe"]);
+        w.games.entry(1).emit_by_name::<()>("activated", &[]);
+        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+        assert_eq!(w.round.borrow().as_ref().unwrap().setup, europe());
+        let key = w.round.borrow().as_ref().unwrap().key.clone();
+        settings::record(&w.settings, &key, Score { points: 7, millis: None });
+        w.leave_game();
+        assert_eq!(w.games.entries(), ["Location · Europe", "Flag · Europe · 3 lives"]);
+
+        w.play(Choice::Edit(flags));
+        let dialog = w.window.visible_dialog().unwrap();
+        let rules: adw::ExpanderRow = titled(dialog.upcast_ref(), "Rules").unwrap();
+        assert_eq!(rules.subtitle(), "3 lives", "it begins with that game");
+        dialog.force_close();
+
+        w.play(Choice::Remove(europe()));
+        assert_eq!(w.games.entries(), ["Flag · Europe · 3 lives"]);
+        assert!(w.games.entry(0).is_focus(), "the next one");
+        assert_eq!(settings::best(&w.settings, &key).points, 7, "the best score stays");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn many_games_are_unfolded() {
+        let w = open_learn("Many");
+        let games: Vec<Setup> =
+            (2..9).map(|lives| Setup { lives: Some(lives), ..europe() }).collect();
+        settings::set_played(&w.settings, &games);
+        w.show_layers();
+        assert_eq!(w.games.entries().len(), 5);
+        assert_eq!(w.games.more().title(), "Show All (7)");
+        assert!(w.games.more().is_visible());
+        w.games.more().emit_by_name::<()>("activated", &[]);
+        assert_eq!(w.games.entries().len(), 7);
+        assert!(!w.games.more().is_visible());
+        assert!(w.games.entry(5).is_focus(), "the first that was hidden");
         w.window.destroy();
     }
 
@@ -1614,7 +1681,7 @@ mod tests {
         w.notebook.note(&format!("seas:{sea}"), false);
         w.show_layers();
         let row = w.games.row(One(Ready::Mistakes));
-        assert_eq!(row.subtitle().as_deref(), Some("2 questions"));
+        assert_eq!(w.games.note(One(Ready::Mistakes)), "2 questions");
         row.emit_by_name::<()>("activated", &[]);
         assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().game.total(), 2);
