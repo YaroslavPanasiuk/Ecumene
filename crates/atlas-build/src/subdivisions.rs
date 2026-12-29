@@ -576,6 +576,11 @@ source = "https://example.org/tiny"
             .unwrap()
     }
 
+    /// How many units OpenStreetMap has where it does not have those of the present law yet.
+    fn still_old(key: &str) -> Option<usize> {
+        [("CAF", 17), ("COG", 12)].iter().find(|(k, _)| *k == key).map(|(_, count)| *count)
+    }
+
     #[test]
     fn the_bundled_file_has_what_the_list_says() {
         let bytes = std::fs::read(crate::repo().join("assets/subdivisions.ecu")).unwrap();
@@ -583,10 +588,10 @@ source = "https://example.org/tiny"
         let list = real_list();
         assert!(list.snapshot.starts_with(&index.date));
         for entry in &index.entries {
-            let expected = list.country.get(&entry.place).map_or(0, |c| c.count);
-            // Where the sources do not have all units yet, it must not say that they were checked.
-            let is_open = entry.state == State::Unchecked && entry.units > 0;
-            assert!(entry.units as usize == expected || is_open, "{}", entry.place);
+            let count = list.country.get(&entry.place).map_or(0, |c| c.count);
+            let expected = still_old(&entry.place).unwrap_or(count);
+            assert_eq!(entry.units as usize, expected, "{}", entry.place);
+            assert!(expected == count || entry.state == State::Unchecked, "{}", entry.place);
         }
     }
 
@@ -674,7 +679,7 @@ source = "https://example.org/tiny"
         for (key, country) in &list.country {
             let mut units = osm::fetch(key, country, &list.snapshot, crate::cache_dir()).unwrap();
             units = counted(key, country, units).unwrap();
-            assert_eq!(units.len(), country.count, "{key}");
+            assert_eq!(units.len(), still_old(key).unwrap_or(country.count), "{key}");
             if key == "UKR" {
                 let has = |code: &str| units.iter().any(|u| u.code == code);
                 assert!(has("UA-43") && has("UA-40"), "Crimea and Sevastopol");
