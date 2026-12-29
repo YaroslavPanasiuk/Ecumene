@@ -7,7 +7,7 @@ use atlas_core::model::FILL_COLORS;
 use atlas_core::project::project;
 use atlas_core::subdivisions::{Unit, Units};
 
-use super::checks::{MOST_AREA_CHANGE, nearest_area};
+use super::checks::{Check, MOST_AREA_CHANGE, nearest_area};
 use super::fit::size;
 use super::page::Done;
 
@@ -24,6 +24,12 @@ pub fn units(done: &Done) -> Result<Units> {
         let unit = &done.units[i];
         let facts = done.facts.get(&unit.qid);
         let (capital, capital_at) = done.capitals[i].clone().unzip();
+        // Better no position than one that is probably wrong.
+        let is_doubted = done
+            .findings
+            .iter()
+            .any(|f| f.check == Check::Capital && f.unit == unit.code && !f.approved);
+        let capital_at = capital_at.flatten().filter(|_| !is_doubted);
         // What Wikidata has may be old or without the sea, but it is what others say.
         let own = size(&unit.geom);
         let area = facts.and_then(|f| nearest_area(f, own));
@@ -36,7 +42,7 @@ pub fn units(done: &Done) -> Result<Units> {
             kind: done.kinds[i].clone(),
             qid: unit.qid.clone(),
             capital,
-            capital_at: capital_at.flatten().map(|(lon, lat)| project(lon, lat)),
+            capital_at: capital_at.map(|(lon, lat)| project(lon, lat)),
             population: facts.and_then(|f| f.population),
             area_km2: area.map(rounded),
             neighbours: done.neighbours[i].iter().map(position).collect::<Result<_>>()?,
@@ -76,6 +82,7 @@ pub fn colours(neighbours: &[Vec<usize>]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::subdivisions::checks::Finding;
     use crate::subdivisions::page::tests::done;
     use crate::wikidata::Subdivision;
     use std::collections::BTreeSet;
@@ -102,6 +109,28 @@ mod tests {
         assert_eq!((&west.neighbours, &east.neighbours), (&vec![1], &vec![0]));
         assert_ne!(west.color, east.color);
         assert_eq!(made.quiz, [("All".to_string(), vec![0, 1])]);
+    }
+
+    #[test]
+    fn a_capital_that_may_be_elsewhere_has_no_position() {
+        let position = |approved| {
+            let finding = Finding {
+                check: Check::Capital,
+                unit: "AA-0".into(),
+                message: String::new(),
+                amount: None,
+                approved,
+                why: None,
+            };
+            let mut done = done(vec![finding]);
+            done.capitals[0] = Some(("City".into(), Some((9.0, 9.0))));
+            done.capitals[1] = Some(("Town".into(), Some((1.5, 0.5))));
+            let made = units(&done).unwrap().units;
+            assert_eq!(made[0].capital.as_deref(), Some("City"));
+            (made[0].capital_at.is_some(), made[1].capital_at.is_some())
+        };
+        assert_eq!(position(false), (false, true));
+        assert_eq!(position(true), (true, true));
     }
 
     #[test]

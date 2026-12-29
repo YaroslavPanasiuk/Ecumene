@@ -126,6 +126,87 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AGO/ADM1/geoBoundaries-AGO-ADM1.geojson", sha256 = "802c6f463cd6d0a880797d38b32bc2cc0db7ed8c3892c67c6195713e7020d674" },
 ]
 
+[[country.AGO.approve]]
+check = "shape"
+unit = "AO-CGO"
+amount = 45.3
+reason = "Its area fits its article, and together with AO-CDO it shares 99.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Cubango_Province"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-CNN"
+amount = 11.4
+reason = "One of the borders to compare with shares 98% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AGO/ADM1/geoBoundaries-AGO-ADM1.geojson"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-CNO"
+amount = 14.6
+reason = "One of the borders to compare with shares 92% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AGO/ADM1/geoBoundaries-AGO-ADM1.geojson"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-MAL"
+amount = 10.5
+reason = "One of the borders to compare with shares 96% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AGO/ADM1/geoBoundaries-AGO-ADM1.geojson"
+
+[[country.AGO.approve]]
+check = "shape"
+unit = "AO-MOX"
+amount = 61.9
+reason = "Its area fits its article, and together with AO-MLE it shares 98.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Moxico_Province"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-CDO"
+reason = "The number of its article fits: 108,970 km²"
+source = "https://en.wikipedia.org/wiki/Cuando_Province"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-LUA"
+amount = 77.7
+reason = "The number of its article fits: 1,645 km²"
+source = "https://en.wikipedia.org/wiki/Luanda_Province"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-MLE"
+reason = "The number of its article fits: 75,123 km²"
+source = "https://en.wikipedia.org/wiki/Moxico_Leste_Province"
+
+[[country.AGO.approve]]
+check = "area"
+unit = "AO-xIB"
+reason = "The number of its article fits: 17,149 km²"
+source = "https://en.wikipedia.org/wiki/Icolo_e_Bengo_Province"
+
+[[country.AGO.approve]]
+check = "shape"
+unit = "AO-CDO"
+amount = 54.2
+reason = "Its area fits its article, and together with AO-CGO it shares 99.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Cuando_Province"
+
+[[country.AGO.approve]]
+check = "shape"
+unit = "AO-LUA"
+amount = 61.6
+reason = "Its area fits its article, and together with AO-xIB it shares 92.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Luanda_Province"
+
+[[country.AGO.approve]]
+check = "shape"
+unit = "AO-MLE"
+amount = 37.3
+reason = "Its area fits its article, and together with AO-MOX it shares 98.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Moxico_Leste_Province"
+
 [country.ALB]
 iso = "AL"
 level = "6"
@@ -207,7 +288,7 @@ kind = "region"
 kinds = { "AM-ER" = "city" }
 count = 11
 sha256 = "e1a14087162878b444908c27b0f37318c5985c8e23b1811bf5db10860a3c8fc9"
-strip = [" Region", "Region of "]
+strip = [" Region", "Region of ", " Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:AM"
 second = [
@@ -251,7 +332,7 @@ relations = { "AZ-BA" = 2415335 }
 kind = "district"
 kinds = { "AZ-NX" = "autonomous republic", "AZ-BA" = "city", "AZ-GA" = "city", "AZ-LA" = "city", "AZ-MI" = "city", "AZ-NA" = "city", "AZ-SA" = "city", "AZ-SM" = "city", "AZ-SR" = "city", "AZ-XA" = "city", "AZ-YE" = "city" }
 count = 71
-strip = [" District", "District of ", " Autonomous Republic", "Autonomous Republic of ", " City", "City of "]
+strip = [" District", "District of ", " Autonomous Republic", "Autonomous Republic of ", " City", "City of ", " Rayon", "Rayon of "]
 reason = "The districts and the cities beside them, with Nakhchivan as one, as it has a government of its own"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
 
@@ -300,6 +381,55 @@ code = "AZ-GAR"
 reason = "A raion of the city of Baku, which is shown whole"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
 
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-ABS"
+amount = 48.2
+reason = "The number of its article fits: 1,970 km²"
+source = "https://en.wikipedia.org/wiki/Absheron_District"
+
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-GYG"
+amount = 23.0
+reason = "The number of its article fits: 920 km²"
+source = "https://en.wikipedia.org/wiki/Goygol_District"
+
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-OGU"
+amount = 10.9
+reason = "The number of its article fits: 1,080 km²"
+source = "https://en.wikipedia.org/wiki/Oghuz_District"
+
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-QAX"
+amount = 144.7
+reason = "The number of its article fits: 1,490 km²"
+source = "https://en.wikipedia.org/wiki/Qakh_District"
+
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-SBN"
+amount = 13.1
+reason = "The number of its article fits: 1,090 km²"
+source = "https://en.wikipedia.org/wiki/Shabran_District"
+
+[[country.AZE.approve]]
+check = "area"
+unit = "AZ-SKR"
+amount = 15.5
+reason = "The number of its article fits: 1,660 km²"
+source = "https://en.wikipedia.org/wiki/Shamkir_District"
+
+[[country.AZE.approve]]
+check = "shape"
+unit = "AZ-ABS"
+amount = 70.2
+reason = "Its area fits its article, and together with AZ-BA it shares 90.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Absheron_District"
+
 [country.BDI]
 capitals = { "BI-xBJ" = "Bujumbura" }
 names = { "BI-xBH" = "Buhumuza", "BI-xBJ" = "Bujumbura", "BI-xBG" = "Burunga", "BI-xBT" = "Butanyerera", "BI-xGI" = "Gitega" }
@@ -318,6 +448,7 @@ second = [
 ]
 
 [country.BEL]
+names = { "BE-VLG" = "Flanders" }
 iso = "BE"
 level = "4"
 kind = "region"
@@ -330,6 +461,12 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BEL/ADM1/geoBoundaries-BEL-ADM1.geojson", sha256 = "4ac06c7d455f317e739045f7d1de1275e81530853634cee72851e17769b6dbe3" },
 ]
 
+[[country.BEL.approve]]
+check = "capital"
+unit = "BE-VLG"
+reason = "Its seat is in Brussels, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Flemish_Region"
+
 [country.BEN]
 capitals = { "BJ-KO" = "Aplahoué" }
 iso = "BJ"
@@ -337,7 +474,7 @@ level = "4"
 kind = "department"
 count = 12
 sha256 = "7e27c022a49fcdb086dc7ddbef7ccde5103c2b469238129985cd40779a8d8e7b"
-strip = [" Department", "Department of "]
+strip = [" Department", "Department of ", " department"]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BJ"
 second = [
@@ -368,6 +505,34 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson", sha256 = "39b23711d5c1eec91dcc5ae84c3ffe5027cf8df3ff0891994ed299578d995d25" },
 ]
+
+[[country.BFA.approve]]
+check = "area"
+unit = "BF-01"
+amount = 49.0
+reason = "One of the borders to compare with shares 96% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson"
+
+[[country.BFA.approve]]
+check = "area"
+unit = "BF-04"
+amount = 25.2
+reason = "One of the borders to compare with shares 99% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson"
+
+[[country.BFA.approve]]
+check = "area"
+unit = "BF-08"
+amount = 48.5
+reason = "One of the borders to compare with shares 90% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson"
+
+[[country.BFA.approve]]
+check = "area"
+unit = "BF-12"
+amount = 33.2
+reason = "One of the borders to compare with shares 98% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson"
 
 [country.BGD]
 iso = "BD"
@@ -402,7 +567,7 @@ level = "4"
 kind = "district"
 count = 28
 sha256 = "adabc4e970df3a5984fb0d8be7052e28992ac3fcde08efa3153e869299301d39"
-strip = [" District", "District of "]
+strip = [" District", "District of ", " Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BG"
 second = [
@@ -421,7 +586,7 @@ iso = "BS"
 level = "8"
 kind = "district"
 kinds = { "BS-NP" = "island" }
-count = 31
+count = 29
 strip = [" District", "District of "]
 reason = "The districts of the Family Islands, and New Providence, which the state governs itself"
 source = "https://en.wikipedia.org/wiki/Local_government_in_the_Bahamas"
@@ -434,6 +599,58 @@ second = [
 code = "BS-GC"
 reason = "Its islets are too small for the map"
 source = "https://en.wikipedia.org/wiki/Grand_Cay"
+
+[[country.BHS.drop]]
+code = "BS-HI"
+reason = "Its islets are too small for the map"
+source = "https://en.wikipedia.org/wiki/Harbour_Island,_Bahamas"
+
+[[country.BHS.drop]]
+code = "BS-HT"
+reason = "Its islets are too small for the map"
+source = "https://en.wikipedia.org/wiki/Districts_of_the_Bahamas"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-BI"
+amount = 23.0
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-BY"
+amount = 16.5
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-CI"
+amount = 10.3
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-CK"
+amount = 134.7
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-MG"
+amount = 10.3
+reason = "One of the borders to compare with shares 93% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
+
+[[country.BHS.approve]]
+check = "area"
+unit = "BS-RI"
+amount = 30.5
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson"
 
 [country.BIH]
 iso = "BA"
@@ -457,7 +674,7 @@ kind = "oblast"
 kinds = { "BY-HM" = "city" }
 count = 7
 sha256 = "bb15c1f0cbad7ca1326cbb3f481e4741ba28ddc91edce5821454d728c6b7389f"
-strip = [" Oblast", "Oblast of "]
+strip = [" Oblast", "Oblast of ", " Region", " region"]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BY"
 second = [
@@ -636,6 +853,19 @@ amount = 15.7
 reason = "Its area fits its article, and together with BW-NW it shares 99.7% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Chobe_District"
 
+[[country.BWA.approve]]
+check = "area"
+unit = "BW-FR"
+reason = "The number of its article fits: 79 km²"
+source = "https://en.wikipedia.org/wiki/Francistown"
+
+[[country.BWA.approve]]
+check = "shape"
+unit = "BW-FR"
+amount = 48.6
+reason = "Its area fits its article, and together with BW-NE it shares 91.6% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Francistown"
+
 [country.CAF]
 iso = "CF"
 level = "4"
@@ -673,7 +903,7 @@ level = "4"
 kind = "canton"
 count = 26
 sha256 = "c0bffb8aafd2e446ef3f1ee83665bb9623d74ffd207b3e77fb0a944ac1406064"
-strip = [" Canton", "Canton of "]
+strip = [" Canton", "Canton of ", "the "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CH"
 second = [
@@ -744,6 +974,12 @@ unit = "CI-WR"
 amount = 27.3
 reason = "The number of its article fits: 31,100 km²"
 source = "https://en.wikipedia.org/wiki/Woroba_District"
+
+[[country.CIV.approve]]
+check = "date"
+unit = "CI-MG"
+reason = "Wikidata's end date is wrong: the district is one of the 14 that exist"
+source = "https://en.wikipedia.org/wiki/Montagnes_District"
 
 [country.CMR]
 iso = "CM"
@@ -931,6 +1167,12 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/COG/ADM1/geoBoundaries-COG-ADM1.geojson", sha256 = "4e2f9a2195c6365192c3356e373c3b9814a521980443e24b06e8fa3f445d0738" },
 ]
 
+[[country.COG.approve]]
+check = "area"
+unit = "CG-BZV"
+reason = "The number of its article fits: 588 km²"
+source = "https://en.wikipedia.org/wiki/Brazzaville_Department"
+
 [country.COL]
 iso = "CO"
 level = "4"
@@ -985,6 +1227,115 @@ amount = 46.2
 reason = "Its area fits its article, and together with CV-SF it shares 90.0% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Santa_Catarina_do_Fogo"
 
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-BR"
+reason = "The number of its article fits: 63 km²"
+source = "https://en.wikipedia.org/wiki/Brava,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-CA"
+reason = "The number of its article fits: 243 km²"
+source = "https://en.wikipedia.org/wiki/Santa_Catarina,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-CR"
+reason = "The number of its article fits: 112 km²"
+source = "https://en.wikipedia.org/wiki/Santa_Cruz,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-MA"
+reason = "The number of its article fits: 274 km²"
+source = "https://en.wikipedia.org/wiki/Maio,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-MO"
+reason = "The number of its article fits: 89 km²"
+source = "https://en.wikipedia.org/wiki/Mosteiros,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-PA"
+reason = "The number of its article fits: 54 km²"
+source = "https://en.wikipedia.org/wiki/Paul,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-PN"
+reason = "The number of its article fits: 564 km²"
+source = "https://en.wikipedia.org/wiki/Porto_Novo,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-RB"
+reason = "The number of its article fits: 225 km²"
+source = "https://en.wikipedia.org/wiki/Ribeira_Brava,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-RG"
+reason = "The number of its article fits: 166 km²"
+source = "https://en.wikipedia.org/wiki/Ribeira_Grande,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-RS"
+reason = "The number of its article fits: 137 km²"
+source = "https://en.wikipedia.org/wiki/Ribeira_Grande_de_Santiago,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SD"
+reason = "The number of its article fits: 148 km²"
+source = "https://en.wikipedia.org/wiki/São_Domingos,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SF"
+reason = "The number of its article fits: 229 km²"
+source = "https://en.wikipedia.org/wiki/São_Filipe,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SL"
+reason = "The number of its article fits: 220 km²"
+source = "https://en.wikipedia.org/wiki/Sal,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SM"
+reason = "The number of its article fits: 77 km²"
+source = "https://en.wikipedia.org/wiki/São_Miguel,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SO"
+reason = "The number of its article fits: 37 km²"
+source = "https://en.wikipedia.org/wiki/São_Lourenço_dos_Órgãos,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SS"
+reason = "The number of its article fits: 26 km²"
+source = "https://en.wikipedia.org/wiki/São_Salvador_do_Mundo,_Cape_Verde"
+
+[[country.CPV.approve]]
+check = "area"
+unit = "CV-SV"
+reason = "The number of its article fits: 227 km²"
+source = "https://en.wikipedia.org/wiki/São_Vicente,_Cape_Verde_(municipality)"
+
+[[country.CPV.approve]]
+check = "shape"
+unit = "CV-SF"
+amount = 75.7
+reason = "Its area fits its article, and together with CV-CF it shares 90.0% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/São_Filipe,_Cape_Verde_(municipality)"
+
 [country.CRI]
 iso = "CR"
 level = "4"
@@ -1034,7 +1385,15 @@ strip = [" District", "District of "]
 reason = "The six districts of the Republic. OpenStreetMap draws two of them only up to the line of control, so they are joined with the districts of Northern Cyprus that were once parts of them"
 source = "https://en.wikipedia.org/wiki/Districts_of_Cyprus"
 
+[[country.CYP.approve]]
+check = "area"
+unit = "CY-03"
+amount = 14.1
+reason = "One of the borders to compare with shares 94% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
 [country.CZE]
+names = { "CZ-20" = "Central Bohemia", "CZ-31" = "South Bohemia", "CZ-64" = "South Moravia", "CZ-80" = "Moravia-Silesia" }
 iso = "CZ"
 level = "4"
 kind = "region"
@@ -1047,6 +1406,12 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CZE/ADM1/geoBoundaries-CZE-ADM1.geojson", sha256 = "a18d9c300d6c27de9f09d8ad897581c6ad9cf59a9e8f422e3c861b7db421ccf4" },
 ]
+
+[[country.CZE.approve]]
+check = "capital"
+unit = "CZ-20"
+reason = "Its seat is in Prague, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Central_Bohemian_Region"
 
 [country.DEU]
 iso = "DE"
@@ -1078,6 +1443,7 @@ second = [
 ]
 
 [country.DNK]
+names = { "DK-85" = "Zealand" }
 iso = "DK"
 level = "4"
 kind = "region"
@@ -1129,6 +1495,156 @@ sha256 = "ad46fb0e8796c96d68bbec3002b74aff094e93cee0401f589d78db3c645a560b"
 strip = [" Province", "Province of "]
 reason = "The 69 wilayas, eleven of them from November 2025"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Algeria"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-02"
+amount = 17.7
+reason = "One of the borders to compare with shares 93% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-05"
+amount = 65.8
+reason = "Its area fits its article, and together with DZ-60 it shares 92.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Batna_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-13"
+amount = 63.3
+reason = "Its area fits its article, and together with DZ-x63 it shares 94.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Tlemcen_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-15"
+amount = 16.3
+reason = "One of the borders to compare with shares 92% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-22"
+amount = 74.9
+reason = "Its area fits its article, and together with DZ-45 it shares 90.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Sidi_Bel_Abbès_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-36"
+amount = 13.6
+reason = "One of the borders to compare with shares 95% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-60"
+amount = 28.2
+reason = "Its area fits its article, and together with DZ-05 it shares 92.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Barika_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-62"
+amount = 29.2
+reason = "Its area fits its article, and together with DZ-12 it shares 90.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Bir_El_Ater_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-64"
+amount = 11.6
+reason = "Its area fits its article, and together with DZ-14 it shares 92.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Ksar_Chellala_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-67"
+amount = 51.2
+reason = "Its area fits its article, and together with DZ-26 it shares 92.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Ksar_El_Boukhari_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-68"
+amount = 55.1
+reason = "Its area fits its article, and together with DZ-28 it shares 91.7% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Bou_Saâda_Province"
+
+[[country.DZA.approve]]
+check = "shape"
+unit = "DZ-69"
+amount = 54.4
+reason = "Its area fits its article, and together with DZ-32 it shares 92.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/El_Abiodh_Sidi_Cheikh_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-01"
+amount = 53.1
+reason = "The number of its article fits: 242,139 km²"
+source = "https://en.wikipedia.org/wiki/Adrar_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-07"
+amount = 58.0
+reason = "The number of its article fits: 9,576 km²"
+source = "https://en.wikipedia.org/wiki/Biskra_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-11"
+amount = 33.9
+reason = "The number of its article fits: 336,839 km²"
+source = "https://en.wikipedia.org/wiki/Tamanrasset_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-33"
+amount = 27.5
+reason = "The number of its article fits: 198,815 km²"
+source = "https://en.wikipedia.org/wiki/Illizi_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-47"
+amount = 75.4
+reason = "The number of its article fits: 21,224 km²"
+source = "https://en.wikipedia.org/wiki/Ghardaïa_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-51"
+reason = "The number of its article fits: 11,410 km²"
+source = "https://en.wikipedia.org/wiki/Ouled_Djellal_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-53"
+amount = 21.4
+reason = "The number of its article fits: 131,220 km²"
+source = "https://en.wikipedia.org/wiki/In_Salah_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-55"
+reason = "The number of its article fits: 17,428 km²"
+source = "https://en.wikipedia.org/wiki/Touggourt_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-57"
+reason = "The number of its article fits: 8,835 km²"
+source = "https://en.wikipedia.org/wiki/El_M'Ghair_Province"
+
+[[country.DZA.approve]]
+check = "area"
+unit = "DZ-58"
+reason = "The number of its article fits: 62,215 km²"
+source = "https://en.wikipedia.org/wiki/El_Menia_Province"
 
 [country.ECU]
 iso = "EC"
@@ -1214,6 +1730,7 @@ reason = "One of the borders to compare with shares 94% of it, so its size is ri
 source = "https://www.naturalearthdata.com"
 
 [country.ESP]
+capitals = { "ES-CN" = "Las Palmas and Santa Cruz de Tenerife" }
 iso = "ES"
 level = "4"
 kind = "autonomous community"
@@ -1265,6 +1782,7 @@ reason = "Its area fits its article, and together with EE-64 it shares 91.8% of 
 source = "https://en.wikipedia.org/wiki/Võru_County"
 
 [country.ETH]
+capitals = { "ET-OR" = "Addis Ababa" }
 names = { "ET-xCE" = "Central Ethiopia", "ET-xSE" = "South Ethiopia" }
 iso = "ET"
 level = "4"
@@ -1280,6 +1798,66 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson", sha256 = "ed7ff037a7477f6e20350e4cb6997a04f62a6f64bcf2ac281be04c94756f0167" },
 ]
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-AF"
+amount = 30.1
+reason = "One of the borders to compare with shares 99% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson"
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-DD"
+amount = 12.6
+reason = "One of the borders to compare with shares 95% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson"
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-HA"
+amount = 12.8
+reason = "One of the borders to compare with shares 94% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson"
+
+[[country.ETH.approve]]
+check = "shape"
+unit = "ET-SI"
+amount = 5.7
+reason = "Its area fits its article, and together with 7 others it shares 99.5% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Sidama_Region"
+
+[[country.ETH.approve]]
+check = "shape"
+unit = "ET-SW"
+amount = 37.3
+reason = "Its area fits its article, and together with 7 others it shares 99.5% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/South_West_Ethiopia_Peoples'_Region"
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-TI"
+amount = 24.6
+reason = "One of the borders to compare with shares 99% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ETH/ADM1/geoBoundaries-ETH-ADM1.geojson"
+
+[[country.ETH.approve]]
+check = "capital"
+unit = "ET-OR"
+reason = "Its seat is in Addis Ababa, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Oromia"
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-xCE"
+reason = "The number of its article fits: 15,099 km²"
+source = "https://en.wikipedia.org/wiki/Central_Ethiopia_Regional_State"
+
+[[country.ETH.approve]]
+check = "area"
+unit = "ET-xSE"
+reason = "The number of its article fits: 45,209 km²"
+source = "https://en.wikipedia.org/wiki/South_Ethiopia_Regional_State"
 
 [country.FIN]
 iso = "FI"
@@ -1331,7 +1909,26 @@ amount = 13.5
 reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/FJI/ADM1/geoBoundaries-FJI-ADM1.geojson"
 
+[[country.FJI.approve]]
+check = "area"
+unit = "FJ-C"
+reason = "The number of its article fits: 4,293 km²"
+source = "https://en.wikipedia.org/wiki/Central_Division,_Fiji"
+
+[[country.FJI.approve]]
+check = "area"
+unit = "FJ-N"
+reason = "The number of its article fits: 6,198 km²"
+source = "https://en.wikipedia.org/wiki/Northern_Division,_Fiji"
+
+[[country.FJI.approve]]
+check = "area"
+unit = "FJ-W"
+reason = "The number of its article fits: 6,360 km²"
+source = "https://en.wikipedia.org/wiki/Western_Division,_Fiji"
+
 [country.FRA]
+capitals = { "FR-BFC" = "Besançon" }
 iso = "FR"
 level = "4"
 kind = "region"
@@ -1404,7 +2001,7 @@ second = [
 ]
 
 [country.GEO]
-names = { "GE-SK" = "Shida Kartli", "GE-MM" = "Mtskheta-Mtianeti" }
+names = { "GE-SK" = "Shida Kartli", "GE-MM" = "Mtskheta-Mtianeti", "GE-AB" = "Abkhazia" }
 wikidata = { "GE-SK" = "Q200047", "GE-MM" = "Q203339" }
 iso = "GE"
 level = "4"
@@ -1442,6 +2039,13 @@ unit = "GE-TB"
 amount = 47.6
 reason = "Its area fits its article, and together with GE-KK it shares 94.1% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Tbilisi"
+
+[[country.GEO.approve]]
+check = "area"
+unit = "GE-SK"
+amount = 29.8
+reason = "The number of its article fits: 5,729 km²"
+source = "https://en.wikipedia.org/wiki/Shida_Kartli"
 
 [country.GHA]
 iso = "GH"
@@ -1604,13 +2208,20 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GIN/ADM1/geoBoundaries-GIN-ADM1.geojson", sha256 = "2d1fc25cd8efb09223b1ef3f7e49ce981b17caa6cf2d27592749f5469528c061" },
 ]
 
+[[country.GIN.approve]]
+check = "area"
+unit = "GN-B"
+amount = 10.6
+reason = "One of the borders to compare with shares 96% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GIN/ADM1/geoBoundaries-GIN-ADM1.geojson"
+
 [country.GMB]
 iso = "GM"
 level = "4"
 kind = "region"
 kinds = { "GM-B" = "city", "GM-K" = "municipality" }
 count = 7
-strip = [" Region", "Region of ", " City", "City of ", " Municipality", "Municipality of "]
+strip = [" Region", "Region of ", " City", "City of ", " Municipality", "Municipality of ", " Division", "Division of "]
 reason = "The five regions, Banjul and Kanifing"
 source = "https://en.wikipedia.org/wiki/Subdivisions_of_the_Gambia"
 second = [
@@ -1680,6 +2291,12 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GRC/ADM1/geoBoundaries-GRC-ADM1.geojson", sha256 = "0e7eca06dc79f4eaa74d8879849f2d77979531cfe41fdaef1888ee03e5e05c69" },
 ]
 
+[[country.GRC.approve]]
+check = "area"
+unit = "GR-69"
+reason = "The number of its article fits: 336 km²"
+source = "https://en.wikipedia.org/wiki/Monastic_community_of_Mount_Athos"
+
 [country.GRL]
 iso = "GL"
 level = "4"
@@ -1702,6 +2319,12 @@ unit = "GL-KU"
 amount = 54.0
 reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GRL/ADM1/geoBoundaries-GRL-ADM1.geojson"
+
+[[country.GRL.approve]]
+check = "capital"
+unit = "GL-QT"
+reason = "Aasiaat lies on a small island or at the shore, which are simpler on the map"
+source = "https://en.wikipedia.org/wiki/Aasiaat"
 
 [country.GTM]
 iso = "GT"
@@ -1821,6 +2444,12 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/HUN/ADM1/geoBoundaries-HUN-ADM1.geojson", sha256 = "e86109d2cef4473134d0f5742d1d78bfd77879ec2e9d358b84e11679396c0f93" },
 ]
+
+[[country.HUN.approve]]
+check = "capital"
+unit = "HU-PE"
+reason = "Its seat is in Budapest, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Pest_County"
 
 [country.IDN]
 # Those that the articles about the provinces name. Others are former seats or the largest city.
@@ -1972,6 +2601,7 @@ reason = "One of the borders to compare with shares 99% of it, so its size is ri
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM1/geoBoundaries-IND-ADM1.geojson"
 
 [country.IRL]
+capitals = { "IE-TA" = "Clonmel and Nenagh" }
 iso = "IE"
 level = "6"
 kind = "county"
@@ -2029,6 +2659,48 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IRQ/ADM1/geoBoundaries-IRQ-ADM1.geojson", sha256 = "43de4938e909154c1d407ea6d683e2d59e76b8af862c487aa9b32b29f88ea4e2" },
 ]
+
+[[country.IRQ.approve]]
+check = "shape"
+unit = "IQ-AR"
+amount = 78.1
+reason = "Its area fits its article, and together with IQ-NI it shares 96.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Erbil_Governorate"
+
+[[country.IRQ.approve]]
+check = "shape"
+unit = "IQ-BG"
+amount = 15.7
+reason = "Its area fits its article, and together with IQ-AN it shares 94.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Baghdad_Governorate"
+
+[[country.IRQ.approve]]
+check = "area"
+unit = "IQ-DA"
+amount = 36.7
+reason = "One of the borders to compare with shares 94% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IRQ/ADM1/geoBoundaries-IRQ-ADM1.geojson"
+
+[[country.IRQ.approve]]
+check = "area"
+unit = "IQ-SU"
+amount = 16.7
+reason = "One of the borders to compare with shares 92% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IRQ/ADM1/geoBoundaries-IRQ-ADM1.geojson"
+
+[[country.IRQ.approve]]
+check = "area"
+unit = "IQ-BB"
+amount = 11.1
+reason = "The number of its article fits: 5,119 km²"
+source = "https://en.wikipedia.org/wiki/Babylon_Governorate"
+
+[[country.IRQ.approve]]
+check = "shape"
+unit = "IQ-BB"
+amount = 73.2
+reason = "Its area fits its article, and together with IQ-AN it shares 95.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Babylon_Governorate"
 
 [country.ISL]
 iso = "IS"
@@ -2368,6 +3040,20 @@ amount = 0.0
 reason = "Its area fits its article, and together with 13 others it shares 95.1% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Vestmannaeyjar"
 
+[[country.ISL.approve]]
+check = "area"
+unit = "IS-AKN"
+amount = 13.2
+reason = "The number of its article fits: 9 km²"
+source = "https://en.wikipedia.org/wiki/Akranes"
+
+[[country.ISL.approve]]
+check = "shape"
+unit = "IS-AKN"
+amount = 0.1
+reason = "Its area fits its article, and together with 7 others it shares 97.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Akranes"
+
 [country.ISR]
 iso = "IL"
 level = "4"
@@ -2560,6 +3246,7 @@ reason = "Its area fits its article, and together with KZ-61 it shares 94.8% of 
 source = "https://en.wikipedia.org/wiki/Shymkent"
 
 [country.KEN]
+names = { "KE-04" = "Busia" }
 iso = "KE"
 level = "4"
 kind = "county"
@@ -2749,6 +3436,20 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KOR/ADM1/geoBoundaries-KOR-ADM1.geojson", sha256 = "1054a8cbec7ec0827e73ad4f05591a54d08f8b68354785f71574c73fae0aff2b" },
 ]
 
+[[country.KOR.approve]]
+check = "shape"
+unit = "KR-26"
+amount = 37.1
+reason = "Its area fits its article, and together with KR-48 it shares 92.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Busan"
+
+[[country.KOR.approve]]
+check = "shape"
+unit = "KR-50"
+amount = 28.3
+reason = "Its area fits its article, and together with KR-44 it shares 90.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Sejong_City"
+
 [country.KOS]
 names = { "XK-xF" = "Ferizaj", "XK-xG" = "Gjakova", "XK-xI" = "Gjilan", "XK-xM" = "Mitrovica", "XK-xE" = "Peja", "XK-xP" = "Pristina", "XK-xZ" = "Prizren" }
 iso = "XK"
@@ -2866,6 +3567,13 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBN/ADM1/geoBoundaries-LBN-ADM1.geojson", sha256 = "74a0740949d60a53ab49283636daff740e3ff6cee3581ff4891307c224d4d696" },
 ]
 
+[[country.LBN.approve]]
+check = "area"
+unit = "LB-AS"
+amount = 39.5
+reason = "One of the borders to compare with shares 91% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBN/ADM1/geoBoundaries-LBN-ADM1.geojson"
+
 [country.LBR]
 iso = "LR"
 level = "4"
@@ -2932,6 +3640,25 @@ unit = "LY-WA"
 amount = 78.9
 reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBY/ADM1/geoBoundaries-LBY-ADM1.geojson"
+
+[[country.LBY.approve]]
+check = "area"
+unit = "LY-BU"
+reason = "The number of its article fits: 83,860 km²"
+source = "https://en.wikipedia.org/wiki/Butnan_District"
+
+[[country.LBY.approve]]
+check = "area"
+unit = "LY-DR"
+reason = "The number of its article fits: 19,630 km²"
+source = "https://en.wikipedia.org/wiki/Derna_District"
+
+[[country.LBY.approve]]
+check = "area"
+unit = "LY-WS"
+amount = 13.1
+reason = "The number of its article fits: 97,160 km²"
+source = "https://en.wikipedia.org/wiki/Wadi_al_Shatii_District"
 
 [country.LKA]
 iso = "LK"
@@ -3122,6 +3849,12 @@ amount = 79.6
 reason = "Its area fits its article, and together with MA-06 it shares 91.7% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Marrakesh-Safi"
 
+[[country.MAR.approve]]
+check = "capital"
+unit = "MA-11"
+reason = "Laayoune is in Western Sahara, a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Laayoune-Sakia_El_Hamra"
+
 [country.MDA]
 iso = "MD"
 level = "4"
@@ -3189,6 +3922,40 @@ sha256 = "663e10fc8417d3f9930dd2fd574a2c6e5b5eb145fc8b98e2f7975908819c4e54"
 strip = [" Region", "Region of "]
 reason = "The 24 regions. The six provinces above them, which ISO lists, have no governments"
 source = "https://en.wikipedia.org/wiki/Regions_of_Madagascar"
+
+[[country.MDG.approve]]
+check = "area"
+unit = "MG-xAL"
+amount = 12.4
+reason = "One of the borders to compare with shares 91% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.MDG.approve]]
+check = "area"
+unit = "MG-xAY"
+amount = 16.1
+reason = "One of the borders to compare with shares 93% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.MDG.approve]]
+check = "area"
+unit = "MG-xAB"
+reason = "The number of its article fits: 11,196 km²"
+source = "https://en.wikipedia.org/wiki/Ambatosoa"
+
+[[country.MDG.approve]]
+check = "area"
+unit = "MG-xAD"
+amount = 14.3
+reason = "The number of its article fits: 19,317 km²"
+source = "https://en.wikipedia.org/wiki/Androy"
+
+[[country.MDG.approve]]
+check = "area"
+unit = "MG-xAJ"
+amount = 52.9
+reason = "The number of its article fits: 11,188 km²"
+source = "https://en.wikipedia.org/wiki/Analanjirofo"
 
 [country.MEX]
 iso = "MX"
@@ -3555,6 +4322,193 @@ amount = 45.9
 reason = "Its area fits its article, and together with ML-7 it shares 96.8% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Ménaka_Region"
 
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-1"
+amount = 46.0
+reason = "The number of its article fits: 63,210 km²"
+source = "https://en.wikipedia.org/wiki/Kayes_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-11"
+reason = "The number of its article fits: 23,350 km²"
+source = "https://en.wikipedia.org/wiki/Nioro_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-12"
+reason = "The number of its article fits: 35,680 km²"
+source = "https://en.wikipedia.org/wiki/Kita_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-13"
+reason = "The number of its article fits: 12,330 km²"
+source = "https://en.wikipedia.org/wiki/Dioïla_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-14"
+reason = "The number of its article fits: 31,250 km²"
+source = "https://en.wikipedia.org/wiki/Nara_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-15"
+reason = "The number of its article fits: 36,670 km²"
+source = "https://en.wikipedia.org/wiki/Bougouni_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-16"
+reason = "The number of its article fits: 14,600 km²"
+source = "https://en.wikipedia.org/wiki/Koutiala_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-17"
+reason = "The number of its article fits: 14,200 km²"
+source = "https://en.wikipedia.org/wiki/San_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-18"
+reason = "The number of its article fits: 23,310 km²"
+source = "https://en.wikipedia.org/wiki/Douentza_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-19"
+reason = "The number of its article fits: 24,850 km²"
+source = "https://en.wikipedia.org/wiki/Bandiagara_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-2"
+amount = 47.5
+reason = "The number of its article fits: 43,290 km²"
+source = "https://en.wikipedia.org/wiki/Koulikoro_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-3"
+amount = 70.3
+reason = "The number of its article fits: 20,800 km²"
+source = "https://en.wikipedia.org/wiki/Sikasso_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-4"
+amount = 24.5
+reason = "The number of its article fits: 52,100 km²"
+source = "https://en.wikipedia.org/wiki/Ségou_Region"
+
+[[country.MLI.approve]]
+check = "area"
+unit = "ML-7"
+amount = 43.7
+reason = "The number of its article fits: 89,532 km²"
+source = "https://en.wikipedia.org/wiki/Gao_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-1"
+amount = 52.2
+reason = "Its area fits its article, and together with ML-11 ML-12 it shares 99.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Kayes_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-11"
+amount = 18.7
+reason = "Its area fits its article, and together with ML-1 ML-12 it shares 99.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Nioro_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-12"
+amount = 29.2
+reason = "Its area fits its article, and together with ML-1 ML-11 it shares 99.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Kita_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-13"
+amount = 13.7
+reason = "Its area fits its article, and together with ML-14 ML-2 it shares 98.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Dioïla_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-14"
+amount = 33.9
+reason = "Its area fits its article, and together with ML-13 ML-2 it shares 98.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Nara_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-15"
+amount = 52.0
+reason = "Its area fits its article, and together with ML-16 ML-3 it shares 98.0% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Bougouni_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-16"
+amount = 19.3
+reason = "Its area fits its article, and together with ML-15 ML-3 it shares 98.0% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Koutiala_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-17"
+amount = 20.4
+reason = "Its area fits its article, and together with ML-4 it shares 97.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/San_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-18"
+amount = 30.1
+reason = "Its area fits its article, and together with ML-19 ML-5 it shares 98.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Douentza_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-19"
+amount = 31.2
+reason = "Its area fits its article, and together with ML-18 ML-5 it shares 98.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Bandiagara_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-2"
+amount = 51.2
+reason = "Its area fits its article, and together with ML-13 ML-14 it shares 98.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Koulikoro_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-3"
+amount = 28.8
+reason = "Its area fits its article, and together with ML-15 ML-16 it shares 98.0% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Sikasso_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-4"
+amount = 77.8
+reason = "Its area fits its article, and together with ML-17 it shares 97.9% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Ségou_Region"
+
+[[country.MLI.approve]]
+check = "shape"
+unit = "ML-7"
+amount = 52.3
+reason = "Its area fits its article, and together with ML-9 it shares 96.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Gao_Region"
+
 [country.MMR]
 iso = "MM"
 level = "4"
@@ -3562,7 +4516,7 @@ kind = "state"
 kinds = { "MM-01" = "region", "MM-02" = "region", "MM-03" = "region", "MM-04" = "region", "MM-05" = "region", "MM-06" = "region", "MM-07" = "region", "MM-18" = "union territory" }
 count = 15
 sha256 = "5b597d00e4c246078180b780ba5329bab71a81994d7137cdac055e9aa9c5b26b"
-strip = [" State", "State of "]
+strip = [" State", "State of ", " Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:MM"
 second = [
@@ -3592,6 +4546,7 @@ reason = "Its area fits its article, and together with MM-04 it shares 99.9% of 
 source = "https://en.wikipedia.org/wiki/Nay_Pyi_Taw_Union_Territory"
 
 [country.MNE]
+names = { "ME-06" = "Cetinje", "ME-16" = "Podgorica" }
 iso = "ME"
 level = "6"
 kind = "municipality"
@@ -3743,12 +4698,19 @@ code = "MU-CC"
 reason = "Its islets are too small for the map"
 source = "https://en.wikipedia.org/wiki/Cargados_Carajos"
 
+[[country.MUS.approve]]
+check = "area"
+unit = "MU-AG"
+amount = 41.2
+reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
 [country.MWI]
 iso = "MW"
 level = "4"
 kind = "district"
 count = 28
-strip = [" District", "District of "]
+strip = [" District", "District of ", " district"]
 reason = "The 28 districts. The three regions above them have no governments"
 source = "https://en.wikipedia.org/wiki/Districts_of_Malawi"
 
@@ -3786,6 +4748,13 @@ unit = "MW-ZO"
 amount = 19.6
 reason = "One of the borders to compare with shares 93% of it, so its size is right and Wikidata's is not"
 source = "https://www.naturalearthdata.com"
+
+[[country.MWI.approve]]
+check = "cover"
+unit = ""
+amount = 20.4
+reason = "The map's outline has Malawi's part of Lake Malawi, and water is 20.6% of the country"
+source = "https://en.wikipedia.org/wiki/Malawi"
 
 [country.MYS]
 iso = "MY"
@@ -3919,7 +4888,7 @@ kind = "department"
 kinds = { "NI-AN" = "autonomous region", "NI-AS" = "autonomous region" }
 count = 17
 sha256 = "5d85e1eb2708f265b238f5157c7f39f97a187c784861f6d87ca562a7c579339e"
-strip = [" Department", "Department of "]
+strip = [" Department", "Department of ", " Autonomous Region"]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NI"
 
@@ -4199,6 +5168,20 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PER/ADM1/geoBoundaries-PER-ADM1.geojson", sha256 = "979cbfd1987e676391e43b16aa00e841713a4b7ee755868d6b3d8d846d57f4e7" },
 ]
 
+[[country.PER.approve]]
+check = "area"
+unit = "PE-CAL"
+amount = 10.8
+reason = "The number of its article fits: 148 km²"
+source = "https://en.wikipedia.org/wiki/Constitutional_Province_of_Callao"
+
+[[country.PER.approve]]
+check = "shape"
+unit = "PE-CAL"
+amount = 70.6
+reason = "Its area fits its article, and together with PE-LMA it shares 91.4% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Constitutional_Province_of_Callao"
+
 [country.PHL]
 iso = "PH"
 level = "4"
@@ -4333,6 +5316,25 @@ amount = 12.5
 reason = "One of the borders to compare with shares 93% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PHL/ADM1/geoBoundaries-PHL-ADM1.geojson"
 
+[[country.PHL.approve]]
+check = "area"
+unit = "PH-00"
+amount = 14.4
+reason = "The number of its article fits: 636 km²"
+source = "https://en.wikipedia.org/wiki/Metro_Manila"
+
+[[country.PHL.approve]]
+check = "area"
+unit = "PH-MGN"
+reason = "The number of its article fits: 3,989 km²"
+source = "https://en.wikipedia.org/wiki/Maguindanao_del_Norte"
+
+[[country.PHL.approve]]
+check = "area"
+unit = "PH-MGS"
+reason = "The number of its article fits: 2,476 km²"
+source = "https://en.wikipedia.org/wiki/Maguindanao_del_Sur"
+
 [country.PNG]
 iso = "PG"
 level = "4"
@@ -4354,7 +5356,14 @@ unit = "PG-NIK"
 reason = "The number of its article fits: 9,557 km²"
 source = "https://en.wikipedia.org/wiki/New_Ireland_Province"
 
+[[country.PNG.approve]]
+check = "capital"
+unit = "PG-WPD"
+reason = "Daru lies on a small island or at the shore, which are simpler on the map"
+source = "https://en.wikipedia.org/wiki/Daru"
+
 [country.POL]
+capitals = { "PL-04" = "Bydgoszcz and Toruń" }
 iso = "PL"
 level = "4"
 kind = "voivodship"
@@ -4387,6 +5396,7 @@ reason = "Its area fits its article, and together with KP-06 it shares 94.1% of 
 source = "https://en.wikipedia.org/wiki/Kaesong"
 
 [country.PRT]
+capitals = { "PT-20" = "Ponta Delgada, Angra do Heroísmo and Horta" }
 iso = "PT"
 level = "6"
 relations = { "PT-20" = 1629146, "PT-30" = 1629145 }
@@ -4400,6 +5410,24 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRT/ADM1/geoBoundaries-PRT-ADM1.geojson", sha256 = "ee89eebce842eee1cb15acc683b1f02d268700950810aece08c6598fc78f4cf8" },
 ]
+
+[[country.PRT.approve]]
+check = "area"
+unit = "PT-03"
+reason = "The number of its article fits: 2,673 km²"
+source = "https://en.wikipedia.org/wiki/Braga_District"
+
+[[country.PRT.approve]]
+check = "area"
+unit = "PT-16"
+reason = "The number of its article fits: 2,255 km²"
+source = "https://en.wikipedia.org/wiki/Viana_do_Castelo_District"
+
+[[country.PRT.approve]]
+check = "area"
+unit = "PT-18"
+reason = "The number of its article fits: 5,007 km²"
+source = "https://en.wikipedia.org/wiki/Viseu_District"
 
 [country.PRY]
 iso = "PY"
@@ -4424,6 +5452,7 @@ reason = "One of the borders to compare with shares 100% of it, so its size is r
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRY/ADM1/geoBoundaries-PRY-ADM1.geojson"
 
 [country.PSE]
+names = { "PS-JEM" = "Jerusalem" }
 iso = "PS"
 level = ""
 relations = { "PS-QQA" = 4733524, "PS-RBH" = 4733525, "PS-TKM" = 4733528, "PS-NBS" = 4733523, "PS-RFH" = 4731201, "PS-NGZ" = 4731200, "PS-BTH" = 4733518, "PS-HBN" = 4733519, "PS-JRH" = 4733521, "PS-JEN" = 4733520, "PS-TBS" = 4733527, "PS-KYS" = 4731199, "PS-JEM" = 4733522, "PS-DEB" = 4731198, "PS-GZA" = 3935814, "PS-SLT" = 4733526 }
@@ -4437,6 +5466,41 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PSE/ADM1/geoBoundaries-PSE-ADM1.geojson", sha256 = "c6d83843307aa58adba4d4e8ab71f356667711e1f2ab11625a4b19b97f94cb4c" },
 ]
+
+[[country.PSE.approve]]
+check = "shape"
+unit = "PS-DEB"
+amount = 15.8
+reason = "Its area fits its article, and together with PS-GZA PS-KYS PS-NGZ PS-RFH it shares 98.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Deir_al-Balah_Governorate"
+
+[[country.PSE.approve]]
+check = "shape"
+unit = "PS-GZA"
+amount = 20.8
+reason = "Its area fits its article, and together with PS-DEB PS-KYS PS-NGZ PS-RFH it shares 98.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Gaza_Governorate"
+
+[[country.PSE.approve]]
+check = "shape"
+unit = "PS-KYS"
+amount = 29.6
+reason = "Its area fits its article, and together with PS-DEB PS-GZA PS-NGZ PS-RFH it shares 98.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Khan_Yunis_Governorate"
+
+[[country.PSE.approve]]
+check = "shape"
+unit = "PS-NGZ"
+amount = 13.4
+reason = "Its area fits its article, and together with PS-DEB PS-GZA PS-KYS PS-RFH it shares 98.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/North_Gaza_Governorate"
+
+[[country.PSE.approve]]
+check = "shape"
+unit = "PS-RFH"
+amount = 25.1
+reason = "Its area fits its article, and together with PS-DEB PS-GZA PS-KYS PS-NGZ it shares 98.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Rafah_Governorate"
 
 [country.QAT]
 iso = "QA"
@@ -4473,7 +5537,7 @@ kind = "department"
 kinds = { "RO-B" = "municipality" }
 count = 42
 sha256 = "2603b7887fcb91666645fb352e6b5c344b38bb43b5cd1be15e8c062b15e3180b"
-strip = [" Department", "Department of "]
+strip = [" Department", "Department of ", " County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:RO"
 second = [
@@ -4533,6 +5597,12 @@ amount = 69.4
 reason = "Its area fits its article, and together with RU-LEN it shares 97.4% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Saint_Petersburg"
 
+[[country.RUS.approve]]
+check = "capital"
+unit = "RU-CHU"
+reason = "Anadyr lies on a small island or at the shore, which are simpler on the map"
+source = "https://en.wikipedia.org/wiki/Anadyr_(town)"
+
 [country.RWA]
 iso = "RW"
 level = "4"
@@ -4553,7 +5623,7 @@ iso = "SA"
 level = "4"
 kind = "region"
 count = 13
-strip = [" Region", "Region of "]
+strip = [" Region", "Region of ", " Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SA"
 
@@ -4563,6 +5633,34 @@ unit = "SA-10"
 amount = 66.8
 reason = "Its area fits its article, and together with SA-04 it shares 96.0% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Najran_Province"
+
+[[country.SAU.approve]]
+check = "area"
+unit = "SA-07"
+amount = 26.4
+reason = "The number of its article fits: 146,072 km²"
+source = "https://en.wikipedia.org/wiki/Tabuk_Province"
+
+[[country.SAU.approve]]
+check = "area"
+unit = "SA-12"
+amount = 11.8
+reason = "The number of its article fits: 85,212 km²"
+source = "https://en.wikipedia.org/wiki/Al-Jouf_Province"
+
+[[country.SAU.approve]]
+check = "shape"
+unit = "SA-07"
+amount = 64.7
+reason = "Its area fits its article, and together with SA-12 it shares 90.4% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Tabuk_Province"
+
+[[country.SAU.approve]]
+check = "shape"
+unit = "SA-12"
+amount = 61.6
+reason = "Its area fits its article, and together with SA-07 it shares 90.4% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Al-Jouf_Province"
 
 [country.SDN]
 iso = "SD"
@@ -4647,6 +5745,12 @@ unit = "SB-CH"
 amount = 21.2
 reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SLB/ADM1/geoBoundaries-SLB-ADM1.geojson"
+
+[[country.SLB.approve]]
+check = "capital"
+unit = "SB-CH"
+reason = "Taro Island lies on a small island or at the shore, which are simpler on the map"
+source = "https://en.wikipedia.org/wiki/Taro_Island"
 
 [country.SLE]
 iso = "SL"
@@ -4750,6 +5854,44 @@ amount = 22.8
 reason = "Its area fits its article, and together with SO-AW SO-SA SO-SO SO-WO it shares 97.1% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Togdheer"
 
+[[country.SOM.approve]]
+check = "area"
+unit = "SO-AW"
+amount = 17.1
+reason = "The number of its article fits: 21,374 km²"
+source = "https://en.wikipedia.org/wiki/Awdal"
+
+[[country.SOM.approve]]
+check = "area"
+unit = "SO-BK"
+reason = "The number of its article fits: 26,962 km²"
+source = "https://en.wikipedia.org/wiki/Bakool"
+
+[[country.SOM.approve]]
+check = "area"
+unit = "SO-GA"
+reason = "The number of its article fits: 46,126 km²"
+source = "https://en.wikipedia.org/wiki/Galguduud"
+
+[[country.SOM.approve]]
+check = "area"
+unit = "SO-JD"
+reason = "The number of its article fits: 18,289 km²"
+source = "https://en.wikipedia.org/wiki/Middle_Juba"
+
+[[country.SOM.approve]]
+check = "area"
+unit = "SO-MU"
+reason = "The number of its article fits: 72,933 km²"
+source = "https://en.wikipedia.org/wiki/Mudug"
+
+[[country.SOM.approve]]
+check = "shape"
+unit = "SO-AW"
+amount = 11.3
+reason = "Its area fits its article, and together with SO-SA SO-SO SO-TO SO-WO it shares 97.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Awdal"
+
 [country.SRB]
 iso = "RS"
 level = "6"
@@ -4761,24 +5903,42 @@ reason = "The 24 districts of the state administration and Belgrade, the highest
 source = "https://en.wikipedia.org/wiki/Administrative_districts_of_Serbia"
 
 [country.SSD]
+names = { "SS-xPI" = "Greater Pibor", "SS-xRU" = "Ruweng" }
 iso = "SS"
 level = "4"
+relations = { "SS-xPI" = 13550425, "SS-xRU" = 13550743 }
 kind = "state"
-count = 10
+kinds = { "SS-xPI" = "administrative area", "SS-xRU" = "administrative area" }
+count = 12
+sha256 = "de60f847f075238f4b5208d231fd15636af1e22dc23a893ba34d0abb458a479c"
 strip = [" State", "State of "]
-reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
-source = "https://en.wikipedia.org/wiki/ISO_3166-2:SS"
+reason = "The ten states of 2020, and the administrative areas of Pibor and Ruweng, which have their rank. Abyei is the third, and lies in Sudan on the map"
+source = "https://en.wikipedia.org/wiki/States_of_South_Sudan"
 second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SSD/ADM1/geoBoundaries-SSD-ADM1.geojson", sha256 = "20703f650e20337983e340c47ea7aebc523706c2af6e6855301b154746a2a530" },
 ]
 
 [[country.SSD.approve]]
-check = "shape"
+check = "area"
+unit = "SS-JG"
+amount = 14.4
+reason = "The number of its article fits: 80,926 km²"
+source = "https://en.wikipedia.org/wiki/Jonglei_State"
+
+[[country.SSD.approve]]
+check = "area"
 unit = "SS-EE"
-amount = 77.0
-reason = "Its area fits its article, and together with SS-JG it shares 97.7% of other borders, so only lines between them differ there"
-source = "https://en.wikipedia.org/wiki/Eastern_Equatoria"
+amount = 14.6
+reason = "One of the borders to compare with shares 99% of it, so its size is right and Wikidata's is not"
+source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SSD/ADM1/geoBoundaries-SSD-ADM1.geojson"
+
+[[country.SSD.approve]]
+check = "shape"
+unit = "SS-JG"
+amount = 65.0
+reason = "Its area fits its article, and together with SS-xPI it shares 96.8% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Jonglei_State"
 
 [[country.SSD.approve]]
 check = "area"
@@ -4962,7 +6122,7 @@ iso = "SY"
 level = "4"
 kind = "province"
 count = 14
-strip = [" Province", "Province of "]
+strip = [" Province", "Province of ", " Governorate", "Governorate of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SY"
 second = [
@@ -5012,12 +6172,18 @@ amount = 19.9
 reason = "One of the borders to compare with shares 100% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SYR/ADM1/geoBoundaries-SYR-ADM1.geojson"
 
+[[country.SYR.approve]]
+check = "capital"
+unit = "SY-RD"
+reason = "Its seat is in Damascus, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Rif_Dimashq_Governorate"
+
 [country.TCD]
 iso = "TD"
 level = "4"
 kind = "province"
 count = 23
-strip = [" Province", "Province of "]
+strip = [" Province", "Province of ", " Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TD"
 second = [
@@ -5049,6 +6215,7 @@ reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TG"
 
 [country.THA]
+capitals = { "TH-54" = "Phrae", "TH-73" = "Nakhon Pathom" }
 iso = "TH"
 level = "4"
 kind = "province"
@@ -5073,14 +6240,21 @@ reason = "One of the borders to compare with shares 92% of it, so its size is ri
 source = "https://www.naturalearthdata.com"
 
 [country.TJK]
+names = { "TJ-GB" = "Gorno-Badakhshan" }
 iso = "TJ"
 level = "4"
 kind = "region"
 kinds = { "TJ-DU" = "capital territory", "TJ-GB" = "autonomous region", "TJ-RA" = "districts under republic administration" }
 count = 5
-strip = [" Region", "Region of "]
+strip = [" Region", "Region of ", " Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TJ"
+
+[[country.TJK.approve]]
+check = "capital"
+unit = "TJ-RA"
+reason = "Its seat is in Dushanbe, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Districts_of_Republican_Subordination"
 
 [country.TKM]
 iso = "TM"
@@ -5088,7 +6262,7 @@ level = "4"
 kind = "region"
 kinds = { "TM-S" = "city" }
 count = 6
-strip = [" Region", "Region of "]
+strip = [" Region", "Region of ", " Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TM"
 second = [
@@ -5110,9 +6284,16 @@ relations = { "TL-xAT" = 12363798 }
 kind = "municipality"
 count = 14
 sha256 = "8f104edec3f5294c73467de34b407c1da15866c684c81a6a823b228495cc3505"
-strip = [" Municipality", "Municipality of "]
+strip = [" Municipality", "Municipality of ", " municipality"]
 reason = "The 14 municipalities, with Atauro, which left Dili in 2022"
 source = "https://en.wikipedia.org/wiki/Municipalities_of_Timor-Leste"
+
+[[country.TLS.approve]]
+check = "shape"
+unit = "TL-AN"
+amount = 79.5
+reason = "Its area fits its article, and together with TL-CO it shares 91.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Ainaro_Municipality"
 
 [country.TTO]
 iso = "TT"
@@ -5120,7 +6301,7 @@ level = "4"
 kind = "region"
 kinds = { "TT-ARI" = "borough", "TT-CHA" = "borough", "TT-POS" = "city", "TT-PTF" = "borough", "TT-SFO" = "city", "TT-TOB" = "ward" }
 count = 15
-strip = [" Region", "Region of "]
+strip = [" Region", "Region of ", " Regional Corporation", "Regional Corporation of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TT"
 
@@ -5144,6 +6325,37 @@ unit = "TT-SFO"
 amount = 74.8
 reason = "Its area fits its article, and together with TT-CTT it shares 98.1% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/San_Fernando,_Trinidad_and_Tobago"
+
+[[country.TTO.approve]]
+check = "area"
+unit = "TT-CTT"
+reason = "The number of its article fits: 723 km²"
+source = "https://en.wikipedia.org/wiki/Tabaquite–Talparo"
+
+[[country.TTO.approve]]
+check = "area"
+unit = "TT-MRC"
+reason = "The number of its article fits: 814 km²"
+source = "https://en.wikipedia.org/wiki/Mayaro–Rio_Claro"
+
+[[country.TTO.approve]]
+check = "area"
+unit = "TT-PRT"
+reason = "The number of its article fits: 620 km²"
+source = "https://en.wikipedia.org/wiki/Princes_Town_(region)"
+
+[[country.TTO.approve]]
+check = "area"
+unit = "TT-SJL"
+amount = 76.4
+reason = "The number of its article fits: 220 km²"
+source = "https://en.wikipedia.org/wiki/San_Juan–Laventille"
+
+[[country.TTO.approve]]
+check = "area"
+unit = "TT-TUP"
+reason = "The number of its article fits: 527 km²"
+source = "https://en.wikipedia.org/wiki/Tunapuna_(region)"
 
 [country.TUN]
 iso = "TN"
@@ -5206,6 +6418,7 @@ reason = "Its area fits its article, and together with TR-67 it shares 90.3% of 
 source = "https://en.wikipedia.org/wiki/Düzce_Province"
 
 [country.TWN]
+capitals = { "TW-TNN" = "Anping District" }
 iso = "TW"
 level = "4"
 kind = "county"
@@ -5219,6 +6432,27 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:TW"
 code = "TW-LIE"
 reason = "The Matsu Islands are too small for the map"
 source = "https://en.wikipedia.org/wiki/Matsu_Islands"
+
+[[country.TWN.approve]]
+check = "shape"
+unit = "TW-CYI"
+amount = 72.3
+reason = "Its area fits its article, and together with TW-CYQ it shares 93.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Chiayi"
+
+[[country.TWN.approve]]
+check = "shape"
+unit = "TW-HSZ"
+amount = 76.2
+reason = "Its area fits its article, and together with TW-MIA it shares 95.7% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Hsinchu"
+
+[[country.TWN.approve]]
+check = "area"
+unit = "TW-TXG"
+amount = 1282.3
+reason = "One of the borders to compare with shares 95% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
 
 [country.TZA]
 iso = "TZ"
@@ -5268,7 +6502,29 @@ amount = 61.9
 reason = "Its area fits its article, and together with TZ-03 it shares 97.8% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Geita_Region"
 
+[[country.TZA.approve]]
+check = "area"
+unit = "TZ-18"
+amount = 22.4
+reason = "The number of its article fits: 25,233 km²"
+source = "https://en.wikipedia.org/wiki/Mwanza_Region"
+
+[[country.TZA.approve]]
+check = "area"
+unit = "TZ-31"
+amount = 11.4
+reason = "The number of its article fits: 26,595 km²"
+source = "https://en.wikipedia.org/wiki/Songwe_Region"
+
+[[country.TZA.approve]]
+check = "cover"
+unit = ""
+amount = 6.3
+reason = "The map's outline has Tanzania's part of the great lakes, and water is 6.4% of the country"
+source = "https://en.wikipedia.org/wiki/Tanzania"
+
 [country.UGA]
+capitals = { "UG-204" = "Jinja" }
 iso = "UG"
 level = "4"
 relations = { "UG-204" = 3498111, "UG-xTE" = 3501793 }
@@ -5280,9 +6536,336 @@ strip = [" District", "District of ", " Capital City", "Capital City of "]
 reason = "The 135 districts and Kampala. The cities beside them are parts of districts here"
 source = "https://en.wikipedia.org/wiki/Districts_of_Uganda"
 
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-123"
+amount = 100582.0
+reason = "One of the borders to compare with shares 90% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-216"
+amount = 50.0
+reason = "Its area fits its article, and together with UG-236 it shares 93.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Amuria_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-222"
+amount = 17.7
+reason = "One of the borders to compare with shares 91% of it, so its size is right and Wikidata's is not"
+source = "https://www.naturalearthdata.com"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-319"
+amount = 74.2
+reason = "Its area fits its article, and together with UG-313 it shares 92.4% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Koboko_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-412"
+amount = 79.1
+reason = "Its area fits its article, and together with UG-414 it shares 92.2% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Rukungiri_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-431"
+amount = 20.1
+reason = "Its area fits its article, and together with UG-404 UG-429 it shares 92.6% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Rukiga_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-102"
+reason = "The number of its article fits: 189 km²"
+source = "https://en.wikipedia.org/wiki/Kampala_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-103"
+amount = 60.5
+reason = "The number of its article fits: 1,587 km²"
+source = "https://en.wikipedia.org/wiki/Kiboga_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-104"
+amount = 100600.7
+reason = "The number of its article fits: 2,218 km²"
+source = "https://en.wikipedia.org/wiki/Luweero_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-112"
+amount = 108029.1
+reason = "The number of its article fits: 1,588 km²"
+source = "https://en.wikipedia.org/wiki/Kayunga_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-115"
+amount = 100612.6
+reason = "The number of its article fits: 1,579 km²"
+source = "https://en.wikipedia.org/wiki/Mityana_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-116"
+amount = 29.5
+reason = "The number of its article fits: 3,477 km²"
+source = "https://en.wikipedia.org/wiki/Nakaseke_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-119"
+amount = 32.0
+reason = "The number of its article fits: 406 km²"
+source = "https://en.wikipedia.org/wiki/Butambala_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-121"
+amount = 183.3
+reason = "The number of its article fits: 1,679 km²"
+source = "https://en.wikipedia.org/wiki/Gomba_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-122"
+amount = 37.9
+reason = "The number of its article fits: 812 km²"
+source = "https://en.wikipedia.org/wiki/Kalungu_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-126"
+reason = "The number of its article fits: 1,819 km²"
+source = "https://en.wikipedia.org/wiki/Kassanda_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-201"
+amount = 81.4
+reason = "The number of its article fits: 1,046 km²"
+source = "https://en.wikipedia.org/wiki/Bugiri_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-204"
+amount = 17.2
+reason = "The number of its article fits: 673 km²"
+source = "https://en.wikipedia.org/wiki/Jinja_District"
+
+[[country.UGA.approve]]
+check = "capital"
+unit = "UG-204"
+reason = "Its seat is in Kampala, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Jinja_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-205"
+amount = 63.6
+reason = "The number of its article fits: 1,557 km²"
+source = "https://en.wikipedia.org/wiki/Kamuli_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-206"
+amount = 79.5
+reason = "The number of its article fits: 355 km²"
+source = "https://en.wikipedia.org/wiki/Kapchorwa_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-208"
+amount = 61.6
+reason = "The number of its article fits: 1,075 km²"
+source = "https://en.wikipedia.org/wiki/Kumi_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-212"
+reason = "The number of its article fits: 1,196 km²"
+source = "https://en.wikipedia.org/wiki/Tororo_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-218"
+reason = "The number of its article fits: 251 km²"
+source = "https://en.wikipedia.org/wiki/Bududa_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-219"
+reason = "The number of its article fits: 1,052 km²"
+source = "https://en.wikipedia.org/wiki/Bukedea_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-221"
+reason = "The number of its article fits: 653 km²"
+source = "https://en.wikipedia.org/wiki/Butaleja_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-224"
+reason = "The number of its article fits: 814 km²"
+source = "https://en.wikipedia.org/wiki/Namutumba_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-226"
+reason = "The number of its article fits: 1,881 km²"
+source = "https://en.wikipedia.org/wiki/Buyende_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-227"
+reason = "The number of its article fits: 490 km²"
+source = "https://en.wikipedia.org/wiki/Kibuku_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-229"
+reason = "The number of its article fits: 650 km²"
+source = "https://en.wikipedia.org/wiki/Luuka_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-231"
+reason = "The number of its article fits: 721 km²"
+source = "https://en.wikipedia.org/wiki/Ngora_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-232"
+reason = "The number of its article fits: 1,965 km²"
+source = "https://en.wikipedia.org/wiki/Serere_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-234"
+reason = "The number of its article fits: 298 km²"
+source = "https://en.wikipedia.org/wiki/Namisindwa_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-236"
+reason = "The number of its article fits: 1,203 km²"
+source = "https://en.wikipedia.org/wiki/Kapelebyong_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-237"
+reason = "The number of its article fits: 737 km²"
+source = "https://en.wikipedia.org/wiki/Kalaki_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-336"
+reason = "The number of its article fits: 2,048 km²"
+source = "https://en.wikipedia.org/wiki/Madi-Okollo"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-401"
+reason = "The number of its article fits: 848 km²"
+source = "https://en.wikipedia.org/wiki/Bundibugyo_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-404"
+amount = 65.8
+reason = "The number of its article fits: 620 km²"
+source = "https://en.wikipedia.org/wiki/Kabale_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-409"
+amount = 72.5
+reason = "The number of its article fits: 2,585 km²"
+source = "https://en.wikipedia.org/wiki/Masindi_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-415"
+reason = "The number of its article fits: 2,350 km²"
+source = "https://en.wikipedia.org/wiki/Kyenjojo_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-420"
+reason = "The number of its article fits: 802 km²"
+source = "https://en.wikipedia.org/wiki/Buhweju_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-421"
+reason = "The number of its article fits: 3,624 km²"
+source = "https://en.wikipedia.org/wiki/Kiryandongo_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-426"
+reason = "The number of its article fits: 699 km²"
+source = "https://en.wikipedia.org/wiki/Sheema_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-433"
+reason = "The number of its article fits: 1,556 km²"
+source = "https://en.wikipedia.org/wiki/Kazo_District"
+
+[[country.UGA.approve]]
+check = "area"
+unit = "UG-xTE"
+reason = "The number of its article fits: 1,102 km²"
+source = "https://en.wikipedia.org/wiki/Terego_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-104"
+amount = 78.3
+reason = "Its area fits its article, and together with UG-109 it shares 90.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Luweero_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-201"
+amount = 79.7
+reason = "Its area fits its article, and together with UG-230 it shares 90.4% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Bugiri_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-208"
+amount = 77.4
+reason = "Its area fits its article, and together with UG-219 it shares 90.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Kumi_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-236"
+amount = 44.5
+reason = "Its area fits its article, and together with UG-216 it shares 93.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Kapelebyong_District"
+
+[[country.UGA.approve]]
+check = "shape"
+unit = "UG-404"
+amount = 37.5
+reason = "Its area fits its article, and together with UG-429 UG-431 it shares 92.6% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Kabale_District"
+
 [country.UKR]
 # By law. Kramatorsk has only stood in for it since 2014.
 capitals = { "UA-14" = "Donetsk" }
+names = { "UA-43" = "Crimea" }
 wikidata = { "UA-40" = "Q7525" }
 iso = "UA"
 level = "4"
@@ -5387,6 +6970,20 @@ strip = [" Region", "Region of ", " Autonomous Republic", "Autonomous Republic o
 reason = "The twelve regions, Karakalpakstan and Tashkent"
 source = "https://en.wikipedia.org/wiki/Regions_of_Uzbekistan"
 
+[[country.UZB.approve]]
+check = "area"
+unit = "UZ-TK"
+amount = 89.6
+reason = "The number of its article fits: 631 km²"
+source = "https://en.wikipedia.org/wiki/Tashkent"
+
+[[country.UZB.approve]]
+check = "shape"
+unit = "UZ-TK"
+amount = 35.7
+reason = "Its area fits its article, and together with UZ-TO it shares 98.6% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Tashkent"
+
 [country.VEN]
 iso = "VE"
 level = "4"
@@ -5471,6 +7068,12 @@ amount = 18.9
 reason = "One of the borders to compare with shares 95% of it, so its size is right and Wikidata's is not"
 source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/VEN/ADM1/geoBoundaries-VEN-ADM1.geojson"
 
+[[country.VEN.approve]]
+check = "area"
+unit = "VE-W"
+reason = "The number of its article fits: 342 km²"
+source = "https://en.wikipedia.org/wiki/Federal_Dependencies_of_Venezuela"
+
 [country.VNM]
 iso = "VN"
 level = "4"
@@ -5523,6 +7126,7 @@ second = [
 ]
 
 [country.YEM]
+capitals = { "YE-DH" = "Dhamar" }
 iso = "YE"
 level = "4"
 kind = "governorate"
@@ -5566,6 +7170,61 @@ unit = "YE-SU"
 amount = 2.3
 reason = "Its area fits its article, and together with YE-HD it shares 96.2% of other borders, so only lines between them differ there"
 source = "https://en.wikipedia.org/wiki/Socotra_Governorate"
+
+[[country.YEM.approve]]
+check = "capital"
+unit = "YE-SN"
+reason = "Its seat is in Sanaa, which is a unit of its own"
+source = "https://en.wikipedia.org/wiki/Sanaa_Governorate"
+
+[[country.YEM.approve]]
+check = "area"
+unit = "YE-AD"
+amount = 33.6
+reason = "The number of its article fits: 750 km²"
+source = "https://en.wikipedia.org/wiki/Aden_Governorate"
+
+[[country.YEM.approve]]
+check = "area"
+unit = "YE-AM"
+amount = 17.1
+reason = "The number of its article fits: 7,971 km²"
+source = "https://en.wikipedia.org/wiki/'Amran_Governorate"
+
+[[country.YEM.approve]]
+check = "area"
+unit = "YE-BA"
+amount = 16.5
+reason = "The number of its article fits: 9,314 km²"
+source = "https://en.wikipedia.org/wiki/Al-Bayda_Governorate"
+
+[[country.YEM.approve]]
+check = "area"
+unit = "YE-HU"
+amount = 25.4
+reason = "The number of its article fits: 13,300 km²"
+source = "https://en.wikipedia.org/wiki/Hodeidah_Governorate"
+
+[[country.YEM.approve]]
+check = "area"
+unit = "YE-MW"
+amount = 18.1
+reason = "The number of its article fits: 2,328 km²"
+source = "https://en.wikipedia.org/wiki/Al-Mahwit_Governorate"
+
+[[country.YEM.approve]]
+check = "shape"
+unit = "YE-AD"
+amount = 74.6
+reason = "Its area fits its article, and together with YE-LA it shares 92.1% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/Aden_Governorate"
+
+[[country.YEM.approve]]
+check = "shape"
+unit = "YE-AM"
+amount = 75.1
+reason = "Its area fits its article, and together with YE-JA it shares 92.3% of other borders, so only lines between them differ there"
+source = "https://en.wikipedia.org/wiki/'Amran_Governorate"
 
 [country.ZAF]
 iso = "ZA"
