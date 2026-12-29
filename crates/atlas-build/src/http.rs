@@ -33,16 +33,17 @@ fn cache_file(url: &str, cache: &Path) -> PathBuf {
 /// Suits addresses whose content never changes.
 pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u8>> {
     let file = cache_file(url, cache);
-    let bytes = match std::fs::read(&file) {
-        Ok(bytes) => bytes,
-        Err(_) => get(url)?,
-    };
+    let kept = std::fs::read(&file).ok();
+    let is_new = kept.is_none();
+    let bytes = kept.map_or_else(|| get(url), Ok)?;
     if let Some(expected) = sha256 {
         let found = sha256_hex(&bytes);
         ensure!(found == expected, "checksum mismatch for {url}: expected {expected}, got {found}");
     }
-    std::fs::create_dir_all(cache)?;
-    std::fs::write(&file, &bytes)?;
+    if is_new {
+        std::fs::create_dir_all(cache)?;
+        std::fs::write(&file, &bytes)?;
+    }
     Ok(bytes)
 }
 
@@ -152,6 +153,18 @@ pub fn parallel<T: Sync, R: Send>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_kept_file_is_not_written_again() {
+        let cache = tempfile::tempdir().unwrap();
+        let file = cache_file("https://example.org/a", cache.path());
+        std::fs::write(&file, b"abc").unwrap();
+        let mut only_read = std::fs::metadata(&file).unwrap().permissions();
+        only_read.set_readonly(true);
+        std::fs::set_permissions(&file, only_read).unwrap();
+        // Another build may be reading it.
+        assert_eq!(cached_get("https://example.org/a", None, cache.path()).unwrap(), b"abc");
+    }
 
     #[test]
     fn work_in_parallel_keeps_its_order_and_errors() {

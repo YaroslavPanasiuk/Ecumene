@@ -24,6 +24,9 @@ use crate::{cache_dir, http, repo, topology, wikidata, world};
 use osm::Unit;
 use page::Done;
 
+/// The tolerance of the finest level of detail. That of the countries would make a file of 13 MB instead of 9.
+const FINEST: f64 = 4e-9;
+
 /// What `data/subdivisions.toml` says, keyed like the places of the app.
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
@@ -304,7 +307,7 @@ fn build(country: &Country, place: (&str, &MultiPolygon<f64>), asked: Asked) -> 
     let capitals = units.iter().map(|u| checks::capital(u, country, facts.get(&u.qid))).collect();
     let kinds = units.iter().map(|u| country.kind_of(&u.code).to_string()).collect();
     let quiz = quiz_sets(&country.quiz, &units)?;
-    let built = topology::build_shapes(&fitted.geoms);
+    let built = topology::build_shapes_to(&fitted.geoms, FINEST);
     Ok(Done {
         name: name.into(),
         source: country.source.clone(),

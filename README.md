@@ -54,7 +54,9 @@ GSETTINGS_BACKEND=memory cargo test -p atlas-app -- --ignored
 cargo run --release -p atlas-build -- build --out assets/world.ecu
 cargo run --release -p atlas-build -- history --out assets/history.ecu
 cargo run --release -p atlas-build -- descriptions      # fetches the texts about old states that are missing
-# builds the subdivisions of some countries and a page to look at them; needs the network
+# the first run reads the borders of all countries slowly, about an hour, and keeps them in .cache
+cargo run --release -p atlas-build -- subdivisions --out assets/subdivisions.ecu
+# pages with pictures of the subdivisions, and what their checks found; --only UKR for one country
 cargo run --release -p atlas-build -- subdivisions --trial target/subdivisions
 ```
 
@@ -63,7 +65,7 @@ cargo run --release -p atlas-build -- subdivisions --trial target/subdivisions
 | `crates/atlas-core` | the data model, world file, projection, hit testing and search |
 | `crates/atlas-build` | turns the sources into a world file |
 | `crates/atlas-app` | the app |
-| `data` | corrections, disputes, conflicts, geography and states of earlier years, kept by hand |
+| `data` | corrections, disputes, conflicts, geography, subdivisions and states of earlier years, kept by hand |
 | `po` | translations; `po/update.sh` collects new texts |
 
 See [the performance notes](docs/performance.md) for measurements.
@@ -86,6 +88,9 @@ ids to approve: start the job by hand and paste them if the change is real.
 - **Correct or add a capital or flag of an earlier year:** edit `data/old_facts.toml`, then run the `history`
   command. `cargo run --release -p atlas-build -- proposals --year 1914 --topic flag` prints entries to check for
   states that have none.
+- **Correct the subdivisions of a country:** edit `data/subdivisions.toml`, look at it with `subdivisions --trial`,
+  then run `subdivisions --out`. The monthly job reports in the same issue if the sources changed since, but never
+  changes the list.
 
 ## Licences
 
@@ -93,6 +98,11 @@ The code is under GPL-3.0-or-later. The data comes from:
 
 - borders, seas, lakes, rivers and mountains: [Natural Earth](https://www.naturalearthdata.com), public domain
 - facts, and some heights, lengths and positions of natural places: [Wikidata](https://www.wikidata.org), CC0
+- subdivisions of countries, in `assets/subdivisions.ecu`: borders © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors, cut to the outlines of the app and simplified; facts from Wikidata. This file, and only this one, is
+  under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `data/subdivisions.toml` and the
+  command `subdivisions` are the method by which it was made. It is compared with Natural Earth,
+  [geoBoundaries](https://www.geoboundaries.org) and Eurostat, but has nothing from them except those outlines.
 - flags: [Wikimedia Commons](https://commons.wikimedia.org); the app lists those that ask for attribution
 - heads of state and government: Wikipedia's
   [list of current heads of state and government](https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government),
