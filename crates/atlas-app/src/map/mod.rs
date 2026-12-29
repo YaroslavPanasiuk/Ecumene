@@ -29,7 +29,7 @@ use gtk::{gio, glib, glib::subclass::Signal};
 use crate::i18n::tr;
 use crate::layers::Layers;
 use crate::store::Atlas;
-use camera::Camera;
+use camera::{Camera, Covered, Screen};
 
 /// How a game shows the map: without names, disputes and conflicts.
 #[derive(Clone, Debug, Default)]
@@ -83,8 +83,12 @@ mod imp {
     pub struct MapView {
         pub atlas: RefCell<Option<Arc<Atlas>>>,
         pub camera: Cell<Option<Camera>>,
-        /// The view to return to, as far as the size of the map allows, until it is moved again.
-        pub wanted: Cell<Option<Camera>>,
+        /// The view to return to and the screen that it was on, until the map is moved again.
+        pub wanted: Cell<Option<(Camera, Screen)>>,
+        /// The edges that lie under something else.
+        pub covered: Cell<Covered>,
+        /// The screen that `camera` was made for.
+        pub settled: Cell<Option<Screen>>,
         pub projection: Cell<Projection>,
         pub drawn_size: Cell<(i32, i32)>,
         pub selected: Cell<Option<Hit>>,
@@ -185,16 +189,7 @@ mod imp {
                     }
                 });
             }
-            // Settles the camera within the new size, or fits the globe the first time.
-            let size = (width as f32, height as f32);
-            let camera = match self.wanted.get().or(self.camera.get()) {
-                Some(mut c) => {
-                    c.zoom_at((size.0 / 2.0, size.1 / 2.0), 1.0, size);
-                    c
-                }
-                None => Camera::fit(size, self.projection.get()),
-            };
-            self.camera.set(Some(camera));
+            self.obj().settle();
         }
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
@@ -247,6 +242,32 @@ impl Default for MapView {
 impl MapView {
     pub fn size(&self) -> (f32, f32) {
         (self.width() as f32, self.height() as f32)
+    }
+
+    /// The size of the map with what covers it.
+    pub fn screen(&self) -> Screen {
+        Screen { size: self.size(), covered: self.imp().covered.get() }
+    }
+
+    /// Tells which edges lie under something else. The world stays clear of them.
+    pub fn set_covered(&self, covered: Covered) {
+        if self.imp().covered.replace(covered) != covered && self.width() > 0 {
+            self.settle();
+            self.update_hover();
+            self.redraw();
+        }
+    }
+
+    /// Keeps the view when the screen changes, or fits the globe the first time.
+    fn settle(&self) {
+        let (imp, screen) = (self.imp(), self.screen());
+        let old = imp.settled.replace(Some(screen)).unwrap_or(screen);
+        let view = imp.wanted.get().or(imp.camera.get().map(|camera| (camera, old)));
+        let camera = match view {
+            Some((camera, from)) => camera.settle(from, screen),
+            None => Camera::fit(screen, imp.projection.get()),
+        };
+        imp.camera.set(Some(camera));
     }
 
     fn redraw(&self) {
@@ -330,7 +351,7 @@ impl MapView {
             // Without borders, nothing sets places apart from the land around them.
             None => theme.land(false)[0],
         };
-        let zoom = self.camera().zoom(size);
+        let zoom = self.camera().detail(size);
         let spotlight = imp.spotlight.get();
         // The colour of a feature that is shown.
         let ink = |id, f: &Feature, usual: colors::Rgb| {
@@ -430,7 +451,7 @@ impl MapView {
 
     /// Where the camera would be in another projection.
     pub fn camera_in(&self, projection: Projection) -> Camera {
-        self.camera().into_projection(projection, self.size())
+        self.camera().into_projection(projection, self.screen())
     }
 
     /// `first` is a level of detail that is ready to be shown at once.
@@ -467,7 +488,7 @@ impl MapView {
         }
         imp.wanted.set(None);
         self.stop_flight(); // It leads to a place in the old projection.
-        imp.camera.set(imp.camera.get().map(|c| c.into_projection(to, self.size())));
+        imp.camera.set(imp.camera.get().map(|c| c.into_projection(to, self.screen())));
         imp.projection.set(to);
         imp.area.make_current();
         if let Some(renderer) = imp.renderer.borrow_mut().as_mut()
@@ -589,7 +610,7 @@ impl MapView {
         self.imp()
             .camera
             .get()
-            .unwrap_or_else(|| Camera::fit(self.size(), self.imp().projection.get()))
+            .unwrap_or_else(|| Camera::fit(self.screen(), self.imp().projection.get()))
     }
 
     pub fn set_camera(&self, camera: Camera) {
@@ -691,18 +712,18 @@ impl MapView {
         self.redraw();
     }
 
-    /// Returns to an earlier view at once.
-    pub fn return_to(&self, camera: Camera) {
+    /// Returns to an earlier view at once. The screen is what it was made for.
+    pub fn return_to(&self, camera: Camera, screen: Screen) {
         self.stop_flight();
-        self.set_camera(camera);
-        // The map may still be changing its size, as when the pane opens.
-        self.imp().wanted.set(Some(camera));
+        self.set_camera(camera.settle(screen, self.screen()));
+        // The map may still be changing its size or what covers it, as when the pane opens.
+        self.imp().wanted.set(Some((camera, screen)));
         self.queue_allocate();
     }
 
-    /// Whether the middle of a box is on the screen.
+    /// Whether the middle of a box is on the screen and not covered.
     pub fn is_in_view(&self, bbox: [f32; 4]) -> bool {
-        self.camera().shows(bbox, self.size())
+        self.camera().shows(bbox, self.screen())
     }
 
     /// Glides to show a box.
@@ -714,7 +735,7 @@ impl MapView {
             move |t| {
                 // The map may change its size on the way, as when the pane closes.
                 let mut to = from;
-                to.frame(bbox, map.size());
+                to.frame(bbox, map.screen());
                 map.set_camera(from.between(to, t as f32));
             }
         ));

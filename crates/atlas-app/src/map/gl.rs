@@ -685,7 +685,7 @@ impl Renderer {
         let gl = &self.gl;
         let palette: Vec<f32> = f.dots.iter().flat_map(premultiplied).collect();
         // Grows from 5 to 9 pixels while zooming in.
-        let zoom = f.camera.zoom(size);
+        let zoom = f.camera.detail(size);
         let width = (5.0 + (zoom / 12.0).log2()).clamp(5.0, 9.0) * f.pixel_ratio;
         unsafe {
             gl.use_program(Some(self.dot));

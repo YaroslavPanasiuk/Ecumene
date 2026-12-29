@@ -33,7 +33,7 @@ pub struct Name {
 /// Draws the markers in view, and returns every name that could be shown.
 pub fn draw_markers(scene: &Scene, cached: &mut Layouts, snapshot: &gtk::Snapshot) -> Vec<Name> {
     let world = &scene.atlas.world;
-    let zoom = scene.camera.zoom(scene.size);
+    let zoom = scene.camera.detail(scene.size);
     let feature = |id: FeatureId| &world.features[id.index()];
     let on_screen = |id: FeatureId| scene.camera.to_screen(feature(id).label_at, scene.size);
     let ids = candidates(world, &scene.layers, zoom, scene.spotlight);

@@ -22,8 +22,7 @@ use crate::game_menu;
 use crate::game_ui::{Ending, Mistake, lesson_name, millis_time};
 use crate::i18n::tr;
 use crate::learn_ui::Choice;
-use crate::map::camera::Camera;
-use crate::map::camera::with_surroundings;
+use crate::map::camera::{Camera, Screen, with_surroundings};
 use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::played;
@@ -43,7 +42,7 @@ pub(super) struct Round {
     /// The time of the last mistake.
     missed_at: Duration,
     /// What was shown before, to return to.
-    before: (Camera, Option<Known>),
+    before: (Camera, Screen, Option<Known>),
 }
 
 /// Tells whether a game whose world has been loaded is still wanted.
@@ -304,7 +303,7 @@ impl Window {
         let earlier = self.round.take().map(|round| round.before);
         let before = earlier.unwrap_or_else(|| {
             let selected = self.map.selected().map(|hit| Known::new(hit, &shown.world));
-            (self.map.camera(), selected)
+            (self.map.camera(), self.map.screen(), selected)
         });
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
@@ -581,7 +580,7 @@ impl Window {
         self.result.root.set_visible(false);
         self.show_game(false);
         self.map.set_look(None);
-        let (camera, selected) = round.before;
+        let (camera, screen, selected) = round.before;
         let shown = self.atlas.borrow().clone();
         let year = settings::year(&self.settings);
         let list = settings::list(&self.settings);
@@ -591,7 +590,7 @@ impl Window {
         if let Some(hit) = found {
             self.select(hit);
         }
-        self.map.return_to(camera);
+        self.map.return_to(camera, screen);
         if self.is_learning() {
             self.games.focus();
         } else {

@@ -12,7 +12,7 @@ use atlas_core::thing::{Thing, click_feature};
 use gtk::{gdk, glib, graphene};
 
 use super::MapView;
-use super::camera::Camera;
+use super::camera::{Camera, Screen};
 use super::press::Press;
 
 const ZOOM_STEP: f32 = 1.25;
@@ -89,7 +89,7 @@ impl MapView {
                 let Some((dx, dy)) = step else { return };
                 map.imp().pointer.set(None);
                 map.stop_flight();
-                map.change_camera(|c, size| c.pan(dx as f32, dy as f32, size));
+                map.change_camera(|c, screen| c.pan(dx as f32, dy as f32, screen));
             }
         ));
         drag.connect_drag_end(glib::clone!(
@@ -160,7 +160,7 @@ impl MapView {
                 }
                 let pan = |dx: f32, dy: f32| {
                     map.stop_flight();
-                    map.change_camera(|c, size| c.pan(dx * PAN_STEP, dy * PAN_STEP, size));
+                    map.change_camera(|c, screen| c.pan(dx * PAN_STEP, dy * PAN_STEP, screen));
                 };
                 match key {
                     gdk::Key::Left | gdk::Key::KP_Left => pan(1.0, 0.0),
@@ -183,17 +183,17 @@ impl MapView {
         self.add_controller(keys);
     }
 
-    /// Zooms around a point, or around the middle of the map.
+    /// Zooms around a point, or around the middle of what is not covered.
     fn zoom_by(&self, factor: f32, around: Option<(f32, f32)>) {
         self.stop_flight();
-        self.change_camera(|camera, size| {
-            camera.zoom_at(around.unwrap_or((size.0 / 2.0, size.1 / 2.0)), factor, size);
+        self.change_camera(|camera, screen| {
+            camera.zoom_at(around.unwrap_or(screen.middle()), factor, screen);
         });
     }
 
-    fn change_camera(&self, change: impl FnOnce(&mut Camera, (f32, f32))) {
+    fn change_camera(&self, change: impl FnOnce(&mut Camera, Screen)) {
         let mut camera = self.camera();
-        change(&mut camera, self.size());
+        change(&mut camera, self.screen());
         self.set_camera(camera);
     }
 
@@ -218,7 +218,7 @@ impl MapView {
         let atlas = imp.atlas.borrow();
         let world = &atlas.as_deref()?.world;
         let (camera, size) = (self.camera(), self.size());
-        let (layers, zoom) = (imp.layers.get(), camera.zoom(size));
+        let (layers, zoom) = (imp.layers.get(), camera.detail(size));
         // The spotlight reacts whatever its layer and rank.
         let bright = imp.spotlight.get().map(|id| &world.features[id.index()]);
         let shown = |f: &Feature| {
