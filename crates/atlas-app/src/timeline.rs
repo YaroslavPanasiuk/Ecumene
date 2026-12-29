@@ -275,6 +275,14 @@ impl Timeline {
         }
     }
 
+    /// Makes room for everything at a width. The root does not ask its content for that itself.
+    pub fn fit(&self, width: i32) {
+        if let Some(content) = self.root.child() {
+            let (_, height, _, _) = content.measure(gtk::Orientation::Vertical, width);
+            self.root.set_height_request(height);
+        }
+    }
+
     /// Tells about a year, or else about the chosen one.
     fn explain(&self, year: Option<i32>) {
         let year = year.unwrap_or_else(|| settings::history_year(&self.settings));

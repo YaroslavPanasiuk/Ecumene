@@ -199,6 +199,7 @@ impl Games {
         [&mistakes, &always, &played, &own].into_iter().for_each(|group| content.append(group));
         let root = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
             .sensitive(false)
             .child(&content)
             .build();

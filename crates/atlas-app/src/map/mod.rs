@@ -135,7 +135,9 @@ mod imp {
         fn signals() -> &'static [Signal] {
             static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
             SIGNALS.get_or_init(|| {
-                ["hovered", "activated", "dismissed"].map(|s| Signal::builder(s).build()).into()
+                ["hovered", "activated", "dismissed", "resized"]
+                    .map(|s| Signal::builder(s).build())
+                    .into()
             })
         }
 
@@ -178,6 +180,13 @@ mod imp {
             // The first picture in a new size can come out damaged, so another one follows.
             if self.drawn_size.replace((width, height)) != (width, height) {
                 self.area.queue_render();
+                let map = self.obj().downgrade();
+                // Nothing may change its size right now.
+                glib::idle_add_local_once(move || {
+                    if let Some(map) = map.upgrade() {
+                        map.emit_by_name::<()>("resized", &[]);
+                    }
+                });
                 let frames = Cell::new(0);
                 self.obj().add_tick_callback(move |map, _| {
                     map.redraw();

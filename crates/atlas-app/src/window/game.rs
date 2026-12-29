@@ -1036,7 +1036,7 @@ mod tests {
     #[ignore = "needs a display"]
     fn details_take_the_focus_from_hidden_games() {
         let w = open_learn("HiddenGames");
-        w.split.set_collapsed(true);
+        w.side.set_narrow(true);
         w.games.focus();
         let settle = || wait(|| false, Duration::from_millis(600));
         settle();
@@ -1202,7 +1202,7 @@ mod tests {
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
         w.open(Hit::Place(atlas_core::model::PlaceId(0)));
-        assert!(w.split.shows_sidebar());
+        assert!(w.side.is_open());
         w.layers.popup();
         let popover = w.layers.popover().unwrap();
         assert!(wait(|| popover.is_mapped(), s(5)));
@@ -1277,7 +1277,7 @@ mod tests {
         assert_eq!(rows(), [false, false, false, true], "at once");
         assert!(wait(|| is_shown(&w, 1914), s(20)));
         assert_eq!(w.year.text(), "", "the timeline says it");
-        assert!(!w.split.shows_sidebar(), "the pane closes");
+        assert!(!w.side.is_open(), "the pane closes");
         w.settings.set_int(settings::YEAR, 117).unwrap();
         assert!(wait(|| is_shown(&w, 117), s(20)));
 
@@ -1487,9 +1487,78 @@ mod tests {
         w
     }
 
+    /// Changes the size of the window and waits until everything has its place.
+    fn resize(w: &Window, width: i32, height: i32) {
+        let is_there = || (w.window.width(), w.window.height()) == (width, height);
+        // A request can get lost while the window is still being laid out.
+        for _ in 0..10 {
+            w.window.set_default_size(width, height);
+            w.window.queue_resize();
+            if wait(is_there, Duration::from_millis(500)) {
+                break;
+            }
+        }
+        assert!(is_there(), "{} × {}", w.window.width(), w.window.height());
+        wait(|| false, Duration::from_millis(600));
+    }
+
+    fn bounds(w: &Window, of: &impl IsA<gtk::Widget>) -> gtk::graphene::Rect {
+        of.compute_bounds(&w.window).unwrap()
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_pane_covers_no_control() {
+        let w = open_state("PaneRoom", 1914, "French Third Republic");
+        for (width, height) in [(1280, 720), (360, 300)] {
+            resize(&w, width, height);
+            assert!(w.side.is_open());
+            assert_eq!(w.side.is_narrow(), width == 360);
+            let pane = bounds(&w, &w.side.root);
+            assert!(pane.height() >= 100.0, "{pane:?}");
+            let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+            assert!(window.contains_rect(&pane), "{pane:?}");
+            let mut controls: Vec<&gtk::Widget> =
+                vec![w.history.upcast_ref(), w.layers.upcast_ref()];
+            if width > 360 {
+                controls.push(w.timeline.root.upcast_ref()); // In narrow windows, the pane is above it.
+            }
+            for control in controls {
+                let control = bounds(&w, control);
+                assert!(pane.intersection(&control).is_none(), "{pane:?} covers {control:?}");
+            }
+            // All of the timeline is there, also if its texts need two lines.
+            let content = w.timeline.root.child().unwrap();
+            let least = content.measure(gtk::Orientation::Vertical, content.width()).0;
+            assert!(content.height() >= least, "{} of {least}", content.height());
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_world_moves_beside_the_pane() {
+        let w = open_state("Beside", 1914, "French Third Republic");
+        w.close();
+        resize(&w, 1280, 720);
+        let first = w.map.camera();
+        let middle = || w.map.camera().to_screen([0.0, 0.0], w.map.size());
+        assert!((middle().0 - 640.0).abs() < 1.0);
+        let timeline = bounds(&w, &w.timeline.root).y() - bounds(&w, &w.map).y();
+        let south = -first.projection.extent()[1];
+        assert!(first.to_screen([0.0, south], w.map.size()).1 < timeline, "above the timeline");
+        w.select(Hit::Place(atlas_core::model::PlaceId(0)));
+        wait(|| false, Duration::from_millis(600));
+        assert!(middle().0 < bounds(&w, &w.side.root).x() / 2.0 + 1.0, "{:?}", middle());
+        w.close();
+        wait(|| false, Duration::from_millis(600));
+        assert_eq!(w.map.camera(), first);
+        w.window.destroy();
+    }
+
     /// Whether the games are beside the map or over it.
     fn has_games(w: &Window) -> bool {
-        w.split.shows_sidebar() && w.games.root.is_mapped()
+        w.side.is_open() && w.games.root.is_mapped()
     }
 
     #[gtk::test]
@@ -1511,7 +1580,7 @@ mod tests {
 
         explore(&w, true);
         assert!(wait(|| is_shown(&w, 1914), Duration::from_secs(20)));
-        assert!(!w.split.shows_sidebar() && w.layers.is_visible());
+        assert!(!w.side.is_open() && w.layers.is_visible());
         set_mode(&w, "learn");
         assert!(!w.timeline.root.is_visible());
         let is_today = || w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.year().is_none());
@@ -1519,7 +1588,7 @@ mod tests {
         assert!(wait(|| has_games(&w), Duration::from_secs(5)));
 
         set_mode(&w, "explore");
-        assert!(!w.split.shows_sidebar());
+        assert!(!w.side.is_open());
         assert!(is_enabled("layers") && is_enabled("search") && w.search.button.is_visible());
         w.click(Some(Hit::Place(atlas.world.places[0].id)));
         assert!(wait(|| w.pane.root.is_mapped(), Duration::from_secs(5)), "its details");
@@ -1547,26 +1616,26 @@ mod tests {
         let w = open_learn("Side");
         let settle = || wait(|| false, Duration::from_millis(600));
         assert!(!w.games.close.is_visible() && !w.games_button.is_visible());
-        w.split.set_collapsed(true);
+        w.side.set_narrow(true);
         settle();
         assert!(has_games(&w) && w.games.close.is_visible(), "over the map");
         w.games.close.emit_clicked();
         settle();
-        assert!(!w.split.shows_sidebar() && w.games_button.is_visible());
+        assert!(!w.side.is_open() && w.games_button.is_visible());
         assert!(w.games_button.is_focus());
         w.games_button.emit_clicked();
         settle();
         assert!(has_games(&w) && !w.games_button.is_visible());
         w.games.close.emit_clicked();
         settle();
-        w.split.set_collapsed(false);
+        w.side.set_narrow(false);
         settle();
         assert!(has_games(&w) && !w.games_button.is_visible(), "there is room again");
         set_mode(&w, "explore");
         for is_narrow in [true, false] {
-            w.split.set_collapsed(is_narrow);
+            w.side.set_narrow(is_narrow);
             settle();
-            assert!(!w.split.shows_sidebar(), "nothing is selected");
+            assert!(!w.side.is_open(), "nothing is selected");
             assert!(!w.games_button.is_visible());
         }
         w.window.destroy();
@@ -1859,7 +1928,7 @@ mod tests {
         let w = open_learn("NarrowPanel");
         w.window.unfullscreen();
         w.window.set_default_size(360, 300);
-        w.split.set_collapsed(true);
+        w.side.set_narrow(true);
         w.games.close.emit_clicked();
         let is_laid_out = || w.games_button.is_mapped() && w.games_button.width() > 0;
         assert!(wait(is_laid_out, Duration::from_secs(10)));
@@ -2012,7 +2081,7 @@ mod tests {
 
     /// The name of the place that the open pane tells about.
     fn selected(w: &Window) -> Option<String> {
-        let Hit::Place(id) = w.map.selected().filter(|_| w.split.shows_sidebar())? else {
+        let Hit::Place(id) = w.map.selected().filter(|_| w.side.is_open())? else {
             return None;
         };
         Some(w.atlas.borrow().as_ref()?.world.places[id.index()].name.clone())
@@ -2030,7 +2099,7 @@ mod tests {
             w.settings.set_int(settings::YEAR, year).unwrap();
             assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)));
             assert_eq!(selected(&w).as_deref(), name, "in {year}");
-            assert_eq!(w.split.shows_sidebar(), name.is_some(), "in {year}");
+            assert_eq!(w.side.is_open(), name.is_some(), "in {year}");
         }
         w.window.destroy();
     }
@@ -2044,7 +2113,7 @@ mod tests {
             press(&w.timeline.stops, gdk::Key::Right);
             assert!(wait(|| is_shown(&w, year), Duration::from_secs(20)));
             wait(|| false, Duration::from_millis(500));
-            assert_eq!(w.split.shows_sidebar(), is_open, "in {year}");
+            assert_eq!(w.side.is_open(), is_open, "in {year}");
             assert!(w.timeline.stop(year).is_focus(), "in {year}");
         }
         // Closing the pane from inside leads back to the map.

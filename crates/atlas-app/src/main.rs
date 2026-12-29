@@ -19,6 +19,7 @@ mod practice;
 mod progress_ui;
 mod search_ui;
 mod settings;
+mod side;
 mod sound;
 mod store;
 mod timeline;
