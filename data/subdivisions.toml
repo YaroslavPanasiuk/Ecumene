@@ -117,6 +117,7 @@ level = "4"
 relations = { "AO-xIB" = 21201637 }
 kind = "province"
 count = 21
+strip = [" Province", "Province of "]
 reason = "The 21 provinces of the law of August 2024"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Angola"
 second = [
@@ -249,6 +250,7 @@ relations = { "AZ-BA" = 2415335 }
 kind = "district"
 kinds = { "AZ-NX" = "autonomous republic", "AZ-BA" = "city", "AZ-GA" = "city", "AZ-LA" = "city", "AZ-MI" = "city", "AZ-NA" = "city", "AZ-SA" = "city", "AZ-SM" = "city", "AZ-SR" = "city", "AZ-XA" = "city", "AZ-YE" = "city" }
 count = 71
+strip = [" District", "District of ", " Autonomous Republic", "Autonomous Republic of ", " City", "City of "]
 reason = "The districts and the cities beside them, with Nakhchivan as one, as it has a government of its own"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
 
@@ -302,6 +304,7 @@ iso = "BE"
 level = "4"
 kind = "region"
 count = 3
+strip = [" Region", "Region of "]
 reason = "The three regions, which have governments. The ten provinces do not cover Brussels"
 source = "https://en.wikipedia.org/wiki/Communities,_regions,_and_language_areas_of_Belgium"
 second = [
@@ -340,6 +343,7 @@ level = "5"
 join = { "BF-01" = ["BF-BAL", "BF-BAN", "BF-MOU"], "BF-02" = ["BF-COM", "BF-LER"], "BF-03" = ["BF-KAD"], "BF-04" = ["BF-BLG", "BF-KOP", "BF-KOT"], "BF-05" = ["BF-BAM", "BF-NAM", "BF-SMT"], "BF-06" = ["BF-BLK", "BF-SIS", "BF-SNG", "BF-ZIR"], "BF-07" = ["BF-BAZ", "BF-NAO", "BF-ZOU"], "BF-08" = ["BF-GOU", "BF-KMP"], "BF-09" = ["BF-HOU", "BF-KEN", "BF-TUI"], "BF-10" = ["BF-LOR", "BF-PAS", "BF-YAT", "BF-ZON"], "BF-11" = ["BF-GAN", "BF-KOW", "BF-OUB"], "BF-12" = ["BF-OUD", "BF-SEN", "BF-YAG"], "BF-13" = ["BF-BGR", "BF-IOB", "BF-NOU", "BF-PON"], "BF-xSI" = ["BF-GNA", "BF-KMD"], "BF-xSO" = ["BF-SOM"], "BF-xSR" = ["BF-KOS", "BF-NAY", "BF-SOR"], "BF-xTA" = ["BF-TAP"] }
 kind = "region"
 count = 17
+strip = [" Region", "Region of "]
 reason = "The 17 regions of July 2025, joined from their provinces, as ISO and OpenStreetMap still have the 13 before"
 source = "https://en.wikipedia.org/wiki/Regions_of_Burkina_Faso"
 second = [
@@ -352,6 +356,7 @@ iso = "BD"
 level = "4"
 kind = "division"
 count = 8
+strip = [" Division", "Division of "]
 reason = "The eight divisions, above the 64 districts"
 source = "https://en.wikipedia.org/wiki/Divisions_of_Bangladesh"
 second = [
@@ -385,6 +390,7 @@ level = "8"
 kind = "district"
 kinds = { "BS-NP" = "island" }
 count = 31
+strip = [" District", "District of "]
 reason = "The districts of the Family Islands, and New Providence, which the state governs itself"
 source = "https://en.wikipedia.org/wiki/Local_government_in_the_Bahamas"
 second = [
@@ -587,6 +593,7 @@ level = "4"
 kind = "district"
 kinds = { "BW-FR" = "city", "BW-GA" = "city", "BW-JW" = "town", "BW-LO" = "town", "BW-SP" = "town", "BW-ST" = "town" }
 count = 16
+strip = [" District", "District of ", " City", "City of ", " Town", "Town of "]
 reason = "The ten districts, and the two cities and four towns that have councils of their own"
 source = "https://en.wikipedia.org/wiki/Districts_of_Botswana"
 
@@ -640,6 +647,7 @@ level = "4"
 kind = "province"
 kinds = { "CN-BJ" = "municipality", "CN-CQ" = "municipality", "CN-SH" = "municipality", "CN-TJ" = "municipality", "CN-GX" = "autonomous region", "CN-NM" = "autonomous region", "CN-NX" = "autonomous region", "CN-XJ" = "autonomous region", "CN-XZ" = "autonomous region" }
 count = 31
+strip = [" Province", "Province of ", " Autonomous Region", "Autonomous Region of ", " Municipality", "Municipality of "]
 reason = "The provinces and what has their rank. Hong Kong, Macau and Taiwan are places of their own on the map"
 source = "https://en.wikipedia.org/wiki/Provinces_of_China"
 second = [
@@ -898,6 +906,7 @@ iso = "CV"
 level = "6"
 kind = "municipality"
 count = 22
+strip = [" Municipality", "Municipality of "]
 reason = "The 22 municipalities, the only level of local government"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Cape_Verde"
 
@@ -955,6 +964,7 @@ level = "4"
 kind = "region"
 kinds = { "CZ-10" = "capital city" }
 count = 14
+strip = [" Region", "Region of ", " Capital City", "Capital City of "]
 reason = "The 13 self-governing regions, and Prague, which has their powers"
 source = "https://en.wikipedia.org/wiki/Regions_of_the_Czech_Republic"
 second = [
@@ -1011,6 +1021,7 @@ level = "4"
 kind = "province"
 kinds = { "DO-01" = "district" }
 count = 32
+strip = [" Province", "Province of ", " District", "District of "]
 reason = "The 31 provinces and the National District"
 source = "https://en.wikipedia.org/wiki/Provinces_of_the_Dominican_Republic"
 second = [
@@ -1024,6 +1035,7 @@ level = "4"
 relations = { "DZ-x63" = 20815946 }
 kind = "province"
 count = 69
+strip = [" Province", "Province of "]
 reason = "The 69 wilayas, eleven of them from November 2025"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Algeria"
 
@@ -1116,6 +1128,7 @@ level = "4"
 kind = "autonomous community"
 kinds = { "ES-CE" = "autonomous city", "ES-ML" = "autonomous city" }
 count = 19
+strip = [" Autonomous Community", "Autonomous Community of ", " Autonomous City", "Autonomous City of "]
 reason = "The 17 autonomous communities and the two autonomous cities"
 source = "https://en.wikipedia.org/wiki/Autonomous_communities_of_Spain"
 second = [
@@ -1128,6 +1141,7 @@ iso = "EE"
 level = "6"
 kind = "county"
 count = 15
+strip = [" County", "County of ", " maakond"]
 reason = "The 15 counties, which are still the state's units, though they have had no governments since 2018"
 source = "https://en.wikipedia.org/wiki/Counties_of_Estonia"
 
@@ -1139,6 +1153,7 @@ relations = { "ET-xCE" = 16827893, "ET-xSE" = 16827894 }
 kind = "region"
 kinds = { "ET-AA" = "chartered city", "ET-DD" = "chartered city" }
 count = 14
+strip = [" Region", "Region of ", " Chartered City", "Chartered City of ", " Regional State", " Region"]
 reason = "The twelve regional states and the two chartered cities"
 source = "https://en.wikipedia.org/wiki/Regions_of_Ethiopia"
 second = [
@@ -1181,6 +1196,7 @@ level = "4"
 kind = "division"
 kinds = { "FJ-R" = "dependency" }
 count = 5
+strip = [" Division", "Division of "]
 reason = "The four divisions and Rotuma, which has a government of its own"
 source = "https://en.wikipedia.org/wiki/Local_government_in_Fiji"
 second = [
@@ -1194,6 +1210,7 @@ level = "4"
 kind = "region"
 kinds = { "FR-20R" = "territorial collectivity" }
 count = 13
+strip = [" Region", "Region of "]
 reason = "The twelve regions of the mainland, and Corsica, which has a statute of its own"
 source = "https://en.wikipedia.org/wiki/Regions_of_France"
 second = [
@@ -1451,6 +1468,7 @@ join = { "GN-B" = ["GN-BF", "GN-BK", "GN-FR", "GN-GA", "GN-KN"], "GN-D" = ["GN-C
 kind = "region"
 kinds = { "GN-C" = "special zone" }
 count = 10
+strip = [" Region", "Region of "]
 reason = "The ten regions of August 2026, joined from the prefectures of before, as ISO and OpenStreetMap have only eight"
 source = "https://en.wikipedia.org/wiki/Regions_of_Guinea"
 second = [
@@ -1464,6 +1482,7 @@ level = "4"
 kind = "region"
 kinds = { "GM-B" = "city", "GM-K" = "municipality" }
 count = 7
+strip = [" Region", "Region of ", " City", "City of ", " Municipality", "Municipality of "]
 reason = "The five regions, Banjul and Kanifing"
 source = "https://en.wikipedia.org/wiki/Subdivisions_of_the_Gambia"
 second = [
@@ -1478,6 +1497,7 @@ relations = { "GW-BS" = 1761580 }
 kind = "region"
 kinds = { "GW-BS" = "autonomous sector" }
 count = 9
+strip = [" Region", "Region of ", " Autonomous Sector", "Autonomous Sector of "]
 reason = "The eight regions and the capital"
 source = "https://en.wikipedia.org/wiki/Regions_of_Guinea-Bissau"
 
@@ -1486,6 +1506,7 @@ iso = "GQ"
 level = "4"
 kind = "province"
 count = 8
+strip = [" Province", "Province of "]
 reason = "The eight provinces, of which Djibloho is the newest"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Equatorial_Guinea"
 
@@ -1495,6 +1516,7 @@ level = "5 3"
 kind = "region"
 kinds = { "GR-69" = "autonomous monastic state" }
 count = 14
+strip = [" Region", "Region of ", " Autonomous Monastic State", "Autonomous Monastic State of "]
 reason = "The 13 regions and Mount Athos, which governs itself"
 source = "https://en.wikipedia.org/wiki/Administrative_regions_of_Greece"
 second = [
@@ -1635,6 +1657,7 @@ level = "6"
 kind = "county"
 kinds = { "HU-BU" = "capital city" }
 count = 20
+strip = [" County", "County of ", " Capital City", "Capital City of "]
 reason = "The 19 counties and Budapest"
 source = "https://en.wikipedia.org/wiki/Counties_of_Hungary"
 second = [
@@ -1751,7 +1774,7 @@ reason = "One of the borders to compare with shares 100% of it, so its size is r
 source = "https://www.naturalearthdata.com"
 
 [country.IND]
-capitals = { "IN-KA" = "Bengaluru", "IN-UK" = "Gairsain" }
+capitals = { "IN-KA" = "Bengaluru", "IN-UK" = "Dehradun", "IN-JK" = "Srinagar", "IN-LA" = "Leh", "IN-MH" = "Mumbai" }
 iso = "IN"
 level = "4"
 kind = "state"
@@ -1796,6 +1819,7 @@ iso = "IE"
 level = "6"
 kind = "county"
 count = 26
+strip = [" County", "County of "]
 reason = "The 26 counties. Councils differ in Dublin, Cork and Galway, but people know the counties"
 source = "https://en.wikipedia.org/wiki/Counties_of_Ireland"
 second = [
@@ -1840,6 +1864,7 @@ level = "4"
 relations = { "IQ-xHA" = 3826029 }
 kind = "governorate"
 count = 19
+strip = [" Governorate", "Governorate of "]
 reason = "The 19 governorates, four of them in the Kurdistan Region, which covers only a part of the country"
 source = "https://en.wikipedia.org/wiki/Governorates_of_Iraq"
 second = [
@@ -1852,6 +1877,7 @@ iso = "IS"
 level = "6"
 kind = "municipality"
 count = 61
+strip = [" Municipality", "Municipality of "]
 reason = "The municipalities, the only level below the state. The eight regions are for statistics"
 source = "https://en.wikipedia.org/wiki/Municipalities_of_Iceland"
 
@@ -1874,6 +1900,7 @@ iso = "IT"
 level = "4"
 kind = "region"
 count = 20
+strip = [" Region", "Region of "]
 reason = "The 20 regions, five of them with a special statute"
 source = "https://en.wikipedia.org/wiki/Regions_of_Italy"
 second = [
@@ -2226,6 +2253,7 @@ relations = { "KR-xJG" = 21039457 }
 kind = "province"
 kinds = { "KR-11" = "special city", "KR-xJG" = "special metropolitan city", "KR-50" = "special self-governing city", "KR-26" = "metropolitan city", "KR-27" = "metropolitan city", "KR-28" = "metropolitan city", "KR-30" = "metropolitan city", "KR-31" = "metropolitan city", "KR-42" = "special self-governing province", "KR-45" = "special self-governing province", "KR-49" = "special self-governing province" }
 count = 16
+strip = [" Province", "Province of ", " Metropolitan City", "Metropolitan City of ", " Special City", "Special City of ", " Special Metropolitan City", "Special Metropolitan City of ", " Special Self-Governing City", "Special Self-Governing City of ", " Special Self-Governing Province", "Special Self-Governing Province of "]
 reason = "The 16 divisions since Gwangju and South Jeolla became one in 2026"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_South_Korea"
 second = [
@@ -2240,6 +2268,7 @@ level = ""
 relations = { "XK-xF" = 6898087, "XK-xG" = 6898247, "XK-xI" = 6898305, "XK-xM" = 6898597, "XK-xE" = 6898457, "XK-xP" = 6900417, "XK-xZ" = 6898227 }
 kind = "district"
 count = 7
+strip = [" District", "District of "]
 reason = "The seven districts, as Kosovo's government and statistics have them. ISO has no codes for them"
 source = "https://en.wikipedia.org/wiki/Districts_of_Kosovo"
 
@@ -2333,6 +2362,7 @@ level = "4"
 relations = { "LB-xKJ" = 12903506 }
 kind = "governorate"
 count = 9
+strip = [" Governorate", "Governorate of "]
 reason = "The nine governorates, with Keserwan-Jbeil, whose first governor came in 2020"
 source = "https://en.wikipedia.org/wiki/Governorates_of_Lebanon"
 second = [
@@ -2359,6 +2389,7 @@ iso = "LY"
 level = "4"
 kind = "district"
 count = 22
+strip = [" District", "District of "]
 reason = "The 22 districts of 2007, the last division that covers the country"
 source = "https://en.wikipedia.org/wiki/Districts_of_Libya"
 second = [
@@ -2376,6 +2407,7 @@ iso = "LK"
 level = "4"
 kind = "province"
 count = 9
+strip = [" Province", "Province of "]
 reason = "The nine provinces, which have councils"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Sri_Lanka"
 
@@ -2401,6 +2433,7 @@ iso = "LT"
 level = "4"
 kind = "county"
 count = 10
+strip = [" County", "County of ", " county"]
 reason = "The ten counties are still the higher units, though they have had no governments since 2010. The 60 municipalities are below them"
 source = "https://en.wikipedia.org/wiki/Counties_of_Lithuania"
 
@@ -2535,6 +2568,7 @@ iso = "MA"
 level = "4"
 kind = "region"
 count = 11
+strip = [" Region", "Region of "]
 reason = "The regions of 2015, as far as they are outside Western Sahara, which is a place of its own on the map"
 source = "https://en.wikipedia.org/wiki/Regions_of_Morocco"
 
@@ -2606,6 +2640,7 @@ level = ""
 relations = { "MG-xAB" = 18135279, "MG-xAL" = 3204238, "MG-xAM" = 3204231, "MG-xAG" = 6951165, "MG-xAJ" = 3204230, "MG-xAD" = 6951223, "MG-xAY" = 5559852, "MG-xAF" = 6951222, "MG-xAA" = 6951283, "MG-xAT" = 3204237, "MG-xBE" = 6951071, "MG-xBO" = 6951070, "MG-xBG" = 6951166, "MG-xDI" = 3203755, "MG-xFI" = 17304873, "MG-xHM" = 6951284, "MG-xIH" = 3204232, "MG-xIT" = 6951167, "MG-xML" = 3204233, "MG-xMN" = 3204234, "MG-xSA" = 3203756, "MG-xSO" = 3247287, "MG-xVK" = 3204236, "MG-xVV" = 6951285 }
 kind = "region"
 count = 24
+strip = [" Region", "Region of "]
 reason = "The 24 regions. The six provinces above them, which ISO lists, have no governments"
 source = "https://en.wikipedia.org/wiki/Regions_of_Madagascar"
 
@@ -2959,6 +2994,7 @@ level = "4"
 kind = "region"
 kinds = { "ML-BKO" = "district" }
 count = 20
+strip = [" Region", "Region of ", " District", "District of "]
 reason = "The 19 regions of the law of 2023, and Bamako"
 source = "https://en.wikipedia.org/wiki/Regions_of_Mali"
 second = [
@@ -3143,16 +3179,23 @@ source = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b1165
 iso = "MU"
 level = "3 4"
 kind = "district"
-kinds = { "MU-RO" = "autonomous island", "MU-AG" = "dependency", "MU-CC" = "dependency" }
-count = 12
+kinds = { "MU-RO" = "autonomous island", "MU-AG" = "dependency" }
+count = 11
+strip = [" District", "District of ", " Autonomous Island", "Autonomous Island of "]
 reason = "The nine districts of the main island, Rodrigues, and the outer islands"
 source = "https://en.wikipedia.org/wiki/Districts_of_Mauritius"
+
+[[country.MUS.drop]]
+code = "MU-CC"
+reason = "Its islets are too small for the map"
+source = "https://en.wikipedia.org/wiki/Cargados_Carajos"
 
 [country.MWI]
 iso = "MW"
 level = "4"
 kind = "district"
 count = 28
+strip = [" District", "District of "]
 reason = "The 28 districts. The three regions above them have no governments"
 source = "https://en.wikipedia.org/wiki/Districts_of_Malawi"
 
@@ -3311,6 +3354,7 @@ iso = "NL"
 level = "4"
 kind = "province"
 count = 12
+strip = [" Province", "Province of "]
 reason = "The twelve provinces. The Caribbean Netherlands are places of their own on the map"
 source = "https://en.wikipedia.org/wiki/Provinces_of_the_Netherlands"
 second = [
@@ -3538,12 +3582,14 @@ reason = "Its area fits its article, and together with PA-1 it shares 96.9% of o
 source = "https://en.wikipedia.org/wiki/Naso_Tjër_Di_Comarca"
 
 [country.PER]
+names = { "PE-LMA" = "Lima Province" }
 iso = "PE"
 level = "4"
 relations = { "PE-LMA" = 1944670 }
 kind = "department"
 kinds = { "PE-CAL" = "constitutional province", "PE-LMA" = "province" }
 count = 26
+strip = [" Department", "Department of ", " Constitutional Province", "Constitutional Province of ", " Province", "Province of "]
 reason = "The 24 departments, Callao and the province of Lima, which belongs to no region"
 source = "https://en.wikipedia.org/wiki/Regions_of_Peru"
 second = [
@@ -3558,6 +3604,7 @@ relations = { "PH-00" = 147488 }
 kind = "province"
 kinds = { "PH-00" = "region" }
 count = 83
+strip = [" Province", "Province of ", " Region", "Region of "]
 reason = "The 82 provinces and Metro Manila, which belongs to none. The 18 regions have no governments, except Bangsamoro"
 source = "https://en.wikipedia.org/wiki/Provinces_of_the_Philippines"
 second = [
@@ -3625,6 +3672,7 @@ relations = { "PT-20" = 1629146, "PT-30" = 1629145 }
 kind = "district"
 kinds = { "PT-20" = "autonomous region", "PT-30" = "autonomous region" }
 count = 20
+strip = [" District", "District of ", " Autonomous Region", "Autonomous Region of "]
 reason = "The 18 districts and the two autonomous regions. The planned regions of the mainland were never made"
 source = "https://en.wikipedia.org/wiki/Districts_of_Portugal"
 second = [
@@ -3660,6 +3708,7 @@ level = ""
 relations = { "PS-QQA" = 4733524, "PS-RBH" = 4733525, "PS-TKM" = 4733528, "PS-NBS" = 4733523, "PS-RFH" = 4731201, "PS-NGZ" = 4731200, "PS-BTH" = 4733518, "PS-HBN" = 4733519, "PS-JRH" = 4733521, "PS-JEN" = 4733520, "PS-TBS" = 4733527, "PS-KYS" = 4731199, "PS-JEM" = 4733522, "PS-DEB" = 4731198, "PS-GZA" = 3935814, "PS-SLT" = 4733526 }
 kind = "governorate"
 count = 16
+strip = [" Governorate", "Governorate of "]
 reason = "The 16 governorates of the Palestinian Authority, in the West Bank and Gaza"
 source = "https://en.wikipedia.org/wiki/Governorates_of_Palestine"
 second = [
@@ -3882,6 +3931,7 @@ level = "6"
 kind = "district"
 kinds = { "RS-00" = "city" }
 count = 25
+strip = [" District", "District of ", " City", "City of "]
 reason = "The 24 districts of the state administration and Belgrade, the highest level that covers the country. Kosovo is a place of its own on the map"
 source = "https://en.wikipedia.org/wiki/Administrative_districts_of_Serbia"
 
@@ -3904,6 +3954,7 @@ level = "6 4"
 kind = "district"
 kinds = { "ST-P" = "autonomous region" }
 count = 7
+strip = [" District", "District of ", " Autonomous Region", "Autonomous Region of "]
 reason = "The six districts of São Tomé, and Príncipe, which governs itself"
 source = "https://en.wikipedia.org/wiki/Districts_of_São_Tomé_and_Príncipe"
 
@@ -4104,6 +4155,7 @@ level = "4"
 kind = "province"
 kinds = { "TH-10" = "special administrative area" }
 count = 77
+strip = [" Province", "Province of ", " Special Administrative Area", "Special Administrative Area of "]
 reason = "The 76 provinces and Bangkok"
 source = "https://en.wikipedia.org/wiki/Provinces_of_Thailand"
 
@@ -4137,6 +4189,7 @@ level = "4"
 relations = { "TL-xAT" = 12363798 }
 kind = "municipality"
 count = 14
+strip = [" Municipality", "Municipality of "]
 reason = "The 14 municipalities, with Atauro, which left Dili in 2022"
 source = "https://en.wikipedia.org/wiki/Municipalities_of_Timor-Leste"
 
@@ -4182,10 +4235,15 @@ iso = "TW"
 level = "4"
 kind = "county"
 kinds = { "TW-CYI" = "city", "TW-HSZ" = "city", "TW-KEE" = "city", "TW-KHH" = "special municipality", "TW-NWT" = "special municipality", "TW-TAO" = "special municipality", "TW-TNN" = "special municipality", "TW-TPE" = "special municipality", "TW-TXG" = "special municipality" }
-count = 22
+count = 21
 strip = [" County", "County of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TW"
+
+[[country.TWN.drop]]
+code = "TW-LIE"
+reason = "The Matsu Islands are too small for the map"
+source = "https://en.wikipedia.org/wiki/Matsu_Islands"
 
 [country.TZA]
 iso = "TZ"
@@ -4207,6 +4265,7 @@ relations = { "UG-204" = 3498111, "UG-xTE" = 3501793 }
 kind = "district"
 kinds = { "UG-102" = "capital city" }
 count = 136
+strip = [" District", "District of ", " Capital City", "Capital City of "]
 reason = "The 135 districts and Kampala. The cities beside them are parts of districts here"
 source = "https://en.wikipedia.org/wiki/Districts_of_Uganda"
 
@@ -4259,6 +4318,7 @@ level = "4"
 kind = "state"
 kinds = { "US-DC" = "federal district" }
 count = 51
+strip = [" State", "State of ", " Federal District", "Federal District of "]
 reason = "The 50 states and the District of Columbia"
 source = "https://en.wikipedia.org/wiki/U.S._state"
 second = [
@@ -4298,6 +4358,7 @@ relations = { "UZ-QR" = 196241 }
 kind = "region"
 kinds = { "UZ-QR" = "autonomous republic", "UZ-TK" = "city" }
 count = 14
+strip = [" Region", "Region of ", " Autonomous Republic", "Autonomous Republic of ", " City", "City of "]
 reason = "The twelve regions, Karakalpakstan and Tashkent"
 source = "https://en.wikipedia.org/wiki/Regions_of_Uzbekistan"
 

@@ -567,6 +567,18 @@ source = "https://example.org/tiny"
     }
 
     #[test]
+    fn the_bundled_file_has_what_the_list_says() {
+        let bytes = std::fs::read(crate::repo().join("assets/subdivisions.ecu")).unwrap();
+        let index = atlas_core::subdivisions::index(&bytes).unwrap();
+        let list = real_list();
+        assert!(list.snapshot.starts_with(&index.date));
+        for entry in &index.entries {
+            let expected = list.country.get(&entry.place).map_or(0, |c| c.count);
+            assert_eq!(entry.units as usize, expected, "{}", entry.place);
+        }
+    }
+
+    #[test]
     fn the_list_can_name_the_wikidata_item() {
         let mut country = read_list(GOOD).unwrap().country.remove("AAA").unwrap();
         country.wikidata.insert("AA-1".into(), "Q7".into());
