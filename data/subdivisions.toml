@@ -45,6 +45,16 @@ places = [
 reason = "A territory of another state, or in free association with one, for whose divisions ISO 3166-2 has no codes"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2"
 
+[[none]]
+places = ["MCO", "KNA", "SGP", "TUV", "MDV", "SYC", "KIR", "MHL"]
+reason = "Under 1,000 km², and the sources do not have the same units"
+source = "https://en.wikipedia.org/wiki/List_of_administrative_divisions_by_country"
+
+[[none]]
+places = ["UMI"]
+reason = "Nine islands far apart, on which nobody lives, or only staff"
+source = "https://en.wikipedia.org/wiki/United_States_Minor_Outlying_Islands"
+
 [country.AFG]
 iso = "AF"
 level = "4"
@@ -220,6 +230,73 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AUT/ADM1/geoBoundaries-AUT-ADM1.geojson", sha256 = "53863a92b1ecbb9b9e7f16e5a627d964e021529764200fceee7824a651bbe805" },
 ]
 
+[country.AZE]
+iso = "AZ"
+level = "4 6"
+relations = { "AZ-BA" = 2415335 }
+kind = "district"
+kinds = { "AZ-NX" = "autonomous republic", "AZ-BA" = "city", "AZ-GA" = "city", "AZ-LA" = "city", "AZ-MI" = "city", "AZ-NA" = "city", "AZ-SA" = "city", "AZ-SM" = "city", "AZ-SR" = "city", "AZ-XA" = "city", "AZ-YE" = "city" }
+count = 71
+reason = "The districts and the cities beside them, with Nakhchivan as one, as it has a government of its own"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-BAB"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-CUL"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-KAN"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-NV"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-ORD"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-SAD"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-SAH"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-SAR"
+reason = "Inside Nakhchivan, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[[country.AZE.drop]]
+code = "AZ-GAR"
+reason = "A raion of the city of Baku, which is shown whole"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Azerbaijan"
+
+[country.BEL]
+iso = "BE"
+level = "4"
+kind = "region"
+count = 3
+reason = "The three regions, which have governments. The ten provinces do not cover Brussels"
+source = "https://en.wikipedia.org/wiki/Communities,_regions,_and_language_areas_of_Belgium"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BEL/ADM1/geoBoundaries-BEL-ADM1.geojson", sha256 = "4ac06c7d455f317e739045f7d1de1275e81530853634cee72851e17769b6dbe3" },
+]
+
 [country.BEN]
 capitals = { "BJ-KO" = "Aplahoué" }
 iso = "BJ"
@@ -244,6 +321,34 @@ sha256 = "9e37da6cd504d6d5e66a8caf7651cd858cebf6fa16a77fa491956483512f0580"
 strip = [" Special municipality", "Special municipality of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BQ"
+
+[country.BFA]
+capitals = { "BF-xSI" = "Bogandé", "BF-xSR" = "Tougan" }
+names = { "BF-01" = "Bankui", "BF-02" = "Tannounyan", "BF-03" = "Kadiogo", "BF-04" = "Nakambé", "BF-05" = "Kuilsé", "BF-06" = "Nando", "BF-07" = "Nazinon", "BF-08" = "Goulmou", "BF-09" = "Guiriko", "BF-10" = "Yaadga", "BF-11" = "Oubri", "BF-12" = "Liptako", "BF-13" = "Djôrô", "BF-xSI" = "Sirba", "BF-xSO" = "Soum", "BF-xSR" = "Sourou", "BF-xTA" = "Tapoa" }
+wikidata = { "BF-01" = "Q527093", "BF-02" = "Q850043", "BF-03" = "Q515655", "BF-04" = "Q543006", "BF-05" = "Q850064", "BF-06" = "Q850075", "BF-07" = "Q853405", "BF-08" = "Q850088", "BF-09" = "Q845303", "BF-10" = "Q502320", "BF-11" = "Q862606", "BF-12" = "Q665514", "BF-13" = "Q429149", "BF-xTA" = "Q621983", "BF-xSO" = "Q385973" }
+iso = "BF"
+level = "5"
+join = { "BF-01" = ["BF-BAL", "BF-BAN", "BF-MOU"], "BF-02" = ["BF-COM", "BF-LER"], "BF-03" = ["BF-KAD"], "BF-04" = ["BF-BLG", "BF-KOP", "BF-KOT"], "BF-05" = ["BF-BAM", "BF-NAM", "BF-SMT"], "BF-06" = ["BF-BLK", "BF-SIS", "BF-SNG", "BF-ZIR"], "BF-07" = ["BF-BAZ", "BF-NAO", "BF-ZOU"], "BF-08" = ["BF-GOU", "BF-KMP"], "BF-09" = ["BF-HOU", "BF-KEN", "BF-TUI"], "BF-10" = ["BF-LOR", "BF-PAS", "BF-YAT", "BF-ZON"], "BF-11" = ["BF-GAN", "BF-KOW", "BF-OUB"], "BF-12" = ["BF-OUD", "BF-SEN", "BF-YAG"], "BF-13" = ["BF-BGR", "BF-IOB", "BF-NOU", "BF-PON"], "BF-xSI" = ["BF-GNA", "BF-KMD"], "BF-xSO" = ["BF-SOM"], "BF-xSR" = ["BF-KOS", "BF-NAY", "BF-SOR"], "BF-xTA" = ["BF-TAP"] }
+kind = "region"
+count = 17
+reason = "The 17 regions of July 2025, joined from their provinces, as ISO and OpenStreetMap still have the 13 before"
+source = "https://en.wikipedia.org/wiki/Regions_of_Burkina_Faso"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BFA/ADM1/geoBoundaries-BFA-ADM1.geojson", sha256 = "39b23711d5c1eec91dcc5ae84c3ffe5027cf8df3ff0891994ed299578d995d25" },
+]
+
+[country.BGD]
+iso = "BD"
+level = "4"
+kind = "division"
+count = 8
+reason = "The eight divisions, above the 64 districts"
+source = "https://en.wikipedia.org/wiki/Divisions_of_Bangladesh"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGD/ADM1/geoBoundaries-BGD-ADM1.geojson", sha256 = "7cf6ca22a65661c583fd51d1d8f3f8df8067664cae1c19f4da64d8764bdcf382" },
+]
 
 [country.BGR]
 iso = "BG"
@@ -274,6 +379,19 @@ sha256 = "18eb72f029e37a9b6e3e66972015d4e67c2caf4e58f1fdd3663dda2166cb94eb"
 strip = [" Governorate", "Governorate of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:BH"
+
+[country.BHS]
+iso = "BS"
+level = "8"
+kind = "district"
+kinds = { "BS-NP" = "island" }
+count = 32
+reason = "The 31 districts of the Family Islands, and New Providence, which the state governs itself"
+source = "https://en.wikipedia.org/wiki/Local_government_in_the_Bahamas"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BHS/ADM1/geoBoundaries-BHS-ADM1.geojson", sha256 = "e569e9d35c8d3cf61794cc756b08dedcbb3368ec21923bcb8cdd7bd71eb1518e" },
+]
 
 [country.BIH]
 iso = "BA"
@@ -438,6 +556,15 @@ amount = 15.2
 reason = "The number of its article fits: 1,878 km²"
 source = "https://en.wikipedia.org/wiki/Samdrup_Jongkhar_District"
 
+[country.BWA]
+iso = "BW"
+level = "4"
+kind = "district"
+kinds = { "BW-FR" = "city", "BW-GA" = "city", "BW-JW" = "town", "BW-LO" = "town", "BW-SP" = "town", "BW-ST" = "town" }
+count = 16
+reason = "The ten districts, and the two cities and four towns that have councils of their own"
+source = "https://en.wikipedia.org/wiki/Districts_of_Botswana"
+
 [country.CAN]
 iso = "CA"
 level = "4"
@@ -480,6 +607,19 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:CL"
 second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CHL/ADM1/geoBoundaries-CHL-ADM1.geojson", sha256 = "3efdc2c6ba101623c670adc5f98837e8d1d5eb3bd92505f4ea62a60929f178ce" },
+]
+
+[country.CHN]
+iso = "CN"
+level = "4"
+kind = "province"
+kinds = { "CN-BJ" = "municipality", "CN-CQ" = "municipality", "CN-SH" = "municipality", "CN-TJ" = "municipality", "CN-GX" = "autonomous region", "CN-NM" = "autonomous region", "CN-NX" = "autonomous region", "CN-XJ" = "autonomous region", "CN-XZ" = "autonomous region" }
+count = 31
+reason = "The provinces and what has their rank. Hong Kong, Macau and Taiwan are places of their own on the map"
+source = "https://en.wikipedia.org/wiki/Provinces_of_China"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CHN/ADM1/geoBoundaries-CHN-ADM1.geojson", sha256 = "db0a9a5cc036a9edd285b48f2faa27bf2b55eb7c2802774f96642c8909e27033" },
 ]
 
 [country.CIV]
@@ -581,6 +721,14 @@ amount = 27.2
 reason = "The number of its article fits: 211 km²"
 source = "https://en.wikipedia.org/wiki/Mohéli"
 
+[country.CPV]
+iso = "CV"
+level = "6"
+kind = "municipality"
+count = 22
+reason = "The 22 municipalities, the only level of local government"
+source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Cape_Verde"
+
 [country.CRI]
 iso = "CR"
 level = "4"
@@ -618,6 +766,19 @@ sha256 = "b10f4c0faef7d3519af87eb46335b42a44737c84d99e343722852593525ff89f"
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:CY"
+
+[country.CZE]
+iso = "CZ"
+level = "4"
+kind = "region"
+kinds = { "CZ-10" = "capital city" }
+count = 14
+reason = "The 13 self-governing regions, and Prague, which has their powers"
+source = "https://en.wikipedia.org/wiki/Regions_of_the_Czech_Republic"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/CZE/ADM1/geoBoundaries-CZE-ADM1.geojson", sha256 = "a18d9c300d6c27de9f09d8ad897581c6ad9cf59a9e8f422e3c861b7db421ccf4" },
+]
 
 [country.DEU]
 iso = "DE"
@@ -676,6 +837,19 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DNK/ADM1/geoBoundaries-DNK-ADM1.geojson", sha256 = "207e170205eb3fc9708d3b843e58ea16ec103cbf83eb27cbcc3a20fb3efb8693" },
 ]
 
+[country.DOM]
+iso = "DO"
+level = "4"
+kind = "province"
+kinds = { "DO-01" = "district" }
+count = 32
+reason = "The 31 provinces and the National District"
+source = "https://en.wikipedia.org/wiki/Provinces_of_the_Dominican_Republic"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/DOM/ADM1/geoBoundaries-DOM-ADM1.geojson", sha256 = "2d3c789c7497339092b878083cb19cb62c9af45958d828ee71646432cc50e0ec" },
+]
+
 [country.ECU]
 iso = "EC"
 level = "4"
@@ -708,6 +882,27 @@ strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:ER"
 
+[country.ESP]
+iso = "ES"
+level = "4"
+kind = "autonomous community"
+kinds = { "ES-CE" = "autonomous city", "ES-ML" = "autonomous city" }
+count = 19
+reason = "The 17 autonomous communities and the two autonomous cities"
+source = "https://en.wikipedia.org/wiki/Autonomous_communities_of_Spain"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM1/geoBoundaries-ESP-ADM1.geojson", sha256 = "d682420db1fde26048a563fa374f24179c6b33981ebd9e5d90811547360ade92" },
+]
+
+[country.EST]
+iso = "EE"
+level = "6"
+kind = "county"
+count = 15
+reason = "The 15 counties, which are still the state's units, though they have had no governments since 2018"
+source = "https://en.wikipedia.org/wiki/Counties_of_Estonia"
+
 [country.FIN]
 iso = "FI"
 level = "4"
@@ -721,6 +916,57 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:FI"
 code = "FI-01"
 reason = "Åland is a place of its own on the map, ALA"
 source = "https://en.wikipedia.org/wiki/Åland"
+
+[country.FJI]
+iso = "FJ"
+level = "4"
+kind = "division"
+kinds = { "FJ-R" = "dependency" }
+count = 5
+reason = "The four divisions and Rotuma, which has a government of its own"
+source = "https://en.wikipedia.org/wiki/Local_government_in_Fiji"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/FJI/ADM1/geoBoundaries-FJI-ADM1.geojson", sha256 = "74192e4ddca7874fe091785e8173b501f1bfdbefd4a5c7fdd5500d0fcff06503" },
+]
+
+[country.FRA]
+iso = "FR"
+level = "4"
+kind = "region"
+kinds = { "FR-20R" = "territorial collectivity" }
+count = 13
+reason = "The twelve regions of the mainland, and Corsica, which has a statute of its own"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/FRA/ADM1/geoBoundaries-FRA-ADM1.geojson", sha256 = "8c060bc81ac20e4f185a78f7d7c56ea4b4b7bfc06c9a547f1d675666befc0b09" },
+]
+
+[[country.FRA.drop]]
+code = "FR-971"
+reason = "Overseas, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
+
+[[country.FRA.drop]]
+code = "FR-972"
+reason = "Overseas, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
+
+[[country.FRA.drop]]
+code = "FR-976"
+reason = "Overseas, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
+
+[[country.FRA.drop]]
+code = "FR-GF"
+reason = "Overseas, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
+
+[[country.FRA.drop]]
+code = "FR-RE"
+reason = "Overseas, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_France"
 
 [country.FSM]
 iso = "FM"
@@ -782,6 +1028,67 @@ count = 16
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:GH"
+
+[country.GIN]
+names = { "GN-C" = "Conakry", "GN-B" = "Boké", "GN-D" = "Kindia", "GN-F" = "Faranah", "GN-K" = "Kankan", "GN-L" = "Labé", "GN-M" = "Mamou", "GN-N" = "Nzérékoré", "GN-xBE" = "Beyla", "GN-xSI" = "Siguiri" }
+wikidata = { "GN-B" = "Q862611", "GN-D" = "Q868520", "GN-F" = "Q870166", "GN-K" = "Q870191", "GN-L" = "Q868515", "GN-M" = "Q1043650", "GN-N" = "Q870146", "GN-xBE" = "Q141158703", "GN-xSI" = "" }
+iso = "GN"
+level = "6"
+relations = { "GN-C" = 3731500 }
+join = { "GN-B" = ["GN-BF", "GN-BK", "GN-FR", "GN-GA", "GN-KN"], "GN-D" = ["GN-CO", "GN-DU", "GN-FO", "GN-KD", "GN-TE"], "GN-F" = ["GN-DB", "GN-DI", "GN-FA", "GN-KS"], "GN-K" = ["GN-KA", "GN-KE", "GN-KO", "GN-MD"], "GN-L" = ["GN-KB", "GN-LA", "GN-LE", "GN-ML", "GN-TO"], "GN-M" = ["GN-DL", "GN-MM", "GN-PI"], "GN-N" = ["GN-GU", "GN-LO", "GN-MC", "GN-NZ", "GN-YO"], "GN-xBE" = ["GN-BE"], "GN-xSI" = ["GN-SI"] }
+kind = "region"
+kinds = { "GN-C" = "special zone" }
+count = 10
+reason = "The ten regions of August 2026, joined from the prefectures of before, as ISO and OpenStreetMap have only eight"
+source = "https://en.wikipedia.org/wiki/Regions_of_Guinea"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GIN/ADM1/geoBoundaries-GIN-ADM1.geojson", sha256 = "2d1fc25cd8efb09223b1ef3f7e49ce981b17caa6cf2d27592749f5469528c061" },
+]
+
+[country.GMB]
+iso = "GM"
+level = "4"
+kind = "region"
+kinds = { "GM-B" = "city", "GM-K" = "municipality" }
+count = 7
+reason = "The five regions, Banjul and Kanifing"
+source = "https://en.wikipedia.org/wiki/Subdivisions_of_the_Gambia"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GMB/ADM1/geoBoundaries-GMB-ADM1.geojson", sha256 = "67eb220b7a5f33a68d6526d39fd4da910a4331014012f33adf3e98df0f7bd545" },
+]
+
+[country.GNB]
+iso = "GW"
+level = "4"
+relations = { "GW-BS" = 1761580 }
+kind = "region"
+kinds = { "GW-BS" = "autonomous sector" }
+count = 9
+reason = "The eight regions and the capital"
+source = "https://en.wikipedia.org/wiki/Regions_of_Guinea-Bissau"
+
+[country.GNQ]
+iso = "GQ"
+level = "4"
+kind = "province"
+count = 8
+reason = "The eight provinces, of which Djibloho is the newest"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Equatorial_Guinea"
+
+[country.GRC]
+iso = "GR"
+level = "5 3"
+kind = "region"
+kinds = { "GR-69" = "autonomous monastic state" }
+count = 14
+reason = "The 13 regions and Mount Athos, which governs itself"
+source = "https://en.wikipedia.org/wiki/Administrative_regions_of_Greece"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GRC/ADM1/geoBoundaries-GRC-ADM1.geojson", sha256 = "0e7eca06dc79f4eaa74d8879849f2d77979531cfe41fdaef1888ee03e5e05c69" },
+]
 
 [country.GRD]
 iso = "GD"
@@ -851,6 +1158,19 @@ count = 10
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:HT"
+
+[country.HUN]
+iso = "HU"
+level = "6"
+kind = "county"
+kinds = { "HU-BU" = "capital city" }
+count = 20
+reason = "The 19 counties and Budapest"
+source = "https://en.wikipedia.org/wiki/Counties_of_Hungary"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/HUN/ADM1/geoBoundaries-HUN-ADM1.geojson", sha256 = "e86109d2cef4473134d0f5742d1d78bfd77879ec2e9d358b84e11679396c0f93" },
+]
 
 [country.IDN]
 # Those that the articles about the provinces name. Others are former seats or the largest city.
@@ -960,6 +1280,18 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM1/geoBoundaries-IND-ADM1.geojson", sha256 = "dd6318049544f0d13df2c66a53698e98be4f8b08c13916cce31933cf08dd4c40" },
 ]
 
+[country.IRL]
+iso = "IE"
+level = "6"
+kind = "county"
+count = 26
+reason = "The 26 counties. Councils differ in Dublin, Cork and Galway, but people know the counties"
+source = "https://en.wikipedia.org/wiki/Counties_of_Ireland"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IRL/ADM1/geoBoundaries-IRL-ADM1.geojson", sha256 = "8c05c1d08224daad7ab15800384e1a43e03af403a864c2dd37c8c13ddb232fd3" },
+]
+
 [country.IRN]
 iso = "IR"
 level = "4"
@@ -968,6 +1300,14 @@ count = 31
 strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:IR"
+
+[country.ISL]
+iso = "IS"
+level = "6"
+kind = "municipality"
+count = 61
+reason = "The municipalities, the only level below the state. The eight regions are for statistics"
+source = "https://en.wikipedia.org/wiki/Municipalities_of_Iceland"
 
 [country.ISR]
 iso = "IL"
@@ -980,6 +1320,18 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:IL"
 second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ISR/ADM1/geoBoundaries-ISR-ADM1.geojson", sha256 = "cab8595674982f011bd4687d7bdd91202d7608ac9f57a62c5480f2d81326ce21" },
+]
+
+[country.ITA]
+iso = "IT"
+level = "4"
+kind = "region"
+count = 20
+reason = "The 20 regions, five of them with a special statute"
+source = "https://en.wikipedia.org/wiki/Regions_of_Italy"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ITA/ADM1/geoBoundaries-ITA-ADM1.geojson", sha256 = "b312af664de053d9b579513d8d9e2f379cca77887255434ef1001b3cfd16a7ef" },
 ]
 
 [country.JAM]
@@ -1056,6 +1408,16 @@ strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:KH"
 
+[country.KOS]
+names = { "XK-xF" = "Ferizaj", "XK-xG" = "Gjakova", "XK-xI" = "Gjilan", "XK-xM" = "Mitrovica", "XK-xE" = "Peja", "XK-xP" = "Pristina", "XK-xZ" = "Prizren" }
+iso = "XK"
+level = ""
+relations = { "XK-xF" = 6898087, "XK-xG" = 6898247, "XK-xI" = 6898305, "XK-xM" = 6898597, "XK-xE" = 6898457, "XK-xP" = 6900417, "XK-xZ" = 6898227 }
+kind = "district"
+count = 7
+reason = "The seven districts, as Kosovo's government and statistics have them. ISO has no codes for them"
+source = "https://en.wikipedia.org/wiki/Districts_of_Kosovo"
+
 [country.KWT]
 iso = "KW"
 level = "4"
@@ -1088,6 +1450,23 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBR/ADM1/geoBoundaries-LBR-ADM1.geojson", sha256 = "9df61072eeea3c3ae28ee8e0918d737a5545193cf30150aa14c625d9316fd104" },
 ]
 
+[country.LBY]
+iso = "LY"
+level = "4"
+kind = "district"
+count = 22
+reason = "The 22 districts of 2007, the last division that covers the country"
+source = "https://en.wikipedia.org/wiki/Districts_of_Libya"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LBY/ADM1/geoBoundaries-LBY-ADM1.geojson", sha256 = "b73d7bfba01d3b048c31f87821abf920e1978c4f3d2fb028544aee649ef37b0a" },
+]
+
+[[country.LBY.drop]]
+code = "LY-SU"
+reason = "A municipality, inside the district of Zawiya"
+source = "https://en.wikipedia.org/wiki/Districts_of_Libya"
+
 [country.LCA]
 iso = "LC"
 level = "4"
@@ -1110,6 +1489,14 @@ strip = [" Commune", "Commune of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:LI"
 
+[country.LKA]
+iso = "LK"
+level = "4"
+kind = "province"
+count = 9
+reason = "The nine provinces, which have councils"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Sri_Lanka"
+
 [country.LSO]
 iso = "LS"
 level = "5"
@@ -1118,6 +1505,14 @@ count = 10
 strip = [" District", "District of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:LS"
+
+[country.LTU]
+iso = "LT"
+level = "4"
+kind = "county"
+count = 10
+reason = "The ten counties are still the higher units, though they have had no governments since 2010. The 60 municipalities are below them"
+source = "https://en.wikipedia.org/wiki/Counties_of_Lithuania"
 
 [country.LUX]
 iso = "LU"
@@ -1160,6 +1555,19 @@ unit = "LV-111"
 reason = "Its seat is the state city Daugavpils, which is a unit of its own"
 source = "https://en.wikipedia.org/wiki/Administrative_divisions_of_Latvia"
 
+[country.MAR]
+iso = "MA"
+level = "4"
+kind = "region"
+count = 11
+reason = "The regions of 2015, as far as they are outside Western Sahara, which is a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_Morocco"
+
+[[country.MAR.drop]]
+code = "MA-12"
+reason = "All of it is in Western Sahara, a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Regions_of_Morocco"
+
 [country.MDA]
 iso = "MD"
 level = "4"
@@ -1199,6 +1607,19 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:MK"
 second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MKD/ADM1/geoBoundaries-MKD-ADM1.geojson", sha256 = "04d08b182bf3507df3c1117f0b01d0c6b89d35f50c2506397fa26c5968dbdbf4" },
+]
+
+[country.MLI]
+iso = "ML"
+level = "4"
+kind = "region"
+kinds = { "ML-BKO" = "district" }
+count = 20
+reason = "The 19 regions of the law of 2023, and Bamako"
+source = "https://en.wikipedia.org/wiki/Regions_of_Mali"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MLI/ADM1/geoBoundaries-MLI-ADM1.geojson", sha256 = "e62d3fad442a969631a7ed6ecba2d643cd1ffb674ff8f46beb0d89c8e2fd7e1e" },
 ]
 
 [country.MLT]
@@ -1270,6 +1691,23 @@ second = [
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/MRT/ADM1/geoBoundaries-MRT-ADM1.geojson", sha256 = "66753d9337644383cb0d8d27540e71f5669da86cc7ca1a8c71427322c329e7cf" },
 ]
 
+[country.MUS]
+iso = "MU"
+level = "3 4"
+kind = "district"
+kinds = { "MU-RO" = "autonomous island", "MU-AG" = "dependency", "MU-CC" = "dependency" }
+count = 12
+reason = "The nine districts of the main island, Rodrigues, and the outer islands"
+source = "https://en.wikipedia.org/wiki/Districts_of_Mauritius"
+
+[country.MWI]
+iso = "MW"
+level = "4"
+kind = "district"
+count = 28
+reason = "The 28 districts. The three regions above them have no governments"
+source = "https://en.wikipedia.org/wiki/Districts_of_Malawi"
+
 [country.MYS]
 iso = "MY"
 level = "4"
@@ -1330,6 +1768,18 @@ count = 17
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:NI"
+
+[country.NLD]
+iso = "NL"
+level = "4"
+kind = "province"
+count = 12
+reason = "The twelve provinces. The Caribbean Netherlands are places of their own on the map"
+source = "https://en.wikipedia.org/wiki/Provinces_of_the_Netherlands"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NLD/ADM1/geoBoundaries-NLD-ADM1.geojson", sha256 = "71d40b60a575796a392e9b757328dd1ed076b45c6820680a5da2d64f875c10e6" },
+]
 
 [country.NOR]
 # The seats of the councils, as the articles about the counties say.
@@ -1453,6 +1903,34 @@ strip = [" Province", "Province of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:PA"
 
+[country.PER]
+iso = "PE"
+level = "4"
+relations = { "PE-LMA" = 1944670 }
+kind = "department"
+kinds = { "PE-CAL" = "constitutional province", "PE-LMA" = "province" }
+count = 26
+reason = "The 24 departments, Callao and the province of Lima, which belongs to no region"
+source = "https://en.wikipedia.org/wiki/Regions_of_Peru"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PER/ADM1/geoBoundaries-PER-ADM1.geojson", sha256 = "979cbfd1987e676391e43b16aa00e841713a4b7ee755868d6b3d8d846d57f4e7" },
+]
+
+[country.PHL]
+iso = "PH"
+level = "4"
+relations = { "PH-00" = 147488 }
+kind = "province"
+kinds = { "PH-00" = "region" }
+count = 83
+reason = "The 82 provinces and Metro Manila, which belongs to none. The 18 regions have no governments, except Bangsamoro"
+source = "https://en.wikipedia.org/wiki/Provinces_of_the_Philippines"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PHL/ADM1/geoBoundaries-PHL-ADM1.geojson", sha256 = "e4574f752c3bd07f24ee8598ace33c23305b557358b3de2170412915adb9c8b0" },
+]
+
 [country.PLW]
 iso = "PW"
 level = "4"
@@ -1497,6 +1975,20 @@ source = "https://en.wikipedia.org/wiki/ISO_3166-2:KP"
 second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRK/ADM1/geoBoundaries-PRK-ADM1.geojson", sha256 = "b3dc2e7e1632f75ddf0560193513c06b2378d75ee4ec6fb3a1f69379c0261224" },
+]
+
+[country.PRT]
+iso = "PT"
+level = "6"
+relations = { "PT-20" = 1629146, "PT-30" = 1629145 }
+kind = "district"
+kinds = { "PT-20" = "autonomous region", "PT-30" = "autonomous region" }
+count = 20
+reason = "The 18 districts and the two autonomous regions. The planned regions of the mainland were never made"
+source = "https://en.wikipedia.org/wiki/Districts_of_Portugal"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PRT/ADM1/geoBoundaries-PRT-ADM1.geojson", sha256 = "ee89eebce842eee1cb15acc683b1f02d268700950810aece08c6598fc78f4cf8" },
 ]
 
 [country.PRY]
@@ -1663,6 +2155,15 @@ strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:SO"
 
+[country.SRB]
+iso = "RS"
+level = "6"
+kind = "district"
+kinds = { "RS-00" = "city" }
+count = 25
+reason = "The 24 districts of the state administration and Belgrade, the highest level that covers the country. Kosovo is a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/Administrative_districts_of_Serbia"
+
 [country.SSD]
 iso = "SS"
 level = "4"
@@ -1675,6 +2176,15 @@ second = [
   { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
   { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/SSD/ADM1/geoBoundaries-SSD-ADM1.geojson", sha256 = "20703f650e20337983e340c47ea7aebc523706c2af6e6855301b154746a2a530" },
 ]
+
+[country.STP]
+iso = "ST"
+level = "6 4"
+kind = "district"
+kinds = { "ST-P" = "autonomous region" }
+count = 7
+reason = "The six districts of São Tomé, and Príncipe, which governs itself"
+source = "https://en.wikipedia.org/wiki/Districts_of_São_Tomé_and_Príncipe"
 
 [country.SUR]
 iso = "SR"
@@ -1707,6 +2217,20 @@ source = "https://en.wikipedia.org/wiki/Municipalities_of_Slovenia"
 second = [
   { kind = "eurostat", url = "https://gisco-services.ec.europa.eu/distribution/v2/lau/geojson/LAU_RG_01M_2023_4326.geojson", sha256 = "c0636cb1010ea5e1c6b336c60a469af80d7919033ccfac35a4aa4bdddf100e29" },
 ]
+
+[country.SVN.quiz]
+"Mura" = ["SI-002", "SI-010", "SI-015", "SI-029", "SI-031", "SI-033", "SI-047", "SI-056", "SI-059", "SI-063", "SI-078", "SI-080", "SI-086", "SI-097", "SI-100", "SI-105", "SI-116", "SI-132", "SI-152", "SI-156", "SI-158", "SI-161", "SI-166", "SI-176", "SI-187", "SI-188", "SI-195"]
+"Drava" = ["SI-018", "SI-024", "SI-026", "SI-028", "SI-042", "SI-045", "SI-055", "SI-058", "SI-069", "SI-070", "SI-087", "SI-089", "SI-096", "SI-098", "SI-108", "SI-113", "SI-115", "SI-118", "SI-135", "SI-143", "SI-148", "SI-153", "SI-159", "SI-160", "SI-167", "SI-168", "SI-169", "SI-171", "SI-172", "SI-178", "SI-181", "SI-182", "SI-185", "SI-191", "SI-196", "SI-198", "SI-200", "SI-202", "SI-204", "SI-205", "SI-210"]
+"Carinthia" = ["SI-016", "SI-025", "SI-074", "SI-076", "SI-081", "SI-093", "SI-101", "SI-103", "SI-112", "SI-141", "SI-175", "SI-177"]
+"Savinja" = ["SI-011", "SI-030", "SI-051", "SI-057", "SI-062", "SI-067", "SI-079", "SI-083", "SI-092", "SI-106", "SI-107", "SI-114", "SI-120", "SI-124", "SI-125", "SI-126", "SI-127", "SI-133", "SI-137", "SI-139", "SI-144", "SI-151", "SI-154", "SI-155", "SI-173", "SI-174", "SI-180", "SI-184", "SI-189", "SI-190", "SI-209"]
+"Central Sava" = ["SI-034", "SI-060", "SI-129", "SI-142"]
+"Lower Sava" = ["SI-009", "SI-054", "SI-099", "SI-110", "SI-149", "SI-197"]
+"Southeast Slovenia" = ["SI-017", "SI-048", "SI-066", "SI-073", "SI-085", "SI-088", "SI-104", "SI-109", "SI-119", "SI-121", "SI-130", "SI-157", "SI-165", "SI-170", "SI-179", "SI-193", "SI-199", "SI-203", "SI-206", "SI-211", "SI-212"]
+"Littoral–Inner Carniola" = ["SI-013", "SI-038", "SI-065", "SI-091", "SI-094", "SI-150"]
+"Central Slovenia" = ["SI-005", "SI-008", "SI-020", "SI-021", "SI-022", "SI-023", "SI-032", "SI-037", "SI-039", "SI-043", "SI-061", "SI-064", "SI-068", "SI-071", "SI-072", "SI-077", "SI-123", "SI-134", "SI-138", "SI-140", "SI-162", "SI-164", "SI-186", "SI-194", "SI-208"]
+"Upper Carniola" = ["SI-003", "SI-004", "SI-012", "SI-027", "SI-041", "SI-052", "SI-053", "SI-082", "SI-095", "SI-102", "SI-117", "SI-122", "SI-131", "SI-146", "SI-147", "SI-163", "SI-192", "SI-207"]
+"Gorizia" = ["SI-001", "SI-006", "SI-007", "SI-014", "SI-036", "SI-044", "SI-046", "SI-075", "SI-084", "SI-128", "SI-136", "SI-183", "SI-201"]
+"Coastal–Karst" = ["SI-019", "SI-035", "SI-040", "SI-049", "SI-050", "SI-090", "SI-111", "SI-213"]
 
 [[country.SVN.approve]]
 check = "area"
@@ -1799,6 +2323,15 @@ count = 5
 strip = [" Region", "Region of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:TG"
+
+[country.THA]
+iso = "TH"
+level = "4"
+kind = "province"
+kinds = { "TH-10" = "special administrative area" }
+count = 77
+reason = "The 76 provinces and Bangkok"
+source = "https://en.wikipedia.org/wiki/Provinces_of_Thailand"
 
 [country.TJK]
 iso = "TJ"
@@ -1926,6 +2459,54 @@ count = 19
 strip = [" Department", "Department of "]
 reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
 source = "https://en.wikipedia.org/wiki/ISO_3166-2:UY"
+
+[country.USA]
+iso = "US"
+level = "4"
+kind = "state"
+kinds = { "US-DC" = "federal district" }
+count = 51
+reason = "The 50 states and the District of Columbia"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+second = [
+  { kind = "natural-earth", url = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson", sha256 = "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5" },
+  { kind = "geoboundaries", url = "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/USA/ADM1/geoBoundaries-USA-ADM1.geojson", sha256 = "f5d9cf7cde922cec0b6dd7e6b64be497a744497096388ff7871da46700f7df88" },
+]
+
+[[country.USA.drop]]
+code = "US-AS"
+reason = "A territory of the United States, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+
+[[country.USA.drop]]
+code = "US-GU"
+reason = "A territory of the United States, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+
+[[country.USA.drop]]
+code = "US-MP"
+reason = "A territory of the United States, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+
+[[country.USA.drop]]
+code = "US-PR"
+reason = "A territory of the United States, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+
+[[country.USA.drop]]
+code = "US-VI"
+reason = "A territory of the United States, and a place of its own on the map"
+source = "https://en.wikipedia.org/wiki/U.S._state"
+
+[country.UZB]
+iso = "UZ"
+level = "4"
+relations = { "UZ-QR" = 196241 }
+kind = "region"
+kinds = { "UZ-QR" = "autonomous republic", "UZ-TK" = "city" }
+count = 14
+reason = "The twelve regions, Karakalpakstan and Tashkent"
+source = "https://en.wikipedia.org/wiki/Regions_of_Uzbekistan"
 
 [country.VCT]
 iso = "VC"
