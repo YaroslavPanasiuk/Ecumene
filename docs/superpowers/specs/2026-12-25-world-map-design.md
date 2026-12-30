@@ -98,9 +98,12 @@ Missing facts are omitted rather than shown empty. On narrow windows the pane be
 ## Borders and naming
 
 - Internationally recognised borders are the base, always drawn on top of shading. Crimea is Ukraine.
-- UN members and observers are the reference for "recognised". Kosovo, Taiwan, Western Sahara,
-  Northern Cyprus, Abkhazia, South Ossetia, Transnistria and Somaliland get their own clickable
-  entries with their recognition status. Palestine, a UN observer state, is a normal entry. **(call)**
+- UN members and observers are the reference for "recognised". Kosovo, Taiwan and Western Sahara
+  get their own clickable entries with their recognition status. Palestine, a UN observer state, is a normal
+  entry. **(call)**
+- Changed by the owner on 2026-12-28: Abkhazia and South Ossetia are parts of Georgia, Transnistria of Moldova,
+  Northern Cyprus of Cyprus, and Somaliland of Somalia, as most states recognise. They are hatched as
+  disputes that can be clicked. The map of 1989 shows Cyprus whole for the same reason.
 - Base shapes: Natural Earth 1:10m (public domain; 258 areas, plus 99 disputed areas).
 - The newest Natural Earth release dates from 2022 and is out of date in places: it still lists Artsakh
   and Hans Island. A hand-kept corrections file in the repository adds, removes, renames, reclassifies

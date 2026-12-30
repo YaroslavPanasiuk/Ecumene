@@ -15,6 +15,7 @@ mod natural_earth;
 mod old_facts;
 mod publish;
 mod shading;
+mod subdivisions;
 mod topology;
 mod wikidata;
 mod world;
@@ -51,6 +52,8 @@ struct Sources {
     regions: Source,
     peaks: Source,
     history: Source,
+    iso_countries: Source,
+    iso_units: Source,
 }
 
 fn repo() -> &'static Path {
@@ -77,11 +80,19 @@ const USAGE: &str = "usage:
   atlas-build history --out <file>
   atlas-build descriptions
   atlas-build proposals --year <year> --topic capital|flag
+  atlas-build subdivisions --out <file>
+  atlas-build subdivisions --trial <dir> [--only <country>]...
+  atlas-build subdivisions --propose <file>
+  atlas-build subdivisions --watch <report>
 
 `geography` replaces only the seas, lakes, rivers, mountains and famous places of a file.
 `history` writes the maps of earlier years.
 `descriptions` asks Wikipedia about the states of earlier years that have no description yet.
 `proposals` prints entries for data/old_facts.toml about the states of a year that have none, to be checked.
+`subdivisions` builds the countries of data/subdivisions.toml. With --trial it writes pages with pictures and
+what their checks found, and exits with 1 if a country could not be built. With --propose it writes entries for countries
+that the list lacks and on which the sources agree, to be checked. With --watch it appends to a report what changed in
+the sources since assets/subdivisions.ecu was built.
 `monthly` writes world.ecu, manifest.json and report.md. It exits with 0 to publish, 3 to publish
 although some conflicts kept their earlier state, and 1 not to publish.";
 
@@ -171,6 +182,23 @@ fn main() -> Result<ExitCode> {
             let year = year.parse().context("the year is no number")?;
             old_facts::propose(year, option("--topic").context(USAGE)?)?;
             0
+        }
+        (Some("subdivisions"), Some(out), None, None) => {
+            subdivisions::write(Path::new(out))?;
+            0
+        }
+        (Some("subdivisions"), None, None, None) if option("--propose").is_some() => {
+            subdivisions::propose::write(Path::new(option("--propose").context(USAGE)?))?;
+            0
+        }
+        (Some("subdivisions"), None, None, None) if option("--watch").is_some() => {
+            subdivisions::watch::write(Path::new(option("--watch").context(USAGE)?))?;
+            0
+        }
+        (Some("subdivisions"), None, None, None) => {
+            let dir = option("--trial").context(USAGE)?;
+            let only: Vec<String> = options(&args, "--only").cloned().collect();
+            u8::from(!subdivisions::trial(Path::new(dir), &only)?)
         }
         _ => {
             eprintln!("{USAGE}");

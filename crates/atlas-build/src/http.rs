@@ -33,16 +33,17 @@ fn cache_file(url: &str, cache: &Path) -> PathBuf {
 /// Suits addresses whose content never changes.
 pub fn cached_get(url: &str, sha256: Option<&str>, cache: &Path) -> Result<Vec<u8>> {
     let file = cache_file(url, cache);
-    let bytes = match std::fs::read(&file) {
-        Ok(bytes) => bytes,
-        Err(_) => get(url)?,
-    };
+    let kept = std::fs::read(&file).ok();
+    let is_new = kept.is_none();
+    let bytes = kept.map_or_else(|| get(url), Ok)?;
     if let Some(expected) = sha256 {
         let found = sha256_hex(&bytes);
         ensure!(found == expected, "checksum mismatch for {url}: expected {expected}, got {found}");
     }
-    std::fs::create_dir_all(cache)?;
-    std::fs::write(&file, &bytes)?;
+    if is_new {
+        std::fs::create_dir_all(cache)?;
+        std::fs::write(&file, &bytes)?;
+    }
     Ok(bytes)
 }
 
@@ -100,6 +101,21 @@ pub fn daily(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) -
     Ok(bytes)
 }
 
+/// Keeps the result of a source that never changes. `fetch` must check it, as only what it returns is kept.
+pub fn kept(key: &str, cache: &Path, fetch: impl FnOnce() -> Result<Vec<u8>>) -> Result<Vec<u8>> {
+    let file = cache_file(key, cache);
+    if let Ok(bytes) = std::fs::read(&file) {
+        return Ok(bytes);
+    }
+    let bytes = fetch()?;
+    std::fs::create_dir_all(cache)?;
+    // In one step, so that nothing is left half written.
+    let part = file.with_extension("part");
+    std::fs::write(&part, &bytes)?;
+    std::fs::rename(&part, &file)?;
+    Ok(bytes)
+}
+
 /// Runs `f` over the items on a few threads, keeping their order.
 pub fn parallel<T: Sync, R: Send>(
     items: &[T],
@@ -139,6 +155,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_kept_file_is_not_written_again() {
+        let cache = tempfile::tempdir().unwrap();
+        let file = cache_file("https://example.org/a", cache.path());
+        std::fs::write(&file, b"abc").unwrap();
+        let mut only_read = std::fs::metadata(&file).unwrap().permissions();
+        only_read.set_readonly(true);
+        std::fs::set_permissions(&file, only_read).unwrap();
+        // Another build may be reading it.
+        assert_eq!(cached_get("https://example.org/a", None, cache.path()).unwrap(), b"abc");
+    }
+
+    #[test]
     fn work_in_parallel_keeps_its_order_and_errors() {
         let items: Vec<u64> = (0..20).collect();
         let slow_first = |n: &u64| {
@@ -150,6 +178,14 @@ mod tests {
         let fails = |n: &u64| if *n == 7 { Err(anyhow!("seven")) } else { Ok(*n) };
         assert_eq!(parallel(&items, 4, fails).unwrap_err().to_string(), "seven");
         assert!(parallel(&[], 4, slow_first).unwrap().is_empty());
+    }
+
+    #[test]
+    fn what_fails_is_not_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(kept("query", dir.path(), || Err(anyhow!("busy"))).is_err());
+        assert_eq!(kept("query", dir.path(), || Ok(b"good".to_vec())).unwrap(), b"good");
+        assert_eq!(kept("query", dir.path(), || Err(anyhow!("asked again"))).unwrap(), b"good");
     }
 
     #[test]

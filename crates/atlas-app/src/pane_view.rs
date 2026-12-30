@@ -41,6 +41,7 @@ impl Pane {
         overlay.add_overlay(&close);
         let root = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
             .child(&overlay)
             .build();
         Self { root, close, content }

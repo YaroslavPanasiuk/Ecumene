@@ -1,6 +1,6 @@
 //! Country facts from Wikidata.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -10,12 +10,17 @@ use serde::Deserialize;
 
 use crate::http;
 
+/// Its name, longitude and latitude.
+pub type Capital = (String, Option<(f64, f64)>);
+
 /// What Wikidata says about one place.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entity {
     pub facts: Facts,
     /// Where `facts.capital` is, in Equal Earth.
     pub capital_at: Option<Pt>,
+    /// All that are as good as `facts.capital`, each with its longitude and latitude.
+    pub capitals: Vec<Capital>,
     /// The flag's file name on Wikimedia Commons.
     pub flag: Option<String>,
 }
@@ -66,6 +71,114 @@ fn query(qids: &[String]) -> String {
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language \"en,mul\". }}
 }}"
     )
+}
+
+/// What Wikidata says about a part of a country.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Subdivision {
+    /// In English, or empty.
+    pub name: String,
+    /// In km², each that is stated of the whole or of its land and has not ended, the smallest first.
+    pub areas: Vec<f64>,
+    pub population: Option<u64>,
+    /// All that are equally good, each with its longitude and latitude.
+    pub capitals: Vec<Capital>,
+    pub ended: bool,
+}
+
+pub fn subdivisions(qids: &[String], cache: &Path) -> Result<HashMap<String, Subdivision>> {
+    let entities = fetch(qids, cache)?;
+    let batches: Vec<&[String]> = qids.chunks(BATCH).collect();
+    let basics = http::parallel(&batches, 3, |batch| {
+        let query = basics_query(batch);
+        parse_basics(&http::daily(&query, cache, || ask(&query))?)
+    })?;
+    Ok(join(basics.into_iter().flatten().collect(), &entities))
+}
+
+/// Those of the items that no longer exist, or have a date on which they end.
+pub fn ended(qids: &[String], cache: &Path) -> Result<HashSet<String>> {
+    let batches: Vec<&[String]> = qids.chunks(500).collect();
+    let found = http::parallel(&batches, 1, |batch| {
+        let items: Vec<String> = batch.iter().map(|id| format!("wd:{id}")).collect();
+        let items = items.join(" ");
+        let query =
+            format!("SELECT ?item ?end WHERE {{ VALUES ?item {{ {items} }} ?item wdt:P576 ?end }}");
+        parse_basics(&http::daily(&query, cache, || ask(&query))?)
+    })?;
+    Ok(found.into_iter().flatten().filter(|(_, s)| s.ended).map(|(qid, _)| qid).collect())
+}
+
+fn basics_query(qids: &[String]) -> String {
+    let items: Vec<String> = qids.iter().map(|id| format!("wd:{id}")).collect();
+    format!(
+        "SELECT ?item ?label ?end ?area WHERE {{
+  VALUES ?item {{ {} }}
+  OPTIONAL {{ ?item rdfs:label ?en FILTER(LANG(?en) = \"en\") }}
+  OPTIONAL {{ ?item rdfs:label ?any FILTER(LANG(?any) = \"mul\") }}
+  BIND(COALESCE(?en, ?any) AS ?label)
+  OPTIONAL {{ ?item wdt:P576 ?end }}
+  OPTIONAL {{
+    ?item p:P2046 ?st . ?st wikibase:rank ?rank ; psn:P2046/wikibase:quantityAmount ?area .
+    FILTER(?rank != wikibase:DeprecatedRank)
+    FILTER NOT EXISTS {{ ?st pq:P582 ?until }}
+    FILTER(NOT EXISTS {{ ?st pq:P518 ?part }} || EXISTS {{
+      ?st pq:P518/rdfs:label ?of
+      FILTER(LANG(?of) = \"en\" && STR(?of) IN (\"whole\", \"land\", \"landmass\"))
+    }})
+  }}
+}}",
+        items.join(" ")
+    )
+}
+
+#[derive(Deserialize)]
+struct Basics {
+    results: BasicRows,
+}
+
+#[derive(Deserialize)]
+struct BasicRows {
+    bindings: Vec<BasicRow>,
+}
+
+#[derive(Deserialize)]
+struct BasicRow {
+    item: Value,
+    label: Option<Value>,
+    end: Option<Value>,
+    area: Option<Value>,
+}
+
+/// Only what `basics_query` asks for.
+fn parse_basics(json: &[u8]) -> Result<HashMap<String, Subdivision>> {
+    let answer: Basics = serde_json::from_slice(json).context("reading Wikidata's answer")?;
+    let mut found: HashMap<String, Subdivision> = HashMap::new();
+    for row in answer.results.bindings {
+        let part = found.entry(id(&row.item.value).into()).or_default();
+        part.name = row.label.map(|l| l.value).unwrap_or_default();
+        part.ended |= row.end.is_some();
+        // Normalised areas are in square metres.
+        part.areas.extend(row.area.and_then(|a| a.value.parse::<f64>().ok()).map(|m2| m2 / 1e6));
+    }
+    for part in found.values_mut() {
+        part.areas.sort_by(f64::total_cmp);
+        part.areas.dedup();
+    }
+    Ok(found)
+}
+
+fn join(
+    mut basics: HashMap<String, Subdivision>,
+    entities: &HashMap<String, Entity>,
+) -> HashMap<String, Subdivision> {
+    for (qid, part) in &mut basics {
+        if let Some(entity) = entities.get(qid) {
+            part.population = entity.facts.population;
+            part.capitals = entity.capitals.clone();
+        }
+    }
+    basics
 }
 
 #[derive(Deserialize)]
@@ -191,13 +304,15 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
     };
     let mut time_zones = labels("P421");
     time_zones.sort_by_key(|z| offset_minutes(z));
-    let capital = label("P36");
     // A city may have several positions, and answers come in any order.
-    let capital_at = best("P36")
-        .into_iter()
-        .filter(|s| Some(&s.label) == capital.as_ref())
-        .filter_map(|s| s.at)
-        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let position = |name: &String| {
+        let all = best("P36").into_iter().filter(|s| s.label == *name).filter_map(|s| s.at);
+        all.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))
+    };
+    let capitals: Vec<Capital> =
+        labels("P36").into_iter().map(|c| (c.clone(), position(&c))).collect();
+    let (capital, capital_at) = capitals.first().cloned().unzip();
+    let capital_at = capital_at.flatten();
     let government = some_labels("P122", 2).join(", ");
     Entity {
         facts: Facts {
@@ -218,6 +333,7 @@ fn entity(mut properties: BTreeMap<String, Vec<Statement>>) -> Entity {
             time_zones,
         },
         capital_at: capital_at.map(|(lon, lat)| project(lon, lat)),
+        capitals,
         flag: best("P41").first().map(|s| id(&s.value).to_string()),
     }
 }
@@ -351,5 +467,52 @@ mod tests {
         assert_eq!(f.official_name.as_deref(), Some("Republic of X"));
         assert_eq!(f.time_zones, ["UTC−02:00", "UTC+03:00"]);
         assert_eq!((f.area_km2, f.tld.as_deref()), (Some(603_628.0), Some(".ua")));
+    }
+
+    #[test]
+    fn a_subdivision_has_its_label_and_whether_it_ended() {
+        let row = |id: &str, more: Value| {
+            let mut row =
+                json!({"item": {"value": format!("http://www.wikidata.org/entity/{id}")}});
+            row.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            row
+        };
+        let rows = [
+            row("Q1", json!({"label": {"value": "West"}, "area": {"value": "9000000"}})),
+            row("Q1", json!({"label": {"value": "West"}, "area": {"value": "7000000"}})),
+            row("Q2", json!({"label": {"value": "Old"}, "end": {"value": "2025-07-01T00:00:00Z"}})),
+            row("Q3", json!({})),
+        ];
+        let json = json!({"results": {"bindings": rows}}).to_string();
+        let facts = Facts { area_km2: Some(5.0), capital: Some("C".into()), ..Facts::default() };
+        let capitals = vec![("C".into(), Some((30.5, 50.4)))];
+        let entity = Entity { facts, capitals, ..Entity::default() };
+        let found =
+            join(parse_basics(json.as_bytes()).unwrap(), &[("Q1".to_string(), entity)].into());
+        let (lon, lat) = found["Q1"].capitals[0].1.unwrap();
+        assert!((lon - 30.5).abs() < 1e-3 && (lat - 50.4).abs() < 1e-3);
+        assert_eq!((found["Q1"].name.as_str(), &found["Q1"].areas[..]), ("West", &[7.0, 9.0][..]));
+        assert_eq!(["Q1", "Q2", "Q3"].map(|id| found[id].ended), [false, true, false]);
+        assert_eq!(found["Q3"].name, "");
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn areas_of_the_whole_and_the_land_are_asked_for() {
+        // Østfold also has areas of its forests, its sea and more.
+        let query = basics_query(&["Q50614".into()]);
+        let areas = &parse_basics(&ask(&query).unwrap()).unwrap()["Q50614"].areas;
+        assert!(areas.iter().any(|a| (4100.0..4300.0).contains(a)), "the land: {areas:?}");
+        assert!(areas.iter().all(|a| *a > 4000.0), "no forest: {areas:?}");
+    }
+
+    #[test]
+    #[ignore = "needs the network"]
+    fn areas_from_before_a_reform_do_not_count() {
+        // Gia Lai had 15,510 km² until it was merged with another province in 2025.
+        let query = basics_query(&["Q36662".into()]);
+        let areas = &parse_basics(&ask(&query).unwrap()).unwrap()["Q36662"].areas;
+        assert!(areas.iter().any(|a| (21_000.0..22_000.0).contains(a)), "{areas:?}");
+        assert!(areas.iter().all(|a| *a > 20_000.0), "{areas:?}");
     }
 }

@@ -14,12 +14,15 @@ use crate::APP_ID;
 
 pub const PROJECTION: &str = "projection";
 pub const MODE: &str = "mode";
-/// The last year that was chosen in History.
+/// Whether Explore shows an old map.
+pub const HISTORY: &str = "history";
+/// The last year that was chosen on the timeline.
 pub const YEAR: &str = "history-year";
 pub const LIST: &str = "country-list";
 pub const SOUNDS: &str = "game-sounds";
+const PLAYED: &str = "played-games";
 
-/// What History shows at first.
+/// The old map that is shown at first.
 const FIRST_YEAR: i32 = 1914;
 
 /// The most that a game can have.
@@ -58,22 +61,19 @@ pub fn list(settings: &gio::Settings) -> CountryList {
 /// What the window is used for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// Today's map.
+    /// The map of today or of an earlier year.
     Explore,
-    /// The maps of earlier years.
-    History,
     /// Games, beside today's map.
     Learn,
 }
 
 impl Mode {
-    pub const ALL: [Self; 3] = [Self::Explore, Self::History, Self::Learn];
+    pub const ALL: [Self; 2] = [Self::Explore, Self::Learn];
 
     /// The name used in settings and actions.
     pub fn id(self) -> &'static str {
         match self {
             Self::Explore => "explore",
-            Self::History => "history",
             Self::Learn => "learn",
         }
     }
@@ -83,30 +83,48 @@ impl Mode {
     }
 }
 
-/// Before there were modes, the year alone decided which map was shown.
-fn decide(id: &str, year: i32) -> Mode {
-    match id {
-        "" if known_year(year).is_some() => Mode::History,
-        _ => Mode::from_id(id).unwrap_or(Mode::Explore),
+/// Brings settings of earlier versions up to date, once. Old maps were a mode of their own, and before there
+/// were modes, the year alone decided which map was shown.
+pub fn migrate(settings: &gio::Settings) {
+    if settings.user_value(PLAYED).is_none() {
+        set_played(settings, last_game(settings).as_slice());
+    }
+    if settings.user_value(HISTORY).is_some() {
+        return;
+    }
+    let id = settings.string(MODE);
+    let was_on = id == "history" || id.is_empty() && known_year(settings.int(YEAR)).is_some();
+    set_history(settings, was_on);
+    if id == "history" {
+        set_mode(settings, Mode::Explore);
     }
 }
 
 pub fn mode(settings: &gio::Settings) -> Mode {
-    decide(&settings.string(MODE), settings.int(YEAR))
+    Mode::from_id(&settings.string(MODE)).unwrap_or(Mode::Explore)
 }
 
 pub fn set_mode(settings: &gio::Settings, mode: Mode) {
     warn(settings.set_string(MODE, mode.id()));
 }
 
-/// The year that History shows, whether or not it is open.
+pub fn set_history(settings: &gio::Settings, is_on: bool) {
+    warn(settings.set_boolean(HISTORY, is_on));
+}
+
+/// Whether an old map is shown. The switch keeps its state in Learn, where it means nothing.
+pub fn is_history(settings: &gio::Settings) -> bool {
+    mode(settings) == Mode::Explore && settings.boolean(HISTORY)
+}
+
+/// The year of the timeline, whether or not it is shown.
 pub fn history_year(settings: &gio::Settings) -> i32 {
     known_year(settings.int(YEAR)).unwrap_or(FIRST_YEAR)
 }
 
 /// The year of the map, or nothing for today's.
 pub fn year(settings: &gio::Settings) -> Option<i32> {
-    (mode(settings) == Mode::History).then(|| history_year(settings))
+    is_history(settings).then(|| history_year(settings))
 }
 
 /// Nothing for a year without a map.
@@ -150,6 +168,48 @@ impl SavedGame {
             repeat: self.repeat,
             pick: Pick::from_id(&self.pick),
         }
+    }
+}
+
+/// A saved game by the names of its fields.
+type Entry = BTreeMap<String, glib::Variant>;
+
+impl SavedGame {
+    fn entry(self) -> Entry {
+        let fields = [
+            ("topics", self.topics.to_variant()),
+            ("list", self.list.to_variant()),
+            ("continents", self.continents.to_variant()),
+            ("limit", self.limit.to_variant()),
+            ("gray-out", self.gray_out.to_variant()),
+            ("famous", self.famous.to_variant()),
+            ("year", self.year.to_variant()),
+            ("seconds", self.seconds.to_variant()),
+            ("lives", self.lives.to_variant()),
+            ("repeat", self.repeat.to_variant()),
+            ("pick", self.pick.to_variant()),
+        ];
+        fields.into_iter().map(|(name, value)| (name.into(), value)).collect()
+    }
+
+    /// Nothing if anything is missing or of another kind.
+    fn from_entry(entry: &Entry) -> Option<Self> {
+        fn get<T: glib::variant::FromVariant>(entry: &Entry, name: &str) -> Option<T> {
+            entry.get(name)?.get()
+        }
+        Some(Self {
+            topics: get(entry, "topics")?,
+            list: get(entry, "list")?,
+            continents: get(entry, "continents")?,
+            limit: get(entry, "limit")?,
+            gray_out: get(entry, "gray-out")?,
+            famous: get(entry, "famous")?,
+            year: get(entry, "year")?,
+            seconds: get(entry, "seconds")?,
+            lives: get(entry, "lives")?,
+            repeat: get(entry, "repeat")?,
+            pick: get(entry, "pick")?,
+        })
     }
 }
 
@@ -208,6 +268,18 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_uint("game-lives", saved.lives));
     warn(settings.set_boolean("game-repeat", saved.repeat));
     warn(settings.set_string("game-pick", &saved.pick));
+}
+
+/// The games that were played, the last one first.
+pub fn played(settings: &gio::Settings) -> Vec<Setup> {
+    let entries: Vec<Entry> = settings.value(PLAYED).get().unwrap_or_default();
+    let games = entries.iter().filter_map(SavedGame::from_entry).map(|saved| saved.setup());
+    games.filter(|setup| !setup.topics.is_empty()).collect()
+}
+
+pub fn set_played(settings: &gio::Settings, played: &[Setup]) {
+    let entries: Vec<Entry> = played.iter().map(|setup| SavedGame::from(setup).entry()).collect();
+    warn(settings.set_value(PLAYED, &entries.to_variant()));
 }
 
 /// The best score under a key from a `Catalog`, or 0 points.
@@ -277,15 +349,48 @@ mod tests {
         assert!(schema.contains(&usual));
     }
 
+    fn in_memory() -> gio::Settings {
+        open_in(Some(&gio::memory_settings_backend_new()))
+    }
+
     #[test]
-    fn the_mode_follows_the_map_of_earlier_versions() {
-        assert_eq!(decide("", 0), Mode::Explore);
-        assert_eq!(decide("", 1914), Mode::History, "an old map was shown");
-        assert_eq!(decide("", 1700), Mode::Explore, "there is no such map");
-        assert_eq!(decide("explore", 1914), Mode::Explore, "the year is only remembered");
-        assert_eq!(decide("history", 0), Mode::History);
-        assert_eq!([decide("learn", 0), decide("learn", 1914)], [Mode::Learn; 2]);
-        assert_eq!(decide("nonsense", 0), Mode::Explore, "of another version");
+    fn history_from_before_becomes_a_switch() {
+        for (id, year, expected, is_on) in [
+            ("", 0, Mode::Explore, false),
+            ("", 1914, Mode::Explore, true),
+            ("", 1700, Mode::Explore, false),
+            ("explore", 1914, Mode::Explore, false),
+            ("history", 0, Mode::Explore, true),
+            ("learn", 1914, Mode::Learn, false),
+            ("nonsense", 0, Mode::Explore, false),
+        ] {
+            let settings = in_memory();
+            settings.set_string(MODE, id).unwrap();
+            settings.set_int(YEAR, year).unwrap();
+            migrate(&settings);
+            let found = (mode(&settings), settings.boolean(HISTORY));
+            assert_eq!(found, (expected, is_on), "{id} {year}");
+        }
+    }
+
+    #[test]
+    fn migrating_twice_changes_nothing() {
+        let settings = in_memory();
+        settings.set_int(YEAR, 1914).unwrap();
+        migrate(&settings);
+        set_history(&settings, false);
+        migrate(&settings);
+        assert!(!is_history(&settings));
+    }
+
+    #[test]
+    fn history_waits_while_learning() {
+        let settings = in_memory();
+        set_history(&settings, true);
+        set_mode(&settings, Mode::Learn);
+        assert_eq!(year(&settings), None);
+        set_mode(&settings, Mode::Explore);
+        assert_eq!(year(&settings), Some(1914));
     }
 
     #[test]
@@ -347,6 +452,66 @@ mod tests {
         let usual = game(&settings);
         set_game(&settings, &usual);
         assert_eq!(last_game(&settings), Some(usual), "also if it was the usual one");
+    }
+
+    #[test]
+    fn the_last_game_begins_the_set() {
+        let settings = in_memory();
+        migrate(&settings);
+        assert_eq!(played(&settings), []);
+        let last = game(&settings);
+        set_game(&settings, &last);
+        migrate(&settings);
+        assert_eq!(played(&settings), [], "only once");
+
+        let settings = in_memory();
+        set_game(&settings, &last);
+        migrate(&settings);
+        assert_eq!(played(&settings), [last]);
+        set_played(&settings, &[]);
+        migrate(&settings);
+        assert_eq!(played(&settings), [], "it was removed");
+    }
+
+    /// Unlike the usual game in everything.
+    fn unusual() -> Setup {
+        Setup {
+            topics: vec![Topic::Flag, Topic::Nature(Group::Rivers)],
+            list: CountryList::UnMembers,
+            continents: vec![Continent::Asia, Continent::Europe],
+            limit: Some(20),
+            gray_out: false,
+            famous: false,
+            year: Some(-500),
+            seconds: Some(10),
+            lives: None,
+            repeat: true,
+            pick: Pick::WeakFirst,
+        }
+    }
+
+    #[test]
+    fn played_games_survive_saving() {
+        let settings = in_memory();
+        let usual = game(&settings);
+        let games = [unusual(), usual.clone(), Setup { lives: Some(3), ..usual }];
+        set_played(&settings, &games);
+        assert_eq!(played(&settings), games);
+    }
+
+    #[test]
+    fn a_damaged_entry_is_skipped() {
+        let settings = in_memory();
+        let entry = || SavedGame::from(&unusual()).entry();
+        let mut nothing = entry();
+        nothing.insert("topics".into(), ["dance".to_string()].to_variant());
+        let mut wrong = entry();
+        wrong.insert("limit".into(), "many".to_variant());
+        let mut missing = entry();
+        missing.remove("pick");
+        let entries = vec![entry(), nothing, wrong, missing, entry()];
+        settings.set_value(PLAYED, &entries.to_variant()).unwrap();
+        assert_eq!(played(&settings), [unusual(), unusual()]);
     }
 
     #[test]

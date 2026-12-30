@@ -227,9 +227,8 @@ key = "SOMALILAND"
 name = "Somaliland"
 claimants = ["Somalia", "Somaliland"]
 controller = "Somaliland, except parts of the east"
-summary = "Declared independence from Somalia in 1991. Eastern areas around Las Anod are run by a separate administration aligned with Somalia."
-places = ["SOL"]
-covers = "SOL"
+summary = "Declared independence from Somalia in 1991. Recognised only by Israel, since December 2025. Eastern areas around Las Anod are run by a separate administration aligned with Somalia."
+places = ["SOM"]
 
 [[dispute]]
 areas = ["B19", "B28"]
@@ -557,9 +556,8 @@ key = "NORTHERN_CYPRUS"
 name = "Northern Cyprus"
 claimants = ["Cyprus", "Northern Cyprus"]
 controller = "Northern Cyprus, with Turkish troops"
-summary = "Separate since the Turkish invasion of 1974. Reunification talks have not succeeded."
-places = ["CYN"]
-covers = "CYN"
+summary = "Separate since the Turkish invasion of 1974. Recognised only by Türkiye. Reunification talks have not succeeded."
+places = ["CYP"]
 
 [[dispute]]
 areas = ["B43"]
@@ -586,9 +584,8 @@ key = "ABKHAZIA"
 name = "Abkhazia"
 claimants = ["Abkhazia", "Georgia"]
 controller = "Abkhazia, with Russian troops"
-summary = "Broke away from Georgia in the early 1990s. Russia recognised it in 2008."
-places = ["ABK"]
-covers = "ABK"
+summary = "Broke away from Georgia in the early 1990s. Russia recognised it in 2008, and a few other states followed."
+places = ["GEO"]
 
 [[dispute]]
 areas = ["B37"]
@@ -596,9 +593,8 @@ key = "SOUTH_OSSETIA"
 name = "South Ossetia"
 claimants = ["Georgia", "South Ossetia"]
 controller = "South Ossetia, with Russian troops"
-summary = "Broke away from Georgia in the early 1990s. Russia recognised it after the 2008 war."
-places = ["OSS"]
-covers = "OSS"
+summary = "Broke away from Georgia in the early 1990s. Russia recognised it after the 2008 war, and a few other states followed."
+places = ["GEO"]
 
 [[dispute]]
 areas = ["B36"]
@@ -606,9 +602,8 @@ key = "TRANSNISTRIA"
 name = "Transnistria"
 claimants = ["Moldova", "Transnistria"]
 controller = "Transnistria, with Russian troops"
-summary = "A strip of Moldova that has governed itself since a short war in 1992."
-places = ["TRN"]
-covers = "TRN"
+summary = "A strip of Moldova that has governed itself since a short war in 1992. No UN member recognises it."
+places = ["MDA"]
 
 [[dispute]]
 areas = ["B89"]

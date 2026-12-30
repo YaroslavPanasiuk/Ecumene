@@ -22,7 +22,7 @@ impl Legend {
             .margin_start(12)
             .margin_bottom(12)
             .can_target(false)
-            .css_classes(["legend"])
+            .css_classes(["floating", "legend"])
             .build();
         root.append(&conflict);
         let disputed = entry("disputed", &tr("Disputed"));

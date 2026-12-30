@@ -4,7 +4,51 @@ use atlas_core::model::Pt;
 use atlas_core::project::Projection;
 
 pub const MAX_ZOOM: f32 = 400.0;
+/// The whole globe is shown below this zoom.
+const WHOLE: f32 = 1.01;
 
+/// How many pixels of each edge are covered.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Covered {
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    pub left: f32,
+}
+
+/// Where the map is shown. The world has to be reachable in the part that is free.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Screen {
+    pub size: (f32, f32),
+    pub covered: Covered,
+}
+
+impl From<(f32, f32)> for Screen {
+    fn from(size: (f32, f32)) -> Self {
+        Self { size, covered: Covered::default() }
+    }
+}
+
+impl Screen {
+    fn free(&self) -> (f32, f32) {
+        let Covered { top, right, bottom, left } = self.covered;
+        ((self.size.0 - left - right).max(1.0), (self.size.1 - top - bottom).max(1.0))
+    }
+
+    /// The middle of the free part.
+    pub fn middle(&self) -> (f32, f32) {
+        let (dx, dy) = self.shift();
+        (self.size.0 / 2.0 + dx, self.size.1 / 2.0 + dy)
+    }
+
+    /// How far that is from the middle of everything.
+    fn shift(&self) -> (f32, f32) {
+        let Covered { top, right, bottom, left } = self.covered;
+        ((left - right) / 2.0, (top - bottom) / 2.0)
+    }
+}
+
+/// The part of the world in the middle of the whole screen, whatever covers it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     pub center: Pt,
@@ -15,29 +59,68 @@ pub struct Camera {
 
 impl Camera {
     /// Shows the whole globe.
-    pub fn fit(size: (f32, f32), projection: Projection) -> Self {
-        Self { center: [0.0, 0.0], scale: fit_scale(size, projection), projection }
+    pub fn fit(screen: impl Into<Screen>, projection: Projection) -> Self {
+        let screen = screen.into();
+        let mut new =
+            Self { center: [0.0, 0.0], scale: fit_scale(&screen, projection), projection };
+        new.put([0.0, 0.0], &screen);
+        new
     }
 
     /// The scale relative to that of the whole globe.
-    pub fn zoom(&self, size: (f32, f32)) -> f32 {
-        self.scale / fit_scale(size, self.projection)
+    pub fn zoom(&self, screen: impl Into<Screen>) -> f32 {
+        self.scale / fit_scale(&screen.into(), self.projection)
+    }
+
+    /// The zoom that decides what is drawn, which does not depend on what covers the map.
+    pub fn detail(&self, size: (f32, f32)) -> f32 {
+        self.zoom(size).max(1.0)
+    }
+
+    /// What is in the middle of the free part.
+    fn middle(&self, screen: &Screen) -> Pt {
+        let (dx, dy) = screen.shift();
+        [self.center[0] + dx / self.scale, self.center[1] - dy / self.scale]
+    }
+
+    /// Moves a point to the middle of the free part.
+    fn put(&mut self, middle: Pt, screen: &Screen) {
+        let (dx, dy) = screen.shift();
+        self.center = [middle[0] - dx / self.scale, middle[1] + dy / self.scale];
+    }
+
+    /// Shows the same part of the world on another screen, and the whole globe if it was whole.
+    pub fn settle(self, from: Screen, to: Screen) -> Self {
+        if from == to {
+            return self;
+        }
+        let whole = Self::fit(to, self.projection);
+        if self.zoom(from) < WHOLE {
+            return whole;
+        }
+        let mut new = self;
+        new.scale = self.scale.clamp(whole.scale, whole.scale * MAX_ZOOM);
+        new.put(self.middle(&from), &to);
+        new.clamp(&to);
+        new
     }
 
     /// Shows the same part of the world in another projection, about as large as before.
-    pub fn into_projection(self, to: Projection, size: (f32, f32)) -> Self {
+    pub fn into_projection(self, to: Projection, screen: impl Into<Screen>) -> Self {
+        let screen = screen.into();
         if to == self.projection {
             return self;
         }
-        let whole = Self::fit(size, to);
-        if self.zoom(size) < 1.01 {
+        let whole = Self::fit(screen, to);
+        if self.zoom(screen) < WHOLE {
             return whole;
         }
-        let (lon, lat) = self.projection.nearest(self.center);
+        let (lon, lat) = self.projection.nearest(self.middle(&screen));
         let larger = local_scale(self.projection, lon, lat) / local_scale(to, lon, lat);
         let scale = (self.scale * larger).clamp(whole.scale, whole.scale * MAX_ZOOM);
-        let mut new = Self { center: to.project(lon, lat), scale, projection: to };
-        new.clamp(size);
+        let mut new = Self { center: [0.0, 0.0], scale, projection: to };
+        new.put(to.project(lon, lat), &screen);
+        new.clamp(&screen);
         new
     }
 
@@ -56,38 +139,43 @@ impl Camera {
     }
 
     /// Zooms while keeping the point under `s` where it is.
-    pub fn zoom_at(&mut self, s: (f32, f32), factor: f32, size: (f32, f32)) {
-        let fixed = self.to_world(s, size);
-        let fit = fit_scale(size, self.projection);
+    pub fn zoom_at(&mut self, s: (f32, f32), factor: f32, screen: impl Into<Screen>) {
+        let screen = screen.into();
+        let fixed = self.to_world(s, screen.size);
+        let fit = fit_scale(&screen, self.projection);
         self.scale = (self.scale * factor).clamp(fit, fit * MAX_ZOOM);
-        let moved = self.to_world(s, size);
+        let moved = self.to_world(s, screen.size);
         self.center = [self.center[0] + fixed[0] - moved[0], self.center[1] + fixed[1] - moved[1]];
-        self.clamp(size);
+        self.clamp(&screen);
     }
 
     /// Moves the map by a distance in pixels.
-    pub fn pan(&mut self, dx: f32, dy: f32, size: (f32, f32)) {
+    pub fn pan(&mut self, dx: f32, dy: f32, screen: impl Into<Screen>) {
         self.center[0] -= dx / self.scale;
         self.center[1] += dy / self.scale;
-        self.clamp(size);
+        self.clamp(&screen.into());
     }
 
     /// Shows a box, with some room around it.
-    pub fn frame(&mut self, bbox: [f32; 4], size: (f32, f32)) {
+    pub fn frame(&mut self, bbox: [f32; 4], screen: impl Into<Screen>) {
+        let screen = screen.into();
+        let size = screen.free();
         const ROOM: f32 = 0.6;
         const MIN_EXTENT: f32 = 0.004; // About 25 km, so minute places keep some context.
         let (w, h) = ((bbox[2] - bbox[0]).max(MIN_EXTENT), (bbox[3] - bbox[1]).max(MIN_EXTENT));
-        let fit = fit_scale(size, self.projection);
+        let fit = fit_scale(&screen, self.projection);
         self.scale = ((size.0 / w).min(size.1 / h) * ROOM).clamp(fit, fit * MAX_ZOOM);
-        self.center = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
-        self.clamp(size);
+        self.put([(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0], &screen);
+        self.clamp(&screen);
     }
 
-    /// Whether the middle of a box is on the screen.
-    pub fn shows(&self, bbox: [f32; 4], size: (f32, f32)) -> bool {
+    /// Whether the middle of a box is on the screen and not covered.
+    pub fn shows(&self, bbox: [f32; 4], screen: impl Into<Screen>) -> bool {
+        let Screen { size, covered } = screen.into();
         let middle = [(bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0];
         let (x, y) = self.to_screen(middle, size);
-        (0.0..=size.0).contains(&x) && (0.0..=size.1).contains(&y)
+        (covered.left..=size.0 - covered.right).contains(&x)
+            && (covered.top..=size.1 - covered.bottom).contains(&y)
     }
 
     /// A point on the way to another view.
@@ -122,16 +210,19 @@ impl Camera {
     }
 
     /// Keeps the view on the globe, and centred along any axis that fits entirely.
-    fn clamp(&mut self, size: (f32, f32)) {
+    fn clamp(&mut self, screen: &Screen) {
         let [width, height] = self.projection.extent();
+        let (size, mut middle) = (screen.free(), self.middle(screen));
         for (axis, max, px) in [(0, width, size.0), (1, height, size.1)] {
             let room = (max - px / 2.0 / self.scale).max(0.0);
-            self.center[axis] = self.center[axis].clamp(-room, room);
+            middle[axis] = middle[axis].clamp(-room, room);
         }
+        self.put(middle, screen);
     }
 }
 
-fn fit_scale(size: (f32, f32), projection: Projection) -> f32 {
+fn fit_scale(screen: &Screen, projection: Projection) -> f32 {
+    let size = screen.free();
     let [width, height] = projection.extent();
     ((size.0 / (2.0 * width)).min(size.1 / (2.0 * height)) * 0.98).max(1.0)
 }
@@ -203,6 +294,80 @@ mod tests {
             let (x, y) = Camera::fit(SIZE, projection).to_screen([-width, height], SIZE);
             assert!(x >= 0.0 && y >= 0.0 && x.min(y) < 13.0, "{projection:?}: {x}, {y}");
         }
+    }
+
+    /// Large parts of three edges are covered.
+    const PART: Screen = Screen {
+        size: SIZE,
+        covered: Covered { top: 58.0, right: 360.0, bottom: 110.0, left: 0.0 },
+    };
+
+    #[test]
+    fn the_globe_fits_between_what_covers_it() {
+        for projection in Projection::ALL {
+            let c = Camera::fit(PART, projection);
+            let [width, height] = projection.extent();
+            let (left, top) = c.to_screen([-width, height], SIZE);
+            let (right, bottom) = c.to_screen([width, -height], SIZE);
+            assert!(left >= 0.0 && right <= 840.0, "{projection:?}: {left} to {right}");
+            assert!(top >= 58.0 && bottom <= 590.0, "{projection:?}: {top} to {bottom}");
+            assert_eq!(c.detail(SIZE), 1.0, "nothing is hidden for being too small");
+        }
+    }
+
+    #[test]
+    fn a_framed_box_is_in_the_middle_of_the_free_part() {
+        for projection in Projection::ALL {
+            let mut c = Camera::fit(PART, projection);
+            c.frame([0.1, 0.1, 0.2, 0.2], PART);
+            assert!(near(c.to_screen([0.15, 0.15], SIZE), (420.0, 324.0), 1.0), "{projection:?}");
+        }
+    }
+
+    #[test]
+    fn panning_reaches_every_edge() {
+        for projection in Projection::ALL {
+            let mut c = Camera::fit(PART, projection);
+            c.zoom_at((420.0, 324.0), 5.0, PART);
+            let [width, height] = projection.extent();
+            c.pan(1e7, 1e7, PART);
+            assert!(near(c.to_screen([-width, height], SIZE), (0.0, 58.0), 1.0), "{projection:?}");
+            c.pan(-1e7, -1e7, PART);
+            assert!(near(c.to_screen([width, -height], SIZE), (840.0, 590.0), 1.0));
+        }
+    }
+
+    #[test]
+    fn a_whole_globe_stays_whole() {
+        let all = Screen::from(SIZE);
+        for projection in Projection::ALL {
+            let c = Camera::fit(all, projection).settle(all, PART);
+            assert_eq!(c, Camera::fit(PART, projection));
+            assert_eq!(c.settle(PART, all), Camera::fit(all, projection));
+        }
+    }
+
+    #[test]
+    fn a_part_of_the_globe_stays_in_view() {
+        let all = Screen::from(SIZE);
+        let mut c = Camera::fit(all, EE);
+        c.zoom_at((600.0, 350.0), 5.0, all);
+        let middle = c.to_world((600.0, 350.0), SIZE);
+        let part = c.settle(all, PART);
+        assert_eq!(part.scale, c.scale);
+        assert!(near(part.to_screen(middle, SIZE), (420.0, 324.0), 0.5), "in the free part");
+        assert!(near(part.settle(PART, all).to_screen(middle, SIZE), (600.0, 350.0), 0.5));
+    }
+
+    #[test]
+    fn what_is_covered_is_not_in_view() {
+        let c = Camera::fit(PART, EE);
+        let at = |x, y| {
+            let [x, y] = c.to_world((x, y), SIZE);
+            [x, y, x, y]
+        };
+        assert!(c.shows(at(800.0, 300.0), PART));
+        assert!(!c.shows(at(900.0, 300.0), PART) && !c.shows(at(400.0, 30.0), PART));
     }
 
     #[test]
@@ -282,6 +447,9 @@ mod tests {
         c.zoom_at((0.0, 0.0), 2.0, (0.0, 0.0));
         c.pan(5.0, 5.0, (0.0, 0.0));
         c.frame([0.0; 4], (0.0, 0.0));
+        let covered = Screen { size: (0.0, 0.0), ..PART };
+        c = c.settle(Screen::from((0.0, 0.0)), covered);
+        c.pan(5.0, 5.0, covered);
         assert!(c.scale.is_finite() && c.scale > 0.0 && c.center.iter().all(|v| v.is_finite()));
     }
 

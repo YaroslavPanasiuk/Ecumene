@@ -62,7 +62,7 @@ impl Dots {
 pub fn shown(groups: &[Group], camera: &Camera, size: (f32, f32)) -> Vec<Range<u32>> {
     let [left, top] = camera.to_world((-8.0, -8.0), size);
     let [right, bottom] = camera.to_world((size.0 + 8.0, size.1 + 8.0), size);
-    if camera.zoom(size) < MIN_ZOOM {
+    if camera.detail(size) < MIN_ZOOM {
         return vec![];
     }
     let in_view = |b: [f32; 4]| b[0] < right && b[2] > left && b[1] < top && b[3] > bottom;

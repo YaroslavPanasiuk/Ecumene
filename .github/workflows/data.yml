@@ -75,6 +75,18 @@ jobs:
           gh release upload data-latest out/world.ecu --clobber
           gh release upload data-latest out/manifest.json --clobber
 
+      # After publishing, as it only reports. Its result never holds back the map data.
+      - name: Watch the subdivisions
+        id: watch
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          nix develop -c target/release/atlas-build subdivisions --watch subdivisions.md
+          cat subdivisions.md >> out/report.md
+          cat subdivisions.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -s subdivisions.md ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
       # GitHub stops scheduled jobs in repositories where nothing changes for 60 days.
       - name: Record the run
         if: always() && steps.checkout.outcome == 'success'
@@ -96,11 +108,12 @@ jobs:
         env:
           CODE: ${{ steps.build.outputs.code }}
           PUBLISHED: ${{ steps.publish.outcome }}
+          CHANGED: ${{ steps.watch.outputs.changed }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create data --description "Monthly map data" 2> /dev/null || true
           issue=$(gh issue list --label data --state open --limit 1 --json number --jq '.[0].number')
-          if [ "$CODE" = 0 ] && [ "$PUBLISHED" = success ]; then
+          if [ "$CODE" = 0 ] && [ "$PUBLISHED" = success ] && [ "$CHANGED" != true ]; then
             [ -z "$issue" ] || gh issue close "$issue" --comment "Fixed by $RUN"
             exit
           fi

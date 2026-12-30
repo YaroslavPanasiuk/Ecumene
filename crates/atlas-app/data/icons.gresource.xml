@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/yaroslavpanasiuk/Ecumene/icons/scalable/actions">
+    <file alias="ecumene-pin-symbolic.svg">icons/ecumene-pin-symbolic.svg</file>
+    <file alias="ecumene-flag-symbolic.svg">icons/ecumene-flag-symbolic.svg</file>
+    <file alias="ecumene-star-symbolic.svg">icons/ecumene-star-symbolic.svg</file>
+    <file alias="ecumene-mountain-symbolic.svg">icons/ecumene-mountain-symbolic.svg</file>
+    <file alias="ecumene-layers-symbolic.svg">icons/ecumene-layers-symbolic.svg</file>
+  </gresource>
+</gresources>

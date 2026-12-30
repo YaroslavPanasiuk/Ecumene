@@ -138,9 +138,10 @@ fn ready_games_have_the_scores_of_earlier_ones() {
     // What the form chooses before anything was changed there.
     let first = setup(&[Topic::Location], CountryList::Iso, &Continent::ALL);
     assert_eq!(catalog.key(&Ready::World.setup()), catalog.key(&first));
-    assert_eq!(catalog.key(&Ready::Europe.setup()), "find-places:europe:iso-3166");
+    let europe = Setup { continents: vec![Continent::Europe], ..Ready::World.setup() };
+    assert_eq!(catalog.key(&europe), "find-places:europe:iso-3166");
     let shown = world.clone().showing(CountryList::Iso);
-    for ready in [Ready::Europe, Ready::World, Ready::Flags, Ready::Capitals] {
+    for ready in [Ready::World, Ready::Flags, Ready::Capitals] {
         let setup = ready.setup();
         let game = Game::new(&shown, &setup, &Progress::default(), 1).unwrap();
         assert!(catalog.available(&setup) > 40, "{ready:?}");
@@ -155,4 +156,26 @@ fn flags_that_look_alike_exist() {
         let place = world.places.iter().find(|p| p.key == *key);
         assert!(place.is_some_and(|p| p.flag_png.is_some()), "{key}");
     }
+}
+
+#[test]
+fn choices_that_mean_nothing_make_no_other_game() {
+    let catalog = Catalog::new(&world());
+    let europe = Setup { continents: vec![Continent::Europe], ..Ready::Flags.setup() };
+    let limited = Setup { limit: Some(100_000), ..europe.clone() };
+    assert!(catalog.same_game(&europe, &limited), "all are asked anyway");
+    let repeat = |lives| Setup { repeat: true, lives, ..europe.clone() };
+    assert!(catalog.same_game(&repeat(Some(1)), &repeat(None)), "lives mean nothing there");
+    let mistakes = |repeat| Setup { pick: Pick::Mistakes, repeat, ..europe.clone() };
+    assert!(catalog.same_game(&mistakes(false), &mistakes(true)), "they always repeat");
+    for other in [
+        Setup { lives: Some(3), ..europe.clone() },
+        Setup { seconds: Some(10), ..europe.clone() },
+        Setup { gray_out: false, ..europe.clone() },
+        Setup { list: CountryList::UnMembers, ..europe.clone() },
+        Setup { year: Some(1914), ..europe.clone() },
+    ] {
+        assert!(!catalog.same_game(&europe, &other), "{other:?}");
+    }
+    assert!(catalog.is_ready_made(&Ready::Flags.setup()) && !catalog.is_ready_made(&europe));
 }

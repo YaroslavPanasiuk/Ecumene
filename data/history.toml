@@ -2285,10 +2285,17 @@ name = "Republic of Chad"
 years = [1989]
 from = 1960
 
+# As on the map of today, Cyprus is whole.
+[[change]]
+name = "Turkish Republic of Northern Cyprus"
+years = [1989]
+drop = true
+
 [[change]]
 name = "Republic of Cyprus"
 years = [1989]
 from = 1960
+places = ["CYP"]
 
 [[change]]
 name = "Republic of Côte d'Ivoire"
@@ -2482,12 +2489,6 @@ from = 1964
 name = "Third Hellenic Republic"
 years = [1989]
 from = 1974
-
-[[change]]
-name = "Turkish Republic of Northern Cyprus"
-years = [1989]
-from = 1983
-places = ["CYN"]
 
 [[change]]
 name = "United Arab Emirates"

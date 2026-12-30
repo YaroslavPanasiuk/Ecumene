@@ -40,6 +40,12 @@ struct ArcRef {
 }
 
 pub fn build_shapes(areas: &[MultiPolygon<f64>]) -> Built {
+    build_shapes_to(areas, TOLERANCE[2])
+}
+
+/// With another tolerance at the finest level of detail.
+pub fn build_shapes_to(areas: &[MultiPolygon<f64>], finest: f64) -> Built {
+    let tolerance = [TOLERANCE[0], TOLERANCE[1], finest];
     let (vertices, rings) = shared_vertices(areas);
     let points: Vec<Pt> =
         vertices.iter().map(|v| project(v[0] as f64 / GRID, v[1] as f64 / GRID)).collect();
@@ -80,7 +86,7 @@ pub fn build_shapes(areas: &[MultiPolygon<f64>]) -> Built {
         }
     }
     Built {
-        shapes: refs.iter().map(|polygons| shape(polygons, &arcs)).collect(),
+        shapes: refs.iter().map(|polygons| shape(polygons, &arcs, tolerance)).collect(),
         neighbours: neighbours.into_iter().map(|n| n.into_iter().collect()).collect(),
     }
 }
@@ -342,14 +348,14 @@ fn join(ring: &[ArcRef], arcs: &[Arc], tolerance: f64) -> Vec<Pt> {
     out
 }
 
-fn shape(polygons: &[Vec<Vec<ArcRef>>], arcs: &[Arc]) -> Shape {
+fn shape(polygons: &[Vec<Vec<ArcRef>>], arcs: &[Arc], tolerance: [f64; 3]) -> Shape {
     let shared = |ring: &[ArcRef]| ring.iter().any(|r| arcs[r.arc].uses > 1);
     let sizes: Vec<f64> = polygons.iter().map(|p| ring_area(&join(&p[0], arcs, 0.0))).collect();
     let mut order: Vec<usize> = (0..polygons.len()).collect();
     order.sort_by(|a, b| sizes[*b].total_cmp(&sizes[*a]));
 
     let level = |lod: usize| {
-        let tolerance = TOLERANCE[lod];
+        let tolerance = tolerance[lod];
         let speck = |size: f64, ring: &[ArcRef]| lod < 2 && size < tolerance && !shared(ring);
         let mut out = Vec::new();
         for (rank, &i) in order.iter().enumerate() {
@@ -455,6 +461,19 @@ mod tests {
 
     fn points(polygons: &[Polygon]) -> Vec<Pt> {
         polygons.iter().flat_map(|p| p.rings.iter().flatten().copied()).collect()
+    }
+
+    #[test]
+    fn only_the_finest_level_takes_another_tolerance() {
+        let wave = |i: i32| (f64::from(i) * 0.01, (f64::from(i) * 0.8).sin() * 0.02);
+        let points: Vec<_> = (0..1000).map(wave).chain([(10.0, 5.0), (0.0, 5.0)]).collect();
+        let area = MultiPolygon(vec![geo::Polygon::new(points.into(), vec![])]);
+        let points =
+            |built: Built| built.shapes[0].lods.each_ref().map(|lod| lod[0].rings[0].len());
+        let fine = points(build_shapes(std::slice::from_ref(&area)));
+        let coarse = points(build_shapes_to(&[area], 1e-8));
+        assert_eq!(fine[..2], coarse[..2]);
+        assert!(coarse[2] < fine[2] && coarse[2] > coarse[1], "{fine:?} {coarse:?}");
     }
 
     #[test]

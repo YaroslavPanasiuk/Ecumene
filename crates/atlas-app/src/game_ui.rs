@@ -1,6 +1,6 @@
 //! What a game shows around the map: the question and the result.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
 use adw::prelude::*;
@@ -9,15 +9,27 @@ use atlas_core::geography::Kind;
 use atlas_core::timing::Score;
 use gtk::{gdk, glib, pango};
 
+use crate::hover;
 use crate::hover_card::flag;
 use crate::i18n::{tr, trf};
 use crate::map::input::double_click_time;
+use crate::pane::GOOD_BORDERS;
 
-/// In pixels. Emblems have to be recognised.
-const FLAG_HEIGHT: f32 = 64.0;
+/// The height and greatest width of a question's flag, in pixels. Emblems have to be recognised.
+const FLAG: (f32, f32) = (120.0, 240.0);
+/// The same in narrow windows.
+const NARROW_FLAG: (f32, f32) = (72.0, 144.0);
+/// For the two flags of a mistake.
+const LESSON_FLAG: (f32, f32) = (96.0, 168.0);
+/// The same in narrow windows and in the result.
+const SMALL_LESSON_FLAG: (f32, f32) = (48.0, 72.0);
 
-/// Smaller, to fit next to the explanation of a mistake in narrow windows.
-const LESSON_FLAG: (f32, f32) = (48.0, 72.0);
+/// Of the question, in pixels.
+const MAX_WIDTH: i32 = 560;
+/// Between the parts and the edge of the window.
+const MARGIN: i32 = 12;
+/// Where the question is in narrow windows: below the other parts.
+const BELOW: i32 = 60;
 
 /// The part of a question's time that is left when the bar turns red.
 const SHORT: f64 = 0.25;
@@ -45,28 +57,34 @@ fn feature_text(kind: Kind, name: &str) -> String {
     }
 }
 
-/// The top bar during a game.
+/// What floats over the map during a game: the question, the way out and how it goes.
 pub struct Bar {
-    pub root: adw::HeaderBar,
     pub quit: gtk::Button,
+    /// Pops up with the question.
+    pub card: adw::Clamp,
     question: gtk::Label,
     /// Instead of the question, if that is a flag.
     flag: gtk::Picture,
-    /// Holds `clicked` and `asked`. In narrow windows everything in these three is below each other.
-    pub title: gtk::Box,
+    /// Holds `clicked` and `asked` side by side. In narrow windows they are below each other.
+    title: gtk::Box,
     /// The place that was clicked by mistake and its flag, if both flags are shown.
     pub clicked: gtk::Box,
     /// The question or its answer, and its flag.
     pub asked: gtk::Box,
     clicked_text: gtk::Label,
     clicked_flag: gtk::Picture,
-    /// How much of the question's time is left. A top bar of its own, under the question.
-    pub time_left: gtk::ProgressBar,
-    /// Lives, count and stopwatch, which are below each other in narrow windows.
+    /// The year of an old map, so that it is never taken for today's. What the year stands for could give an
+    /// answer away.
+    year: gtk::Label,
+    /// How much of the question's time is left, along the lower edge of the card.
+    time_left: gtk::ProgressBar,
+    /// Lives, count and stopwatch.
     pub status: gtk::Box,
     lives: gtk::Label,
     count: gtk::Label,
     stopwatch: gtk::Label,
+    is_narrow: Cell<bool>,
+    has_flags: Cell<bool>,
 }
 
 impl Bar {
@@ -74,7 +92,11 @@ impl Bar {
         let quit = gtk::Button::builder()
             .label(tr("_Quit"))
             .use_underline(true)
-            .valign(gtk::Align::Center)
+            .halign(gtk::Align::Start)
+            .valign(gtk::Align::Start)
+            .margin_top(MARGIN)
+            .margin_start(MARGIN)
+            .css_classes(["floating"])
             .build();
         // Wraps, because a name that is cut off cannot be looked for.
         let text = || {
@@ -87,14 +109,19 @@ impl Bar {
                 .build()
         };
         let (question, clicked_text) = (text(), text());
-        let number = || gtk::Label::builder().css_classes(["numeric", "dimmed"]).build();
+        let number = || gtk::Label::builder().css_classes(["numeric"]).build();
         let (lives, count, stopwatch) = (number(), number(), number());
 
-        let status = gtk::Box::builder().spacing(12).valign(gtk::Align::Center).build();
-        for label in [&lives, &count, &stopwatch] {
-            label.set_halign(gtk::Align::End);
-            status.append(label);
-        }
+        let status = gtk::Box::builder()
+            .spacing(12)
+            .halign(gtk::Align::End)
+            .valign(gtk::Align::Start)
+            .margin_top(MARGIN)
+            .margin_end(MARGIN)
+            .can_target(false)
+            .css_classes(["floating", "status"])
+            .build();
+        [&lives, &count, &stopwatch].into_iter().for_each(|label| status.append(label));
         let time_left =
             gtk::ProgressBar::builder().css_classes(["time-left"]).visible(false).build();
         // Translators: said of the bar that shows how much time there is for a question.
@@ -112,10 +139,15 @@ impl Bar {
         let (flag, clicked_flag) = (picture(), picture());
         flag.set_visible(false);
         let pair = |text: &gtk::Label, flag: &gtk::Picture| {
-            let pair = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
+            let pair = gtk::Box::builder().halign(gtk::Align::Center).build();
             pair.append(text);
             // A picture asks for more height than it needs if it can have more width, but not in here.
-            let frame = gtk::Box::builder().halign(gtk::Align::Center).build();
+            let frame = gtk::Box::builder()
+                .halign(gtk::Align::Center)
+                .valign(gtk::Align::Center)
+                // In the middle of the room for higher flags, or of what is left below the text.
+                .vexpand(true)
+                .build();
             frame.append(flag);
             flag.bind_property("visible", &frame, "visible").sync_create().build();
             pair.append(&frame);
@@ -123,16 +155,40 @@ impl Bar {
         };
         let clicked = pair(&clicked_text, &clicked_flag);
         clicked.set_visible(false);
-        let title = gtk::Box::builder().spacing(24).halign(gtk::Align::Center).build();
+        let title = gtk::Box::builder()
+            .halign(gtk::Align::Center)
+            .margin_top(10)
+            .margin_start(16)
+            .margin_end(16)
+            .build();
         title.append(&clicked);
         let asked = pair(&question, &flag);
         title.append(&asked);
-        let root = adw::HeaderBar::builder().title_widget(&title).visible(false).build();
-        root.pack_start(&quit);
-        root.pack_end(&status);
-        Self {
-            root,
+        let year = gtk::Label::builder().css_classes(["caption", "dimmed"]).margin_top(4).build();
+        let content = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .css_classes(["floating"])
+            .overflow(gtk::Overflow::Hidden)
+            .build();
+        content.append(&title);
+        content.append(&year);
+        // Below everything, with or without the bar.
+        let end = gtk::Box::builder().height_request(10).build();
+        content.append(&end);
+        content.append(&time_left);
+        let card = adw::Clamp::builder()
+            .child(&content)
+            .maximum_size(MAX_WIDTH)
+            .tightening_threshold(MAX_WIDTH)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Start)
+            .margin_start(MARGIN)
+            .margin_end(MARGIN)
+            .can_target(false)
+            .build();
+        let this = Self {
             quit,
+            card,
             question,
             flag,
             title,
@@ -140,25 +196,76 @@ impl Bar {
             asked,
             clicked_text,
             clicked_flag,
+            year,
             time_left,
             status,
             lives,
             count,
             stopwatch,
-        }
+            is_narrow: Default::default(),
+            has_flags: Default::default(),
+        };
+        this.set_narrow(false);
+        this.set_visible(false);
+        this
     }
 
-    /// Makes room for flags and for the time from the start, so that the map does not move later.
-    pub fn begin(&self, has_flags: bool, has_limit: bool, has_lives: bool) {
+    pub fn set_visible(&self, is_visible: bool) {
+        self.quit.set_visible(is_visible);
+        self.card.set_visible(is_visible);
+        self.status.set_visible(is_visible);
+    }
+
+    /// Flags take their size from this when they are shown the next time.
+    pub fn set_narrow(&self, is_narrow: bool) {
+        use gtk::Orientation::{Horizontal, Vertical};
+        self.is_narrow.set(is_narrow);
+        self.card.set_margin_top(if is_narrow { BELOW } else { MARGIN });
+        self.title.set_orientation(if is_narrow { Vertical } else { Horizontal });
+        self.title.set_spacing(if is_narrow { 8 } else { 36 });
+        for pair in [&self.clicked, &self.asked] {
+            pair.set_orientation(if is_narrow { Horizontal } else { Vertical });
+            pair.set_spacing(if is_narrow { 12 } else { 8 });
+        }
+        self.make_room();
+    }
+
+    fn flag_room(&self) -> (f32, f32) {
+        if self.is_narrow.get() { NARROW_FLAG } else { FLAG }
+    }
+
+    /// The card is as high for a wide flag as for others.
+    fn make_room(&self) {
+        let height = if self.has_flags.get() { self.flag_room().0 as i32 } else { -1 };
+        self.title.set_height_request(height);
+    }
+
+    /// Makes room for flags and for the time from the start, so that the question does not move later.
+    pub fn begin(&self, has_flags: bool, has_limit: bool, has_lives: bool, year: Option<i32>) {
         self.time_left.set_visible(has_limit);
         self.lives.set_visible(has_lives);
-        self.title.set_height_request(if has_flags { FLAG_HEIGHT as i32 } else { -1 });
+        self.has_flags.set(has_flags);
+        self.make_room();
+        let text = year.map(|shown| match shown < GOOD_BORDERS {
+            true => format!("{} · {}", hover::year(shown), tr("Borders are estimates")),
+            false => hover::year(shown),
+        });
+        self.year.set_visible(text.is_some());
+        self.year.set_label(&text.unwrap_or_default());
+    }
+
+    /// How much of the upper edge of a map lies under this, if a question is shown.
+    pub fn height(&self, width: i32) -> i32 {
+        self.card.measure(gtk::Orientation::Vertical, width.min(MAX_WIDTH + 2 * MARGIN)).1
     }
 
     /// `name` is that of the place, in case its flag cannot be shown.
     pub fn ask(&self, question: &Question, name: &str) {
         let picture = match &question.prompt {
-            Prompt::Flag(png) => flag(png, FLAG_HEIGHT, 2.0 * FLAG_HEIGHT),
+            Prompt::Flag(png) => {
+                let (height, width) = self.flag_room();
+                flag(png, height, width)
+            }
             _ => None,
         };
         self.clicked.set_visible(false);
@@ -180,8 +287,9 @@ impl Bar {
         self.question.set_label(&text);
     }
 
+    /// Makes room for the result, which tells everything that this does.
     pub fn over(&self) {
-        self.tell(&tr("Game over"), None);
+        self.set_visible(false);
     }
 
     /// Explains a mistake instead of asking.
@@ -233,6 +341,28 @@ impl Bar {
 
     pub fn count(&self, found: usize, total: usize) {
         self.count.set_label(&format!("{found}/{total}"));
+    }
+
+    /// Whether flags in the explanation of a mistake have to be small.
+    pub fn is_narrow(&self) -> bool {
+        self.is_narrow.get()
+    }
+
+    #[cfg(test)]
+    pub fn year_text(&self) -> String {
+        if self.year.is_visible() { self.year.label().into() } else { String::new() }
+    }
+
+    /// Where the card and the flag of the question are.
+    #[cfg(test)]
+    pub fn flag_bounds(&self, of: &impl IsA<gtk::Widget>) -> [gtk::graphene::Rect; 2] {
+        [self.card.compute_bounds(of).unwrap(), self.flag.compute_bounds(of).unwrap()]
+    }
+
+    #[cfg(test)]
+    pub fn flag_size(&self) -> (i32, i32) {
+        let flag = self.flag.paintable().unwrap();
+        (flag.intrinsic_width(), flag.intrinsic_height())
     }
 }
 
@@ -309,8 +439,14 @@ pub struct Mistake {
 
 impl Mistake {
     /// Takes the name and the PNG flag of what was clicked. The flag only matters if one was asked for.
-    pub fn new(clicked: Option<(String, Option<&[u8]>)>, answer: String, prompt: &Prompt) -> Self {
-        let picture = |png: &[u8]| flag(png, LESSON_FLAG.0, LESSON_FLAG.1);
+    pub fn new(
+        clicked: Option<(String, Option<&[u8]>)>,
+        answer: String,
+        prompt: &Prompt,
+        is_large: bool,
+    ) -> Self {
+        let (height, width) = if is_large { LESSON_FLAG } else { SMALL_LESSON_FLAG };
+        let picture = |png: &[u8]| flag(png, height, width);
         let flag = match prompt {
             Prompt::Flag(png) => picture(png),
             _ => None,
@@ -437,7 +573,7 @@ impl Panel {
             .margin_start(12)
             .margin_end(12)
             .visible(false)
-            .css_classes(["result"])
+            .css_classes(["floating"])
             .build();
         root.append(&inside);
         Self { root, again, change, close, flags, lines: Default::default(), text }

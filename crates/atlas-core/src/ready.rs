@@ -9,20 +9,18 @@ use crate::setup::{Pick, Setup, Topic};
 pub enum Ready {
     /// Every open mistake on today's map.
     Mistakes,
-    Europe,
     World,
     Flags,
     Capitals,
 }
 
 impl Ready {
-    pub const ALL: [Self; 5] =
-        [Self::Mistakes, Self::Europe, Self::World, Self::Flags, Self::Capitals];
+    pub const ALL: [Self; 4] = [Self::Mistakes, Self::World, Self::Flags, Self::Capitals];
 
     /// With the rules that games have unless others are chosen, so that they share their best scores.
     pub fn setup(self) -> Setup {
         let topic = match self {
-            Self::Mistakes | Self::Europe | Self::World => Topic::Location,
+            Self::Mistakes | Self::World => Topic::Location,
             Self::Flags => Topic::Flag,
             Self::Capitals => Topic::Capital,
         };
@@ -47,7 +45,6 @@ impl Ready {
                 pick: Pick::Mistakes,
                 ..usual
             },
-            Self::Europe => Setup { continents: vec![Continent::Europe], ..usual },
             _ => usual,
         }
     }
@@ -64,16 +61,15 @@ mod tests {
     #[test]
     fn ready_games_use_the_usual_rules() {
         let games = [
-            (Ready::Europe, Topic::Location, vec![Continent::Europe]),
-            (Ready::World, Topic::Location, Continent::ALL.to_vec()),
-            (Ready::Flags, Topic::Flag, Continent::ALL.to_vec()),
-            (Ready::Capitals, Topic::Capital, Continent::ALL.to_vec()),
+            (Ready::World, Topic::Location),
+            (Ready::Flags, Topic::Flag),
+            (Ready::Capitals, Topic::Capital),
         ];
-        for (ready, topic, continents) in games {
+        for (ready, topic) in games {
             let expected = Setup {
                 topics: vec![topic],
                 list: CountryList::Iso,
-                continents,
+                continents: Continent::ALL.to_vec(),
                 limit: None,
                 gray_out: true,
                 famous: true,
@@ -91,13 +87,13 @@ mod tests {
     fn mistakes_are_all_there() {
         let mut world = playable_world();
         world.places[0].key = "KEN".into();
-        world.places[1].key = "SOL".into();
-        world.places[1].status = crate::model::Status::Unrecognised;
+        world.places[1].key = "KOS".into();
+        world.places[1].status = crate::model::Status::PartlyRecognised;
         assert!(!CountryList::Iso.has(&world.places[1]));
         world.features[4].rank = 9;
         let sea = format!("{}:{}", Group::Seas.id(), world.features[4].key);
         let mut progress = Progress::default();
-        for id in ["find-places:SOL", &sea] {
+        for id in ["find-places:KOS", &sea] {
             progress.note(id, false, 0);
         }
         progress.note("find-places:KEN", true, 0);
@@ -108,7 +104,7 @@ mod tests {
         let sea_id = Thing::Feature(crate::geography::FeatureId(4));
         assert_eq!(asked(&progress), [Thing::Place(world.places[1].id), sea_id]);
         for _ in 0..3 {
-            progress.note("find-places:SOL", true, 0);
+            progress.note("find-places:KOS", true, 0);
         }
         assert_eq!(asked(&progress), [sea_id]);
     }

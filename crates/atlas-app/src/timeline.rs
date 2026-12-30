@@ -4,10 +4,11 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use atlas_core::history::YEARS;
-use gtk::{gdk, gio, glib};
+use gtk::{gdk, gio, glib, pango};
 
 use crate::hover::{year, year_note};
 use crate::i18n::tr;
+use crate::pane::GOOD_BORDERS;
 use crate::settings;
 
 /// Where the timeline itself is not wider than this, not every stop has its year below it.
@@ -26,6 +27,31 @@ fn spoken(shown: i32) -> String {
     format!("{} · {}", year(shown), year_note(shown))
 }
 
+/// Tells about a year: the year itself is large, and that its borders are estimates is faint.
+fn explanation(shown: i32) -> gtk::Label {
+    let year = year(shown);
+    let mut text = format!("{year} {}", year_note(shown));
+    let attributes = pango::AttrList::new();
+    let part = |mut attribute: pango::Attribute, from: usize, to: usize| {
+        attribute.set_start_index(from as u32);
+        attribute.set_end_index(to as u32);
+        attributes.insert(attribute);
+    };
+    part(pango::AttrInt::new_weight(pango::Weight::Bold).into(), 0, year.len());
+    part(pango::AttrFloat::new_scale(1.4).into(), 0, year.len());
+    if shown < GOOD_BORDERS {
+        let end = text.len();
+        text += &format!(" · {}", tr("Borders are estimates"));
+        part(pango::AttrInt::new_foreground_alpha(u16::MAX / 5 * 3).into(), end, text.len());
+    }
+    gtk::Label::builder()
+        .label(text)
+        .attributes(&attributes)
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .build()
+}
+
 pub struct Timeline {
     pub root: adw::BreakpointBin,
     /// Holds the buttons.
@@ -35,8 +61,9 @@ pub struct Timeline {
     next: gtk::Button,
     /// Between the first and the last year where there is little room.
     chosen: gtk::Label,
-    /// Tells about another year than the chosen one while the pointer is on it.
-    caption: gtk::Label,
+    /// Tells about the chosen year, or another one while the pointer is on it. It has a page for each, so
+    /// that it always has room for the longest text and nothing moves.
+    heading: gtk::Stack,
     settings: gio::Settings,
 }
 
@@ -90,15 +117,13 @@ impl Timeline {
         line.append(&previous);
         line.append(&middle);
         line.append(&next);
-        let caption = gtk::Label::builder()
-            .wrap(true)
-            .justify(gtk::Justification::Center)
-            .visible(false)
-            .css_classes(["caption"])
-            .build();
+        let heading = gtk::Stack::new();
+        for year in YEARS {
+            heading.add_named(&explanation(year), Some(&year.to_string()));
+        }
         let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
         content.add_css_class("timeline");
-        content.append(&caption);
+        content.append(&heading);
         content.append(&line);
 
         let (width, height) = LEAST;
@@ -107,6 +132,8 @@ impl Timeline {
             .width_request(width)
             .height_request(height)
             .valign(gtk::Align::End)
+            // Not the content, whose shadow would be cut off.
+            .css_classes(["floating"])
             .build();
         let narrow = adw::BreakpointCondition::parse(NARROW).expect("valid condition");
         let narrow = adw::Breakpoint::new(narrow);
@@ -121,7 +148,7 @@ impl Timeline {
 
         let settings = settings.clone();
         let this =
-            Rc::new(Self { root, stops, buttons, previous, next, chosen, caption, settings });
+            Rc::new(Self { root, stops, buttons, previous, next, chosen, heading, settings });
         this.connect();
         this.update();
         // Before the arrows are hidden.
@@ -250,15 +277,24 @@ impl Timeline {
         }
     }
 
+    /// Makes room for everything at a width. The root does not ask its content for that itself.
+    pub fn fit(&self, width: i32) {
+        if let Some(content) = self.root.child() {
+            let (_, height, _, _) = content.measure(gtk::Orientation::Vertical, width);
+            self.root.set_height_request(height);
+        }
+    }
+
+    /// Tells about a year, or else about the chosen one.
     fn explain(&self, year: Option<i32>) {
-        let year = year.filter(|year| *year != settings::history_year(&self.settings));
-        self.caption.set_visible(year.is_some());
-        self.caption.set_label(&year.map(spoken).unwrap_or_default());
+        let year = year.unwrap_or_else(|| settings::history_year(&self.settings));
+        self.heading.set_visible_child_name(&year.to_string());
     }
 
     #[cfg(test)]
     pub fn explained(&self) -> String {
-        if self.caption.is_visible() { self.caption.label().into() } else { String::new() }
+        let shown = self.heading.visible_child().and_downcast::<gtk::Label>();
+        shown.map(|label| label.label().into()).unwrap_or_default()
     }
 
     #[cfg(test)]
@@ -367,6 +403,37 @@ mod tests {
 
     #[gtk::test]
     #[ignore = "needs a display"]
+    fn the_heading_does_not_move() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        adw::init().unwrap();
+        crate::load_style();
+        let timeline = Timeline::new(&settings::open());
+        for width in [1200, 360] {
+            let heights = YEARS.map(|year| {
+                timeline.explain(Some(year));
+                timeline.root.child().unwrap().measure(gtk::Orientation::Vertical, width).1
+            });
+            assert_eq!(heights, [heights[0]; YEARS.len()], "at {width}");
+        }
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_style_has_no_errors() {
+        use std::cell::RefCell;
+        gtk::init().unwrap();
+        let errors = Rc::new(RefCell::new(vec![]));
+        let css = gtk::CssProvider::new();
+        let found = errors.clone();
+        css.connect_parsing_error(move |_, at, error| {
+            found.borrow_mut().push(format!("{}: {error}", at.start_location().lines() + 1));
+        });
+        css.load_from_string(include_str!("style.css"));
+        assert_eq!(*errors.borrow(), Vec::<String>::new());
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
     fn the_timeline_fits_its_room() {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         adw::init().unwrap();
@@ -408,6 +475,7 @@ mod tests {
             assert!(bounds.x() + bounds.width() <= width as f32, "at {width}: {bounds:?}");
             let mut found = vec![];
             labels(timeline.root.upcast_ref(), &mut found);
+            found.retain(|label| !label.is_ancestor(&timeline.heading));
             let texts: Vec<String> = found.iter().map(|label| label.label().into()).collect();
             assert_eq!(texts, shown, "at {width}");
             let ends = |label: &gtk::Label| {

@@ -33,9 +33,9 @@ fn continents_have_the_places_of_the_design() {
     let w = world();
     let count = |chosen: &[Continent]| places_in(&w, chosen).len();
     let each = [Africa, Antarctica, Asia, Europe, NorthAmerica, Oceania, SouthAmerica];
-    assert_eq!(each.map(|c| count(&[c])), [60, 4, 61, 64, 45, 31, 15]);
-    assert_eq!(count(&Continent::ALL), 266);
-    assert_eq!(count(&[Europe, Asia]), 113, "shared places count once");
+    assert_eq!(each.map(|c| count(&[c])), [59, 4, 58, 60, 45, 31, 15]);
+    assert_eq!(count(&Continent::ALL), 261);
+    assert_eq!(count(&[Europe, Asia]), 109, "shared places count once");
     assert_eq!(count(&[]), 0);
 }
 
@@ -45,7 +45,7 @@ fn only_the_places_of_the_design_are_in_two_continents() {
     let mut shared: Vec<&str> =
         w.places.iter().map(|p| p.key.as_str()).filter(|k| homes(k) > 1).collect();
     shared.sort_unstable();
-    let expected = "ABK ARM AZE CYN CYP EGY ESB GEO IDN KAZ OSS RUS TUR WSB";
+    let expected = "ARM AZE CYP EGY ESB GEO IDN KAZ RUS TUR WSB";
     assert_eq!(shared.join(" "), expected);
 }
 

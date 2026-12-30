@@ -14,16 +14,17 @@ mod map;
 mod mode_ui;
 mod pane;
 mod pane_view;
+mod played;
 mod practice;
 mod progress_ui;
 mod search_ui;
 mod settings;
+mod side;
 mod sound;
 mod store;
 mod timeline;
 mod updater;
 mod window;
-mod year_badge;
 
 use std::time::Instant;
 
@@ -43,8 +44,8 @@ fn main() -> glib::ExitCode {
     app.connect_startup(|_| load_style());
     app.set_accels_for_action("win.search", &["<Control>f"]);
     app.set_accels_for_action("win.mode::explore", &["<Control>1"]);
-    app.set_accels_for_action("win.mode::history", &["<Control>2"]);
-    app.set_accels_for_action("win.mode::learn", &["<Control>3"]);
+    app.set_accels_for_action("win.mode::learn", &["<Control>2"]);
+    app.set_accels_for_action("win.history", &["<Control>h"]);
     app.set_accels_for_action("window.close", &["<Control>w", "<Control>q"]);
     app.connect_activate(move |app| {
         if let Some(window) = app.active_window() {
@@ -65,10 +66,18 @@ fn main() -> glib::ExitCode {
     app.run_with_args::<&str>(&[])
 }
 
+/// For the display, so it is enough to do this once.
 fn load_style() {
     let css = gtk::CssProvider::new();
     css.load_from_string(include_str!("style.css"));
+    let icons = include_bytes!(concat!(env!("OUT_DIR"), "/icons.gresource"));
+    match gio::Resource::from_data(&glib::Bytes::from_static(icons)) {
+        Ok(icons) => gio::resources_register(&icons),
+        Err(error) => glib::g_warning!("ecumene", "there are no icons: {error}"),
+    }
     if let Some(display) = gtk::gdk::Display::default() {
+        let icons = "/io/github/yaroslavpanasiuk/Ecumene/icons";
+        gtk::IconTheme::for_display(&display).add_resource_path(icons);
         let priority = gtk::STYLE_PROVIDER_PRIORITY_APPLICATION;
         gtk::style_context_add_provider_for_display(&display, &css, priority);
     }

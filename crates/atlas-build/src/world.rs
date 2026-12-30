@@ -1,6 +1,6 @@
 //! Puts the stages together.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, ensure};
@@ -192,18 +192,31 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
     })
 }
 
-/// Gives neighbours different palette slots. Dependencies take their sovereign's where they can.
+/// Gives neighbours different palette slots. Dependencies take their sovereign's where they can, so a
+/// country also differs from those beside its dependencies.
 fn colour(places: &mut [Place]) {
     const SLOTS: u8 = 6;
     let mut chosen: Vec<Option<u8>> = vec![None; places.len()];
     let mut used = [0usize; SLOTS as usize];
+    let top = |place: &Place| {
+        let mut at = place;
+        // No chain is longer than this, unless it goes in circles.
+        for _ in 0..places.len() {
+            at = at.sovereign.map_or(at, |s| &places[s.index()]);
+        }
+        at.id
+    };
+    let mut beside: Vec<BTreeSet<PlaceId>> =
+        places.iter().map(|p| p.neighbours.iter().copied().collect()).collect();
+    for p in places.iter() {
+        let own = top(p);
+        let others = p.neighbours.iter().map(|n| top(&places[n.index()])).filter(|n| *n != own);
+        beside[own.index()].extend(others);
+    }
     let mut order: Vec<usize> = (0..places.len()).collect();
-    order.sort_by_key(|i| {
-        (places[*i].sovereign.is_some(), std::cmp::Reverse(places[*i].neighbours.len()))
-    });
+    order.sort_by_key(|i| (places[*i].sovereign.is_some(), std::cmp::Reverse(beside[*i].len())));
     for i in order {
-        let taken: Vec<u8> =
-            places[i].neighbours.iter().filter_map(|n| chosen[n.index()]).collect();
+        let taken: Vec<u8> = beside[i].iter().filter_map(|n| chosen[n.index()]).collect();
         let sovereign = places[i].sovereign.and_then(|s| chosen[s.index()]);
         let free = |c: &u8| !taken.contains(c);
         // Among free slots take the least used, which spreads the colours evenly.
@@ -316,5 +329,20 @@ mod tests {
     fn dates() {
         assert_eq!(iso_date(1_798_156_800), "2026-12-25");
         assert_eq!(iso_date(951_782_400), "2000-02-29");
+    }
+
+    /// A list of countries may join French Guiana to France, which then lies beside Suriname.
+    #[test]
+    fn a_country_has_another_colour_than_the_neighbours_of_its_territories() {
+        let shape = atlas_core::fixtures::tiny_world().places[0].shape.clone();
+        let place = |i| atlas_core::fixtures::place(i, "Land", shape.clone());
+        // The second to sixth use up the other colours before the seventh has its turn.
+        let mut places: Vec<Place> = (0..8).map(place).collect();
+        places[0].neighbours = vec![PlaceId(7)];
+        places[7].neighbours = vec![PlaceId(0)];
+        places[7].sovereign = Some(PlaceId(6));
+        colour(&mut places);
+        assert_ne!(places[6].color, places[0].color);
+        assert_eq!(places[7].color, places[6].color);
     }
 }

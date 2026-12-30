@@ -6,6 +6,7 @@ use crate::history::{Known, YEARS_WITH_CONTINENTS};
 use crate::lists::CountryList;
 use crate::model::{Place, PlaceId, World};
 use crate::progress::{self, Progress};
+use crate::ready::Ready;
 use crate::thing::Thing;
 
 /// What a question shows. The answer is always something on the map.
@@ -300,6 +301,25 @@ impl Catalog {
     /// How many questions the game has, unless it is about mistakes.
     pub fn total(&self, setup: &Setup) -> usize {
         setup.limited(self.available(setup))
+    }
+
+    /// Whether two setups ask the same in the same way. Unlike for best scores, choices that mean nothing in a
+    /// game that repeats make no difference.
+    pub fn same_game(&self, a: &Setup, b: &Setup) -> bool {
+        let key = |setup: &Setup| {
+            let mut setup = setup.clone();
+            if setup.repeats() {
+                setup.lives = Some(1);
+            }
+            setup.repeat &= setup.pick != Pick::Mistakes;
+            self.key(&setup)
+        };
+        a.year == b.year && key(a) == key(b)
+    }
+
+    /// Whether this is one of the games that are always offered.
+    pub fn is_ready_made(&self, setup: &Setup) -> bool {
+        Ready::ALL.iter().any(|ready| self.same_game(setup, &ready.setup()))
     }
 
     /// What the best score is kept under. Games that are the same have the same key. Parts are only added
