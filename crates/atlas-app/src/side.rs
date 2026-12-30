@@ -26,6 +26,7 @@ pub struct Side {
 
 impl Side {
     pub fn new(content: &impl IsA<gtk::Widget>) -> Rc<Self> {
+        content.add_css_class("floating");
         content.add_css_class("side");
         content.set_overflow(gtk::Overflow::Hidden);
         let card = adw::Clamp::builder().child(content).build();

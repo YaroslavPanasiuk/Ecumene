@@ -80,7 +80,7 @@ impl HoverCard {
             .valign(gtk::Align::Start)
             .can_target(false)
             .visible(false)
-            .css_classes(["hover-card"])
+            .css_classes(["floating"])
             .build();
         // Margins, because some themes remove padding.
         flag.set_margin_start(12);

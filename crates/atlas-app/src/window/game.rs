@@ -700,6 +700,7 @@ mod tests {
     /// Each test needs a name of its own, as they share a process.
     fn open(test: &str) -> Rc<Window> {
         adw::init().unwrap();
+        crate::load_style(); // What is measured depends on it.
         let id = format!("{}.{test}", crate::APP_ID);
         let flags = gio::ApplicationFlags::NON_UNIQUE;
         let app = adw::Application::builder().application_id(id).flags(flags).build();
@@ -1634,6 +1635,50 @@ mod tests {
 
     #[gtk::test]
     #[ignore = "needs a display"]
+    fn nothing_covers_the_result() {
+        let w = open_learn("FreeResult");
+        for (width, height) in [(1280, 720), (360, 300)] {
+            resize(&w, width, height);
+            w.start_game(Setup { lives: Some(1), seconds: Some(600), ..Ready::Flags.setup() });
+            assert!(wait(|| w.is_asking(), Duration::from_secs(20)));
+            let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+            w.follow(verdict);
+            assert!(wait(|| w.result.root.is_mapped(), Duration::from_secs(10)));
+            let result = bounds(&w, &w.result.root);
+            let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+            assert!(window.contains_rect(&result), "{result:?}");
+            let bar = &w.game_bar;
+            let parts: [&gtk::Widget; 3] =
+                [bar.card.upcast_ref(), bar.quit.upcast_ref(), bar.status.upcast_ref()];
+            assert!(parts.iter().all(|part| !part.is_mapped()), "the result says it all");
+            w.result.again.emit_clicked();
+            assert!(wait(|| w.is_asking(), Duration::from_secs(20)));
+            assert!(wait(|| parts.iter().all(|part| part.is_mapped()), Duration::from_secs(5)));
+            w.leave_game();
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn wide_flags_are_in_the_middle() {
+        let w = open_learn("WideFlag");
+        resize(&w, 1280, 720);
+        play_flags(&w);
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let qatar = atlas.world.places.iter().find(|place| place.key == "QAT").unwrap();
+        let mut question = w.round.borrow().as_ref().unwrap().game.question().unwrap().clone();
+        question.prompt = atlas_core::game::Prompt::Flag(qatar.flag().unwrap().to_vec());
+        w.game_bar.ask(&question, &qatar.name);
+        wait(|| false, Duration::from_millis(500));
+        let [card, flag] = w.game_bar.flag_bounds(&w.window);
+        assert!((card.center().y() - flag.center().y()).abs() < 4.0, "{flag:?} in {card:?}");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
     fn flags_are_large() {
         let w = open_learn("LargeFlags");
         for (width, height, high) in [(1280, 720, 120), (360, 300, 72)] {
@@ -1693,8 +1738,9 @@ mod tests {
             }
             // All of the timeline is there, also if its texts need two lines.
             let content = w.timeline.root.child().unwrap();
-            let least = content.measure(gtk::Orientation::Vertical, content.width()).0;
-            assert!(content.height() >= least, "{} of {least}", content.height());
+            let size = bounds(&w, &content); // With its padding.
+            let least = content.measure(gtk::Orientation::Vertical, size.width() as i32).0;
+            assert!(size.height() >= least as f32, "{size:?} of {least}");
         }
         w.window.destroy();
     }

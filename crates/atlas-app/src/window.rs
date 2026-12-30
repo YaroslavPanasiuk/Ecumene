@@ -190,10 +190,10 @@ impl Window {
         let games_button = gtk::Button::builder()
             .label(tr("Games"))
             .visible(false)
-            .css_classes(["over-map"])
+            .css_classes(["floating"])
             .build();
         for button in [&search.button, &layers, &menu] {
-            button.add_css_class("over-map");
+            button.add_css_class("floating");
         }
         // Not one row, which would take the clicks between them.
         let corner = |align: gtk::Align, buttons: &[&gtk::Widget]| {
@@ -216,7 +216,7 @@ impl Window {
             ),
         ];
         let switcher = mode_ui::switcher(&settings);
-        switcher.add_css_class("modes");
+        switcher.add_css_class("floating");
         switcher.set_margin_top(12);
         switcher.set_margin_bottom(12);
         switcher.set_margin_start(12);

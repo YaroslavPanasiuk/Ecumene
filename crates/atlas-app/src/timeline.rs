@@ -132,6 +132,8 @@ impl Timeline {
             .width_request(width)
             .height_request(height)
             .valign(gtk::Align::End)
+            // Not the content, whose shadow would be cut off.
+            .css_classes(["floating"])
             .build();
         let narrow = adw::BreakpointCondition::parse(NARROW).expect("valid condition");
         let narrow = adw::Breakpoint::new(narrow);

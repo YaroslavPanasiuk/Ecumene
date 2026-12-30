@@ -66,7 +66,7 @@ pub fn history_button(settings: &gio::Settings) -> (gtk::ToggleButton, Face) {
         .child(&content.root)
         .tooltip_text(tr("Show Maps of Earlier Years"))
         .sensitive(store::has_history())
-        .css_classes(["over-map"])
+        .css_classes(["floating"])
         .build();
     button.update_property(&[gtk::accessible::Property::Label(&name)]);
     settings.bind(settings::HISTORY, &button, "active").no_sensitivity().get().set().build();

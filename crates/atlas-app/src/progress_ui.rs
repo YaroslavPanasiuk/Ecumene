@@ -53,22 +53,22 @@ pub struct Panel {
 impl Panel {
     /// `chosen` is told when the topic changes.
     pub fn new(chosen: impl Fn() + 'static) -> Self {
-        let legend = gtk::Grid::builder()
-            .row_spacing(4)
-            .column_spacing(14)
-            .margin_start(8)
-            .margin_end(8)
-            .margin_top(3)
-            .build();
-        let mut labels = vec![];
-        for (step, i) in Step::ALL.into_iter().zip(0..) {
-            let label = gtk::Label::builder().css_classes(["caption"]).build();
-            let entry = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-            entry.append(&swatch(step));
-            entry.append(&label);
-            legend.attach(&entry, i % 2, i / 2, 1, 1);
-            labels.push(label);
-        }
+        // One column for countries that were not asked about, and one for each part of the bar.
+        let legend =
+            gtk::Box::builder().spacing(12).margin_start(8).margin_end(8).margin_top(3).build();
+        let text = || gtk::Label::builder().css_classes(["caption"]).build();
+        let labels: Vec<gtk::Label> = Step::ALL.into_iter().map(|_| text()).collect();
+        let part = |steps: &'static [Step], labels: &[gtk::Label]| {
+            let names = gtk::Box::builder().homogeneous(true).spacing(8).build();
+            labels.iter().for_each(|label| names.append(label));
+            let part = gtk::Box::new(gtk::Orientation::Vertical, 3);
+            part.append(&swatch(steps));
+            part.append(&names);
+            part
+        };
+        let (rest, asked) = labels.split_at(1);
+        legend.append(&part(&[Step::NotAsked], rest));
+        legend.append(&part(&[Step::Practise, Step::Learning, Step::Known], asked));
         let topics = adw::ToggleGroup::builder().margin_start(5).margin_end(5).build();
         // Translators: what the colours of the map are about: location, flag or capital.
         let labelled: &gtk::Widget = topics.upcast_ref();
@@ -85,7 +85,7 @@ impl Panel {
             .margin_start(12)
             .margin_bottom(12)
             .visible(false)
-            .css_classes(["legend"])
+            .css_classes(["floating", "legend"])
             .build();
         root.append(&legend);
         root.append(&topics);
@@ -121,25 +121,28 @@ impl Panel {
     }
 }
 
-/// Has the same colours as countries on the map: a stripe for every level of the step.
-fn swatch(step: Step) -> gtk::DrawingArea {
+/// Has the same colours as countries on the map: as much room for each step, with a stripe for every level.
+fn swatch(steps: &'static [Step]) -> gtk::DrawingArea {
     let swatch = gtk::DrawingArea::builder()
         .content_width(36)
         .content_height(12)
-        .valign(gtk::Align::Center)
         .css_classes(["swatch", "step"])
         .overflow(gtk::Overflow::Hidden)
         .build();
     swatch.set_draw_func(move |swatch, cairo, width, height| {
         let theme = Theme::of(swatch);
-        let levels = step.levels();
-        let stripe = f64::from(width) / levels.len() as f64;
-        for (i, level) in levels.into_iter().enumerate() {
-            let color = theme.level(level);
-            cairo.set_source_rgb(color.0.into(), color.1.into(), color.2.into());
-            cairo.rectangle(i as f64 * stripe, 0.0, stripe, height.into());
-            if let Err(error) = cairo.fill() {
-                glib::g_warning!("ecumene", "cannot draw the legend: {error}");
+        let part = f64::from(width) / steps.len() as f64;
+        for (step, start) in steps.iter().zip(0..) {
+            let levels = step.levels();
+            let stripe = part / levels.len() as f64;
+            for (i, level) in levels.into_iter().enumerate() {
+                let color = theme.level(level);
+                cairo.set_source_rgb(color.0.into(), color.1.into(), color.2.into());
+                let x = f64::from(start) * part + i as f64 * stripe;
+                cairo.rectangle(x, 0.0, stripe, height.into());
+                if let Err(error) = cairo.fill() {
+                    glib::g_warning!("ecumene", "cannot draw the legend: {error}");
+                }
             }
         }
     });
@@ -264,6 +267,23 @@ mod tests {
             [level_text(Some(Level::NotAsked)), level_text(None)],
             ["Not asked", "No question"]
         );
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn asked_countries_share_one_bar() {
+        adw::init().unwrap();
+        let panel = Panel::new(|| ());
+        let asked =
+            |scores: &[u8]| scores.iter().map(|s| Some(Level::Asked(*s))).collect::<Vec<_>>();
+        let levels = [asked(&[0, 6, 6, 10, 10, 10]), vec![None, Some(Level::NotAsked)]].concat();
+        panel.show(Some(&levels));
+        assert_eq!(panel.counts(), [1, 1, 2, 3], "in the order of the steps");
+        fn drawings(of: &gtk::Widget) -> usize {
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            usize::from(of.is::<gtk::DrawingArea>()) + children.map(|c| drawings(&c)).sum::<usize>()
+        }
+        assert_eq!(drawings(panel.root.upcast_ref()), 2, "not asked, and one bar");
     }
 
     #[test]

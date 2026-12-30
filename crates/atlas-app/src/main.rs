@@ -66,6 +66,7 @@ fn main() -> glib::ExitCode {
     app.run_with_args::<&str>(&[])
 }
 
+/// For the display, so it is enough to do this once.
 fn load_style() {
     let css = gtk::CssProvider::new();
     css.load_from_string(include_str!("style.css"));

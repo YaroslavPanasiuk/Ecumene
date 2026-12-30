@@ -96,7 +96,7 @@ impl Bar {
             .valign(gtk::Align::Start)
             .margin_top(MARGIN)
             .margin_start(MARGIN)
-            .css_classes(["over-map"])
+            .css_classes(["floating"])
             .build();
         // Wraps, because a name that is cut off cannot be looked for.
         let text = || {
@@ -119,7 +119,7 @@ impl Bar {
             .margin_top(MARGIN)
             .margin_end(MARGIN)
             .can_target(false)
-            .css_classes(["status"])
+            .css_classes(["floating", "status"])
             .build();
         [&lives, &count, &stopwatch].into_iter().for_each(|label| status.append(label));
         let time_left =
@@ -142,8 +142,12 @@ impl Bar {
             let pair = gtk::Box::builder().halign(gtk::Align::Center).build();
             pair.append(text);
             // A picture asks for more height than it needs if it can have more width, but not in here.
-            let frame =
-                gtk::Box::builder().halign(gtk::Align::Center).valign(gtk::Align::Center).build();
+            let frame = gtk::Box::builder()
+                .halign(gtk::Align::Center)
+                .valign(gtk::Align::Center)
+                // In the middle of the room for higher flags, or of what is left below the text.
+                .vexpand(true)
+                .build();
             frame.append(flag);
             flag.bind_property("visible", &frame, "visible").sync_create().build();
             pair.append(&frame);
@@ -163,7 +167,7 @@ impl Bar {
         let year = gtk::Label::builder().css_classes(["caption", "dimmed"]).margin_top(4).build();
         let content = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .css_classes(["question"])
+            .css_classes(["floating"])
             .overflow(gtk::Overflow::Hidden)
             .build();
         content.append(&title);
@@ -283,8 +287,9 @@ impl Bar {
         self.question.set_label(&text);
     }
 
+    /// Makes room for the result, which tells everything that this does.
     pub fn over(&self) {
-        self.tell(&tr("Game over"), None);
+        self.set_visible(false);
     }
 
     /// Explains a mistake instead of asking.
@@ -346,6 +351,12 @@ impl Bar {
     #[cfg(test)]
     pub fn year_text(&self) -> String {
         if self.year.is_visible() { self.year.label().into() } else { String::new() }
+    }
+
+    /// Where the card and the flag of the question are.
+    #[cfg(test)]
+    pub fn flag_bounds(&self, of: &impl IsA<gtk::Widget>) -> [gtk::graphene::Rect; 2] {
+        [self.card.compute_bounds(of).unwrap(), self.flag.compute_bounds(of).unwrap()]
     }
 
     #[cfg(test)]
@@ -562,7 +573,7 @@ impl Panel {
             .margin_start(12)
             .margin_end(12)
             .visible(false)
-            .css_classes(["result"])
+            .css_classes(["floating"])
             .build();
         root.append(&inside);
         Self { root, again, change, close, flags, lines: Default::default(), text }

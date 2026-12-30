@@ -1,19 +1,36 @@
-.hover-card {
-  padding: 0;
-  border-radius: 10px;
+/* Everything that lies over the map. A menu button is only the frame of a button and a popover. */
+.floating:not(menubutton),
+menubutton.floating > button {
+  border-radius: 12px;
   background: var(--popover-bg-color);
   color: var(--popover-fg-color);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 30%);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 25%);
 }
 
-.result {
-  border-radius: 14px;
-  background: var(--popover-bg-color);
-  color: var(--popover-fg-color);
-  box-shadow: 0 1px 8px rgb(0 0 0 / 35%);
+/* Not the class "osd", which a popover would inherit. */
+button.floating,
+menubutton.floating > button {
+  min-height: 26px;
 }
 
-/* White parts of a flag would run into the bar. */
+button.floating:hover,
+menubutton.floating > button:hover,
+menubutton.floating > button:checked {
+  background: color-mix(in srgb, var(--popover-bg-color) 88%, var(--popover-fg-color));
+}
+
+button.floating:checked {
+  background: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+/* The lists in it would not stand out from the background of the others. */
+.floating.side {
+  background: var(--sidebar-bg-color);
+  color: var(--sidebar-fg-color);
+}
+
+/* White parts of a flag would run into the card. */
 .question-flag {
   box-shadow: 0 0 0 1px alpha(currentColor, 0.2);
 }
@@ -42,50 +59,15 @@
 
 .legend {
   padding: 5px 0;
-  border-radius: 8px;
-  background: alpha(var(--popover-bg-color), 0.85);
-  color: var(--popover-fg-color);
-}
-
-/* Not the class "osd", which a popover would inherit. */
-button.over-map,
-.over-map > button {
-  min-height: 24px;
-  background: var(--popover-bg-color);
-  color: var(--popover-fg-color);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
-}
-
-button.over-map:hover,
-.over-map > button:hover,
-.over-map > button:checked {
-  background: color-mix(in srgb, var(--popover-bg-color) 88%, var(--popover-fg-color));
-}
-
-button.over-map:checked {
-  background: var(--accent-bg-color);
-  color: var(--accent-fg-color);
-}
-
-.modes,
-.question,
-.status {
-  border-radius: 12px;
-  background: var(--popover-bg-color);
-  color: var(--popover-fg-color);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 25%);
 }
 
 .status {
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 12px;
 }
 
 .timeline {
   padding: 6px 8px;
-  border-radius: 12px;
-  background: alpha(var(--popover-bg-color), 0.85);
-  color: var(--popover-fg-color);
 }
 
 /* The line behind the dots. */
@@ -156,11 +138,4 @@ button.over-map:checked {
 /* More games fit without scrolling. */
 .games row.activatable > box.header {
   min-height: 44px;
-}
-
-.side {
-  border-radius: 12px;
-  background: var(--sidebar-bg-color);
-  color: var(--sidebar-fg-color);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 25%);
 }
