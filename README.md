@@ -8,9 +8,8 @@ offline, and refreshes its data once a month.
 - Turn off country borders there to see all land in one colour.
 - Choose which countries it shows there: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections there, from Equal Earth to Mercator.
-- Go back in time: switch from Explore to History and choose one of fifteen years from 1250 BC to 1989 on the
-  timeline. Each year says what it stands for, such as "Before the First World War", and each state has a short
-  description. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
+- Go back in time: turn on History and choose one of fifteen years from 1250 BC to 1989 on the timeline, which always
+  says what the year stands for, such as "Before the First World War". Each state has a short description. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
 - Play a game: under Learn, start a usual one with a click, or practise your mistakes. Under Custom Game there,
   choose everything yourself: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
@@ -18,12 +17,16 @@ offline, and refreshes its data once a month.
   for each question and a number of lives if you like, or unlimited ones. After a mistake the answer is shown for
   five seconds, and for flags also the flag of the place that you clicked; click the map or press Space to go on
   sooner. Every combination has its own best score and best time. Sounds can be turned off in the menu.
+- Play it again: Learn keeps every game that you played, each once, with its best score. Change its settings, or
+  remove it from the list.
 - Practise: the game remembers which questions you got right and wrong. It can ask what you know less sooner, or
   only your mistakes until you have learnt them. With Repeat Mistakes, any game asks what you missed again and ends
   once you got everything right.
 - See what you know: under Learn, the map shows from yellow to green how well you know each country by location,
   flag or capital. One is known after ten right answers, and a mistake takes away two thirds of its score. Click one to
   play a game about its continent.
+- The map fills the window. It has no top bar and no close button: move it by the edge of the switch between Explore
+  and Learn, and close it with Ctrl+W or in the menu. Ctrl+1 and Ctrl+2 choose the mode, Ctrl+H turns on History.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are
   contested. Faded red means that the source has not been edited for six months.
 - **Grey hatching** marks land that is claimed by more than one side without active fighting.

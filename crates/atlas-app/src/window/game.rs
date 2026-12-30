@@ -27,6 +27,7 @@ use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::played;
 use crate::settings;
+use crate::side;
 use crate::sound::Sound;
 use crate::store::{self, Atlas, Known};
 
@@ -116,7 +117,7 @@ fn name(world: &World, thing: Thing) -> &str {
 }
 
 /// Explains a mistake in terms of what was asked for: the capital, the flag or the name.
-fn mistake(world: &World, missed: &Question, clicked: Option<Thing>) -> Mistake {
+fn mistake(world: &World, missed: &Question, clicked: Option<Thing>, is_large: bool) -> Mistake {
     let call = |thing: Thing| {
         let capital = match thing {
             Thing::Place(id) if missed.topic == Topic::Capital => {
@@ -131,7 +132,7 @@ fn mistake(world: &World, missed: &Question, clicked: Option<Thing>) -> Mistake 
         Thing::Feature(_) => None,
     };
     let clicked = clicked.map(|thing| (call(thing), flag(thing)));
-    Mistake::new(clicked, call(missed.thing), &missed.prompt)
+    Mistake::new(clicked, call(missed.thing), &missed.prompt, is_large)
 }
 
 /// What to show of something, in projected units.
@@ -314,7 +315,7 @@ impl Window {
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
-        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.has_lives());
+        self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.has_lives(), atlas.year());
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
         let clock = Clock::new(limit, moment());
         let missed_at = Duration::ZERO;
@@ -325,7 +326,7 @@ impl Window {
         self.card.reset();
         self.show_game(true);
         self.result.root.set_visible(false);
-        self.refresh_game(None);
+        self.fit_question();
         self.map.fly_to(view);
         self.map.grab_focus();
         self.keep_time();
@@ -335,7 +336,7 @@ impl Window {
     /// time is up.
     fn keep_time(self: &Rc<Self>) {
         let number = self.game_starts.latest();
-        self.game_bar.root.add_tick_callback(glib::clone!(
+        self.game_bar.card.add_tick_callback(glib::clone!(
             #[weak(rename_to = this)]
             self,
             #[upgrade_or]
@@ -365,18 +366,37 @@ impl Window {
 
     /// Swaps what surrounds the map.
     fn show_game(&self, on: bool) {
-        self.explore_bar.set_visible(!on);
-        self.game_bar.root.set_visible(on);
-        self.view.set_reveal_bottom_bars(!on);
-        if !on {
-            self.game_bar.time_left.set_visible(false);
-        }
+        self.corners.iter().for_each(|corner| corner.set_visible(!on));
+        self.handle.set_visible(!on);
+        self.game_bar.set_visible(on);
         self.show_layers();
         // The rest of the menu is out of reach while its button is hidden.
         self.enable(&["mode", "check-updates", "reset-practice"], !on);
         if !on {
             self.show_side();
         }
+    }
+
+    /// Shows the question in the size that suits the window, and tells the map how much of it that covers.
+    /// While a mistake is explained, the next question will do that.
+    pub(super) fn fit_question(self: &Rc<Self>) {
+        let is_paused = |round: &Round| round.game.is_paused() || round.game.question().is_none();
+        if self.round.borrow().as_ref().is_none_or(is_paused) {
+            return;
+        }
+        self.refresh_game(None);
+        self.game_top.set(self.game_bar.height(self.map.width()) + side::MARGIN);
+        self.clear_map();
+    }
+
+    /// Whether the middle of a box can be seen, also beside a long explanation.
+    fn is_in_sight(&self, part: [f32; 4]) -> bool {
+        let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
+        let (x, y) = self.map.camera().to_screen(middle, self.map.size());
+        let card = self.game_bar.card.compute_bounds(&self.map);
+        let is_covered =
+            card.is_some_and(|card| card.contains_point(&gtk::graphene::Point::new(x, y)));
+        self.map.is_in_view(part) && !is_covered
     }
 
     /// Shows the question and the state of every place. `right` was just clicked rightly and shines for a
@@ -484,14 +504,15 @@ impl Window {
             Verdict::Won => None,
             Verdict::Missed { clicked, answer } => {
                 if let Some(missed) = game.missed() {
-                    self.game_bar.teach(&mistake(world, missed, clicked));
+                    let is_large = !self.game_bar.is_narrow();
+                    self.game_bar.teach(&mistake(world, missed, clicked, is_large));
                 }
                 self.bring_into_view(main_box(world, answer));
                 return self.go_on_later();
             }
             Verdict::Lost { clicked, answer } => {
                 self.map.fly_to(with_surroundings(main_box(world, answer)));
-                game.missed().map(|missed| mistake(world, missed, clicked))
+                game.missed().map(|missed| mistake(world, missed, clicked, false))
             }
         };
         // What counts, without the time since the last right answer.
@@ -523,7 +544,7 @@ impl Window {
                 if !is_laid_out.replace(true) {
                     return glib::ControlFlow::Continue;
                 }
-                if !map.is_in_view(part) {
+                if !this.is_in_sight(part) {
                     map.fly_to(with_surroundings(part));
                 }
                 glib::ControlFlow::Break
@@ -786,7 +807,11 @@ mod tests {
         let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
         w.start_game(Setup { lives: None, ..flags.clone() });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
-        let bar = || shown_in(w.game_bar.root.upcast_ref());
+        let bar = || {
+            let (pictures, mut texts) = shown_in(w.game_bar.card.upcast_ref());
+            texts.extend(shown_in(w.game_bar.status.upcast_ref()).1);
+            (pictures, texts)
+        };
         assert_eq!(bar().0, 1, "that of the question");
         assert!(bar().1.contains(&"♥ ∞".to_string()));
 
@@ -800,7 +825,7 @@ mod tests {
         let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
         world.places[id.index()].flag_png = None;
         let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
-        w.game_bar.teach(&mistake(&world, &missed, clicked));
+        w.game_bar.teach(&mistake(&world, &missed, clicked, true));
         assert_eq!(bar().0, 1);
         assert!(bar().1.contains(&format!("{}. {}", texts[0], texts[1])));
         w.go_on();
@@ -843,8 +868,7 @@ mod tests {
         };
         // A flag is clearly closer to its own text above it than to the next one.
         let is_grouped = |text: &gtk::Widget, flag: &gtk::Widget, next: &gtk::Widget| {
-            let bounds = |of: &gtk::Widget| of.compute_bounds(&w.window).unwrap();
-            let (text, flag, next) = (bounds(text), bounds(flag), bounds(next));
+            let (text, flag, next) = (bounds(&w, text), bounds(&w, flag), bounds(&w, next));
             let own = flag.y() - text.y() - text.height();
             let other = next.y() - flag.y() - flag.height();
             assert!(own >= 0.0 && other > 2.0 * own, "{own} above and {other} below");
@@ -860,19 +884,24 @@ mod tests {
             }
         };
         wait(|| false, s(1));
-        // Just below the bar, which is about to grow.
+        // Just below the question, which is about to grow.
         let (mut camera, size) = (w.map.camera(), w.map.size());
         camera.frame(with_surroundings(part), size);
-        camera.center[1] = (part[1] + part[3]) / 2.0 - (size.1 / 2.0 - 30.0) / camera.scale;
+        let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
+        let below = |card: gtk::graphene::Rect| card.y() + card.height();
+        let end = below(bounds(&w, &w.game_bar.card));
+        camera.center[1] = middle[1] - (size.1 / 2.0 - end - 20.0) / camera.scale;
         w.map.set_camera(camera);
         assert!(w.map.is_in_view(part));
         miss();
         wait(|| false, Duration::from_millis(1500));
-        assert!(w.map.size().1 < size.1 - 60.0, "the bar has grown");
-        assert!(w.map.is_in_view(part), "the answer is still on the map");
-        let bar = &w.game_bar.clicked;
-        let (text, flag) = (bar.first_child().unwrap(), bar.last_child().unwrap());
-        is_grouped(&text, &flag, &w.game_bar.asked.first_child().unwrap());
+        let grown = below(bounds(&w, &w.game_bar.card));
+        assert!(grown > end + 20.0, "{end} to {grown}");
+        let (_, y) = w.map.camera().to_screen(middle, size);
+        assert!(w.map.is_in_view(part) && y > grown, "the answer is still on the map");
+        // The clicked place and its flag are in a row, the right ones below it.
+        let (clicked, asked) = (bounds(&w, &w.game_bar.clicked), bounds(&w, &w.game_bar.asked));
+        assert!(clicked.y() + clicked.height() < asked.y());
 
         w.start_game(Setup { lives: Some(1), ..flags });
         miss();
@@ -935,16 +964,18 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        assert_eq!(w.year.text(), "");
         w.settings.set_int(settings::YEAR, 117).unwrap();
         settings::set_history(&w.settings, true);
         assert!(wait(|| is_shown(&w, 117), s(20)));
-        assert_eq!(w.year.text(), "", "the timeline says it");
         w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
-        assert_eq!(w.year.text(), "AD 117\nBorders are estimates");
+        assert_eq!(w.game_bar.year_text(), "AD 117 · Borders are estimates");
+        for (year, text) in [(Some(1914), "1914"), (None, "")] {
+            w.start_game(Setup { year, ..settings::game(&w.settings) });
+            assert!(wait(|| w.atlas.borrow().as_ref().unwrap().year() == year, s(20)));
+            assert_eq!(w.game_bar.year_text(), text);
+        }
         w.leave_game();
-        assert_eq!(w.year.text(), "");
         w.window.destroy();
     }
 
@@ -1276,7 +1307,6 @@ mod tests {
         w.history.set_active(true);
         assert_eq!(rows(), [false, false, false, true], "at once");
         assert!(wait(|| is_shown(&w, 1914), s(20)));
-        assert_eq!(w.year.text(), "", "the timeline says it");
         assert!(!w.side.is_open(), "the pane closes");
         w.settings.set_int(settings::YEAR, 117).unwrap();
         assert!(wait(|| is_shown(&w, 117), s(20)));
@@ -1508,6 +1538,139 @@ mod tests {
 
     #[gtk::test]
     #[ignore = "needs a display"]
+    fn controls_do_not_overlap() {
+        let w = open_learn("Overlap");
+        for (width, height) in [(1280, 720), (721, 500), (360, 300)] {
+            resize(&w, width, height);
+            for (mode, is_history) in [("explore", false), ("explore", true), ("learn", true)] {
+                set_mode(&w, mode);
+                w.history.set_active(is_history);
+                let year = settings::year(&w.settings);
+                let is_there = || w.atlas.borrow().as_ref().unwrap().year() == year;
+                assert!(wait(is_there, Duration::from_secs(20)));
+                if w.side.is_narrow() {
+                    w.side.set_open(false);
+                }
+                wait(|| false, Duration::from_millis(500));
+                let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+                let all: [&gtk::Widget; 9] = [
+                    w.search.button.upcast_ref(),
+                    w.history.upcast_ref(),
+                    &w.handle.child().unwrap(),
+                    w.layers.upcast_ref(),
+                    w.games_button.upcast_ref(),
+                    &w.corners[1].last_child().unwrap(),
+                    w.timeline.root.upcast_ref(),
+                    w.legend.root.upcast_ref(),
+                    w.progress.root.upcast_ref(),
+                ];
+                let shown = all.into_iter().enumerate().filter(|(_, c)| c.is_mapped());
+                let shown: Vec<_> = shown.map(|(i, control)| (i, bounds(&w, control))).collect();
+                assert!(shown.len() >= 3, "{shown:?}");
+                for (n, (i, control)) in shown.iter().enumerate() {
+                    assert!(window.contains_rect(control), "{mode} {width}: {i} {control:?}");
+                    for (j, other) in &shown[..n] {
+                        let meet = control.intersection(other);
+                        assert!(meet.is_none(), "{mode} {is_history} {width}: {i} meets {j}");
+                    }
+                }
+                let screen = w.map.screen();
+                assert!(screen.covered.top >= bounds(&w, &w.layers).height(), "{screen:?}");
+                assert!(screen.covered.top + screen.covered.bottom < height as f32);
+            }
+        }
+        w.window.destroy();
+    }
+
+    /// Starts a game about flags with everything that can be shown around it.
+    fn play_flags(w: &Rc<Window>) {
+        let setup = Setup { lives: Some(3), seconds: Some(600), ..Ready::Flags.setup() };
+        w.start_game(setup);
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        wait(|| false, Duration::from_millis(500));
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_question_fits() {
+        let w = open_learn("QuestionFits");
+        resize(&w, 360, 300);
+        play_flags(&w);
+        let question = w.round.borrow().as_ref().unwrap().game.question().unwrap().clone();
+        let long = "Saint Helena, Ascension and Tristan da Cunha".to_string();
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let png = atlas.world.places.iter().find_map(|place| place.flag()).unwrap();
+        let clicked = Some((long.clone(), Some(png)));
+        w.game_bar.teach(&Mistake::new(clicked, long, &question.prompt, false));
+        wait(|| false, Duration::from_millis(500));
+        let window = gtk::graphene::Rect::new(0.0, 0.0, 360.0, 300.0);
+        let parts: [&gtk::Widget; 3] = [
+            w.game_bar.card.upcast_ref(),
+            w.game_bar.quit.upcast_ref(),
+            w.game_bar.status.upcast_ref(),
+        ];
+        for (i, part) in parts.into_iter().enumerate() {
+            let place = bounds(&w, part);
+            assert!(window.contains_rect(&place), "{i}: {place:?}");
+            for other in &parts[..i] {
+                assert!(place.intersection(&bounds(&w, *other)).is_none(), "{i}: {place:?}");
+            }
+        }
+        fn labels(of: &gtk::Widget, found: &mut Vec<gtk::Label>) {
+            found.extend(of.downcast_ref::<gtk::Label>().filter(|l| l.is_mapped()).cloned());
+            let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
+            children.for_each(|child| labels(&child, found));
+        }
+        let mut found = vec![];
+        parts.into_iter().for_each(|part| labels(part, &mut found));
+        assert!(found.len() >= 5);
+        for label in found {
+            let is_whole = label.layout().pixel_size().1 <= label.height();
+            assert!(!label.layout().is_ellipsized() && is_whole, "{} is cut off", label.label());
+        }
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn flags_are_large() {
+        let w = open_learn("LargeFlags");
+        for (width, height, high) in [(1280, 720, 120), (360, 300, 72)] {
+            resize(&w, width, height);
+            play_flags(&w);
+            let is_large = |(wide, tall)| tall == high || wide == 2 * high;
+            assert!(is_large(w.game_bar.flag_size()), "{:?}", w.game_bar.flag_size());
+            if width == 1280 {
+                // The same question in a window that becomes narrow.
+                resize(&w, 360, 300);
+                let (wide, tall) = w.game_bar.flag_size();
+                assert!(tall == 72 || wide == 144, "{wide} × {tall}");
+            }
+            w.leave_game();
+            assert!(wait(|| !w.is_playing(), Duration::from_secs(5)));
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_map_does_not_move_when_a_mistake_is_explained() {
+        let w = open_learn("Still");
+        resize(&w, 1280, 720);
+        play_flags(&w);
+        let before = w.map.screen();
+        assert!(before.covered.top > 120.0, "below the flag: {before:?}");
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+        w.follow(verdict);
+        wait(|| false, Duration::from_millis(500));
+        assert_eq!(w.map.screen(), before);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
     fn the_pane_covers_no_control() {
         let w = open_state("PaneRoom", 1914, "French Third Republic");
         for (width, height) in [(1280, 720), (360, 300)] {
@@ -1518,8 +1681,9 @@ mod tests {
             assert!(pane.height() >= 100.0, "{pane:?}");
             let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
             assert!(window.contains_rect(&pane), "{pane:?}");
+            let switcher = w.handle.child().unwrap();
             let mut controls: Vec<&gtk::Widget> =
-                vec![w.history.upcast_ref(), w.layers.upcast_ref()];
+                vec![w.history.upcast_ref(), w.layers.upcast_ref(), &switcher];
             if width > 360 {
                 controls.push(w.timeline.root.upcast_ref()); // In narrow windows, the pane is above it.
             }
@@ -1566,7 +1730,7 @@ mod tests {
     fn learn_shows_the_games() {
         let w = open_learn("Learn");
         let is_enabled = |name: &str| w.window.lookup_action(name).unwrap().is_enabled();
-        assert!(has_games(&w));
+        assert!(wait(|| has_games(&w), Duration::from_secs(5)));
         assert!(!w.layers.is_visible() && !w.search.button.is_visible());
         assert!(!is_enabled("layers") && !is_enabled("search") && is_enabled("mode"));
         use crate::learn_ui::Choice::Ready as One;

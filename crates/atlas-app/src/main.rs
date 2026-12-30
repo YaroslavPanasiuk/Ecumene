@@ -25,7 +25,6 @@ mod store;
 mod timeline;
 mod updater;
 mod window;
-mod year_badge;
 
 use std::time::Instant;
 

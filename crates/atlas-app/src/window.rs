@@ -23,6 +23,7 @@ use crate::legend::Legend;
 use crate::map::camera::{Covered, with_surroundings};
 use crate::map::gl::Level;
 use crate::map::{self, MapView};
+use crate::mode_ui::Face;
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
 use crate::progress_ui::offers;
@@ -33,7 +34,6 @@ use crate::sound::Player;
 use crate::store::{self, Atlas};
 use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
-use crate::year_badge::YearBadge;
 use crate::{about, layers_ui, mode_ui, progress_ui, settings, updater};
 
 pub struct Window {
@@ -54,12 +54,17 @@ pub struct Window {
     progress: progress_ui::Panel,
     /// Offers games about a country that was clicked there.
     offer: progress_ui::Popover,
+    /// Holds the switcher of modes. The room around that moves the window.
+    handle: gtk::WindowHandle,
+    /// The controls at the upper corners, except in a game.
+    corners: [gtk::Box; 2],
+    /// What is on the buttons for old maps and for layers.
+    faces: [Face; 2],
     /// Turns old maps on and off.
     history: gtk::ToggleButton,
     /// Opens the choice of what the map shows.
     layers: gtk::MenuButton,
     card: HoverCard,
-    year: YearBadge,
     /// Chooses the year of old maps.
     timeline: Rc<Timeline>,
     /// Counts changes of the year, so that only the last of several is loaded.
@@ -70,10 +75,9 @@ pub struct Window {
     updating: Cell<bool>,
     /// Counts loads, so that only the latest one is shown.
     loads: Cell<u32>,
-    view: adw::ToolbarView,
-    /// The top bar, except in a game.
-    explore_bar: adw::HeaderBar,
     game_bar: game_ui::Bar,
+    /// How much of the map lies under the question of this game. Explanations may be higher.
+    game_top: Cell<i32>,
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
     sounds: Player,
@@ -157,6 +161,7 @@ impl Window {
         menu.append_section(None, &updates);
         let more = gio::Menu::new();
         more.append(Some(&tr("_About Ecumene")), Some("win.about"));
+        more.append(Some(&tr("_Quit")), Some("window.close"));
         menu.append_section(None, &more);
         let menu = gtk::MenuButton::builder()
             .icon_name("open-menu-symbolic")
@@ -166,12 +171,6 @@ impl Window {
             .build();
         let settings = settings::open();
         settings::migrate(&settings);
-        // In the top bar, and at the bottom of narrow windows.
-        let switchers = [(); 2].map(|()| mode_ui::switcher(&settings));
-        let header = adw::HeaderBar::builder().title_widget(&switchers[0]).build();
-        header.pack_start(&search.button);
-        header.pack_end(&menu);
-
         let map = MapView::default();
         let card = HoverCard::new();
         let legend = Legend::new();
@@ -179,25 +178,54 @@ impl Window {
         overlay.add_overlay(&legend.root);
         overlay.add_overlay(&progress.root);
         // Translators: what the map shows, such as borders, names and rivers.
+        let name = tr("Layers");
+        let layers_face = Face::new("ecumene-layers-symbolic", &name);
         let layers = gtk::MenuButton::builder()
-            .label(tr("Layers"))
+            .child(&layers_face.root)
             .tooltip_text(tr("Choose What the Map Shows"))
-            .halign(gtk::Align::End)
-            .valign(gtk::Align::Start)
-            .margin_top(12)
-            .margin_end(12)
-            .css_classes(["layers"])
             .popover(&layers_ui::popover(&settings))
             .build();
-        overlay.add_overlay(&layers);
-        let history = mode_ui::history_button(&settings);
-        history.set_halign(gtk::Align::Start);
-        history.set_valign(gtk::Align::Start);
-        history.set_margin_top(12);
-        history.set_margin_start(12);
-        overlay.add_overlay(&history);
-        let year = YearBadge::new();
-        overlay.add_overlay(&year.root);
+        layers.update_property(&[gtk::accessible::Property::Label(&name)]);
+        let (history, history_face) = mode_ui::history_button(&settings);
+        let games_button = gtk::Button::builder()
+            .label(tr("Games"))
+            .visible(false)
+            .css_classes(["over-map"])
+            .build();
+        for button in [&search.button, &layers, &menu] {
+            button.add_css_class("over-map");
+        }
+        // Not one row, which would take the clicks between them.
+        let corner = |align: gtk::Align, buttons: &[&gtk::Widget]| {
+            let corner = gtk::Box::builder()
+                .spacing(8)
+                .halign(align)
+                .valign(gtk::Align::Start)
+                .margin_top(12)
+                .margin_start(12)
+                .margin_end(12)
+                .build();
+            buttons.iter().for_each(|button| corner.append(*button));
+            corner
+        };
+        let corners = [
+            corner(gtk::Align::Start, &[search.button.upcast_ref(), history.upcast_ref()]),
+            corner(
+                gtk::Align::End,
+                &[layers.upcast_ref(), games_button.upcast_ref(), menu.upcast_ref()],
+            ),
+        ];
+        let switcher = mode_ui::switcher(&settings);
+        switcher.add_css_class("modes");
+        switcher.set_margin_top(12);
+        switcher.set_margin_bottom(12);
+        switcher.set_margin_start(12);
+        switcher.set_margin_end(12);
+        let handle = gtk::WindowHandle::builder()
+            .child(&switcher)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Start)
+            .build();
         let timeline = Timeline::new(&settings);
         timeline.root.set_margin_start(12);
         timeline.root.set_margin_end(12);
@@ -211,33 +239,16 @@ impl Window {
         pages.add_child(&pane.root);
         pages.add_child(&games.root);
         let side = Side::new(&pages);
-        let games_button = gtk::Button::builder()
-            .label(tr("Games"))
-            .halign(gtk::Align::End)
-            .valign(gtk::Align::Start)
-            .margin_top(12)
-            .margin_end(12)
-            .visible(false)
-            .css_classes(["over-map"])
-            .build();
-        overlay.add_overlay(&games_button);
         overlay.add_overlay(&side.root);
-        let view = adw::ToolbarView::builder().content(&overlay).build();
-        view.add_top_bar(&header);
+        overlay.add_overlay(&corners[0]);
+        overlay.add_overlay(&corners[1]);
+        overlay.add_overlay(&handle);
         let game_bar = game_ui::Bar::new();
-        view.add_top_bar(&game_bar.root);
-        view.add_top_bar(&game_bar.time_left);
-        let bottom = gtk::Box::builder()
-            .halign(gtk::Align::Fill)
-            .visible(false)
-            .css_classes(["toolbar"])
-            .build();
-        switchers[1].set_hexpand(true);
-        switchers[1].set_halign(gtk::Align::Center);
-        bottom.append(&switchers[1]);
-        view.add_bottom_bar(&bottom);
+        overlay.add_overlay(&game_bar.quit);
+        overlay.add_overlay(&game_bar.status);
+        overlay.add_overlay(&game_bar.card);
         let toasts = adw::ToastOverlay::new();
-        toasts.set_child(Some(&view));
+        toasts.set_child(Some(&overlay));
         let window = adw::ApplicationWindow::builder()
             .application(app)
             .title("Ecumene")
@@ -252,18 +263,6 @@ impl Window {
         let (applied, unapplied) = (side.clone(), side.clone());
         narrow.connect_apply(move |_| applied.set_narrow(true));
         narrow.connect_unapply(move |_| unapplied.set_narrow(false));
-        let stacked = gtk::Orientation::Vertical.to_value();
-        narrow.add_setter(&game_bar.status, "orientation", Some(&stacked));
-        narrow.add_setter(&game_bar.status, "spacing", Some(&0.to_value()));
-        // Each flag is closer to its own text than to that of the other.
-        for (part, spacing) in [(&game_bar.title, 18), (&game_bar.clicked, 6), (&game_bar.asked, 6)]
-        {
-            narrow.add_setter(part, "orientation", Some(&stacked));
-            narrow.add_setter(part, "spacing", Some(&spacing.to_value()));
-        }
-        // There the title is shown instead.
-        narrow.add_setter(&header, "title-widget", Some(&None::<gtk::Widget>.to_value()));
-        narrow.add_setter(&bottom, "visible", Some(&true.to_value()));
         window.add_breakpoint(narrow);
         map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
@@ -280,19 +279,20 @@ impl Window {
             legend,
             progress,
             offer,
+            handle,
+            corners,
+            faces: [history_face, layers_face],
             history,
             layers,
             card,
-            year,
             timeline,
             year_steps: Default::default(),
             toasts,
             atlas,
             updating: Default::default(),
             loads: Default::default(),
-            view,
-            explore_bar: header,
             game_bar,
+            game_top: Default::default(),
             result,
             round: Default::default(),
             sounds: Default::default(),
@@ -444,6 +444,7 @@ impl Window {
             #[weak(rename_to = this)]
             self,
             move || {
+                this.follow_width();
                 // Where there is room, the games are always there.
                 if this.is_learning() && !this.side.is_narrow() {
                     this.side.set_open(true);
@@ -533,7 +534,6 @@ impl Window {
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
         let game = self.is_playing();
-        self.year.show(shown.filter(|_| game));
         let is_history = settings::is_history(&self.settings);
         self.timeline.root.set_visible(is_history && !game);
         self.legend.explain(Areas {
@@ -577,31 +577,49 @@ impl Window {
         if width == 0 {
             return;
         }
+        if self.is_playing() {
+            let top = self.game_top.get() as f32;
+            return self.map.set_covered(Covered { top, ..Default::default() });
+        }
         // With its margins, but only while it is there.
         let height_of = |of: &gtk::Widget| match of.get_visible() {
             true => of.measure(gtk::Orientation::Vertical, width).1,
             false => 0,
         };
-        let highest = |all: &[&gtk::Widget]| all.iter().map(|of| height_of(of)).max().unwrap_or(0);
-        let top = highest(&[
-            self.history.upcast_ref(),
-            self.layers.upcast_ref(),
-            self.games_button.upcast_ref(),
-        ]);
+        let is_narrow = self.side.is_narrow();
+        let top =
+            height_of(self.corners[0].upcast_ref()).max(height_of(self.corners[1].upcast_ref()));
+        // The switcher has its margin on both sides.
+        let dock = if is_narrow { height_of(self.handle.upcast_ref()) } else { side::MARGIN };
+        self.timeline.root.set_margin_bottom(dock);
         self.timeline.fit(width - 2 * side::MARGIN);
-        let timeline = height_of(self.timeline.root.upcast_ref());
-        let corner = highest(&[self.legend.root.upcast_ref(), self.progress.root.upcast_ref()]);
+        let is_timed = self.timeline.root.get_visible();
+        let timeline = height_of(self.timeline.root.upcast_ref()).max(dock);
+        let above = if is_timed { timeline + side::MARGIN } else { dock };
+        let corners: [&gtk::Widget; 2] =
+            [self.legend.root.upcast_ref(), self.progress.root.upcast_ref()];
+        corners.into_iter().for_each(|corner| corner.set_margin_bottom(above));
+        let bottom = corners.into_iter().map(height_of).max().unwrap_or(0).max(timeline);
+
         self.side.root.set_margin_top(top + side::MARGIN);
-        let below = if self.side.is_narrow() { 0 } else { timeline };
-        self.side.root.set_margin_bottom(below + side::MARGIN);
-        let is_beside = self.side.is_open() && !self.side.is_narrow();
-        let margin = |covered: i32| if covered > 0 { (covered + side::MARGIN) as f32 } else { 0.0 };
+        self.side.root.set_margin_bottom(if is_narrow { dock } else { above });
+        let is_beside = self.side.is_open() && !is_narrow;
         self.map.set_covered(Covered {
-            top: margin(top),
+            top: (top + side::MARGIN) as f32,
             right: if is_beside { (side::WIDTH + 2 * side::MARGIN) as f32 } else { 0.0 },
-            bottom: margin(timeline.max(corner)).min(height as f32 / 2.0),
+            // In very low windows, some of the map stays free.
+            bottom: ((bottom + side::MARGIN) as f32).min(height as f32 / 2.0),
             left: 0.0,
         });
+    }
+
+    /// Arranges the controls for a narrow or a wide window.
+    fn follow_width(self: &Rc<Self>) {
+        let is_narrow = self.side.is_narrow();
+        self.handle.set_valign(if is_narrow { gtk::Align::End } else { gtk::Align::Start });
+        self.faces.iter().for_each(|face| face.set_narrow(is_narrow));
+        self.game_bar.set_narrow(is_narrow);
+        self.fit_question();
     }
 
     /// Colours the map in Learn by what the player knows. An earlier map may still be there for a moment.

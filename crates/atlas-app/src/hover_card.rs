@@ -51,9 +51,10 @@ pub fn flag_view(png: &[u8], height: f32, max_width: f32) -> Option<adw::Clamp> 
     )
 }
 
+/// In whole pixels, because widgets round up.
 fn fit(width: f32, height: f32, max_height: f32, max_width: f32) -> (f32, f32) {
     let scale = (max_height / height).min(max_width / width);
-    (width * scale, height * scale)
+    ((width * scale).round(), (height * scale).round())
 }
 
 /// The place whose flag suits a hit: itself, or the one under a disputed or held area.
@@ -158,5 +159,10 @@ mod tests {
     fn flags_keep_their_proportions() {
         assert_eq!(fit(250.0, 125.0, 24.0, 40.0), (40.0, 20.0));
         assert_eq!(fit(100.0, 125.0, 25.0, 40.0), (20.0, 25.0));
+    }
+
+    #[test]
+    fn flags_have_whole_pixels() {
+        assert_eq!(fit(250.0, 167.0, 120.0, 240.0), (180.0, 120.0));
     }
 }

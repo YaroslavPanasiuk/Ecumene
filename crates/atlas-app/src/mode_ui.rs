@@ -33,15 +33,42 @@ pub fn switcher(settings: &gio::Settings) -> adw::ToggleGroup {
     group
 }
 
+/// What is on a button: a text, or only an icon where there is little room.
+#[derive(Clone)]
+pub struct Face {
+    pub root: gtk::Box,
+    icon: gtk::Image,
+    label: gtk::Label,
+}
+
+impl Face {
+    pub fn new(icon: &str, label: &str) -> Self {
+        let icon = gtk::Image::builder().icon_name(icon).visible(false).build();
+        let label = gtk::Label::new(Some(label));
+        let root = gtk::Box::builder().halign(gtk::Align::Center).build();
+        root.append(&icon);
+        root.append(&label);
+        Self { root, icon, label }
+    }
+
+    pub fn set_narrow(&self, is_narrow: bool) {
+        self.icon.set_visible(is_narrow);
+        self.label.set_visible(!is_narrow);
+    }
+}
+
 /// Turns the maps of earlier years on and off.
-pub fn history_button(settings: &gio::Settings) -> gtk::ToggleButton {
+pub fn history_button(settings: &gio::Settings) -> (gtk::ToggleButton, Face) {
+    // Translators: turns on the maps of earlier years.
+    let name = tr("History");
+    let content = Face::new("document-open-recent-symbolic", &name);
     let button = gtk::ToggleButton::builder()
-        // Translators: turns on the maps of earlier years.
-        .label(tr("History"))
+        .child(&content.root)
         .tooltip_text(tr("Show Maps of Earlier Years"))
         .sensitive(store::has_history())
         .css_classes(["over-map"])
         .build();
+    button.update_property(&[gtk::accessible::Property::Label(&name)]);
     settings.bind(settings::HISTORY, &button, "active").no_sensitivity().get().set().build();
-    button
+    (button, content)
 }
