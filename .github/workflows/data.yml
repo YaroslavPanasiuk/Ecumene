@@ -108,17 +108,19 @@ jobs:
         env:
           CODE: ${{ steps.build.outputs.code }}
           PUBLISHED: ${{ steps.publish.outcome }}
+          WATCH: ${{ steps.watch.outcome }}
           CHANGED: ${{ steps.watch.outputs.changed }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create data --description "Monthly map data" 2> /dev/null || true
           issue=$(gh issue list --label data --state open --limit 1 --json number --jq '.[0].number')
-          if [ "$CODE" = 0 ] && [ "$PUBLISHED" = success ] && [ "$CHANGED" != true ]; then
+          if [ "$CODE" = 0 ] && [ "$PUBLISHED" = success ] && [ "$WATCH" = success ] && [ "$CHANGED" != true ]; then
             [ -z "$issue" ] || gh issue close "$issue" --comment "Fixed by $RUN"
             exit
           fi
           [ -f out/report.md ] || { mkdir -p out; echo "The job failed before it could build." > out/report.md; }
           [ "$PUBLISHED" = failure ] && printf '\nThe data is good, but publishing it failed.\n' >> out/report.md
+          [ "$WATCH" != success ] && [ "$WATCH" != skipped ] && printf '\nChecking the subdivisions did not finish.\n' >> out/report.md
           printf '\nLog: %s\n' "$RUN" >> out/report.md
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --body-file out/report.md

@@ -179,7 +179,8 @@ pub fn check(input: &Input) -> Result<Vec<Finding>> {
             let all: Vec<&str> = all.iter().map(|(name, _)| name.as_str()).collect();
             let message = format!("Wikidata has several capitals: {}", all.join(", "));
             add(Check::Capital, &unit.code, None, message);
-        } else if let Some((capital, Some(at))) = capital(unit, input.country, facts) {
+        }
+        if let Some((capital, Some(at))) = capital(unit, input.country, facts) {
             let away = Euclidean.distance(&Point::from(at), &input.fitted.geoms[i]);
             if away > CAPITAL_REACH {
                 let at = Point::from(at);
@@ -648,6 +649,18 @@ mod tests {
         assert!(message.contains("City") && message.contains("Town"), "{message}");
         case.country.capitals.insert("AA-1".into(), "Town".into());
         assert_eq!(case.found(), []);
+    }
+
+    #[test]
+    fn several_capitals_still_checks_where_the_first_is() {
+        let mut case = good();
+        let capitals = &mut case.facts.get_mut("Q1").unwrap().capitals;
+        capitals[0].1 = Some((1.5, 0.5));
+        capitals.push(("Town".into(), Some((0.2, 0.5))));
+        let findings = case.findings();
+        assert_eq!(case.found(), [("capital", "AA-1".into()), ("capital", "AA-1".into())]);
+        assert!(findings[0].message.contains("several capitals"));
+        assert!(findings[1].message.contains("outside"));
     }
 
     #[test]

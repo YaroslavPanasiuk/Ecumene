@@ -121,19 +121,28 @@ fn area(members: &[Member]) -> Result<MultiPolygon<f64>> {
         let points = points.filter(|p| p.len() >= 2).context("a line has no points")?;
         lines.push(points.into_iter().map(|p| Coord { x: p.lon, y: p.lat }).collect());
     }
-    let mut parts: Vec<Polygon<f64>> =
-        rings(outer)?.into_iter().map(|ring| Polygon::new(ring, vec![])).collect();
+    let mut parts: Vec<(f64, Polygon<f64>)> = rings(outer)?
+        .into_iter()
+        .map(|ring| {
+            let part = Polygon::new(ring, vec![]);
+            (part.unsigned_area(), part)
+        })
+        .collect();
     ensure!(!parts.is_empty(), "it has no lines");
     // Each hole belongs to the smallest part around it, which is not an island in the hole.
-    parts.sort_by(|a, b| a.unsigned_area().total_cmp(&b.unsigned_area()));
+    // Compare the outer ring's area before holes are added, so earlier holes cannot shrink it.
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
     for hole in rings(inner)? {
         let whole = Polygon::new(hole.clone(), vec![]);
         let inside = whole.interior_point().context("a hole is empty")?;
-        let is_larger = |p: &Polygon<f64>| p.unsigned_area() > whole.unsigned_area();
-        let around = parts.iter_mut().find(|p| is_larger(p) && p.contains(&inside));
-        around.context("a hole is outside")?.interiors_push(hole);
+        let is_larger = |(area, _): &(f64, Polygon<f64>)| *area > whole.unsigned_area();
+        let (_, around) = parts
+            .iter_mut()
+            .find(|entry| is_larger(entry) && entry.1.contains(&inside))
+            .context("a hole is outside")?;
+        around.interiors_push(hole);
     }
-    Ok(MultiPolygon(parts))
+    Ok(MultiPolygon(parts.into_iter().map(|(_, part)| part).collect()))
 }
 
 /// Coordinates have seven decimals.
@@ -343,6 +352,20 @@ mod tests {
             [("outer", &square(0.0, 10.0)), ("inner", &hole), ("outer", &island)];
         let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
         assert_eq!(units[0].geom.unsigned_area(), 68.0);
+    }
+
+    #[test]
+    fn a_second_hole_still_compares_against_the_outer_ring() {
+        let outer = square(0.0, 10.0);
+        // First hole leaves net area 59.5; second hole has area 61.6 and bbox midpoint y=5.2 (above y=5.0).
+        let first = [[0.5, 0.5], [9.5, 0.5], [9.5, 5.0], [0.5, 5.0], [0.5, 0.5]];
+        let second =
+            [[0.5, 0.5], [4.5, 0.5], [4.5, 5.1], [9.5, 5.1], [9.5, 9.9], [0.5, 9.9], [0.5, 0.5]];
+        let lines: [(&str, &[[f64; 2]]); 3] =
+            [("outer", &outer), ("inner", &first), ("inner", &second)];
+        let units = read(&answer(&[relation("AA-1", &lines)])).unwrap();
+        assert_eq!(units[0].geom.0.len(), 1);
+        assert_eq!(units[0].geom.0[0].interiors().len(), 2);
     }
 
     #[test]

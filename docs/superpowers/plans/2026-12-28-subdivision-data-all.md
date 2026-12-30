@@ -106,7 +106,7 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
 - `Country` gains `capitals: BTreeMap<String, String>`, names by code.
 - `wikidata::Subdivision` gains `capitals: Vec<(String, Option<(f64, f64)>)>`, all that are equally good.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `osm::a_hole_with_an_island_stays_in_the_land_around_it`: outer 0–10, hole 2–8, outer 4–6 give an area of 68.
   - `osm::a_line_with_an_unknown_role_is_an_error`: role `exclave` fails, and the error has the code and the role.
   - `osm::former_units_are_not_asked_for`: the query contains `"boundary"="administrative"`.
@@ -118,14 +118,14 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
     removes it.
   - `checks::shares_have_a_decimal`: 0.798 reads "79.8%".
   - `page::an_approval_says_why`: the page has the reason, the link, and each dropped unit with its reason.
-- [ ] **Step 2: Run** `cargo test -p atlas-build -- subdivisions`. Expected: these 8 fail.
-- [ ] **Step 3: Implement.** A hole belongs to the smallest outer ring that contains it and is larger. An approval covers
+- [x] **Step 2: Run** `cargo test -p atlas-build -- subdivisions`. Expected: these 8 fail.
+- [x] **Step 3: Implement.** A hole belongs to the smallest outer ring that contains it and is larger. An approval covers
   an amount up to 2 percentage points worse for shares and covers, and 2% worse for areas. The area check passes if
   the area before or after the cut is within 10%, as the owner accepted distortion at frontiers.
-- [ ] **Step 4: Run the tests and the trial.** Expected: tests pass. Slovenia has fewer than its 46 open findings, and no
+- [x] **Step 4: Run the tests and the trial.** Expected: tests pass. Slovenia has fewer than its 46 open findings, and no
   other country more than before, except capitals. Add amounts to the approvals. Name Kendari for Southeast Sulawesi. Replace the
   link for Riau's area by a page that states it.
-- [ ] **Step 5: Commit** "Judge subdivisions by what the trial showed".
+- [x] **Step 5: Commit** "Judge subdivisions by what the trial showed".
 
 ### Task 2: Countries of every kind
 
@@ -137,16 +137,16 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
 - `Country` gains `kind: String`, `kinds: BTreeMap<String, String>` (types by code), and `quiz: BTreeMap<String, Vec<String>>` (joined sets).
 - `pub fn missing(list: &List, places: &[String]) -> Vec<String>`: places that are neither a country nor in `none`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `a_place_is_in_the_list_once`: a key that is both a country and in `none` is an error naming it.
   - `every_place_is_accounted_for`: `missing` returns the one place left out.
   - `fit::land_on_both_sides_of_the_date_line_stays_apart`: a country at 175–180 and −180–−175 with a unit on each side
     gives each its own half; `is_exact` holds.
   - `a_quiz_set_has_every_unit_once`: a unit missing from it or in two groups is an error with its code.
-- [ ] **Step 2: Run.** Expected: they fail.
-- [ ] **Step 3: Implement**, then add `second` and `none` from the decisions above.
-- [ ] **Step 4: Run the tests and the trial.** Expected: pass; the seven countries are unchanged.
-- [ ] **Step 5: Commit** "Let the list of subdivisions account for every place".
+- [x] **Step 2: Run.** Expected: they fail.
+- [x] **Step 3: Implement**, then add `second` and `none` from the decisions above.
+- [x] **Step 4: Run the tests and the trial.** Expected: pass; the seven countries are unchanged.
+- [x] **Step 5: Commit** "Let the list of subdivisions account for every place".
 
 ### Task 3: Proposed entries
 
@@ -156,33 +156,33 @@ Mali are known or suspected to have been reformed since 2020, so ISO's count is 
 `Proposal { key, iso, level, count, kind, kinds, strip }`. ISO comes from a pinned release of Debian's `iso-codes`
 (file `iso_3166-2.json`, with a checksum), OpenStreetMap from one Overpass request for tags only.
 
-- [ ] **Step 1: Write the failing tests:** `the_level_with_exactly_the_iso_units_is_proposed`;
+- [x] **Step 1: Write the failing tests:** `the_level_with_exactly_the_iso_units_is_proposed`;
   `two_levels_in_iso_are_not_proposed`; `a_country_in_the_list_is_not_proposed`; `the_most_frequent_type_is_the_kind`,
   the others going to `kinds`.
-- [ ] **Step 2: Run.** Expected: they fail.
-- [ ] **Step 3: Implement.** Proposed entries say only what is true: "ISO 3166-2 and OpenStreetMap have the same units
+- [x] **Step 2: Run.** Expected: they fail.
+- [x] **Step 3: Implement.** Proposed entries say only what is true: "ISO 3166-2 and OpenStreetMap have the same units
   at one level", with the link `https://en.wikipedia.org/wiki/ISO_3166-2:XX`.
-- [ ] **Step 4: Compare the counts** with Wikipedia's "List of administrative divisions by country", which is kept
+- [x] **Step 4: Compare the counts** with Wikipedia's "List of administrative divisions by country", which is kept
   separately from ISO. Each difference goes to Task 4 and is not proposed.
-- [ ] **Step 5: Add the entries and fetch the borders**, one country at a time in the background, filling `sha256`.
+- [x] **Step 5: Add the entries and fetch the borders**, one country at a time in the background, filling `sha256`.
   A refusal stops nothing: the next run goes on. Expected: about 150 countries, none with an open ring; those that fail
   go to Task 4.
-- [ ] **Step 6: Commit** "List the subdivisions of countries on which the sources agree".
+- [x] **Step 6: Commit** "List the subdivisions of countries on which the sources agree".
 
 ### Task 4: Entries by hand
 
 **Files:** Modify `data/subdivisions.toml`.
 
-- [ ] **Step 1: Decide the 29 countries with two levels**, by the table above. Each reason names the law or the
+- [x] **Step 1: Decide the 29 countries with two levels**, by the table above. Each reason names the law or the
   government of the units, with a link.
-- [ ] **Step 2: Decide the 21 where codes do not agree**, and what Tasks 3's steps 4 and 5 left. The count is that of
+- [x] **Step 2: Decide the 21 where codes do not agree**, and what Tasks 3's steps 4 and 5 left. The count is that of
   the present law. Units without a code in OpenStreetMap are named by their relation: `Country` gains
   `relations: BTreeMap<String, u64>`, code to relation id, with a test `a_unit_can_be_named_by_its_relation`. Made-up
   codes begin with the country's and an `x`, such as `AZ-xBA`, so that ISO will never use them.
-- [ ] **Step 3: Add Slovenia's 12 statistical regions** as its quiz set, from Eurostat's table of municipalities and
+- [x] **Step 3: Add Slovenia's 12 statistical regions** as its quiz set, from Eurostat's table of municipalities and
   NUTS 3 regions.
-- [ ] **Step 4: Run** `subdivisions --trial`. Expected: every country builds, `missing` is empty.
-- [ ] **Step 5: Commit** "Decide the subdivisions of the other countries".
+- [x] **Step 4: Run** `subdivisions --trial`. Expected: every country builds, `missing` is empty.
+- [x] **Step 5: Commit** "Decide the subdivisions of the other countries".
 
 ### Task 5: The file
 
@@ -205,43 +205,43 @@ pub fn index(bytes: &[u8]) -> Result<Index, FormatError>;
 pub fn decode(bytes: &[u8], place: &str) -> Result<Units, FormatError>;
 ```
 
-- [ ] **Step 1: Write the failing tests:** what is encoded is decoded again; `index` unpacks no country; a place that
+- [x] **Step 1: Write the failing tests:** what is encoded is decoded again; `index` unpacks no country; a place that
   is `Within` another, or has none, is an error that says so; every prefix of a file is an error and never a panic; a
   later version is `Unsupported`; a neighbour or quiz position out of range is refused.
-- [ ] **Step 2: Run** `cargo test -p atlas-core -- subdivisions`. Expected: they fail.
-- [ ] **Step 3: Implement** with magic `ECUSUBD\0`, version 1, and the sections of `history.rs`. `area_km2` is that before
+- [x] **Step 2: Run** `cargo test -p atlas-core -- subdivisions`. Expected: they fail.
+- [x] **Step 3: Implement** with magic `ECUSUBD\0`, version 1, and the sections of `history.rs`. `area_km2` is that before
   the cut only if it fits Wikidata's, otherwise Wikidata's. `local_name` is OpenStreetMap's `name` if it differs.
   Colours are chosen like those of countries, so that neighbours differ.
-- [ ] **Step 4: Add the command** `subdivisions --out <file>`. It fails if a place is missing or a country cannot be
+- [x] **Step 4: Add the command** `subdivisions --out <file>`. It fails if a place is missing or a country cannot be
   built. `--trial` writes one page per country and an index sorted by open findings, as one page would be about 30 MB.
-- [ ] **Step 5: Build twice from the cache.** Expected: the same bytes, at most 10 MB.
-- [ ] **Step 6: Commit** "Write the subdivisions of all countries into a file".
+- [x] **Step 5: Build twice from the cache.** Expected: the same bytes, at most 10 MB.
+- [x] **Step 6: Commit** "Write the subdivisions of all countries into a file".
 
 ### Task 6: Work through the findings
 
 **Files:** Modify `data/subdivisions.toml`.
 
-- [ ] **Step 1: Look at the picture of every country**, largest first. Pictures show what no check does, such as a unit
+- [x] **Step 1: Look at the picture of every country**, largest first. Pictures show what no check does, such as a unit
   that got its neighbour's land.
-- [ ] **Step 2: Correct the list, or approve with an amount, a reason and a link.** What the comparison or Wikidata has
+- [x] **Step 2: Correct the list, or approve with an amount, a reason and a link.** What the comparison or Wikidata has
   wrong is approved only if a third source says so. Try geoBoundaries as another comparison where it is not
   copied from OpenStreetMap; 81 of its 198 countries are.
-- [ ] **Step 3: Set very small countries that are still open to `none`.** Leave others open and `Unchecked`.
-- [ ] **Step 4: Commit** after each continent: "Check the subdivisions of Africa", and so on.
+- [x] **Step 3: Set very small countries that are still open to `none`.** Leave others open and `Unchecked`.
+- [x] **Step 4: Commit** after each continent: "Check the subdivisions of Africa", and so on.
 
 ### Task 7: Tests of the finished data, and the owner
 
 **Files:** Create `crates/atlas-core/tests/subdivision_data.rs`, `assets/subdivisions.ecu`. Modify `README.md`.
 
-- [ ] **Step 1: Write the tests:** every place of `world.ecu` is in the index once; the file is at most 10 MB; keys are
+- [x] **Step 1: Write the tests:** every place of `world.ecu` is in the index once; the file is at most 10 MB; keys are
   unique; names are unique within a country; the list's counts match; these places are in these units: Simferopol
   UA-43, Sevastopol UA-40, Sukhumi GE-AB, Tiraspol MD-SN, Kyrenia CY-06, Hargeisa SO-WO, Oslo NO-03, Ho Chi Minh City
   VN-SG, Anadyr RU-CHU, Honolulu US-HI, Ajaccio FR-20R.
-- [ ] **Step 2: Run them, first without the file.** Expected: they fail. Build the file; they pass.
-- [ ] **Step 3: Add to the README** the command, and the credit "© OpenStreetMap contributors, ODbL 1.0" for this file.
-- [ ] **Step 4: Check the licences.** Read the ODbL on collective databases and what the CC BY-SA parts ask for. The
+- [x] **Step 2: Run them, first without the file.** Expected: they fail. Build the file; they pass.
+- [x] **Step 3: Add to the README** the command, and the credit "© OpenStreetMap contributors, ODbL 1.0" for this file.
+- [x] **Step 4: Check the licences.** Read the ODbL on collective databases and what the CC BY-SA parts ask for. The
   finding goes to the owner with links. It is an engineer's reading, not legal advice.
-- [ ] **Step 5: Commit** "Add the subdivisions of all countries". **Stop and show the owner** the pages, how many
+- [x] **Step 5: Commit** "Add the subdivisions of all countries". **Stop and show the owner** the pages, how many
   countries are checked, unchecked and none, the size, and one list of political and unclear cases, with Kosovo, Western
   Sahara and Georgia, Cyprus, Moldova and Somalia first.
 
@@ -252,13 +252,13 @@ pub fn decode(bytes: &[u8], place: &str) -> Result<Units, FormatError>;
 **Interfaces — produces:** `pub fn changes(list: &List, now: &[Tagged], ended: &[String]) -> Vec<String>`, sentences for
 the report; command `subdivisions --watch <report.md>`, which appends to the report.
 
-- [ ] **Step 1: Write the failing tests:** a new code, a code that is gone, and a unit that ended in Wikidata each give
+- [x] **Step 1: Write the failing tests:** a new code, a code that is gone, and a unit that ended in Wikidata each give
   one line with the country and code; decided differences give none; no change gives an empty list.
-- [ ] **Step 2: Run, implement, run.** One Overpass request for tags only, and one kind of request to Wikidata.
-- [ ] **Step 3: Add it to the monthly job** after "Build and check" with `continue-on-error: true` and a time limit of 10
+- [x] **Step 2: Run, implement, run.** One Overpass request for tags only, and one kind of request to Wikidata.
+- [x] **Step 3: Add it to the monthly job** after "Build and check" with `continue-on-error: true` and a time limit of 10
   minutes. It writes to the report for the issue, and never touches `out/world.ecu` or the exit code of the build.
-- [ ] **Step 4: Run it locally.** Expected: an empty list, or real changes since the snapshot.
-- [ ] **Step 5: Commit** "Report changes of subdivisions every month".
+- [x] **Step 4: Run it locally.** Expected: an empty list, or real changes since the snapshot.
+- [x] **Step 5: Commit** "Report changes of subdivisions every month".
 
 After Task 8: `cargo fmt --check`, clippy with `-D warnings`, the whole suite, and the network tests. Then the final
 review of the branch by a fresh reviewer.

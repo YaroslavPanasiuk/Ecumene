@@ -115,13 +115,20 @@ fn along(ring: &LineString<f64>) -> impl Iterator<Item = [f64; 2]> {
     })
 }
 
+/// The same point on the other side of the date line.
+fn across_date_line(at: [f64; 2]) -> [f64; 2] {
+    [at[0] - 360.0f64.copysign(at[0]), at[1]]
+}
+
 /// The units that touch a piece.
 fn beside(piece: &Polygon<f64>, edges: &RTree<Edge>) -> Vec<usize> {
     let mut units = Vec::new();
     for at in std::iter::once(piece.exterior()).chain(piece.interiors()).flat_map(along) {
-        for edge in edges.locate_within_distance(at, TOUCHES * TOUCHES) {
-            if !units.contains(&edge.data) {
-                units.push(edge.data);
+        for point in [at, across_date_line(at)] {
+            for edge in edges.locate_within_distance(point, TOUCHES * TOUCHES) {
+                if !units.contains(&edge.data) {
+                    units.push(edge.data);
+                }
             }
         }
     }
@@ -134,22 +141,18 @@ fn nearest(part: &MultiPolygon<f64>, edges: &RTree<Edge>) -> Option<usize> {
     let mut closest: Option<(usize, f64)> = None;
     for ring in rings(part) {
         for at in along(ring) {
-            let Some((edge, distance2)) = edges.nearest_neighbor_iter_with_distance_2(at).next()
-            else {
-                continue;
-            };
+            let near = edges.nearest_neighbor_iter_with_distance_2(at).next();
             // What is near may be on the other side of the date line.
-            let across = [at[0] - 360.0f64.copysign(at[0]), at[1]];
-            let across = edges.nearest_neighbor_iter_with_distance_2(across).next();
-            for (edge, distance2) in across.into_iter().chain([(edge, distance2)]) {
+            let across = edges.nearest_neighbor_iter_with_distance_2(across_date_line(at)).next();
+            for (edge, distance2) in near.into_iter().chain(across) {
                 if closest.is_none_or(|(_, best)| distance2 < best) {
                     closest = Some((edge.data, distance2));
                 }
-            }
-            if distance2 <= TOUCHES * TOUCHES {
-                match touched.iter_mut().find(|(unit, _)| *unit == edge.data) {
-                    Some((_, count)) => *count += 1.0,
-                    None => touched.push((edge.data, 1.0)),
+                if distance2 <= TOUCHES * TOUCHES {
+                    match touched.iter_mut().find(|(unit, _)| *unit == edge.data) {
+                        Some((_, count)) => *count += 1.0,
+                        None => touched.push((edge.data, 1.0)),
+                    }
                 }
             }
         }
@@ -302,6 +305,21 @@ mod tests {
         let fitted = fit(&MultiPolygon(country), &units(&sides)).unwrap();
         assert_eq!(fitted.geoms[0].0.len(), 2);
         assert_eq!(fitted.geoms[1].0.len(), 1);
+    }
+
+    #[test]
+    fn a_strip_touching_across_the_date_line_is_shared_and_counted() {
+        let east = area([179.0, 0.0, 180.0, 1.0]);
+        let west = area([-179.0, 0.0, -178.0, 1.0]);
+        let strip = area([-180.0, 0.0, -179.0, 1.0]);
+        let country = unary_union([&east, &unary_union([&west, &strip])]);
+        let fitted = fit(&country, &units(&[[179.0, 0.0, 180.0, 1.0], [-179.0, 0.0, -178.0, 1.0]]));
+        let fitted = fitted.unwrap();
+        assert!(is_exact(&country, &fitted, 1e-6));
+        assert!(!fitted.geoms[0].0.is_empty() && !fitted.geoms[1].0.is_empty());
+        // The strip touches both units across ±180°, so both get part of it.
+        assert!(fitted.geoms[0].unsigned_area() > 1.1, "{}", fitted.geoms[0].unsigned_area());
+        assert!(fitted.geoms[1].unsigned_area() > 1.1, "{}", fitted.geoms[1].unsigned_area());
     }
 
     #[test]
