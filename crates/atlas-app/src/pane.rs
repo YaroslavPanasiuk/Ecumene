@@ -76,7 +76,7 @@ fn place(world: &World, p: &Place) -> PaneModel {
     PaneModel {
         title: p.name.clone(),
         subtitle: status(world, p),
-        rows: rows.into_iter().filter_map(|(label, value)| Some((label, value?))).collect(),
+        rows: some_rows(rows),
         links: some_links([
             (tr("Conflicts"), conflicts),
             (tr("Disputes"), disputes),
@@ -116,7 +116,7 @@ pub fn unit_rows(place: &Place, country: &Country, unit: u16) -> PaneModel {
         title: u.name.clone(),
         subtitle: format!("{} · {}", capitalised(&u.kind), place.name),
         note,
-        rows: rows.into_iter().filter_map(|(label, value)| Some((label, value?))).collect(),
+        rows: some_rows(rows),
         links: some_links([
             (tr("Country"), vec![(place.name.clone(), Target::Hit(Hit::Place(place.id)))]),
             (tr("Neighbours"), neighbours),
@@ -144,7 +144,11 @@ fn state(world: &World, p: &Place, past: &Past) -> PaneModel {
         subtitle: status(world, p),
         note: Some(past.description.clone()),
         // Translators: how well the borders of an old state are known.
-        rows: early.then(|| (tr("Borders"), tr("Estimated"))).into_iter().collect(),
+        rows: some_rows([
+            (tr("Capital"), past.capital.clone()),
+            (tr("Flag"), p.has_undated_flag().then(|| tr("Date uncertain"))),
+            (tr("Borders"), early.then(|| tr("Estimated"))),
+        ]),
         links: some_links([
             (tr("Ruled by"), place_links(world, p.sovereign.as_slice())),
             (tr("Rules over"), place_links(world, &ruled)),
@@ -200,6 +204,11 @@ fn wikipedia(article: &str) -> String {
 }
 
 type Links = (String, Vec<(String, Target)>);
+
+/// Those that have a value.
+fn some_rows<const N: usize>(rows: [(String, Option<String>); N]) -> Vec<(String, String)> {
+    rows.into_iter().filter_map(|(label, value)| Some((label, value?))).collect()
+}
 
 fn some_links<const N: usize>(links: [Links; N]) -> Vec<Links> {
     links.into_iter().filter(|(_, l)| !l.is_empty()).collect()
@@ -436,7 +445,8 @@ mod tests {
 
     #[test]
     fn early_borders_are_called_estimates() {
-        let early = |year| labels(&rows(&old_world(year), &Hit::Place(BIG), 0)) == ["Borders"];
+        let early =
+            |year| labels(&rows(&old_world(year), &Hit::Place(BIG), 0)) == ["Capital", "Borders"];
         assert!(early(800));
         assert!(!early(1815));
         assert_eq!(value(&rows(&old_world(800), &Hit::Place(BIG), 0), "Borders"), "Estimated");
@@ -451,7 +461,18 @@ mod tests {
 
     #[test]
     fn no_facts_of_today_on_old_maps() {
-        assert_eq!(rows(&old_world(1914), &Hit::Place(BIG), 0).rows, []);
+        let m = rows(&old_world(1914), &Hit::Place(BIG), 0);
+        assert_eq!(m.rows, [("Capital".to_string(), "Old City".to_string())]);
+        assert_eq!(rows(&old_world(1914), &Hit::Place(PlaceId(1)), 0).rows, []);
+    }
+
+    #[test]
+    fn an_undated_flag_says_so() {
+        let mut w = old_world(1914);
+        w.places[0].past.as_mut().unwrap().flag_undated = true;
+        let m = rows(&w, &Hit::Place(BIG), 0);
+        assert_eq!(labels(&m), ["Capital", "Flag"]);
+        assert_eq!(value(&m, "Flag"), "Date uncertain");
     }
 
     fn country(state: State) -> Country {

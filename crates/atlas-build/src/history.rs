@@ -498,7 +498,9 @@ fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<E
         color: colors[i],
         continents: d.continents.clone(),
         capital: None,
+        capital_at: None,
         flag_png: None,
+        flag_undated: false,
     });
     let era = Era { year, states: states.collect() };
     era.validate().map_err(anyhow::Error::msg)?;

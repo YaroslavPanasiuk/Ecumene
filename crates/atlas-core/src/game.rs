@@ -353,7 +353,7 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
     let fits = |other: &Place| match topic {
         Topic::Location => other.name == place.name,
         Topic::Capital => other.capital() == place.capital(),
-        Topic::Flag => same_flag(place, other),
+        Topic::Flag => same_flag(world, place, other),
         Topic::Nature(_) => false,
         // Namesakes are in other countries, and the question says which one is meant.
         Topic::Subdivision => other.id == place.id,

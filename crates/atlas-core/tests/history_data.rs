@@ -18,7 +18,7 @@ const TODAY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu
 #[test]
 fn the_file_is_complete() {
     let bytes = std::fs::read(HISTORY).unwrap();
-    assert!(bytes.len() < 7_000_000, "{} bytes", bytes.len());
+    assert!(bytes.len() < 8_000_000, "{} bytes", bytes.len());
     for year in YEARS {
         let era = decode(&bytes, year).unwrap();
         assert!(!era.states.is_empty(), "nothing in {year}");
@@ -133,7 +133,7 @@ fn states_are_in_the_right_continents() {
 }
 
 /// The years that are checked so far, with some capitals that must be right.
-const CAPITALS: [(i32, &[(&str, &str)]); 10] = [
+const CAPITALS: [(i32, &[(&str, &str)]); 12] = [
     (
         -1250,
         &[("Hittites", "Hattusa"), ("Assyria", "Assur"), ("New Kingdom of Egypt", "Pi-Ramesses")],
@@ -186,6 +186,16 @@ const CAPITALS: [(i32, &[(&str, &str)]); 10] = [
         ],
     ),
     (
+        1880,
+        &[
+            ("Ottoman Empire", "Constantinople"),
+            ("British Raj", "Calcutta"),
+            ("Ethiopian Empire", "Debre Tabor"),
+            // Until 30 October, then Tegucigalpa.
+            ("Honduras", "Comayagua"),
+        ],
+    ),
+    (
         1914,
         &[
             ("Ottoman Empire", "Constantinople"),
@@ -205,8 +215,17 @@ const CAPITALS: [(i32, &[(&str, &str)]); 10] = [
             ("Republic of Lithuania", "Kaunas"),
         ],
     ),
+    (
+        1989,
+        &[
+            ("Federal Republic of Germany", "Bonn"),
+            ("Federal Republic of Nigeria", "Lagos"),
+            ("Tanzania", "Dar es Salaam"),
+            ("Union of Soviet Socialist Republics", "Moscow"),
+        ],
+    ),
 ];
-const YEARS_WITH_FLAGS: [i32; 3] = [1815, 1914, 1938];
+const YEARS_WITH_FLAGS: [i32; 5] = [1815, 1880, 1914, 1938, 1989];
 
 #[test]
 fn years_have_their_topics() {
@@ -308,8 +327,36 @@ fn the_menu_counts_what_a_game_on_an_old_map_asks() {
 fn flags_of_old_states_that_look_alike_exist() {
     let bytes = std::fs::read(HISTORY).unwrap();
     let eras: Vec<_> = YEARS.iter().map(|year| decode(&bytes, *year).unwrap()).collect();
-    for name in ALIKE_OLD.iter().copied().flatten() {
-        let mut states = eras.iter().flat_map(|era| &era.states);
-        assert!(states.any(|s| s.name == *name && s.flag_png.is_some()), "{name}");
+    for (year, names) in ALIKE_OLD {
+        let era = eras.iter().find(|era| era.year == *year).unwrap();
+        for name in *names {
+            let has_flag = era.states.iter().any(|s| s.name == *name && s.flag().is_some());
+            assert!(has_flag, "{name} in {year}");
+        }
+    }
+}
+
+#[test]
+fn undated_flags_are_marked() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    let of = |year, name: &str| {
+        let states = decode(&bytes, year).unwrap().states;
+        let state = states.into_iter().find(|s| s.name == name).expect(name);
+        (state.flag_png.is_some(), state.flag_undated)
+    };
+    assert_eq!(of(1815, "Maratha Empire"), (true, true));
+    assert_eq!(of(1880, "German Empire"), (true, false));
+    // Those of its article are from 1889.
+    assert_eq!(of(1815, "Qing Dynasty"), (false, false));
+}
+
+/// The star on the map needs them.
+#[test]
+fn every_capital_is_somewhere() {
+    let bytes = std::fs::read(HISTORY).unwrap();
+    for year in YEARS {
+        for s in decode(&bytes, year).unwrap().states {
+            assert_eq!(s.capital.is_some(), s.capital_at.is_some(), "{} in {year}", s.name);
+        }
     }
 }

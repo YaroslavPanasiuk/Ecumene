@@ -1752,6 +1752,40 @@ mod tests {
 
     #[gtk::test]
     #[ignore = "needs a display"]
+    fn details_show_the_flag_and_capital_of_an_old_state() {
+        assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
+        let w = open("OldFacts");
+        w.window.present();
+        let s = Duration::from_secs;
+        assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
+        w.history.set_active(true);
+        // The state, its flag and its texts.
+        let expected = [
+            (1880, "British Raj", 1, vec!["Calcutta"]),
+            (1989, "Federal Republic of Germany", 1, vec!["Bonn"]),
+            (1815, "Maratha Empire", 1, vec!["Date uncertain"]),
+            (1815, "Qing Dynasty", 0, vec!["Beijing"]),
+        ];
+        for (year, name, flags, texts) in expected {
+            w.settings.set_int(settings::YEAR, year).unwrap();
+            assert!(wait(|| is_shown(&w, year), s(20)));
+            let id = {
+                let atlas = w.atlas.borrow().clone().unwrap();
+                atlas.world.places.iter().find(|p| p.name == name).expect(name).id
+            };
+            w.open(Hit::Place(id));
+            wait(|| false, s(2));
+            let (pictures, shown) = shown_in(w.pane.root.upcast_ref());
+            assert_eq!(pictures, flags, "{name}");
+            for text in texts {
+                assert!(shown.iter().any(|t| t == text), "{text} in {shown:?}");
+            }
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
     fn the_last_mode_wins() {
         assert_eq!(std::env::var("GSETTINGS_BACKEND").as_deref(), Ok("memory"));
         let w = open("LastMode");

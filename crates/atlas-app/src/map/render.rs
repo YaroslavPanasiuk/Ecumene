@@ -248,7 +248,7 @@ fn draw_labels(
         found.push((LabelCand::new(star, u32::MAX), None));
         let mut cached = cache.capital.borrow_mut();
         if cached.as_ref().is_none_or(|(id, _)| *id != p.id) {
-            let name = p.facts.capital.as_deref().unwrap_or_default();
+            let name = p.capital().unwrap_or_default();
             *cached = Some((p.id, layout(scene.widget, name, 0.85)));
         }
         if let Some((_, layout)) = &*cached {
