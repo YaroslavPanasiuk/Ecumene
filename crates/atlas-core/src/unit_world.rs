@@ -6,8 +6,10 @@ use crate::dissolve::dissolve;
 use crate::model::*;
 use crate::subdivisions::{Unit, Units};
 
-/// A view that holds most of a country grows at most by this factor for one more unit.
+/// A view that holds most of a country grows at most by this factor for more land.
 const GROWTH: f32 = 1.3;
+/// How much of a country's units are most of it: three quarters. Until then the view grows as much as it takes.
+const MOST: f32 = 0.75;
 
 /// Takes today's world as it comes from its file, and the units of the chosen countries by key.
 pub fn unit_world(today: World, chosen: Vec<(String, Units)>) -> World {
@@ -16,13 +18,17 @@ pub fn unit_world(today: World, chosen: Vec<(String, Units)>) -> World {
     let mut numbers: HashMap<PlaceId, PlaceId> = HashMap::new();
     let mut places: Vec<Place> = Vec::new();
     let mut home = Vec::new();
+    let mut far = Vec::new();
     for (key, units) in chosen {
         let Some(country) = all.iter().find(|p| p.key == key) else { continue };
         let id = PlaceId(countries.len() as u16);
         numbers.insert(country.id, id);
         countries.push(country.clone());
         let first = places.len() as u16;
-        for unit in asked_units(&key, units) {
+        let units = asked_units(&key, units);
+        // Decided here, in the projection of the file, so that it is the same in every other one.
+        far.extend(far_units(&units));
+        for unit in units {
             home.push(id);
             places.push(place(PlaceId(places.len() as u16), first, unit));
         }
@@ -43,7 +49,7 @@ pub fn unit_world(today: World, chosen: Vec<(String, Units)>) -> World {
         plain: plain.clone(),
         ..World::default()
     };
-    let parts = Some(Parts { countries: Box::new(countries), home });
+    let parts = Some(Parts { countries: Box::new(countries), home, far });
     World { data_version, built, credits, places, features, plain, parts, ..World::default() }
 }
 
@@ -90,6 +96,7 @@ pub fn asked_units(country: &str, units: Units) -> Vec<Unit> {
             let mut before = neighbours.iter().filter_map(|n| regions.get(usize::from(*n)));
             before.all(|region| region.color != *color)
         };
+        // With all six around it, a region has to share one.
         let color = (0..FILL_COLORS).find(is_free).unwrap_or(0);
         regions.push(Unit {
             key: format!("{country}/{name}"),
@@ -125,41 +132,85 @@ fn union(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
 }
 
-/// What to bring into view for a country: its main land, and what is not so far from it that the rest would
-/// become small.
-pub fn frame_box(units: &[&Shape]) -> [f32; 4] {
-    let mut rest: Vec<&Shape> = units.to_vec();
-    // From the unit in the midst of the others. The largest may be the one far away, as Alaska is.
-    let apart = |from: &Shape| {
-        let to = |other: &&Shape| {
-            let (a, b) = (from.label_at, other.label_at);
-            (a[0] - b[0]).hypot(a[1] - b[1])
-        };
+/// The units of a country that are left out when it is brought into view, as the rest would become small.
+/// Nothing that is joined by land to what is in view is left out.
+pub fn far_units(units: &[Unit]) -> Vec<bool> {
+    let mains: Vec<[f32; 4]> = units.iter().map(|u| u.shape.main_part()).collect();
+    let mut rest: Vec<(Vec<usize>, [f32; 4])> = joined_by_land(units)
+        .into_iter()
+        .filter_map(|group| {
+            let around = group.iter().map(|i| mains[*i]).reduce(union)?;
+            Some((group, around))
+        })
+        .collect();
+    // How far the middle of a group is from all units together.
+    let apart = |[left, bottom, right, top]: [f32; 4]| {
+        let (x, y) = ((left + right) / 2.0, (bottom + top) / 2.0);
+        let to = |u: &Unit| (u.shape.label_at[0] - x).hypot(u.shape.label_at[1] - y);
         units.iter().map(to).sum::<f32>()
     };
-    let summed: Vec<f32> = units.iter().map(|u| apart(u)).collect();
-    let middle = (0..summed.len()).min_by(|a, b| summed[*a].total_cmp(&summed[*b]));
-    let Some(middle) = middle else { return [0.0; 4] };
-    let mut view = rest.swap_remove(middle).main_part();
+    // The one with the most units, and of several the most central.
+    let first = (0..rest.len()).min_by(|a, b| {
+        let (a, b) = (&rest[*a], &rest[*b]);
+        b.0.len().cmp(&a.0.len()).then_with(|| apart(a.1).total_cmp(&apart(b.1)))
+    });
+    let mut far = vec![false; units.len()];
+    let Some(first) = first else { return far };
+    let (first, mut view) = rest.swap_remove(first);
+    let mut taken = first.len();
     let longer = |b: [f32; 4]| (b[2] - b[0]).max(b[3] - b[1]);
-    let enough = (units.len() * 5).div_ceil(6);
-    let mut taken = 1;
     loop {
-        let gap = |shape: &&Shape| {
-            let b = shape.main_part();
+        let gap = |b: [f32; 4]| {
             let x = (b[0] - view[2]).max(view[0] - b[2]).max(0.0);
             let y = (b[1] - view[3]).max(view[1] - b[3]).max(0.0);
             x.hypot(y)
         };
-        let gaps = rest.iter().map(gap).enumerate();
-        let Some((nearest, _)) = gaps.min_by(|a, b| a.1.total_cmp(&b.1)) else { return view };
-        let wider = union(view, rest.swap_remove(nearest).main_part());
-        if taken >= enough && longer(wider) > GROWTH * longer(view) {
-            return view;
+        let gaps = rest.iter().map(|(_, around)| gap(*around)).enumerate();
+        let Some((nearest, _)) = gaps.min_by(|a, b| a.1.total_cmp(&b.1)) else { break };
+        let wider = union(view, rest[nearest].1);
+        if taken as f32 >= MOST * units.len() as f32 && longer(wider) > GROWTH * longer(view) {
+            break;
         }
         view = wider;
-        taken += 1;
+        taken += rest.swap_remove(nearest).0.len();
     }
+    for i in rest.into_iter().flat_map(|(group, _)| group) {
+        far[i] = true;
+    }
+    far
+}
+
+/// The units in groups that their neighbours connect.
+fn joined_by_land(units: &[Unit]) -> Vec<Vec<usize>> {
+    let mut seen = vec![false; units.len()];
+    let mut groups = Vec::new();
+    for first in 0..units.len() {
+        if std::mem::replace(&mut seen[first], true) {
+            continue;
+        }
+        let mut group = vec![first];
+        let mut next = 0;
+        while next < group.len() {
+            for n in units[group[next]].neighbours.iter().map(|n| usize::from(*n)) {
+                if !std::mem::replace(&mut seen[n], true) {
+                    group.push(n);
+                }
+            }
+            next += 1;
+        }
+        groups.push(group);
+    }
+    groups
+}
+
+/// What to bring into view for units: their main parts and where their names stand, which may be on another
+/// island. Callers leave out the far ones.
+pub fn frame_box(units: &[&Shape]) -> [f32; 4] {
+    let held = |shape: &&Shape| {
+        let [x, y] = shape.label_at;
+        union(shape.main_part(), [x, y, x, y])
+    };
+    units.iter().map(held).reduce(union).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -184,6 +235,7 @@ mod tests {
         assert_eq!(parts.countries.validate(), Ok(()));
         assert_eq!((w.places.len(), parts.countries.places.len()), (4, 2));
         assert_eq!(parts.home, [PlaceId(0), PlaceId(0), PlaceId(1), PlaceId(1)]);
+        assert_eq!(parts.far, [false; 4]);
         let dot = tiny_world().places[2].shape.clone();
         assert_eq!(w.plain, [dot]);
         assert_eq!(parts.countries.plain, w.plain);
@@ -224,16 +276,39 @@ mod tests {
         assert_eq!((west.color, east.color), (0, 1));
     }
 
+    /// Squares of side 0.1 from the given places to the east, each joined to those named.
+    fn islands(at: &[(f32, &[u16])]) -> Vec<Unit> {
+        let unit = |(x, neighbours): &(f32, &[u16])| {
+            let mut unit = tiny_units("AAA", 0.0).units.remove(0);
+            let ring = square(*x, 0.0, *x + 0.1, 0.1);
+            unit.shape = shape(vec![Polygon { rings: vec![ring] }]);
+            unit.neighbours = neighbours.to_vec();
+            unit
+        };
+        at.iter().map(unit).collect()
+    }
+
     #[test]
-    fn a_large_unit_far_away_is_not_in_the_frame() {
-        let one = |x0, y0, x1, y1| shape(vec![Polygon { rings: vec![square(x0, y0, x1, y1)] }]);
-        let mut units: Vec<Shape> =
-            (0..6).map(|i| one(0.1 * i as f32, 0.0, 0.1 * (i + 1) as f32, 0.1)).collect();
-        units.insert(0, one(3.0, 0.0, 4.0, 1.0));
-        let shapes: Vec<&Shape> = units.iter().collect();
-        let [left, _, right, _] = frame_box(&shapes);
-        assert_eq!((left, right), (0.0, 0.6));
-        assert_eq!(frame_box(&shapes[..1]), [3.0, 0.0, 4.0, 1.0]);
+    fn land_of_its_own_far_away_is_left_out() {
+        // The first is alone, and the most units are joined at the other end.
+        let units = islands(&[(3.0, &[]), (0.0, &[2]), (0.1, &[1, 3]), (0.2, &[2]), (0.35, &[])]);
+        assert_eq!(far_units(&units), [true, false, false, false, false]);
+        // With one joined to the next all the way, nothing is left out.
+        let joined = islands(&[(3.0, &[3]), (0.0, &[2]), (0.1, &[1, 3]), (0.2, &[2, 0])]);
+        assert_eq!(far_units(&joined), [false; 4]);
+        // Of islands that are each alone, the one in the midst of the others is where it starts.
+        let alone = islands(&[(3.0, &[]), (0.0, &[]), (0.15, &[]), (0.3, &[])]);
+        assert_eq!(far_units(&alone), [true, false, false, false]);
+        assert_eq!(far_units(&[]), [false; 0]);
+    }
+
+    #[test]
+    fn a_frame_holds_the_shapes_given() {
+        let units = islands(&[(0.0, &[]), (3.0, &[])]);
+        assert_eq!(frame_box(&[&units[0].shape, &units[1].shape]), [0.0, 0.0, 3.1, 0.1]);
         assert_eq!(frame_box(&[]), [0.0; 4]);
+        let mut named_elsewhere = units[0].shape.clone();
+        named_elsewhere.label_at = [0.05, 0.2];
+        assert_eq!(frame_box(&[&named_elsewhere]), [0.0, 0.0, 0.1, 0.2]);
     }
 }

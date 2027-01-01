@@ -5,8 +5,8 @@ use std::collections::{BTreeSet, HashSet};
 use atlas_core::format::decode as decode_world;
 use atlas_core::model::{Polygon, Pt};
 use atlas_core::project::{Projection, project};
-use atlas_core::subdivisions::{Index, State, Units, decode, index};
-use atlas_core::unit_world::{asked_units, frame_box};
+use atlas_core::subdivisions::{Index, State, Unit, Units, decode, index};
+use atlas_core::unit_world::{asked_units, far_units, frame_box};
 
 fn read(name: &str) -> Vec<u8> {
     std::fs::read(format!("{}/../../assets/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -88,9 +88,7 @@ fn places_are_in_the_units_that_most_states_recognise() {
     for (city, lon, lat, place, key) in CITIES {
         let at = project(lon, lat);
         let units = decode(&bytes, place).unwrap().units;
-        let holds = |u: &&atlas_core::subdivisions::Unit| {
-            u.shape.lods[2].iter().any(|polygon| polygon.contains(at))
-        };
+        let holds = |u: &&Unit| u.shape.lods[2].iter().any(|polygon| polygon.contains(at));
         let found: Vec<&str> = units.iter().filter(holds).map(|u| u.key.as_str()).collect();
         assert_eq!(found, [key], "{city}");
     }
@@ -153,31 +151,78 @@ fn slovenia_has_twelve_regions() {
     }
 }
 
+/// The keys of the units of a country that are left out of its view.
+fn left_out(units: &[Unit]) -> BTreeSet<&str> {
+    let far = units.iter().zip(far_units(units)).filter(|(_, far)| *far);
+    far.map(|(unit, _)| unit.key.as_str()).collect()
+}
+
 #[test]
-fn countries_are_framed_without_what_is_far_away() {
+fn only_land_that_is_far_away_is_left_out() {
     let bytes = read("subdivisions.ecu");
-    let framed = |place: &str| {
-        let units = decode(&bytes, place).unwrap().units;
-        let shapes: Vec<_> = units.iter().map(|u| &u.shape).collect();
-        (frame_box(&shapes), units)
-    };
-    let far: [(&str, &[&str]); 7] = [
-        ("CPV", &[]),
-        ("BHS", &[]),
-        ("FJI", &[]),
-        ("IDN", &[]),
+    let asked = |place: &str| asked_units(place, decode(&bytes, place).unwrap());
+    let expected: [(&str, &[&str]); 14] = [
         ("USA", &["US-AK", "US-HI"]),
         ("PRT", &["PT-20", "PT-30"]),
         ("ECU", &["EC-W"]),
+        ("MUS", &["MU-AG", "MU-RO"]),
+        ("ESP", &["ES-CN"]),
+        ("CPV", &[]),
+        ("BHS", &[]),
+        ("IDN", &[]),
+        ("RUS", &[]),
+        ("NOR", &[]),
+        ("SWE", &[]),
+        ("TKM", &[]),
+        ("ERI", &[]),
+        ("ARE", &[]),
     ];
-    for (place, far) in far {
-        let ([left, bottom, right, top], units) = framed(place);
-        let is_out = |at: Pt| at[0] < left || at[0] > right || at[1] < bottom || at[1] > top;
-        let out = units.iter().filter(|u| is_out(u.shape.label_at));
-        let out: BTreeSet<&str> = out.map(|u| u.key.as_str()).collect();
-        assert_eq!(out, far.iter().copied().collect(), "{place}");
+    for (place, far) in expected {
+        assert_eq!(left_out(&asked(place)), far.iter().copied().collect(), "{place}");
     }
-    let ([left, _, right, _], _) = framed("RUS");
+    let fiji = asked("FJI");
+    assert!(left_out(&fiji).is_subset(&BTreeSet::from(["FJ-R"])), "{:?}", left_out(&fiji));
+}
+
+#[test]
+fn what_is_joined_by_land_is_left_out_together() {
+    for (place, units) in all().1 {
+        let units = asked_units(&place, units);
+        let far = far_units(&units);
+        for (unit, is_far) in units.iter().zip(&far) {
+            let same = unit.neighbours.iter().all(|n| far[usize::from(*n)] == *is_far);
+            assert!(same, "{}", unit.key);
+        }
+    }
+}
+
+#[test]
+fn a_framed_country_shows_what_is_not_far_in_every_projection() {
+    for (place, units) in all().1 {
+        let far = far_units(&asked_units(&place, units.clone()));
+        for to in Projection::ALL {
+            let moved = asked_units(&place, units.clone().into_projection(to));
+            let near = moved.iter().zip(&far).filter(|(_, far)| !**far);
+            let shapes: Vec<_> = near.map(|(unit, _)| &unit.shape).collect();
+            let [left, bottom, right, top] = frame_box(&shapes);
+            let holds = |at: Pt| at[0] >= left && at[0] <= right && at[1] >= bottom && at[1] <= top;
+            for (unit, is_far) in moved.iter().zip(&far) {
+                let at = unit.shape.label_at;
+                if !is_far {
+                    assert!(holds(at), "{} in {to:?}", unit.key);
+                } else if place == "USA" {
+                    assert!(!holds(at), "{} in {to:?}", unit.key);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn russia_is_not_as_wide_as_the_map() {
+    let units = decode(&read("subdivisions.ecu"), "RUS").unwrap().units;
+    let shapes: Vec<_> = units.iter().map(|u| &u.shape).collect();
+    let [left, _, right, _] = frame_box(&shapes);
     let map = project(180.0, 0.0)[0] - project(-180.0, 0.0)[0];
     assert!(right - left < map / 2.0, "{left} to {right}");
 }

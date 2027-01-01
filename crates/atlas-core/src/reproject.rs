@@ -214,6 +214,8 @@ mod tests {
         };
         let (new_parts, old_parts) = (moved.parts.unwrap(), old.parts.unwrap());
         assert!(is_moved(&moved.places[1].shape, &old.places[1].shape));
+        let capital = point(old.places[1].capital_at.unwrap(), Projection::Mercator);
+        assert_eq!(moved.places[1].capital_at, Some(capital));
         let (new, was) = (&new_parts.countries, &old_parts.countries);
         assert!(is_moved(&new.places[0].shape, &was.places[0].shape));
         assert!(is_moved(&moved.plain[1], &old.plain[1]));

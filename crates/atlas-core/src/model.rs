@@ -286,6 +286,8 @@ pub struct Parts {
     pub countries: Box<World>,
     /// The country of each unit, by its number there.
     pub home: Vec<PlaceId>,
+    /// By unit: whether it is left out when its country is brought into view.
+    pub far: Vec<bool>,
 }
 
 /// Number of colours for ordinary countries, and of reds for conflicts.
