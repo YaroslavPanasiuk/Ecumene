@@ -46,7 +46,7 @@ reason = "A territory of another state, or in free association with one, for who
 source = "https://en.wikipedia.org/wiki/ISO_3166-2"
 
 [[none]]
-places = ["MCO", "KNA", "SGP", "TUV", "MDV", "SYC", "KIR", "MHL", "AND", "ATG", "BHR", "BRB", "BES", "DMA", "FSM", "GRD", "LCA", "LIE", "MLT", "NRU", "PLW", "WLF", "SMR", "STP", "VCT", "TON"]
+places = ["MCO", "KNA", "SGP", "TUV", "MDV", "SYC", "KIR", "MHL", "AND", "ATG", "BHR", "BRB", "BES", "DMA", "GRD", "LCA", "LIE", "MLT", "NRU", "PLW", "WLF", "SMR", "STP", "VCT", "TON"]
 reason = "Under 1,000 km², and the sources do not have the same units or borders"
 source = "https://en.wikipedia.org/wiki/List_of_administrative_divisions_by_country"
 
@@ -1980,6 +1980,30 @@ source = "https://en.wikipedia.org/wiki/Regions_of_France"
 code = "FR-RE"
 reason = "Overseas, and a place of its own on the map"
 source = "https://en.wikipedia.org/wiki/Regions_of_France"
+
+[country.FSM]
+iso = "FM"
+level = "4"
+kind = "state"
+count = 4
+sha256 = "18ba4fd33e56c0179a9b7ae75b1d972c46e53971afcf6f226c15850d3e4978a2"
+strip = [" State", "State of "]
+reason = "ISO 3166-2 and OpenStreetMap have the same units at one level"
+source = "https://en.wikipedia.org/wiki/ISO_3166-2:FM"
+
+[[country.FSM.approve]]
+check = "area"
+unit = "FM-TRK"
+amount = 37.9
+reason = "The map does not have most of its small islands. With them it has 108 km² in geoBoundaries"
+source = "https://www.geoboundaries.org/data/snapshots/64c2d8ecd0fe8481558ab931dbeeb8a5f74353ee79406e3b10576d22fb4e03ed/gbOpen/FSM/ADM1/geoBoundaries-FSM-ADM1.geojson"
+
+[[country.FSM.approve]]
+check = "area"
+unit = "FM-YAP"
+amount = 20.3
+reason = "The map does not have most of its small islands. With them it has 107 km² in geoBoundaries"
+source = "https://www.geoboundaries.org/data/snapshots/64c2d8ecd0fe8481558ab931dbeeb8a5f74353ee79406e3b10576d22fb4e03ed/gbOpen/FSM/ADM1/geoBoundaries-FSM-ADM1.geojson"
 
 [country.GAB]
 iso = "GA"

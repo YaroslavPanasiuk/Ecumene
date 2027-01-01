@@ -67,7 +67,7 @@ fn keys_and_names_are_unique() {
 /// A city, where it is, and the country and the unit that it is in.
 type City = (&'static str, f64, f64, &'static str, &'static str);
 
-const CITIES: [City; 11] = [
+const CITIES: [City; 12] = [
     ("Simferopol", 34.10, 44.95, "UKR", "UA-43"),
     ("Sevastopol", 33.52, 44.60, "UKR", "UA-40"),
     ("Sukhumi", 41.02, 43.00, "GEO", "GE-AB"),
@@ -78,6 +78,7 @@ const CITIES: [City; 11] = [
     ("Ho Chi Minh City", 106.70, 10.78, "VNM", "VN-SG"),
     // The centres of Anadyr and Ajaccio are outside the simple coast of the map. These are just inland.
     ("Anadyr", 177.45, 64.73, "RUS", "RU-CHU"),
+    ("Palikir", 158.16, 6.92, "FSM", "FM-PNI"),
     ("Honolulu", -157.85, 21.32, "USA", "US-HI"),
     ("Ajaccio", 8.75, 41.94, "FRA", "FR-20R"),
 ];
