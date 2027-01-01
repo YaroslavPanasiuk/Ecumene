@@ -6,9 +6,9 @@ use std::sync::Arc;
 use adw::{prelude::*, subclass::prelude::*};
 use atlas_core::format::FormatError;
 use atlas_core::game::Mark;
-use atlas_core::model::{PlaceId, Pt};
+use atlas_core::model::{Place, PlaceId, Pt, World};
 use atlas_core::project::Projection;
-use atlas_core::spatial::Hit;
+use atlas_core::spatial::{Hit, outline_distance};
 use atlas_core::subdivisions::{State, Units, decode, index};
 use gtk::{gio, glib};
 
@@ -128,6 +128,11 @@ fn around([x, y]: Pt, [left, bottom, right, top]: [f32; 4]) -> [f32; 4] {
     [x - half, y - high, x + half, y + high]
 }
 
+/// A box that holds two others.
+fn union(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
+}
+
 impl Countries {
     /// Whether a country is large enough in a view to show its units, whatever their marks are.
     pub fn opens(&self, id: PlaceId, camera: &Camera, screen: Screen) -> bool {
@@ -137,13 +142,40 @@ impl Countries {
             || is_open(self.frames[id.index()], camera.scale, screen.free())
     }
 
-    /// What to bring into view to open a country with a point of it, which may be far from all the rest.
-    fn view_with(&self, id: PlaceId, at: Pt, projection: Projection, screen: Screen) -> [f32; 4] {
+    /// What to bring into view to open a closed country after a click on it or beside it. What counts is the unit that
+    /// was clicked, or else the nearest one, which may be far from all the rest.
+    fn view_with(
+        &self,
+        world: &World,
+        id: PlaceId,
+        at: Pt,
+        projection: Projection,
+        screen: Screen,
+    ) -> [f32; 4] {
         let frame = self.frames[id.index()];
-        let [left, bottom, right, top] = frame;
-        let held = [left.min(at[0]), bottom.min(at[1]), right.max(at[0]), top.max(at[1])];
-        let is_enough = self.opens(id, &Camera::framing(held, projection, screen), screen);
-        if is_enough { held } else { around(at, frame) }
+        let units = world.parts.iter().flat_map(|parts| parts.home.iter().zip(&parts.far));
+        let own = world.places.iter().zip(units).filter(|(_, (home, _))| **home == id);
+        let away = |unit: &Place| {
+            let land = unit.shape.lods[2].iter().map(|polygon| outline_distance(polygon, at));
+            land.fold(f32::MAX, f32::min)
+        };
+        let nearest = own.map(|(unit, (_, is_far))| (away(unit), unit, *is_far));
+        let nearest = nearest.min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((away, unit, is_far)) = nearest else { return frame };
+        let is_on = away == 0.0;
+        if !is_far && !is_on {
+            return frame;
+        }
+        let [x, y] = if is_on { at } else { unit.shape.label_at };
+        let held = union(frame, [x, y, x, y]);
+        let held = if is_far { union(held, unit.shape.main_part()) } else { held };
+        if self.opens(id, &Camera::framing(held, projection, screen), screen) {
+            held
+        } else if is_far {
+            around([x, y], frame)
+        } else {
+            frame
+        }
     }
 
     /// What to bring into view to show a unit, given its main part: its country if that has the unit in sight, or
@@ -263,8 +295,10 @@ impl MapView {
     /// Glides to a closed country to open it. What was clicked of it stays in view.
     pub fn fly_to_closed(&self, id: PlaceId, at: Pt) {
         let atlas = self.imp().atlas.borrow();
-        let Some(countries) = atlas.as_ref().and_then(|a| a.countries.as_ref()) else { return };
-        self.fly_to(countries.view_with(id, at, self.camera().projection, self.screen()));
+        let Some(atlas) = atlas.as_deref() else { return };
+        let Some(countries) = &atlas.countries else { return };
+        let projection = self.camera().projection;
+        self.fly_to(countries.view_with(&atlas.world, id, at, projection, self.screen()));
     }
 
     /// The countries of a world of units that show them and are in view.
@@ -522,14 +556,14 @@ pub mod fixtures {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use atlas_core::continents::Continent;
-    use atlas_core::model::Place;
+    use atlas_core::continents::{Continent, view_box};
     use atlas_core::spatial::Click;
     use atlas_core::thing::Thing;
 
     use super::*;
     use crate::map::Look;
     use crate::map::camera::Covered;
+    use crate::map::input::click_place;
 
     fn country() -> Option<Arc<Country>> {
         let units = Units { units: vec![], quiz: vec![] };
@@ -630,9 +664,12 @@ mod tests {
         let (mut wide, mut apart) = (0, 0);
         views(|atlas, screen| {
             let countries = atlas.countries.as_ref().unwrap();
-            for (unit, home, is_far) in all_units(atlas) {
+            // The others take long, and lead to the same view in every projection.
+            let is_usual = atlas.projection == Projection::EqualEarth;
+            for (unit, home, is_far) in all_units(atlas).filter(|(.., is_far)| *is_far || is_usual)
+            {
                 let at = unit.shape.label_at;
-                let view = countries.view_with(home, at, atlas.projection, screen);
+                let view = countries.view_with(&atlas.world, home, at, atlas.projection, screen);
                 let camera = Camera::framing(view, atlas.projection, screen);
                 let why = || format!("{} in {:?} at {screen:?}", unit.key, atlas.projection);
                 assert!(countries.opens(home, &camera, screen), "{}", why());
@@ -645,6 +682,91 @@ mod tests {
             }
         });
         assert!(wide > 0 && apart > 0, "{wide} and {apart}");
+    }
+
+    /// Clicks at every closed country in a view, at its far units, and so far beside both in four directions. Returns
+    /// how many clicks there were, and which of them lead to where the country is closed or out of sight.
+    fn click_closed(
+        atlas: &Atlas,
+        screen: Screen,
+        start: Camera,
+        beside: &[f32],
+    ) -> (usize, Vec<String>) {
+        let countries = atlas.countries.as_ref().unwrap();
+        let all = &atlas.world.parts.as_ref().unwrap().countries.places;
+        let open: Vec<bool> = all.iter().map(|c| countries.opens(c.id, &start, screen)).collect();
+        let Screen { size, covered } = screen;
+        let is_free =
+            |(x, y): (f32, f32)| (0.0..=size.0).contains(&x) && (covered.top..=size.1).contains(&y);
+        let far = all_units(atlas).filter(|(.., is_far)| *is_far);
+        let far: Vec<(Pt, PlaceId)> = far.map(|(u, home, _)| (u.shape.label_at, home)).collect();
+        let targets = all.iter().map(|c| (c.shape.label_at, c.id)).chain(far.iter().copied());
+        let beside = beside.iter().flat_map(|d| [(*d, 0.0), (-d, 0.0), (0.0, *d), (0.0, -d)]);
+        let offsets: Vec<(f32, f32)> = [(0.0, 0.0)].into_iter().chain(beside).collect();
+        let clicks = targets.flat_map(|target| offsets.iter().map(move |offset| (target, *offset)));
+        let (mut count, mut lost) = (0, vec![]);
+        for ((target, id), (dx, dy)) in clicks {
+            let (x, y) = start.to_screen(target, size);
+            let to = (x + dx, y + dy);
+            let at = start.to_world(to, size);
+            if open[id.index()]
+                || !is_free(to)
+                || click_place(atlas, &open, start.scale, at, |_| true).1 != Some(id)
+            {
+                continue;
+            }
+            count += 1;
+            let view = countries.view_with(&atlas.world, id, at, atlas.projection, screen);
+            let camera = Camera::framing(view, atlas.projection, screen);
+            let land = &all[id.index()].shape.lods[2];
+            let mut points = land.iter().flat_map(|polygon| polygon.rings.iter().flatten());
+            let is_land = |at: Pt| land.iter().any(|polygon| polygon.contains(at));
+            let is_seen = points.any(|p| is_free(camera.to_screen(*p, size)))
+                || is_land(camera.to_world(screen.middle(), size));
+            // Without far units, only land that was clicked can change what is shown.
+            let has_far = far.iter().any(|(_, home)| *home == id);
+            let is_framed = has_far || is_land(at) || view == countries.frames[id.index()];
+            if !countries.opens(id, &camera, screen) || !is_seen || !is_framed {
+                lost.push(format!("{} from ({dx}, {dy}) at {size:?}", all[id.index()].key));
+            }
+        }
+        (count, lost)
+    }
+
+    #[test]
+    fn a_click_beside_a_closed_country_finds_it() {
+        const BESIDE: &[f32] = &[2.0, 6.0, 10.0, 14.0];
+        // All clicks in all projections would take more than a minute.
+        let click_in = |projection: Projection| {
+            let atlas = crate::store::load_units(projection, None).unwrap();
+            let countries = &atlas.world.parts.as_ref().unwrap().countries;
+            let beside = if projection == Projection::EqualEarth { BESIDE } else { &[] };
+            let mut views = vec![];
+            for (size, top) in [((1280.0, 720.0), 70.0), ((360.0, 300.0), 125.0)] {
+                let screen = Screen { size, covered: Covered { top, ..Covered::default() } };
+                views.push((screen, Camera::fit(screen, projection)));
+                views.extend(Continent::ALL.map(|continent| {
+                    let view = view_box(countries, &[continent]);
+                    (screen, Camera::framing(view, projection, screen))
+                }));
+            }
+            at_once(views, |(screen, start)| click_closed(&atlas, screen, start, beside))
+        };
+        let found = at_once(Projection::ALL.to_vec(), click_in);
+        let (counts, lost): (Vec<_>, Vec<_>) = found.into_iter().flatten().unzip();
+        let (count, lost) = (counts.iter().sum::<usize>(), lost.concat());
+        println!("{count} clicks");
+        assert!(count > 0 && lost.is_empty(), "{} of {count}: {lost:#?}", lost.len());
+    }
+
+    /// Does the same with everything, each in a thread of its own.
+    fn at_once<T: Send, R: Send>(all: Vec<T>, run: impl Fn(T) -> R + Sync) -> Vec<R> {
+        let run = &run;
+        std::thread::scope(|scope| {
+            let threads: Vec<_> =
+                all.into_iter().map(|one| scope.spawn(move || run(one))).collect();
+            threads.into_iter().map(|thread| thread.join().unwrap()).collect()
+        })
     }
 
     #[test]
@@ -741,6 +863,10 @@ mod tests {
         assert!((where_to[0] - at[0]).hypot(where_to[1] - at[1]) < 1e-3);
         map.hover_at(map.camera().to_screen(at, map.size()));
         assert_eq!(map.imp().aimed.get(), None);
+        let cursor = || map.cursor().and_then(|cursor| cursor.name());
+        assert_eq!(cursor().as_deref(), Some("pointer"), "it can be clicked");
+        map.hover_at((2.0, 2.0));
+        assert_eq!(cursor(), None, "there is nothing");
 
         frame(&map, slovenia);
         assert!(map.is_country_open(slovenia));

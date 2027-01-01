@@ -132,13 +132,16 @@ fn home(world: &World, thing: Thing) -> Option<&Place> {
     Some(&parts.countries.places[parts.home[id.index()].index()])
 }
 
-/// Explains a mistake. Questions about nature are no occasion to tell about countries.
+/// Explains a mistake. Questions about nature are no occasion to tell about countries. Those of units are only named
+/// if they differ, or if nothing was clicked.
 fn mistake(world: &World, missed: &Question, clicked: Option<Thing>, is_large: bool) -> Mistake {
     let has_several = world.parts.as_ref().is_some_and(|parts| parts.countries.places.len() > 1);
+    let country = |thing| home(world, thing).map(|country| country.id);
+    let is_near = clicked.is_some_and(|clicked| country(clicked) == country(missed.thing));
     let profile = |thing: Thing| match thing {
         Thing::Place(id) if missed.topic.group().is_none() => {
             let mut profile = Profile::of(&world.places[id.index()], lesson_flag_size(is_large));
-            if let Some(country) = home(world, thing).filter(|_| has_several) {
+            if let Some(country) = home(world, thing).filter(|_| has_several && !is_near) {
                 // Translators: a part of a country, such as a province, and then the country.
                 profile.name = trf("{}, {}", &[&profile.name, &country.name]);
             }
@@ -3062,11 +3065,15 @@ mod tests {
     fn a_closed_country_is_flown_to() {
         let w = open_learn("ClosedCountry");
         let europe = units_in(atlas_core::continents::Continent::Europe);
-        let click = || {
+        let slovenia = || {
             let id = country_id(&w, "SVN");
             let at = shown_atlas(&w).with_coasts().0[id.index()].shape.label_at;
-            let at = w.map.camera().to_screen(at, w.map.size());
-            w.map.click_on(at);
+            w.map.camera().to_screen(at, w.map.size())
+        };
+        let click = || w.map.click_on(slovenia());
+        let has_pointer = || {
+            w.map.hover_at(slovenia());
+            w.map.cursor().and_then(|cursor| cursor.name()).as_deref() == Some("pointer")
         };
         let is_open = || w.map.is_country_open(country_id(&w, "SVN"));
         let elapsed =
@@ -3076,6 +3083,7 @@ mod tests {
             start(&w, europe.clone());
             land();
             assert!(!is_open());
+            assert!(has_pointer());
             click();
             assert!(w.is_asking() && lives(&w) == Some(1), "it is no mistake");
             let time = || w.round.borrow().as_ref().unwrap().clock.elapsed(moment());
@@ -3095,6 +3103,7 @@ mod tests {
                 land();
                 look_from_afar(&w);
                 let camera = w.map.camera();
+                assert!(!has_pointer(), "with {lives:?}");
                 click();
                 assert!(elapsed());
                 let round = w.round.borrow();
@@ -3124,7 +3133,7 @@ mod tests {
         (clicked, asked)
     }
 
-    /// What is said of a mistake and of its answer.
+    /// What is said of a mistake and of its answer, which are in different countries.
     fn explained(w: &Window, clicked: Thing, asked: Thing) -> Vec<String> {
         let world = &shown_atlas(w).world;
         let says = |thing: Thing, before: &str, after: &str| {
@@ -3161,6 +3170,32 @@ mod tests {
                 let home = home_of(&w, asked);
                 assert!(w.map.is_country_open(home), "{} at {width}", country_name(&w, home));
             }
+
+            // In one country that says nothing.
+            let question = asked(&w);
+            let is_near = |thing: &Thing| {
+                *thing != question
+                    && w.map.mark(*thing) == Mark::Open
+                    && home_of(&w, *thing) == home_of(&w, question)
+            };
+            let world = &shown_atlas(&w).world;
+            let near = world.places.iter().map(|p| Thing::Place(p.id)).find(is_near).unwrap();
+            let click = atlas_core::spatial::Click { on: Some(near), reach: vec![near] };
+            let verdict = w.round.borrow_mut().as_mut().unwrap().game.judge(&click);
+            w.follow(verdict);
+            let (_, texts) = shown_in(w.game_bar.card.upcast_ref());
+            let marked = format!("{} is marked on the map", name(world, question));
+            let was = format!("That was {}", name(world, near));
+            assert!(texts.contains(&was) && texts.contains(&marked), "{texts:?}");
+            w.go_on();
+            // It does if nothing was clicked.
+            let question = asked(&w);
+            let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+            w.follow(verdict);
+            let (_, texts) = shown_in(w.game_bar.card.upcast_ref());
+            let country = country_name(&w, home_of(&w, question));
+            let marked = format!("{}, {country} is marked on the map", name(world, question));
+            assert!(texts.iter().any(|text| text.ends_with(&marked)), "{texts:?}");
 
             start(&w, Setup { lives: Some(1), ..oceania.clone() });
             let (clicked, asked) = miss_abroad(&w);
@@ -3256,6 +3291,26 @@ mod tests {
         let france = atlas.world.places.iter().find(|place| place.key == "FRA").unwrap().id;
         w.select(Hit::Place(france));
         leave("France");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn units_are_no_countries_in_explore() {
+        let w = open_state("UnitsInExplore", 1914, "French Third Republic");
+        start(&w, units_of("SVN"));
+        land();
+        let unit = shown_atlas(&w).world.places[0].shape.label_at;
+        w.leave_game();
+        // Until the map from before is there.
+        assert!(!has_countries(&w) && !w.is_learning());
+        let at = w.map.camera().to_screen(unit, w.map.size());
+        w.map.hover_at(at);
+        assert!(w.map.hovered().is_none() && w.map.cursor().is_none());
+        w.map.click_on(at);
+        assert!(w.map.selected().is_none() && !w.side.is_open());
+        assert!(wait(|| has_countries(&w) && w.side.is_open(), Duration::from_secs(20)));
+        assert_eq!(selected(&w).as_deref(), Some("French Third Republic"));
         w.window.destroy();
     }
 

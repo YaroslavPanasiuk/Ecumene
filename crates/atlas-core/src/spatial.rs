@@ -263,7 +263,7 @@ pub(crate) fn segment_distance(p: Pt, a: Pt, b: Pt) -> f32 {
 }
 
 /// How far a point is from a polygon, which is 0 inside it.
-pub(crate) fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
+pub fn outline_distance(polygon: &Polygon, p: Pt) -> f32 {
     if polygon.contains(p) {
         return 0.0;
     }
