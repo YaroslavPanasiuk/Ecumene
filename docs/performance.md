@@ -62,7 +62,8 @@ and rivers:
 | Frame time, p50 / p95 | 17.2 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms | 17.3 / 17.4 ms |
 | Resident memory | 439 MB | 444 MB | 444 MB | 438 MB |
 
-Capitals and flags of earlier years make `history.ecu` 3.1 MB instead of 2.3 MB. How long the menu of a game takes
+Capitals and flags of earlier years make `history.ecu` 3.1 MB instead of 2.3 MB. Those of 1880
+and 1989, and more flags of 1815, made it 7.6 MB instead of 6.3 MB on 1 January 2027. How long the menu of a game takes
 after a click on Play, measured from screenshots in the same headless session on 27 December 2026, with an accuracy
 of about 0.02 s:
 

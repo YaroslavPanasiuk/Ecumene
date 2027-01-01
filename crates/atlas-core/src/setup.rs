@@ -135,8 +135,25 @@ impl Setup {
 /// Flags that cannot be told apart fairly.
 pub const ALIKE: &[&[&str]] = &[&["ROU", "TCD"], &["IDN", "MCO"]];
 
-/// The same for states of earlier years, by name.
-pub const ALIKE_OLD: &[&[&str]] = &[&["House of Khalifa", "Sharifian Empire"]];
+/// The same for states of an earlier year, by name.
+pub const ALIKE_OLD: &[(i32, &[&str])] = &[
+    // Plain red.
+    (
+        1815,
+        &[
+            "House of Khalifa",
+            "Omani Slave Coast",
+            "Sharifian Empire",
+            "Sultanate of Kedah",
+            "Sultanate of Oman",
+        ],
+    ),
+    (1880, &["Sharifian Empire", "Sultanate of Oman"]),
+    // Plain yellow.
+    (1880, &["Nguyễn Dynasty", "Sultanate of Brunei"]),
+    (1880, &["Republic of Colombia", "Republic of Ecuador"]),
+    (1989, &["Principality of Monaco", "Republic of Indonesia"]),
+];
 
 /// Territories with the flag of their ruler, but in another file.
 const RULERS_FLAG: &[&str] = &["SHN", "UMI"];
@@ -386,19 +403,22 @@ fn joined<'a>(ids: impl Iterator<Item = &'a str>) -> String {
     ids.join("+")
 }
 
-/// Whether a flag could be that of either place.
-pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
+/// Whether a flag could be that of either place of a world.
+pub(crate) fn same_flag(world: &World, a: &Place, b: &Place) -> bool {
     let has_rulers = |of: &Place, ruler: &Place| {
         RULERS_FLAG.contains(&of.key.as_str()) && of.sovereign == Some(ruler.id)
     };
     let alike = |keys: &&[&str]| [a, b].iter().all(|p| keys.contains(&p.key.as_str()));
     // The key of an old state is its name.
-    let lists = if a.past.is_some() && b.past.is_some() { ALIKE_OLD } else { ALIKE };
+    let are_alike = match &world.old {
+        Some(old) => ALIKE_OLD.iter().any(|(year, names)| *year == old.year && alike(names)),
+        None => ALIKE.iter().any(alike),
+    };
     a.id == b.id
         || (a.flag().is_some() && a.flag() == b.flag())
         || has_rulers(a, b)
         || has_rulers(b, a)
-        || lists.iter().any(alike)
+        || are_alike
 }
 
 /// Whether there is a question about a place of today or of an earlier year.

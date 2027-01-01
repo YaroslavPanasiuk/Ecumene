@@ -11,11 +11,13 @@ offline, and refreshes its data once a month.
 - Choose which countries it shows there: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections there, from Equal Earth to Mercator.
 - Go back in time: turn on History and choose one of fifteen years from 1250 BC to 1989 on the timeline, which always
-  says what the year stands for, such as "Before the First World War". Each state has a short description. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
+  says what the year stands for, such as "Before the First World War". Each state has a short description, and its
+  capital and flag where they are known, flags only from 1815 on. Where it is unclear when a flag was in use, the
+  details say so. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
 - Play a game: under Learn, start a usual one with a click, or practise your mistakes. Under Custom Game there,
   choose everything yourself: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Set a time limit
+  the fifteen earlier years, in twelve of them also by capital, and from 1815 on by flag. Set a time limit
   for each question and a number of lives if you like, or unlimited ones. After a mistake the answer is shown for
   five seconds, and for flags also the flag of the place that you clicked; click the map or press Space to go on
   sooner. Every combination has its own best score and best time. Sounds can be turned off in the menu.
@@ -91,8 +93,9 @@ ids to approve: start the job by hand and paste them if the change is real.
 - **Correct a state of an earlier year:** edit `data/history.toml`, or its text in `data/descriptions.toml` with
   `edited = true`. Then run the `descriptions` command if it has another article, and the `history` command.
 - **Correct or add a capital or flag of an earlier year:** edit `data/old_facts.toml`, then run the `history`
-  command. `cargo run --release -p atlas-build -- proposals --year 1914 --topic flag` prints entries to check for
-  states that have none.
+  command. A flag whose source does not say when it was in use gets `undated = true`; games never ask for it.
+  `cargo run --release -p atlas-build -- proposals --year 1914 --topic flag` prints entries to check for states that
+  have none.
 - **Correct the subdivisions of a country:** edit `data/subdivisions.toml`, look at it with `subdivisions --trial`,
   then run `subdivisions --out`. The monthly job reports in the same issue if the sources changed since, but never
   changes the list.

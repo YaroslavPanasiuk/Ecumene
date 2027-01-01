@@ -338,7 +338,7 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
     let fits = |other: &Place| match topic {
         Topic::Location => other.name == place.name,
         Topic::Capital => other.capital() == place.capital(),
-        Topic::Flag => same_flag(place, other),
+        Topic::Flag => same_flag(world, place, other),
         Topic::Nature(_) => false,
     };
     let is_right = |thing: &Thing| match thing {

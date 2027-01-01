@@ -111,6 +111,8 @@ impl List {
 const NEAR_KM: f64 = 50.0;
 /// Capitals closer than this are one city.
 const SAME_CITY_KM: f64 = 15.0;
+/// Except these, on two sides of a river.
+const TWO_CITIES: [&str; 2] = ["Brazzaville", "Kinshasa"];
 /// Of files that show no flag that was in use.
 const INVENTED: [&str; 4] = ["fictitious", "alleged", "proposed", "hypothetical"];
 
@@ -205,7 +207,8 @@ fn mistakes(eras: &[Era], list: &List, flags: &HashMap<String, Flag>) -> Vec<Str
     for (i, a) in list.capital.iter().enumerate() {
         for b in &list.capital[i + 1..] {
             let both = a.years.iter().find(|y| b.years.contains(y));
-            if let Some(year) = both.filter(|_| a.name != b.name)
+            let are_two = [a, b].iter().all(|c| TWO_CITIES.contains(&&*c.name));
+            if let Some(year) = both.filter(|_| a.name != b.name && !are_two)
                 && length(local(a.at, b.at)) < SAME_CITY_KM
             {
                 let (a, b) = ((&a.name, &a.of), (&b.name, &b.of));
@@ -739,6 +742,9 @@ mod tests {
         let west = WEST.replace("[5, 5]", "[9.95, 5]");
         let next = EAST.replace("[15, 5]", "[10.11, 5]");
         assert!(run(&format!("{west}{next}")).is_ok(), "two towns, 18 km apart");
+        let [brazzaville, kinshasa] =
+            [west.replace("Weston", "Brazzaville"), near.replace("Easton", "Kinshasa")];
+        assert!(run(&format!("{brazzaville}{kinshasa}")).is_ok(), "two cities on one river");
         refused(&format!("{west}{near}"), ["Weston", "Easton"]);
         assert!(run(&format!("{west}{}", near.replace("Easton", "Weston"))).is_ok());
         assert!(run(&format!("{west}{}", near.replace("1914", "1492"))).is_ok(), "names change");
