@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use atlas_core::game::Mark;
 use atlas_core::geography::{FeatureId, Form};
@@ -16,6 +17,7 @@ use gtk::{graphene, gsk, pango, prelude::*};
 use super::camera::Camera;
 use super::features;
 use super::labels::{LabelCand, Rect, beside, clear_of, place_labels};
+use super::units::{Country, UnitId};
 use super::{Look, colors};
 use crate::layers::Layers;
 use crate::store::Atlas;
@@ -29,6 +31,7 @@ pub struct Cache {
     labels: RefCell<HashMap<PlaceId, pango::Layout>>,
     /// Of the place that was selected last.
     capital: RefCell<Option<(PlaceId, pango::Layout)>>,
+    units: RefCell<HashMap<UnitId, pango::Layout>>,
     features: RefCell<features::Layouts>,
     /// The features that are named on the screen now, and where.
     named: RefCell<Vec<(FeatureId, Rect)>>,
@@ -38,6 +41,7 @@ impl Cache {
     pub fn clear(&self) {
         self.labels.borrow_mut().clear();
         self.capital.take();
+        self.units.take();
         self.features.take();
         self.named.take();
     }
@@ -64,6 +68,8 @@ pub struct Scene<'a> {
     pub layers: Layers,
     /// A feature to show whatever the layers are.
     pub spotlight: Option<FeatureId>,
+    /// The countries that show their subdivisions.
+    pub units: &'a [(PlaceId, Arc<Country>)],
     pub widget: &'a gtk::Widget,
 }
 
@@ -220,6 +226,7 @@ fn draw_labels(
         let cand = LabelCand::new(rect, features::country_priority(width));
         found.push((cand, Some((layout.clone(), ink))));
     }
+    found.extend(unit_names(scene, &mut cache.units.borrow_mut()));
     if let (Some((p, _)), Some((_, star))) = (capital, star) {
         // Other names make way for the star and the capital's name.
         found.push((LabelCand::new(star, u32::MAX), None));
@@ -243,6 +250,43 @@ fn draw_labels(
         named.extend(ids.get(i).map(|id| (*id, rect)));
     }
     named
+}
+
+/// The names of subdivisions that fit into them.
+fn unit_names(
+    scene: &Scene,
+    layouts: &mut HashMap<UnitId, pango::Layout>,
+) -> Vec<(LabelCand, Option<(pango::Layout, gtk::gdk::RGBA)>)> {
+    /// No letter is narrower on average, in pixels. Saves measuring names that cannot fit.
+    const NARROWEST: f32 = 3.0;
+    let Scene { camera, size, .. } = *scene;
+    let ink = scene.theme.text.alpha(0.75);
+    layouts.retain(|id, _| scene.units.iter().any(|(place, _)| *place == id.place));
+    let mut found = Vec::new();
+    for (place, country) in scene.units {
+        for (unit, i) in country.units.units.iter().zip(0..) {
+            let fits = |width: f32, name: f32| width >= name * 0.85;
+            let whole = (unit.shape.bbox[2] - unit.shape.bbox[0]) * camera.scale;
+            let least = unit.name.chars().count() as f32 * NARROWEST;
+            if !fits(whole, least) || !in_view(&unit.shape, &camera, size) {
+                continue;
+            }
+            let id = UnitId { place: *place, unit: i };
+            let layout = layouts.entry(id).or_insert_with(|| layout(scene.widget, &unit.name, 0.8));
+            let (w, h) = layout.pixel_size();
+            let (w, h) = (w as f32, h as f32);
+            let part = unit.shape.main_part();
+            let width = (part[2] - part[0]) * camera.scale;
+            if !fits(width, w) {
+                continue;
+            }
+            let (x, y) = camera.to_screen(unit.shape.label_at, size);
+            let rect = [x - w / 2.0 - 2.0, y - h / 2.0, x + w / 2.0 + 2.0, y + h / 2.0];
+            let cand = LabelCand::new(rect, features::unit_priority(width));
+            found.push((cand, Some((layout.clone(), ink))));
+        }
+    }
+    found
 }
 
 /// Text with an outline that keeps it readable on any land.

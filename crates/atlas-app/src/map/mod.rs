@@ -215,6 +215,7 @@ mod imp {
             let look = self.look.borrow();
             let progress = self.progress.borrow();
             let (selected, bright) = map.outlined();
+            let units = map.countries_with_units();
             let scene = render::Scene {
                 atlas,
                 camera,
@@ -226,6 +227,7 @@ mod imp {
                 bright,
                 layers: self.layers.get(),
                 spotlight: self.spotlight.get(),
+                units: &units,
                 widget: map.upcast_ref(),
             };
             let moved = render::draw(&scene, &self.cache, snapshot);

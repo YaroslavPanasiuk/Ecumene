@@ -146,14 +146,22 @@ fn candidates(
     found.into_iter().map(|(id, _)| id).collect()
 }
 
+/// Names of subdivisions have the priorities below this one.
+const UNITS: u32 = 10_000;
+
+/// The priority of a subdivision's name by its width on the screen.
+pub fn unit_priority(width: f32) -> u32 {
+    (width as u32).min(UNITS - 1)
+}
+
 fn priority(rank: u8, spotlight: bool) -> u32 {
-    if spotlight { u32::MAX } else { u32::from(MAX_RANK.saturating_sub(rank)) }
+    if spotlight { u32::MAX } else { UNITS + u32::from(MAX_RANK.saturating_sub(rank)) }
 }
 
 /// The priority of a country's name by the width of the country on the screen.
 pub fn country_priority(width: f32) -> u32 {
     // Above every feature, and below the spotlight.
-    ((width * 10.0) as u32).saturating_add(u32::from(MAX_RANK) + 1).min(u32::MAX - 1)
+    ((width * 10.0) as u32).saturating_add(UNITS + u32::from(MAX_RANK) + 1).min(u32::MAX - 1)
 }
 
 /// The markers that are not covered by one with a lower rank.
@@ -272,6 +280,13 @@ mod tests {
         assert!(country_priority(0.0) > ranks[0]);
         assert!(country_priority(300.0) > country_priority(200.0));
         assert!(priority(MAX_RANK, true) > country_priority(1e6));
+    }
+
+    #[test]
+    fn names_of_units_give_way() {
+        assert!(unit_priority(1e6) < priority(MAX_RANK, false));
+        assert!(unit_priority(1e6) < country_priority(0.0));
+        assert!(unit_priority(300.0) > unit_priority(200.0));
     }
 
     #[test]

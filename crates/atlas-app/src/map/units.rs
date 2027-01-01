@@ -20,6 +20,14 @@ const SHOWN_PX: f32 = 180.0;
 /// How many countries stay loaded, unless more are in view.
 const KEPT: usize = 60;
 
+/// A subdivision of a place of the current world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct UnitId {
+    pub place: PlaceId,
+    /// Among the units of its country.
+    pub unit: u16,
+}
+
 /// The units of a country in the projection of the map.
 #[derive(Debug)]
 pub struct Country {
