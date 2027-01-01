@@ -96,7 +96,7 @@ impl Bar {
             .valign(gtk::Align::Start)
             .margin_top(MARGIN)
             .margin_start(MARGIN)
-            .css_classes(["floating"])
+            .css_classes(["over-map"])
             .build();
         // Wraps, because a name that is cut off cannot be looked for.
         let text = || {
@@ -112,16 +112,24 @@ impl Bar {
         let number = || gtk::Label::builder().css_classes(["numeric"]).build();
         let (lives, count, stopwatch) = (number(), number(), number());
 
+        // Margins, because the themes of some users take the padding from everything.
+        let numbers = gtk::Box::builder()
+            .spacing(14)
+            .margin_top(10)
+            .margin_bottom(10)
+            .margin_start(16)
+            .margin_end(16)
+            .build();
+        [&lives, &count, &stopwatch].into_iter().for_each(|label| numbers.append(label));
         let status = gtk::Box::builder()
-            .spacing(12)
             .halign(gtk::Align::End)
             .valign(gtk::Align::Start)
             .margin_top(MARGIN)
             .margin_end(MARGIN)
             .can_target(false)
-            .css_classes(["floating", "status"])
+            .css_classes(["over-map"])
             .build();
-        [&lives, &count, &stopwatch].into_iter().for_each(|label| status.append(label));
+        status.append(&numbers);
         let time_left =
             gtk::ProgressBar::builder().css_classes(["time-left"]).visible(false).build();
         // Translators: said of the bar that shows how much time there is for a question.
@@ -167,7 +175,7 @@ impl Bar {
         let year = gtk::Label::builder().css_classes(["caption", "dimmed"]).margin_top(4).build();
         let content = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .css_classes(["floating"])
+            .css_classes(["over-map"])
             .overflow(gtk::Overflow::Hidden)
             .build();
         content.append(&title);
@@ -234,18 +242,20 @@ impl Bar {
         if self.is_narrow.get() { NARROW_FLAG } else { FLAG }
     }
 
-    /// The card is as high for a wide flag as for others.
+    /// The card is as high for a wide flag as for others, but no higher than its text without one.
     fn make_room(&self) {
-        let height = if self.has_flags.get() { self.flag_room().0 as i32 } else { -1 };
-        self.title.set_height_request(height);
+        self.reserve(self.flag.get_visible());
     }
 
-    /// Makes room for flags and for the time from the start, so that the question does not move later.
+    fn reserve(&self, for_flag: bool) {
+        self.title.set_height_request(if for_flag { self.flag_room().0 as i32 } else { -1 });
+    }
+
+    /// Makes room for the time from the start, so that the question does not move later.
     pub fn begin(&self, has_flags: bool, has_limit: bool, has_lives: bool, year: Option<i32>) {
         self.time_left.set_visible(has_limit);
         self.lives.set_visible(has_lives);
         self.has_flags.set(has_flags);
-        self.make_room();
         let text = year.map(|shown| match shown < GOOD_BORDERS {
             true => format!("{} · {}", hover::year(shown), tr("Borders are estimates")),
             false => hover::year(shown),
@@ -254,9 +264,14 @@ impl Bar {
         self.year.set_label(&text.unwrap_or_default());
     }
 
-    /// How much of the upper edge of a map lies under this, if a question is shown.
+    /// How much of the upper edge of a map lies under this, if a question is shown. If the game has flags,
+    /// there is room for one, so that the map does not move between the questions.
     pub fn height(&self, width: i32) -> i32 {
-        self.card.measure(gtk::Orientation::Vertical, width.min(MAX_WIDTH + 2 * MARGIN)).1
+        self.reserve(self.has_flags.get());
+        let width = width.min(MAX_WIDTH + 2 * MARGIN);
+        let height = self.card.measure(gtk::Orientation::Vertical, width).1;
+        self.make_room();
+        height
     }
 
     /// `name` is that of the place, in case its flag cannot be shown.
@@ -271,6 +286,7 @@ impl Bar {
         self.clicked.set_visible(false);
         self.flag.set_paintable(picture.as_ref());
         self.flag.set_visible(picture.is_some());
+        self.make_room();
         self.question.set_visible(picture.is_none());
         let text = match &question.prompt {
             // Translators: {} is a place that the player has to click on the map.
@@ -308,6 +324,7 @@ impl Bar {
         self.clicked.set_visible(false);
         self.flag.set_paintable(flag);
         self.flag.set_visible(flag.is_some());
+        self.make_room();
         self.question.set_visible(true);
         self.question.set_label(text);
     }
@@ -573,7 +590,7 @@ impl Panel {
             .margin_start(12)
             .margin_end(12)
             .visible(false)
-            .css_classes(["floating"])
+            .css_classes(["over-map"])
             .build();
         root.append(&inside);
         Self { root, again, change, close, flags, lines: Default::default(), text }

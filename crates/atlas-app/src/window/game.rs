@@ -1698,6 +1698,157 @@ mod tests {
         w.window.destroy();
     }
 
+    /// Libadwaita gives dialogs style classes of its own, which must not fill what surrounds the form.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_map_is_seen_behind_the_menu() {
+        let w = open_learn("BehindMenu");
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), Duration::from_secs(5)));
+        wait(|| false, Duration::from_millis(800));
+        let (width, height) = (dialog.width(), dialog.height());
+        let snapshot = gtk::Snapshot::new();
+        let paintable = gtk::WidgetPaintable::new(Some(&dialog));
+        paintable.snapshot(&snapshot, width.into(), height.into());
+        let area = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+        let node = snapshot.to_node().unwrap();
+        let picture = w.window.renderer().unwrap().render_texture(&node, Some(&area));
+        let row = picture.width() as usize * 4;
+        let mut pixels = vec![0; row * picture.height() as usize];
+        picture.download(&mut pixels, row);
+        let alpha = pixels[row * (picture.height() as usize / 2) + 4 * 4 + 3];
+        assert!(alpha < 255, "nothing can be seen through the edge of the dialog");
+        dialog.force_close();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn only_flags_make_the_question_high() {
+        use atlas_core::game::Prompt;
+        let w = open_learn("MixedQuestions");
+        let height = || {
+            wait(|| false, Duration::from_millis(300));
+            bounds(&w, &w.game_bar.card).height()
+        };
+        let start = |topics: Vec<Topic>| {
+            w.start_game(Setup { topics, lives: None, ..Ready::World.setup() });
+            assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        };
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let france = atlas.world.places.iter().find(|place| place.key == "FRA").unwrap();
+        let ask = |prompt: Prompt| {
+            let mut question = w.round.borrow().as_ref().unwrap().game.question().unwrap().clone();
+            question.prompt = prompt;
+            w.game_bar.ask(&question, &france.name);
+        };
+        let name = || Prompt::Name(france.name.to_string());
+        let flag = || Prompt::Flag(france.flag().unwrap().to_vec());
+
+        start(vec![Topic::Location]);
+        ask(name());
+        let usual = height();
+        start(vec![Topic::Location, Topic::Flag]);
+        ask(name());
+        let covered = || {
+            w.game_top.set(0);
+            w.fit_question();
+            w.game_top.get()
+        };
+        assert_eq!(height(), usual, "as in a game without flags");
+        ask(flag());
+        let high = height();
+        assert!(high > usual + 40.0, "{high} and {usual}");
+        ask(name());
+        assert_eq!(height(), usual, "after a flag");
+        assert!(covered() as f32 > high, "the world stays clear of flags that come later");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Themes of users win over the style sheet of the program, and some take the padding from everything.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_status_keeps_its_padding_in_any_theme() {
+        let w = open_learn("StatusPadding");
+        let css = gtk::CssProvider::new();
+        css.load_from_string("* { padding: 0; }");
+        let display = gtk::prelude::WidgetExt::display(&w.window);
+        let priority = gtk::STYLE_PROVIDER_PRIORITY_USER;
+        gtk::style_context_add_provider_for_display(&display, &css, priority);
+        play_flags(&w);
+        let status = &w.game_bar.status;
+        let (texts, all) = (bounds(&w, &status.first_child().unwrap()), bounds(&w, status));
+        gtk::style_context_remove_provider_for_display(&display, &css);
+        let beside = texts.x() - all.x();
+        let above = texts.y() - all.y();
+        let end = all.x() + all.width() - texts.x() - texts.width();
+        assert!(beside >= 14.0 && end >= 14.0 && above >= 8.0, "{texts:?} in {all:?}");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn panels_and_choices_keep_their_padding_in_any_theme() {
+        let w = open_learn("AnyTheme");
+        let css = gtk::CssProvider::new();
+        css.load_from_string("* { padding: 0; }");
+        let display = gtk::prelude::WidgetExt::display(&w.window);
+        let priority = gtk::STYLE_PROVIDER_PRIORITY_USER;
+        gtk::style_context_add_provider_for_display(&display, &css, priority);
+        let pause = || wait(|| false, Duration::from_millis(500));
+        // The room to the left, above and below.
+        let room = |part: &gtk::Widget, all: &gtk::Widget| {
+            let (part, all) = (bounds(&w, part), bounds(&w, all));
+            let below = all.y() + all.height() - part.y() - part.height();
+            (part.x() - all.x(), part.y() - all.y(), below)
+        };
+        pause();
+        let progress: &gtk::Widget = w.progress.root.upcast_ref();
+        let (_, above, _) = room(&progress.first_child().unwrap(), progress);
+        let (_, _, below) = room(&progress.last_child().unwrap(), progress);
+        let in_progress = (above, below);
+
+        w.choose_game();
+        let dialog = w.window.visible_dialog().unwrap();
+        assert!(wait(|| dialog.is_mapped(), Duration::from_secs(5)));
+        pause();
+        fn choice(of: &gtk::Widget) -> Option<gtk::Widget> {
+            if of.has_css_class("choice") {
+                return Some(of.clone());
+            }
+            std::iter::successors(of.first_child(), |child| child.next_sibling())
+                .find_map(|child| choice(&child))
+        }
+        let button = choice(dialog.upcast_ref()).unwrap();
+        let in_choice = room(&button.first_child().unwrap(), &button);
+        dialog.force_close();
+
+        explore(&w, true);
+        assert!(wait(|| w.timeline.root.is_mapped(), Duration::from_secs(20)));
+        pause();
+        let timeline: &gtk::Widget = w.timeline.root.upcast_ref();
+        let in_timeline = room(&timeline.first_child().unwrap(), timeline);
+        let stop = w.timeline.stop(1914);
+        let in_stop = room(&stop.first_child().unwrap(), stop.upcast_ref());
+
+        let legend: &gtk::Widget = w.legend.root.upcast_ref();
+        w.legend.explain(atlas_core::spatial::Areas { conflicts: true, disputes: false });
+        pause();
+        let in_legend = room(&legend.first_child().unwrap(), legend);
+        gtk::style_context_remove_provider_for_display(&display, &css);
+
+        assert!(in_progress.0 >= 8.0 && in_progress.1 >= 5.0, "progress: {in_progress:?}");
+        assert!(in_choice.0 >= 8.0, "choice: {in_choice:?}");
+        let (left, above, below) = in_timeline;
+        assert!(left >= 8.0 && above >= 6.0 && below >= 6.0, "timeline: {in_timeline:?}");
+        assert!(in_stop.1 >= 6.0 && in_stop.2 >= 6.0, "stop: {in_stop:?}");
+        assert!(in_legend.1 >= 5.0 && in_legend.2 >= 5.0, "legend: {in_legend:?}");
+        w.window.destroy();
+    }
+
     #[gtk::test]
     #[ignore = "needs a display"]
     fn the_map_does_not_move_when_a_mistake_is_explained() {
@@ -1738,7 +1889,7 @@ mod tests {
             }
             // All of the timeline is there, also if its texts need two lines.
             let content = w.timeline.root.child().unwrap();
-            let size = bounds(&w, &content); // With its padding.
+            let size = bounds(&w, &w.timeline.root); // With the margins of the content, as it is measured.
             let least = content.measure(gtk::Orientation::Vertical, size.width() as i32).0;
             assert!(size.height() >= least as f32, "{size:?} of {least}");
         }

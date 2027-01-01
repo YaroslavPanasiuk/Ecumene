@@ -237,7 +237,8 @@ fn summary(
 }
 
 fn choice(label: String, active: bool) -> gtk::ToggleButton {
-    gtk::ToggleButton::builder().label(label).active(active).css_classes(["choice"]).build()
+    let label = gtk::Label::builder().label(label).margin_start(8).margin_end(8).build();
+    gtk::ToggleButton::builder().child(&label).active(active).css_classes(["choice"]).build()
 }
 
 fn choices<'a>(buttons: impl IntoIterator<Item = &'a gtk::ToggleButton>) -> adw::WrapBox {

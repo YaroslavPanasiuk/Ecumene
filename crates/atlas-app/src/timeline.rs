@@ -79,7 +79,12 @@ impl Timeline {
         let mut buttons: Vec<(i32, gtk::ToggleButton)> = vec![];
         for (year, label) in YEARS.iter().zip(&years) {
             let dot = gtk::Box::builder().halign(gtk::Align::Center).css_classes(["dot"]).build();
-            let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+            let content = gtk::Box::builder()
+                .orientation(gtk::Orientation::Vertical)
+                .spacing(4)
+                .margin_top(6)
+                .margin_bottom(6)
+                .build();
             content.append(&dot);
             content.append(label);
             let button = gtk::ToggleButton::builder()
@@ -121,8 +126,15 @@ impl Timeline {
         for year in YEARS {
             heading.add_named(&explanation(year), Some(&year.to_string()));
         }
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        content.add_css_class("timeline");
+        let content = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(4)
+            .margin_top(6)
+            .margin_bottom(6)
+            .margin_start(8)
+            .margin_end(8)
+            .css_classes(["timeline"])
+            .build();
         content.append(&heading);
         content.append(&line);
 
@@ -133,7 +145,7 @@ impl Timeline {
             .height_request(height)
             .valign(gtk::Align::End)
             // Not the content, whose shadow would be cut off.
-            .css_classes(["floating"])
+            .css_classes(["over-map"])
             .build();
         let narrow = adw::BreakpointCondition::parse(NARROW).expect("valid condition");
         let narrow = adw::Breakpoint::new(narrow);

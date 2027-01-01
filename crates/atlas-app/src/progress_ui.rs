@@ -55,7 +55,7 @@ impl Panel {
     pub fn new(chosen: impl Fn() + 'static) -> Self {
         // One column for countries that were not asked about, and one for each part of the bar.
         let legend =
-            gtk::Box::builder().spacing(12).margin_start(8).margin_end(8).margin_top(3).build();
+            gtk::Box::builder().spacing(12).margin_start(8).margin_end(8).margin_top(8).build();
         let text = || gtk::Label::builder().css_classes(["caption"]).build();
         let labels: Vec<gtk::Label> = Step::ALL.into_iter().map(|_| text()).collect();
         let part = |steps: &'static [Step], labels: &[gtk::Label]| {
@@ -69,7 +69,8 @@ impl Panel {
         let (rest, asked) = labels.split_at(1);
         legend.append(&part(&[Step::NotAsked], rest));
         legend.append(&part(&[Step::Practise, Step::Learning, Step::Known], asked));
-        let topics = adw::ToggleGroup::builder().margin_start(5).margin_end(5).build();
+        let topics =
+            adw::ToggleGroup::builder().margin_start(5).margin_end(5).margin_bottom(5).build();
         // Translators: what the colours of the map are about: location, flag or capital.
         let labelled: &gtk::Widget = topics.upcast_ref();
         labelled.update_property(&[gtk::accessible::Property::Label(&tr("Show Progress For"))]);
@@ -85,7 +86,7 @@ impl Panel {
             .margin_start(12)
             .margin_bottom(12)
             .visible(false)
-            .css_classes(["floating", "legend"])
+            .css_classes(["over-map"])
             .build();
         root.append(&legend);
         root.append(&topics);

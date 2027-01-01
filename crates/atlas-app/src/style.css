@@ -1,6 +1,7 @@
-/* Everything that lies over the map. A menu button is only the frame of a button and a popover. */
-.floating:not(menubutton),
-menubutton.floating > button {
+/* Everything that lies over the map. A menu button is only the frame of a button and a popover.
+   Not the class "floating", which libadwaita gives to dialogs that are as large as the window. */
+.over-map:not(menubutton),
+menubutton.over-map > button {
   border-radius: 12px;
   background: var(--popover-bg-color);
   color: var(--popover-fg-color);
@@ -8,24 +9,24 @@ menubutton.floating > button {
 }
 
 /* Not the class "osd", which a popover would inherit. */
-button.floating,
-menubutton.floating > button {
+button.over-map,
+menubutton.over-map > button {
   min-height: 26px;
 }
 
-button.floating:hover,
-menubutton.floating > button:hover,
-menubutton.floating > button:checked {
+button.over-map:hover,
+menubutton.over-map > button:hover,
+menubutton.over-map > button:checked {
   background: color-mix(in srgb, var(--popover-bg-color) 88%, var(--popover-fg-color));
 }
 
-button.floating:checked {
+button.over-map:checked {
   background: var(--accent-bg-color);
   color: var(--accent-fg-color);
 }
 
 /* The lists in it would not stand out from the background of the others. */
-.floating.side {
+.over-map.side {
   background: var(--sidebar-bg-color);
   color: var(--sidebar-fg-color);
 }
@@ -47,27 +48,15 @@ button.floating:checked {
   background: var(--error-bg-color);
 }
 
+/* Some themes of users take the padding from everything, so most room is made with margins in the code. */
 .choice {
-  padding: 4px 14px;
+  padding: 4px 6px;
   border-radius: 999px;
 }
 
 .choice:checked {
   background: var(--accent-bg-color);
   color: var(--accent-fg-color);
-}
-
-.legend {
-  padding: 5px 0;
-}
-
-.status {
-  min-height: 36px;
-  padding: 0 12px;
-}
-
-.timeline {
-  padding: 6px 8px;
 }
 
 /* The line behind the dots. */
@@ -77,7 +66,6 @@ button.floating:checked {
 }
 
 .timeline stop {
-  padding: 6px 0;
   border-radius: 6px;
   outline: 0 solid transparent;
 }

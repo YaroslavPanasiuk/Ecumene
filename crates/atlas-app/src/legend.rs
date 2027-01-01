@@ -14,19 +14,24 @@ pub struct Legend {
 impl Legend {
     pub fn new() -> Self {
         let conflict = entry("conflict", &tr("Conflict area, approximate"));
-        let root = gtk::Box::builder()
+        let disputed = entry("disputed", &tr("Disputed"));
+        let entries = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(4)
+            .margin_top(5)
+            .margin_bottom(5)
+            .build();
+        entries.append(&conflict);
+        entries.append(&disputed);
+        let root = gtk::Box::builder()
             .halign(gtk::Align::Start)
             .valign(gtk::Align::End)
             .margin_start(12)
             .margin_bottom(12)
             .can_target(false)
-            .css_classes(["floating", "legend"])
+            .css_classes(["over-map"])
             .build();
-        root.append(&conflict);
-        let disputed = entry("disputed", &tr("Disputed"));
-        root.append(&disputed);
+        root.append(&entries);
         Self { root, conflict, disputed }
     }
 
