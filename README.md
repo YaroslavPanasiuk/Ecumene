@@ -5,6 +5,8 @@ offline, and refreshes its data once a month.
 
 - Hover over a place for the essentials, click it for details and to see where its capital is.
 - Choose what the map shows under Layers, on the map: add seas, lakes, rivers, mountains and famous natural places.
+- Turn on Subdivisions there and zoom in to see states, provinces and the like, with their names. Click one for its
+  capital, population, area and neighbours. Where the data is not fully checked, the details say so.
 - Turn off country borders there to see all land in one colour.
 - Choose which countries it shows there: those with an ISO code, only UN members, all states and more.
 - Choose between eight map projections there, from Equal Earth to Mercator.

@@ -47,7 +47,6 @@ struct Known {
 
 #[derive(Default)]
 pub struct Loaded {
-    file: Option<Arc<Vec<u8>>>,
     /// Whether the file is missing or damaged.
     has_failed: bool,
     countries: HashMap<PlaceId, Known>,
@@ -102,7 +101,7 @@ impl Loaded {
     }
 
     fn is_empty(&self) -> bool {
-        self.file.is_none() && !self.has_failed && self.now == 0
+        !self.has_failed && self.now == 0
     }
 }
 
@@ -270,20 +269,18 @@ impl MapView {
         let key = |id: PlaceId| (id, atlas.world.places[id.index()].key.clone());
         let wanted: Vec<_> = wanted.into_iter().map(key).collect();
         let (era, projection) = (imp.units_era.get(), atlas.projection);
-        let file = imp.units.borrow().file.clone();
         #[cfg(test)]
-        let file = if imp.break_units.get() { Some(Arc::new(b"broken".to_vec())) } else { file };
+        let is_broken = imp.break_units.get();
         glib::spawn_future_local(glib::clone!(
             #[weak(rename_to = map)]
             self,
             async move {
                 let found = gio::spawn_blocking(move || {
-                    let file = match file {
-                        Some(file) => file,
-                        None => Arc::new(crate::store::subdivisions()?),
-                    };
-                    let countries = load(&file, &wanted, projection)?;
-                    anyhow::Ok((file, countries))
+                    // Read again each time, which is quick, rather than kept in memory.
+                    let file = crate::store::subdivisions()?;
+                    #[cfg(test)]
+                    let file = if is_broken { b"broken".to_vec() } else { file };
+                    anyhow::Ok(load(&file, &wanted, projection)?)
                 });
                 let Ok(found) = found.await else { return };
                 let imp = map.imp();
@@ -291,8 +288,7 @@ impl MapView {
                     return;
                 }
                 match found {
-                    Ok((file, countries)) => {
-                        imp.units.borrow_mut().file = Some(file);
+                    Ok(countries) => {
                         map.add_units(countries);
                         if map.selected_unit().is_some() {
                             map.outline_unit();
@@ -308,6 +304,7 @@ impl MapView {
                 }
                 map.update_hover();
                 map.redraw();
+                super::return_memory();
             }
         ));
     }
@@ -320,8 +317,8 @@ impl MapView {
     }
 
     #[cfg(test)]
-    pub fn has_units_file(&self) -> bool {
-        self.imp().units.borrow().file.is_some()
+    pub fn has_units(&self) -> bool {
+        !self.imp().units.borrow().is_empty()
     }
 
     #[cfg(test)]

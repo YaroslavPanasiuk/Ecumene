@@ -124,7 +124,7 @@ mod tests {
         let w = open("Units", false);
         look_at(&w, "UKR", 1.0);
         wait(|| false, S / 2);
-        assert!(!w.map.has_units_file() && count(&w, "UKR").is_none());
+        assert!(!w.map.has_units() && count(&w, "UKR").is_none());
         w.turn_on(layers::SUBDIVISIONS);
         assert!(wait(|| count(&w, "UKR") == Some(27), 5 * S));
         look_at(&w, "UKR", 0.05);
@@ -132,11 +132,11 @@ mod tests {
         look_at(&w, "UKR", 1.0);
         assert_eq!(count(&w, "UKR"), Some(27), "it was kept");
         w.settings.set_boolean(layers::BORDERS, false).unwrap();
-        assert!(!w.map.has_units_file(), "nothing is kept without the layer");
+        assert!(!w.map.has_units(), "nothing is kept without the layer");
         w.settings.set_boolean(layers::BORDERS, true).unwrap();
         assert!(wait(|| count(&w, "UKR") == Some(27), 5 * S));
         settings::set_mode(&w.settings, Mode::Learn);
-        assert!(!w.map.has_units_file(), "Learn has no units");
+        assert!(!w.map.has_units(), "Learn has no units");
         w.window.destroy();
     }
 
@@ -148,7 +148,7 @@ mod tests {
         w.turn_on(layers::SUBDIVISIONS);
         w.settings.set_boolean(layers::SUBDIVISIONS, false).unwrap();
         wait(|| false, S / 2);
-        assert!(!w.map.has_units_file() && count(&w, "UKR").is_none());
+        assert!(!w.map.has_units() && count(&w, "UKR").is_none());
         w.window.destroy();
     }
 

@@ -39,6 +39,20 @@ tables above:
 
 After another year is chosen, its map appears in one step within 0.17 to 0.19 s.
 
+With subdivisions on, measured on 1 January 2027 in one headless session, with a release build from the repository.
+These are ranges of two runs; the runs with the layer off and on took turns:
+
+| | Layer off | Layer on |
+|---|---|---|
+| Frame time, p50 | 16.3 to 17.0 ms | 16.9 ms |
+| Frame time, p95 | 17.0 to 17.4 ms | 17.4 ms |
+| Resident memory | 447 MB | 465 to 473 MB |
+| of which the app's own (anonymous) | 165 MB | 189 to 197 MB |
+
+The path of `--bench-pan` stays over central Europe. At most 60 countries stay loaded, unless more are in view. The
+largest one, Russia, is decoded in 3 ms. The file is read again whenever countries are loaded, because keeping its 9 MB
+in memory, and not returning freed memory, made the difference about 40 MB.
+
 Games about natural places, measured in the same way on 26 December 2026, with every natural place in play.
 Reproduce with `ecumene --bench-game=seas`, or another group. What is asked decides what is drawn besides lakes
 and rivers:
