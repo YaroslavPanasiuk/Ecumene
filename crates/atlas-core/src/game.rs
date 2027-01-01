@@ -47,7 +47,7 @@ pub enum Mark {
     Wrong,
     /// Should have been clicked instead.
     Answer,
-    /// Was right just now, but is still open. The rules do not use it; it is for showing.
+    /// Was right just now. The rules do not use it; it is for showing.
     Right,
 }
 

@@ -551,6 +551,8 @@ pub struct Panel {
     /// them from growing as wide as the text.
     flags: [(gtk::Picture, adw::Clamp); 2],
     lines: RefCell<Vec<gtk::Label>>,
+    /// Holds the lines and flags.
+    pub scroller: gtk::ScrolledWindow,
     text: gtk::Box,
 }
 
@@ -608,7 +610,7 @@ impl Panel {
             .css_classes(["over-map"])
             .build();
         root.append(&inside);
-        Self { root, again, change, close, flags, lines: Default::default(), text }
+        Self { root, again, change, close, flags, lines: Default::default(), scroller, text }
     }
 
     pub fn show(&self, ending: &Ending) {
@@ -650,6 +652,7 @@ impl Panel {
             label
         });
         self.lines.replace(lines.collect());
+        self.scroller.vadjustment().set_value(0.0);
         self.root.set_visible(true);
         // The second half of a double-click on the map must not press a button that has just appeared.
         self.root.set_can_target(false);

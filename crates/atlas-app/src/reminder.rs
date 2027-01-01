@@ -28,7 +28,7 @@ impl Profile {
     pub fn of(place: &Place, (height, width): (f32, f32)) -> Self {
         Self {
             name: place.name.clone(),
-            capital: place.facts.capital.clone(),
+            capital: place.capital().map(String::from),
             flag: place.flag().and_then(|png| flag(png, height, width)),
         }
     }
@@ -133,5 +133,22 @@ mod tests {
         assert!(Profile { capital, ..Profile::named("Laos") }.has_facts());
         let flag = Some(gdk::Paintable::new_empty(3, 2));
         assert!(Profile { flag, ..Profile::named("Laos") }.has_facts());
+    }
+
+    #[test]
+    fn a_state_of_an_old_map_has_the_capital_of_its_time() {
+        let mut place = atlas_core::fixtures::tiny_world().places.remove(0);
+        let today = place.facts.capital.take();
+        assert!(today.is_some());
+        place.past = Some(atlas_core::model::Past {
+            from: 1867,
+            to: Some(1918),
+            article: String::new(),
+            description: String::new(),
+            continents: vec![],
+            capital: Some("Vienna".into()),
+            flag_png: None,
+        });
+        assert_eq!(Profile::of(&place, FLAG).capital.as_deref(), Some("Vienna"));
     }
 }

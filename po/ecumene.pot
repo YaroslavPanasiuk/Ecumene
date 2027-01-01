@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 22:25+0200\n"
+"POT-Creation-Date: 2027-01-01 22:30+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,7 +106,7 @@ msgstr ""
 
 #. Translators: said instead of a flag, whose country the player has to find.
 #: crates/atlas-app/src/game_menu.rs:39 crates/atlas-app/src/game_ui.rs:153
-#: crates/atlas-app/src/game_ui.rs:584 crates/atlas-app/src/reminder.rs:78
+#: crates/atlas-app/src/game_ui.rs:586 crates/atlas-app/src/reminder.rs:78
 msgid "Flag"
 msgstr ""
 
@@ -581,15 +581,15 @@ msgstr ""
 msgid "New best time!"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:563
+#: crates/atlas-app/src/game_ui.rs:565
 msgid "_Play Again"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:564
+#: crates/atlas-app/src/game_ui.rs:566
 msgid "_Change Game"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:565
+#: crates/atlas-app/src/game_ui.rs:567
 msgid "C_lose"
 msgstr ""
 
@@ -1033,7 +1033,7 @@ msgstr ""
 msgid "Disputed"
 msgstr ""
 
-#: crates/atlas-app/src/map/mod.rs:815
+#: crates/atlas-app/src/map/mod.rs:823
 msgid "World map"
 msgstr ""
 

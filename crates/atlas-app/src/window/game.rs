@@ -442,6 +442,7 @@ impl Window {
             features,
             group: game.group(),
             targets: game.targets(world),
+            finished: self.shining.get().filter(|thing| game.mark(*thing) == Mark::Found),
             playing: game.question().is_some() && !game.is_paused(),
         }));
     }
@@ -849,8 +850,8 @@ mod tests {
                 let mut texts = vec![format!("That was {}", name(&world, clicked)), right];
                 for thing in [clicked, asked.thing] {
                     let Thing::Place(id) = thing else { panic!("only countries are asked") };
-                    let capital = &world.places[id.index()].facts.capital;
-                    texts.extend(capital.as_ref().map(|city| format!("Capital: {city}")));
+                    let capital = world.places[id.index()].capital();
+                    texts.extend(capital.map(|city| format!("Capital: {city}")));
                 }
                 (game.judge(&click), texts)
             };
@@ -872,17 +873,23 @@ mod tests {
 
             let (verdict, texts) = miss();
             let (pictures, shown) = bar();
-            assert_eq!(pictures, 2, "{topic:?}");
+            let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
+            let Thing::Place(answer) = missed.thing else { panic!("a place was asked") };
+            // Some have none, which only questions about flags leave out.
+            let has_flag = |id: atlas_core::model::PlaceId| {
+                w.atlas.borrow().as_ref().unwrap().world.places[id.index()].flag().is_some()
+            };
+            let right = usize::from(has_flag(answer));
+            assert_eq!(pictures, 1 + right, "{topic:?}");
             assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
             // The same with a place that has no flag.
             let Verdict::Missed { clicked, .. } = verdict else { panic!("lives are left") };
             let mut world = w.atlas.borrow().as_ref().unwrap().world.clone();
             let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
             world.places[id.index()].flag_png = None;
-            let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
             w.game_bar.teach(&mistake(&world, &missed, clicked, true));
             let (pictures, shown) = bar();
-            assert_eq!(pictures, 1);
+            assert_eq!(pictures, right);
             assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
             w.go_on();
             let (pictures, shown) = bar();
@@ -951,7 +958,7 @@ mod tests {
         let place = &atlas.world.places[id.index()];
         let (pictures, texts) = shown_in(w.reminder.root.upcast_ref());
         let mut expected = vec![place.name.clone()];
-        expected.extend(place.facts.capital.as_ref().map(|city| format!("Capital: {city}")));
+        expected.extend(place.capital().map(|city| format!("Capital: {city}")));
         let is_right =
             |p: &&atlas_core::model::Place| w.map.mark(Thing::Place(p.id)) == Mark::Right;
         let shining: Vec<_> = atlas.world.places.iter().filter(is_right).map(|p| p.id).collect();
@@ -968,6 +975,52 @@ mod tests {
     fn start(w: &Rc<Window>, setup: Setup) {
         w.start_game(setup);
         assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_result_begins_at_its_top() {
+        let w = open_learn("ResultTop");
+        resize(&w, 360, 300);
+        let lose = || {
+            start(&w, Setup { lives: Some(1), ..Ready::World.setup() });
+            let atlas = w.atlas.borrow().clone().unwrap();
+            let verdict = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().thing;
+                let is_wrong = |p: &&atlas_core::model::Place| {
+                    let thing = Thing::Place(p.id);
+                    p.flag().is_some() && thing != asked && game.mark(thing) == Mark::Open
+                };
+                let wrong = Thing::Place(atlas.world.places.iter().find(is_wrong).unwrap().id);
+                game.judge(&atlas_core::spatial::Click { on: Some(wrong), reach: vec![wrong] })
+            };
+            w.follow(verdict);
+            wait(|| false, Duration::from_millis(600));
+        };
+        let at = w.result.scroller.vadjustment();
+        lose();
+        at.set_value(at.upper());
+        assert!(at.value() > 20.0, "there is more than fits");
+        lose();
+        assert_eq!(at.value(), 0.0);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn old_maps_remind_of_the_capital_of_their_time() {
+        let w = open_learn("OldReminder");
+        start(&w, Setup { topics: vec![Topic::Capital], year: Some(1914), ..Ready::World.setup() });
+        assert!(is_shown(&w, 1914));
+        let found = answer(&w);
+        assert!(reminds_of(&w, found));
+        let (_, texts) = shown_in(w.reminder.root.upcast_ref());
+        assert!(texts.iter().any(|text| text.starts_with("Capital: ")), "{texts:?}");
+        w.leave_game();
+        w.window.destroy();
     }
 
     #[gtk::test]
@@ -1133,7 +1186,7 @@ mod tests {
                     game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
                 };
                 let with_flags =
-                    world.places.iter().filter(|p| p.flag().is_some() && p.facts.capital.is_some());
+                    world.places.iter().filter(|p| p.flag().is_some() && p.capital().is_some());
                 let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
                 game.judge(&atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] })
             };
@@ -1927,7 +1980,7 @@ mod tests {
                 let answers = game.question().unwrap().answers.clone();
                 let known = |p: &&atlas_core::model::Place| {
                     let thing = Thing::Place(p.id);
-                    let has_facts = p.flag().is_some() && p.facts.capital.is_some();
+                    let has_facts = p.flag().is_some() && p.capital().is_some();
                     has_facts && game.mark(thing) == Mark::Open && !answers.contains(&thing)
                 };
                 let wrong = Thing::Place(atlas.world.places.iter().find(known).unwrap().id);
