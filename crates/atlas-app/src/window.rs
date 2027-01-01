@@ -841,10 +841,14 @@ impl Window {
         self.games.set_ready(true);
         self.card.reset();
         self.offer.root.popdown();
-        // Stored first, because the map announces what is under the pointer straight away.
         let unit = self.known_unit();
-        let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.side.is_open());
+        // While the old world is still here: this moves the map, which then announces what is under the pointer by
+        // its old number.
+        self.close();
+        self.card.reset();
+        // Stored before the map has it, because the map announces what is under the pointer straight away.
+        let old = self.atlas.replace(Some(atlas.clone()));
         let selected = selected.and_then(|hit| {
             let old = old?;
             if old.year() == atlas.year() {
@@ -854,7 +858,6 @@ impl Window {
             let Hit::Place(id) = hit else { return None };
             store::same_state(id, &old.world, &atlas.world).map(Hit::Place)
         });
-        self.close();
         // Before anything else that makes the map look under the pointer, which still sees the old
         // world until now.
         self.map.set_atlas(atlas.clone(), first);

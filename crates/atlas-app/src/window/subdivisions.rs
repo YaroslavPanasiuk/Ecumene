@@ -298,4 +298,46 @@ mod tests {
         assert!(lines.starts_with("Oblast · Ukraine\nLviv · "), "{lines}");
         w.window.destroy();
     }
+
+    /// Shows fewer countries while the pointer is on one whose number is beyond the end of the new list.
+    fn list_fewer(w: &Window, key: &str) {
+        let list = atlas_core::lists::CountryList::UnMembers;
+        let number = place(w, key).index();
+        w.settings.set_string(settings::LIST, list.id()).unwrap();
+        // As if the pointer came back to the map before the new world is there. So close that the land stays
+        // under it when the pane closes and the map moves.
+        look_at(w, key, 12.0);
+        let label = w.atlas.borrow().as_ref().unwrap().world.places[number].shape.label_at;
+        w.map.hover_at(w.map.camera().to_screen(label, w.map.size()));
+        assert!(w.map.hovered().is_some());
+        let is_there = || w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.list == list);
+        assert!(wait(is_there, 20 * S));
+        let count = w.atlas.borrow().as_ref().unwrap().world.places.len();
+        assert!(number >= count, "{number} would be there by chance: {count}");
+        wait(|| false, S / 2);
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn another_list_keeps_a_unit_under_the_pointer() {
+        let w = open_at("ListUnit", "JAM");
+        let place = place(&w, "JAM");
+        w.select_unit(UnitId { place, unit: 3 });
+        let key = selected(&w).unwrap();
+        list_fewer(&w, "JAM");
+        assert!(wait(|| selected(&w).as_ref() == Some(&key), 5 * S), "the same unit");
+        assert!(w.side.is_open());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn another_list_lets_go_of_a_country_under_the_pointer() {
+        let w = open("ListCountry", false);
+        look_at(&w, "SJM", 1.0);
+        w.select(Hit::Place(place(&w, "SJM")));
+        list_fewer(&w, "SJM");
+        assert!(w.map.selected().is_none() && !w.side.is_open(), "it is not in the list");
+        w.window.destroy();
+    }
 }

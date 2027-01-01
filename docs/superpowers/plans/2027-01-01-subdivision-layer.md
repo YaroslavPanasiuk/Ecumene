@@ -72,7 +72,7 @@ impl Units {
 pub const OUTDATED: [&str; 2] = ["CAF", "COG"];
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `units_move_with_their_projection`: after `into_projection(Mercator)`, `shape.label_at` and `capital_at` of the
     fixture equal `Mercator.project` of their `locate`d originals within 1e-4; `EqualEarth` changes nothing.
   - `a_point_is_in_one_unit`: for two adjoining squares, `at([0.5, 0.5]) == Some(0)`, `at([1.5, 0.5]) == Some(1)`,
@@ -81,10 +81,10 @@ pub const OUTDATED: [&str; 2] = ["CAF", "COG"];
     `decode(..).into_projection(p).at(p.project(lon, lat))` for each of `Projection::ALL`.
   - In `atlas-build`, `the_bundled_file_has_what_the_list_says` also asserts that `still_old` is `Some` exactly for
     the keys in `OUTDATED`.
-- [ ] **Step 2: Run Unit.** Expected: it does not compile.
-- [ ] **Step 3: Implement.** Reuse `point` and `convert`. `at` tests `shape.bbox` before `Polygon::contains`.
-- [ ] **Step 4: Run Unit and `cargo test -p atlas-build subdivisions`.** Expected: all pass.
-- [ ] **Step 5: Commit** "Find subdivisions under a point in every projection".
+- [x] **Step 2: Run Unit.** Expected: it does not compile.
+- [x] **Step 3: Implement.** Reuse `point` and `convert`. `at` tests `shape.bbox` before `Polygon::contains`.
+- [x] **Step 4: Run Unit and `cargo test -p atlas-build subdivisions`.** Expected: all pass.
+- [x] **Step 5: Commit** "Find subdivisions under a point in every projection".
 
 ### Task 2: The switch, and loading what is in view
 
@@ -118,7 +118,7 @@ impl MapView {
 }
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - In `layers.rs`: the setting exists and is off by default; `learning()` has `subdivisions: false`; without borders
     `read` gives `false`. In `layers_ui.rs`: `Rows` gains `subdivisions: bool`, true only for today.
   - `loading_asks_once`: `wanted` returns an id the first time and not again while it is on its way, loaded, or after
@@ -129,18 +129,18 @@ impl MapView {
   - Window tests: `units_load_only_with_the_switch` (off: `Loaded` has no bytes after zooming to Ukraine; on: 27 units
     arrive; off again: empty), `a_late_country_is_thrown_away` (off right after the start: still empty 500 ms later),
     `a_broken_file_is_read_once` (bytes `b"broken"`: no units, no panic, `wanted` stays empty).
-- [ ] **Step 2: Run them.** Expected: they do not compile.
-- [ ] **Step 3: Implement.** `update_units` is called from `set_camera`, `set_layers`, `set_atlas`, `set_look`,
+- [x] **Step 2: Run them.** Expected: they do not compile.
+- [x] **Step 3: Implement.** `update_units` is called from `set_camera`, `set_layers`, `set_atlas`, `set_look`,
   `set_progress` and `settle`. One `gio::spawn_blocking` task decodes all wanted countries and projects them. Its
   result counts only if `Arc::ptr_eq` holds for the atlas and the switch is still on, as in `prepare_outlines`. Places
   in the state `None` or `Within` are inserted as `None`.
-- [ ] **Step 4: Add the row** "Subdivisions", subtitle "States, provinces and the like, once you zoom in", below "Country
+- [x] **Step 4: Add the row** "Subdivisions", subtitle "States, provinces and the like, once you zoom in", below "Country
   Names". Its `sensitive` is bound to `BORDERS`, as for disputes.
-- [ ] **Step 5: Credit and package it.** About gets the line "Subdivisions: © OpenStreetMap contributors, Open Database
+- [x] **Step 5: Credit and package it.** About gets the line "Subdivisions: © OpenStreetMap contributors, Open Database
   License 1.0.", with a link to `https://www.openstreetmap.org/copyright`. `flake.nix` installs
   `assets/subdivisions.ecu`, and `installCheckPhase` runs `test -s` on it.
-- [ ] **Step 6: Run** Unit, Window, Lint and `nix build`. Expected: all pass, and the file is in `result/share/ecumene`.
-- [ ] **Step 7: Commit** "Load the subdivisions of countries in view".
+- [x] **Step 6: Run** Unit, Window, Lint and `nix build`. Expected: all pass, and the file is in `result/share/ecumene`.
+- [x] **Step 7: Commit** "Load the subdivisions of countries in view".
 
 ### Task 3: Borders on the map
 
@@ -164,15 +164,15 @@ impl Renderer {
 pub struct Frame<'a> { /* … */ pub units: &'a [PlaceId], pub unit_border: RGBA }
 ```
 
-- [ ] **Step 1: Write the failing tests.** `only_lines_between_units_are_drawn`: two adjoining squares give one line of
+- [x] **Step 1: Write the failing tests.** `only_lines_between_units_are_drawn`: two adjoining squares give one line of
   two points and no coast. `an_outline_is_closed`: `around` a square has five points before its `BREAK`.
-- [ ] **Step 2: Run Unit.** Expected: it does not compile.
-- [ ] **Step 3: Implement.** Lines are built in the worker task of Task 2. `draw` draws `f.units` after `waters` and
+- [x] **Step 2: Run Unit.** Expected: it does not compile.
+- [x] **Step 3: Implement.** Lines are built in the worker task of Task 2. `draw` draws `f.units` after `waters` and
   before conflicts, with the values in Decisions, and the chosen unit like a selected place: accent, 2.6 px.
   `restart`, `destroy` and dropping a country free the buffers.
-- [ ] **Step 4: Run** Unit, Window and Lint. Then take screenshots in the headless session of Europe at two zooms, in
+- [x] **Step 4: Run** Unit, Window and Lint. Then take screenshots in the headless session of Europe at two zooms, in
   light and dark, and look at them. Expected: unit lines are clearly weaker than country borders, none follow a coast.
-- [ ] **Step 5: Commit** "Draw the borders of subdivisions".
+- [x] **Step 5: Commit** "Draw the borders of subdivisions".
 
 ### Task 4: Names
 
@@ -182,16 +182,16 @@ pub struct Frame<'a> { /* … */ pub units: &'a [PlaceId], pub unit_border: RGBA
 `UNITS - 1` with `const UNITS: u32 = 10_000`. `country_priority` and `priority` of features start at `UNITS` instead of 0, in
 the same order as before; `Scene` gains `units: &[(PlaceId, Arc<Country>)]`.
 
-- [ ] **Step 1: Write the failing tests.** `names_of_units_give_way`: `unit_priority(1e6)` is less than
+- [x] **Step 1: Write the failing tests.** `names_of_units_give_way`: `unit_priority(1e6)` is less than
   `priority(MAX_RANK, false)` and `country_priority(0.0)`, and `unit_priority(300.0) > unit_priority(200.0)`. The
   existing test of priorities still passes.
-- [ ] **Step 2: Run Unit.** Expected: it does not compile.
-- [ ] **Step 3: Implement.** A unit is named at `shape.label_at`, scale 0.8, in the text colour at 0.75 opacity, if its
+- [x] **Step 2: Run Unit.** Expected: it does not compile.
+- [x] **Step 3: Implement.** A unit is named at `shape.label_at`, scale 0.8, in the text colour at 0.75 opacity, if its
   main part is at least 0.85 of the name's width, as for countries. Names show even if "Country Names" is off.
   Layouts are cached by `UnitId` and go with their country.
-- [ ] **Step 4: Run** Unit and Window, and look at screenshots of Ukraine and Uganda. Expected: no overlaps, and the
+- [x] **Step 4: Run** Unit and Window, and look at screenshots of Ukraine and Uganda. Expected: no overlaps, and the
   country is still named.
-- [ ] **Step 5: Commit** "Name subdivisions where there is room".
+- [x] **Step 5: Commit** "Name subdivisions where there is room".
 
 ### Task 5: Hovering, selecting and details
 
@@ -213,7 +213,7 @@ pub enum Target { Hit(Hit), Unit(UnitId) }      // the links of `PaneModel` lead
 pub fn unit_rows(place: &Place, country: &Country, unit: u16) -> PaneModel;
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `unit_text`: title "Lviv oblast"; lines `["Oblast · Ukraine", "Lviv · 2.5 million"]`, the second with `population`
     as for places, and absent if neither fact is known.
   - `unit_rows`: subtitle "Oblast · Ukraine"; rows Local name, Capital, Population, Area, Data from, without the
@@ -225,23 +225,23 @@ pub fn unit_rows(place: &Place, country: &Country, unit: u16) -> PaneModel;
     `a_joined_territory_selects_its_country` (French Guiana with UN members gives France and no unit),
     `a_unit_stays_selected_in_another_projection`, `turning_it_off_closes_the_unit` (also with borders off and with
     History on), `flying_to_chukotka_frames_its_main_part` (the camera's zoom is above 3).
-- [ ] **Step 2: Run them.** Expected: they do not compile.
-- [ ] **Step 3: Implement.** A unit is looked for only where `hit_at` gives `Hit::Place(id)`, the place is no dot, and
+- [x] **Step 2: Run them.** Expected: they do not compile.
+- [x] **Step 3: Implement.** A unit is looked for only where `hit_at` gives `Hit::Place(id)`, the place is no dot, and
   `country_units(id)` is there. A feature under the pointer still has the card. `select_unit` sets the accessible label
   to the unit's name. Following a unit flies to `shape.main_part()`; following "Country" selects the country.
   `show_projected` and a new world restore the unit by its key once its country has loaded.
-- [ ] **Step 4: Run** Unit, Window and Lint. Expected: all pass.
-- [ ] **Step 5: Commit** "Tell about a subdivision under the pointer or after a click".
+- [x] **Step 4: Run** Unit, Window and Lint. Expected: all pass.
+- [x] **Step 5: Commit** "Tell about a subdivision under the pointer or after a click".
 
 ### Task 6: Measure, tune and describe
 
 **Files:** Modify `map/units.rs`, `docs/performance.md`, `README.md`, `po/ecumene.pot`.
 
-- [ ] **Step 1: Measure** `--bench-pan` with a release build in one headless session, three times each with the layer off
+- [x] **Step 1: Measure** `--bench-pan` with a release build in one headless session, three times each with the layer off
   and on. Use `GSETTINGS_BACKEND=keyfile` with a temporary `XDG_CONFIG_HOME`. Expected: p50 and p95 within 0.5 ms of each
   other, and at most 30 MB more memory with it on. If not, stop and find out why.
-- [ ] **Step 2: Look** at Europe, Africa, the Caribbean and Japan at several zooms, and at 360 × 300. Change `SHOWN_PX`
+- [x] **Step 2: Look** at Europe, Africa, the Caribbean and Japan at several zooms, and at 360 × 300. Change `SHOWN_PX`
   if units crowd the map or come too late.
-- [ ] **Step 3: Write** the table into `docs/performance.md` and the layer into the README; run `po/update.sh`.
-- [ ] **Step 4: Run** the whole suite, `cargo test --workspace --all-features`, all Window tests and Lint.
-- [ ] **Step 5: Commit** "Measure and describe the layer of subdivisions". Show the owner the screenshots and the numbers.
+- [x] **Step 3: Write** the table into `docs/performance.md` and the layer into the README; run `po/update.sh`.
+- [x] **Step 4: Run** the whole suite, `cargo test --workspace --all-features`, all Window tests and Lint.
+- [x] **Step 5: Commit** "Measure and describe the layer of subdivisions". Show the owner the screenshots and the numbers.
