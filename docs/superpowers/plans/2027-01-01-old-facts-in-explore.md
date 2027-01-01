@@ -36,33 +36,33 @@ whether the year of a flag is unproven. `Place::flag` keeps serving games and hi
 **Produces:** `State.capital_at: Option<Pt>`, `State.flag_undated: bool`, `State::flag(&self) -> Option<&[u8]>`,
 `Past.flag_undated: bool`, `Place::shown_flag(&self) -> Option<&[u8]>`, `VERSION = 5`; `undated = true` in `[[flag]]`.
 
-- [ ] Failing tests: `into_world` sets `capital_at`; an undated flag is in `shown_flag` and not in `flag`; `known` and
+- [x] Failing tests: `into_world` sets `capital_at`; an undated flag is in `shown_flag` and not in `flag`; `known` and
   `Catalog::new` agree if a ruler's flag is undated; `into_projection` moves the capital of an old state; `apply`
   fills `capital_at` with the projected `at`, and `flag_undated`.
-- [ ] Implement, run `cargo test -p atlas-core -p atlas-build`, commit.
+- [x] Implement, run `cargo test -p atlas-core -p atlas-build`, commit.
 
 ## Task 2: Explore shows them
 
 **Files:** `crates/atlas-app/src/{pane,hover,hover_card,window,search_ui}.rs`, `po/`
 
-- [ ] Failing tests: the pane of a state has the row "Capital", and "Flag: Date uncertain" if undated; without either it has no such rows; the
+- [x] Failing tests: the pane of a state has the row "Capital", and "Flag: Date uncertain" if undated; without either it has no such rows; the
   hover card has the capital in its second line.
-- [ ] Implement, collect texts with `po/update.sh`, run `cargo test -p atlas-app`, commit.
+- [x] Implement, collect texts with `po/update.sh`, run `cargo test -p atlas-app`, commit.
 
 ## Task 3: 1989 and 1880
 
 **Files:** `data/old_facts.toml`, `crates/atlas-core/tests/history_data.rs`, `assets/history.ecu`
 
-- [ ] Failing tests: 1880 and 1989 have all three topics. 1880: Ottoman Empire "Constantinople", British Raj
+- [x] Failing tests: 1880 and 1989 have all three topics. 1880: Ottoman Empire "Constantinople", British Raj
   "Calcutta". 1989: Federal Republic of Germany "Bonn", Nigeria "Lagos", Burma "Rangoon".
-- [ ] Check 283 states against their articles and the articles about their flags. Look at all flags on one sheet.
-- [ ] Rebuild `history.ecu`, run all tests, commit.
+- [x] Check 283 states against their articles and the articles about their flags. Look at all flags on one sheet.
+- [x] Rebuild `history.ecu`, run all tests, commit.
 
 ## Task 4: Gaps of 1815, 1914 and 1938
 
-- [ ] Read the reasons under `[[none]]` again with the articles about the flags. Undated flags become entries with
+- [x] Read the reasons under `[[none]]` again with the articles about the flags. Undated flags become entries with
   `undated = true`. Rebuild, test, commit.
 
 ## Task 5: Try it and describe it
 
-- [ ] Run the app on an old map and take a picture; update `README.md`, the metainfo file; review; merge.
+- [x] Run the app on an old map and take a picture; update `README.md`, the metainfo file; review; merge.
