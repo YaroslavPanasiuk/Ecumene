@@ -810,6 +810,12 @@ impl MapView {
         }
     }
 
+    /// Whether the map is on its way to somewhere.
+    pub fn is_flying(&self) -> bool {
+        let flight = self.imp().flight.borrow();
+        flight.as_ref().is_some_and(|flight| flight.state() == adw::AnimationState::Playing)
+    }
+
     pub fn selected(&self) -> Option<Hit> {
         self.imp().selected.get()
     }

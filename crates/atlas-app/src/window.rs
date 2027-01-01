@@ -85,7 +85,7 @@ pub struct Window {
     game_bar: game_ui::Bar,
     /// How much of the map lies under the question of this game. Explanations may be higher.
     game_top: Cell<i32>,
-    /// Tells about the country that was just found.
+    /// Tells about the country or subdivision that was just found.
     reminder: reminder::Card,
     /// What was just found, while it shines on the map.
     shining: Cell<Option<Thing>>,
@@ -638,9 +638,7 @@ impl Window {
         if self.is_playing() {
             // The result takes the place of the question, and must not hide the answer that it speaks of.
             if self.explains_loss() {
-                let result = self.result.root.measure(gtk::Orientation::Vertical, width).1;
-                let bottom = ((result + side::MARGIN) as f32).min(height as f32 / 2.0);
-                return self.map.set_covered(Covered { bottom, ..Default::default() });
+                return self.map.set_covered(self.covered_by_result());
             }
             let top = self.game_top.get() as f32;
             return self.map.set_covered(Covered { top, ..Default::default() });
@@ -686,10 +684,11 @@ impl Window {
         self.fit_question();
     }
 
-    /// Colours the map in Learn by what the player knows. An earlier map may still be there for a moment.
+    /// Colours the map in Learn by what the player knows. An earlier map or that of a game may still be there for
+    /// a moment.
     fn show_progress(&self) {
         let atlas = self.atlas.borrow();
-        let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.year().is_none());
+        let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.is_today());
         let topic = self.progress.topic();
         let levels = atlas.map(|a| levels(&a.world, topic, &self.notebook.progress()));
         self.progress.show(levels.as_deref());
@@ -808,7 +807,8 @@ impl Window {
     /// Offers games about the continents of a country, on the topic of the colours.
     fn offer_games(&self, id: PlaceId) {
         let atlas = self.atlas.borrow();
-        let (Some(atlas), Some(levels)) = (atlas.as_deref(), &*self.map.progress()) else { return };
+        let atlas = atlas.as_deref().filter(|atlas| atlas.is_today());
+        let (Some(atlas), Some(levels)) = (atlas, &*self.map.progress()) else { return };
         let (width, height) = self.map.size();
         let at = self.map.pointer().unwrap_or((width / 2.0, height / 2.0));
         let (place, topic) = (&atlas.world.places[id.index()], self.progress.topic());

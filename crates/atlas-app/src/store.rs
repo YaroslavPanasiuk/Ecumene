@@ -91,6 +91,11 @@ impl Catalogs {
         (!setup.has_units() || self.has_units()).then(|| self.of(setup).key(setup))
     }
 
+    /// The same for a game on its own map, which knows its units before all are counted.
+    pub fn key_on(&self, map: &Atlas, setup: &Setup) -> Option<String> {
+        self.key(setup).or_else(|| map.suits(setup).then(|| Catalog::new(&map.world).key(setup)))
+    }
+
     /// Whether two setups are the same game. Without keys, only equal ones are.
     pub fn same_game(&self, a: &Setup, b: &Setup) -> bool {
         match (self.key(a), self.key(b)) {
@@ -125,6 +130,8 @@ pub struct Countries {
     pub index: SpatialIndex,
     /// What to bring into view, without units that are far away.
     pub frames: Vec<[f32; 4]>,
+    /// The keys of all countries that could have been chosen.
+    playable: Vec<String>,
 }
 
 impl Countries {
@@ -139,6 +146,7 @@ impl Countries {
             keys: parts.countries.places.iter().map(|p| p.key.clone()).collect(),
             index: SpatialIndex::new(&parts.countries),
             frames: near.iter().map(|units| frame_box(units)).collect(),
+            playable: vec![],
         }
     }
 }
@@ -173,6 +181,11 @@ impl Atlas {
         self.world.old.as_ref().map(|old| old.year)
     }
 
+    /// Whether its places are today's countries.
+    pub fn is_today(&self) -> bool {
+        self.year().is_none() && self.countries.is_none()
+    }
+
     /// Takes today's world as it comes from its file.
     pub fn of_today(world: World, projection: Projection, list: CountryList) -> Self {
         let history = std::fs::read(bundled_path(HISTORY)).unwrap_or_default();
@@ -182,6 +195,12 @@ impl Atlas {
 
     /// Whether a game can be played on it as it is.
     pub fn suits(&self, setup: &Setup) -> bool {
+        if let Some(countries) = &self.countries {
+            return setup.has_units() && countries.keys == chosen(setup, &countries.playable);
+        }
+        if setup.has_units() {
+            return false;
+        }
         // Only questions about today's countries depend on their list.
         let has_list = setup.year.is_none() && setup.has_countries();
         self.year() == setup.year && (!has_list || self.list == setup.list)
@@ -300,27 +319,60 @@ pub async fn playable() -> Option<&'static [Playable]> {
     })
 }
 
+/// The countries whose units a game is about, out of all that can be played. One by its key is named even if it
+/// cannot be.
+fn chosen(setup: &Setup, playable: &[String]) -> Vec<String> {
+    match &setup.country {
+        Some(country) => vec![country.clone()],
+        None => {
+            let is_in = |key: &&String| setup.continents.iter().any(|c| c.has(key));
+            playable.iter().filter(is_in).cloned().collect()
+        }
+    }
+}
+
+/// The map that a game is played on.
+pub fn load_game(projection: Projection, setup: &Setup) -> Result<Atlas> {
+    if setup.has_units() {
+        return units_atlas(today()?, projection, |playable| chosen(setup, playable));
+    }
+    load(projection, setup.list, setup.year)
+}
+
 /// A world of the units of these countries, or of all that can be played.
 pub fn load_units(projection: Projection, countries: Option<&[String]>) -> Result<Atlas> {
+    units_atlas(today()?, projection, |playable| countries.unwrap_or(playable).to_vec())
+}
+
+/// `choose` takes the keys of all countries that can be played, and gives those to load.
+fn units_atlas(
+    today: World,
+    projection: Projection,
+    choose: impl FnOnce(&[String]) -> Vec<String>,
+) -> Result<Atlas> {
     let bytes = subdivisions()?;
     let path = || bundled_path(SUBDIVISIONS).display().to_string();
     let index = subdivisions::index(&bytes).with_context(path)?;
-    let playable: Vec<&str> = playable_entries(&index).map(|e| &e.place[..]).collect();
-    let keys = match countries {
-        Some(chosen) => chosen.iter().map(|key| &key[..]).collect(),
-        None => playable.clone(),
-    };
+    // Downloaded data may not have all countries.
+    let has = |key: &str| today.places.iter().any(|place| place.key == key);
+    let playable = playable_entries(&index).map(|e| e.place.clone()).filter(|key| has(key));
+    let playable: Vec<String> = playable.collect();
     let mut chosen = Vec::new();
-    for key in keys {
+    for key in choose(&playable) {
         ensure!(playable.contains(&key), "{key} has no subdivisions to play");
-        chosen.push((key.to_string(), subdivisions::decode(&bytes, key).with_context(path)?));
+        let units = subdivisions::decode(&bytes, &key).with_context(path)?;
+        chosen.push((key, units));
     }
-    let today = today()?;
+    ensure!(!chosen.is_empty(), "no country with subdivisions was chosen");
     let history = std::fs::read(bundled_path(HISTORY)).unwrap_or_default();
     let catalogs = Catalogs::new(&today, &history);
     let world = unit_world(today, chosen);
     // No list leaves any of these countries out.
-    Ok(Atlas::new(world, projection, CountryList::Everything, catalogs))
+    let mut atlas = Atlas::new(world, projection, CountryList::Everything, catalogs);
+    if let Some(countries) = &mut atlas.countries {
+        countries.playable = playable;
+    }
+    Ok(atlas)
 }
 
 fn old_atlas(
@@ -648,6 +700,73 @@ mod tests {
         let today = Atlas::of_today(today().unwrap(), Projection::Mercator, atlas.list);
         assert_ne!(atlas.shown(), today.shown());
         assert_ne!(atlas.shown(), load(&["JPN"]).unwrap().shown());
+    }
+
+    fn units(country: Option<&str>, continents: &[Continent]) -> Setup {
+        let country = country.map(String::from);
+        let continents = continents.to_vec();
+        Setup { country, continents, ..setup(CountryList::Iso, &[Topic::Subdivision], None) }
+    }
+
+    #[test]
+    fn a_game_about_units_needs_a_map_of_its_countries() {
+        use Continent::*;
+        let map = Projection::EqualEarth;
+        let load = |setup: &Setup| load_game(map, setup).unwrap();
+        let slovenia = load(&units(Some("SVN"), &[Europe]));
+        assert_eq!(slovenia.countries.as_ref().unwrap().keys, ["SVN"]);
+        // A saved game may say more that means nothing.
+        let stale = Setup { year: Some(1914), famous: false, ..units(Some("SVN"), &[Asia]) };
+        assert!(slovenia.suits(&units(Some("SVN"), &[Europe])) && slovenia.suits(&stale));
+        assert!(!slovenia.suits(&units(Some("JPN"), &[Europe])));
+        assert!(!slovenia.suits(&units(None, &[Europe])));
+
+        let south = load(&units(None, &[SouthAmerica, Antarctica]));
+        assert!(south.countries.as_ref().unwrap().keys.iter().all(|key| SouthAmerica.has(key)));
+        assert!(south.suits(&units(None, &[SouthAmerica])), "nothing is asked in Antarctica");
+        assert!(!south.suits(&units(None, &[SouthAmerica, Oceania])));
+        assert!(!south.suits(&units(Some("BRA"), &[SouthAmerica])), "one of several");
+
+        let countries = setup(CountryList::Everything, &[Topic::Location], None);
+        let lakes = setup(CountryList::Everything, &[Topic::Nature(Group::Lakes)], None);
+        for atlas in [&slovenia, &south] {
+            assert!(!atlas.suits(&countries) && !atlas.suits(&lakes));
+        }
+        let today = load(&countries);
+        assert!(today.suits(&countries) && today.countries.is_none());
+        assert!(!today.suits(&units(Some("SVN"), &[Europe])));
+        assert!(load_game(map, &units(None, &[Antarctica])).is_err(), "there is nothing to ask");
+    }
+
+    #[test]
+    fn a_chosen_country_has_to_be_on_todays_map() {
+        let mut world = today().unwrap();
+        world.places.iter_mut().find(|p| p.key == "SVN").unwrap().key = "XXX".into();
+        let load = |setup: &Setup| {
+            units_atlas(world.clone(), Projection::EqualEarth, |all| chosen(setup, all))
+        };
+        assert!(load(&units(Some("SVN"), &[])).is_err());
+        assert!(load(&units(Some("JPN"), &[])).is_ok());
+        let europe = load(&units(None, &[Continent::Europe])).unwrap();
+        let keys = europe.countries.unwrap().keys;
+        assert!(keys.iter().any(|key| key == "HRV") && !keys.iter().any(|key| key == "SVN"));
+    }
+
+    #[test]
+    fn a_game_about_units_needs_no_count_for_its_key() {
+        let all = Catalogs::new(&today().unwrap(), &[]).with_units(&count_playable().unwrap());
+        let several = units(None, &[Continent::Oceania, Continent::Antarctica]);
+        for (setup, key) in [
+            (units(Some("UKR"), &[]), "subdivision:UKR"),
+            (several.clone(), "subdivision:oceania"),
+            (Setup { limit: Some(5), ..several }, "subdivision:oceania:limit-5"),
+        ] {
+            let atlas = load_game(Projection::EqualEarth, &setup).unwrap();
+            assert_eq!(atlas.catalogs.key(&setup), None);
+            assert_eq!(atlas.catalogs.key_on(&atlas, &setup).as_deref(), Some(key));
+            assert_eq!(all.key(&setup).as_deref(), Some(key), "the same once they are counted");
+            assert_eq!(all.key_on(&atlas, &setup).as_deref(), Some(key));
+        }
     }
 
     #[test]

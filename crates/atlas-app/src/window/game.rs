@@ -10,7 +10,7 @@ use atlas_core::continents::view_box;
 use atlas_core::game::{Game, Mark, Question, Verdict};
 use atlas_core::geography::FeatureId;
 use atlas_core::lists::CountryList;
-use atlas_core::model::World;
+use atlas_core::model::{Place, World};
 use atlas_core::ready::Ready;
 use atlas_core::setup::{Pick, Setup, Topic};
 use atlas_core::thing::Thing;
@@ -20,9 +20,9 @@ use gtk::{gdk, gio, glib};
 use super::Window;
 use crate::game_menu;
 use crate::game_ui::{Ending, Mistake, lesson_flag_size, millis_time};
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::learn_ui::Choice;
-use crate::map::camera::{Camera, Screen, with_surroundings};
+use crate::map::camera::{Camera, Covered, Screen, with_surroundings};
 use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::played;
@@ -126,11 +126,23 @@ fn name(world: &World, thing: Thing) -> &str {
     }
 }
 
+/// The country of a unit. Nothing in games that are not about units.
+fn home(world: &World, thing: Thing) -> Option<&Place> {
+    let (Thing::Place(id), Some(parts)) = (thing, &world.parts) else { return None };
+    Some(&parts.countries.places[parts.home[id.index()].index()])
+}
+
 /// Explains a mistake. Questions about nature are no occasion to tell about countries.
 fn mistake(world: &World, missed: &Question, clicked: Option<Thing>, is_large: bool) -> Mistake {
+    let has_several = world.parts.as_ref().is_some_and(|parts| parts.countries.places.len() > 1);
     let profile = |thing: Thing| match thing {
         Thing::Place(id) if missed.topic.group().is_none() => {
-            Profile::of(&world.places[id.index()], lesson_flag_size(is_large))
+            let mut profile = Profile::of(&world.places[id.index()], lesson_flag_size(is_large));
+            if let Some(country) = home(world, thing).filter(|_| has_several) {
+                // Translators: a part of a country, such as a province, and then the country.
+                profile.name = trf("{}, {}", &[&profile.name, &country.name]);
+            }
+            profile
         }
         _ => Profile::named(name(world, thing)),
     };
@@ -245,8 +257,8 @@ impl Window {
         game_menu::present(&self.window, first, catalogs, &self.settings, progress, start);
     }
 
-    /// Starts a game, first loading the world of its year or with its list of countries, unless that is shown
-    /// already. The map stays as it is until then.
+    /// Starts a game, first loading the world of its year, with its list of countries or of its units, unless that
+    /// is shown already. The map stays as it is until then.
     fn start_game(self: &Rc<Self>, setup: Setup) {
         let Some(shown) = self.atlas.borrow().clone() else { return };
         let start = self.game_starts.begin();
@@ -256,7 +268,7 @@ impl Window {
         let number = self.loads.get().wrapping_add(1);
         self.loads.set(number); // Any other load is out of date.
         let projection = settings::projection(&self.settings);
-        let (list, year) = (setup.list, setup.year);
+        let wanted = setup.clone();
         let lod = self.map.camera_in(projection).lod();
         self.games.set_ready(false);
         self.result.root.set_sensitive(false);
@@ -265,7 +277,7 @@ impl Window {
             self,
             async move {
                 let world = gio::spawn_blocking(move || {
-                    let atlas = store::load(projection, list, year)?;
+                    let atlas = store::load_game(projection, &wanted)?;
                     let first = Level::build(&atlas.world, lod, map::now());
                     anyhow::Ok((Arc::new(atlas), Some((lod, first))))
                 });
@@ -316,11 +328,15 @@ impl Window {
             self.show(atlas, first);
         }
         let catalog = catalogs.of(&setup);
-        let key = catalogs.key(&setup);
+        let key = catalogs.key_on(&atlas, &setup);
         let best = key.as_ref().map(|key| settings::best(&self.settings, key));
         let best_before = best.unwrap_or_default();
         let asked = catalog.effective(&setup);
-        let view = view_box(&atlas.world, &asked.continents);
+        let countries = atlas.world.parts.as_ref().map_or(&atlas.world, |parts| &parts.countries);
+        let view = match atlas.countries.as_ref().map(|countries| &countries.frames[..]) {
+            Some([only]) => *only,
+            _ => view_box(countries, &asked.continents),
+        };
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
         self.game_bar.begin(has_flags, setup.seconds.is_some(), setup.has_lives(), atlas.year());
         let limit = setup.seconds.map(|seconds| Duration::from_secs(seconds.into()));
@@ -406,11 +422,41 @@ impl Window {
     /// Whether the middle of a box can be seen, also beside a long explanation.
     fn is_in_sight(&self, part: [f32; 4]) -> bool {
         let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
-        let (x, y) = self.map.camera().to_screen(middle, self.map.size());
+        let at = self.map.camera().to_screen(middle, self.map.size());
+        self.map.is_in_view(part) && !self.is_under_question(at)
+    }
+
+    /// Whether the question or the explanation of a mistake covers a point of the map.
+    fn is_under_question(&self, (x, y): (f32, f32)) -> bool {
         let card = self.game_bar.card.compute_bounds(&self.map);
-        let is_covered =
-            card.is_some_and(|card| card.contains_point(&gtk::graphene::Point::new(x, y)));
-        self.map.is_in_view(part) && !is_covered
+        card.is_some_and(|card| card.contains_point(&gtk::graphene::Point::new(x, y)))
+    }
+
+    /// What the result leaves of the map. In low windows, it lies over some of that, too.
+    pub(super) fn covered_by_result(&self) -> Covered {
+        let bottom = (self.result_height() + side::MARGIN) as f32;
+        Covered { bottom: bottom.min(self.map.height() as f32 / 2.0), ..Default::default() }
+    }
+
+    fn result_height(&self) -> i32 {
+        self.result.root.measure(gtk::Orientation::Vertical, self.map.width()).1
+    }
+
+    /// What to bring into view after a mistake. `is_covered` tells of points of the screen.
+    fn view_of(
+        &self,
+        atlas: &Atlas,
+        answer: Thing,
+        screen: Screen,
+        is_covered: impl Fn((f32, f32)) -> bool,
+    ) -> [f32; 4] {
+        let part = main_box(&atlas.world, answer);
+        match (&atlas.countries, home(&atlas.world, answer)) {
+            (Some(countries), Some(home)) => {
+                countries.view_of(home.id, part, atlas.projection, screen, is_covered)
+            }
+            _ => with_surroundings(part),
+        }
     }
 
     /// Shows the question and the state of every place, and what shines after a right answer.
@@ -452,8 +498,8 @@ impl Window {
         }));
     }
 
-    /// Lets what was just found shine for a while, and tells about it if it is a country. `refresh_game` has to
-    /// follow.
+    /// Lets what was just found shine for a while, and tells about it if it is a country or a unit. `refresh_game`
+    /// has to follow.
     fn remind(self: &Rc<Self>, right: Thing) {
         self.stop_reminding();
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
@@ -463,7 +509,9 @@ impl Window {
             Thing::Place(_) if next.is_some_and(|next| gives_away(next, right)) => return,
             Thing::Place(id) => {
                 let place = &atlas.world.places[id.index()];
-                self.reminder.show(&Profile::of(place, reminder::FLAG));
+                let country = home(&atlas.world, right).map(|country| country.name.clone());
+                let profile = Profile { country, ..Profile::of(place, reminder::FLAG) };
+                self.reminder.show(&profile);
                 REMINDER
             }
             Thing::Feature(_) => FLASH,
@@ -495,6 +543,11 @@ impl Window {
     pub(super) fn click_in_game(self: &Rc<Self>) {
         if self.skip_lesson() {
             return;
+        }
+        if self.is_asking()
+            && let Some((country, at)) = self.map.clicked_closed()
+        {
+            return self.map.fly_to_closed(country, at); // It is no guess.
         }
         let click = self.map.clicked();
         let verdict = match self.round.borrow_mut().as_mut() {
@@ -552,11 +605,10 @@ impl Window {
                     let is_large = !self.game_bar.is_narrow();
                     self.game_bar.teach(&mistake(world, missed, clicked, is_large));
                 }
-                self.bring_into_view(main_box(world, answer));
+                self.bring_into_view(answer);
                 return self.go_on_later();
             }
-            Verdict::Lost { clicked, answer } => {
-                self.map.fly_to(with_surroundings(main_box(world, answer)));
+            Verdict::Lost { clicked, .. } => {
                 game.missed().map(|missed| mistake(world, missed, clicked, false))
             }
         };
@@ -570,12 +622,18 @@ impl Window {
             best_before: round.setup.has_score().then_some(round.best_before),
             first_time: round.setup.repeats().then(|| round.game.right_first_time()),
         });
+        if let Verdict::Lost { answer, .. } = verdict {
+            let screen = Screen { covered: self.covered_by_result(), ..self.map.screen() };
+            let top = screen.size.1 - self.result_height() as f32;
+            self.map.fly_to(self.view_of(atlas, answer, screen, |(_, y)| y > top));
+        }
         // The flight that has just begun goes to what is free.
         self.clear_map();
     }
 
-    /// Moves the map if it does not show the middle of a box, unless the game goes on before that is known.
-    fn bring_into_view(self: &Rc<Self>, part: [f32; 4]) {
+    /// Moves the map if it does not show the middle of an answer, or if the country of a unit would close with the
+    /// next question. Does nothing if the game goes on before that is known.
+    fn bring_into_view(self: &Rc<Self>, answer: Thing) {
         let step = self.game_steps.get();
         // The explanation may take room from the map, which has its new size only after the next frame.
         let is_laid_out = Cell::new(false);
@@ -591,8 +649,15 @@ impl Window {
                 if !is_laid_out.replace(true) {
                     return glib::ControlFlow::Continue;
                 }
-                if !this.is_in_sight(part) {
-                    map.fly_to(with_surroundings(part));
+                let atlas = this.atlas.borrow();
+                let Some(atlas) = atlas.as_deref() else { return glib::ControlFlow::Break };
+                let country = home(&atlas.world, answer);
+                // What is in sight on the way to a closed country may not be there at the end.
+                let stays = country
+                    .is_none_or(|country| map.is_country_large(country.id) && !map.is_flying());
+                if !stays || !this.is_in_sight(main_box(&atlas.world, answer)) {
+                    let is_covered = |at| this.is_under_question(at);
+                    map.fly_to(this.view_of(atlas, answer, map.screen(), is_covered));
                 }
                 glib::ControlFlow::Break
             }
@@ -653,8 +718,9 @@ impl Window {
         let shown = self.atlas.borrow().clone();
         let year = settings::year(&self.settings);
         let list = settings::list(&self.settings);
-        // States of another year are others, even if some have the same names.
-        let same = shown.as_ref().filter(|atlas| atlas.year() == year);
+        // States of another year are others, even if some have the same names. Units are no countries.
+        let is_same = |atlas: &&Arc<Atlas>| atlas.year() == year && atlas.countries.is_none();
+        let same = shown.as_ref().filter(is_same);
         let found = selected.as_ref().and_then(|known| known.find(&same?.world));
         if let Some(hit) = found {
             self.select(hit);
@@ -665,8 +731,8 @@ impl Window {
         } else {
             self.map.grab_focus();
         }
-        // Games have a year and a list of their own.
-        let fits = shown.is_some_and(|a| !needs_reload((a.year(), a.list), (year, list)));
+        // Games have a year and a list of their own, or a map of units.
+        let fits = same.is_some_and(|a| !needs_reload((a.year(), a.list), (year, list)));
         if self.reload_waits.replace(false) || !fits {
             glib::spawn_future_local(glib::clone!(
                 #[strong(rename_to = this)]
@@ -1940,6 +2006,37 @@ mod tests {
             ..Profile::of(place, lesson_flag_size(false))
         };
         w.game_bar.teach(&Mistake::new(Some(profile()), profile(), Topic::Flag));
+        question_fits(&w, 5);
+        w.leave_game();
+
+        // The longest names of subdivisions, which need not belong together.
+        let all = store::load_units(atlas_core::project::Projection::EqualEarth, None).unwrap();
+        let longest = |names: Vec<&str>| {
+            names.into_iter().max_by_key(|name| name.chars().count()).unwrap().to_string()
+        };
+        let places = &all.world.places;
+        let unit = longest(places.iter().map(|place| &place.name[..]).collect());
+        let capital = longest(places.iter().filter_map(|place| place.capital()).collect());
+        let countries = &all.world.parts.as_ref().unwrap().countries.places;
+        let country = longest(countries.iter().map(|place| &place.name[..]).collect());
+        start(&w, Setup { lives: Some(3), seconds: Some(600), ..units_of("SVN") });
+        let mut question = w.round.borrow().as_ref().unwrap().game.question().unwrap().clone();
+        question.prompt =
+            atlas_core::game::Prompt::Unit { name: unit.clone(), country: Some(country.clone()) };
+        w.game_bar.ask(&question, &unit);
+        question_fits(&w, 5);
+        let profile = || Profile {
+            capital: Some(capital.clone()),
+            ..Profile::named(&format!("{unit}, {country}"))
+        };
+        w.game_bar.teach(&Mistake::new(Some(profile()), profile(), Topic::Subdivision));
+        question_fits(&w, 7);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Checks that nothing around the map is cut off at 360 × 300. There are at least so many labels.
+    fn question_fits(w: &Window, least: usize) {
         wait(|| false, Duration::from_millis(500));
         let window = gtk::graphene::Rect::new(0.0, 0.0, 360.0, 300.0);
         let parts: [&gtk::Widget; 3] = [
@@ -1948,10 +2045,10 @@ mod tests {
             w.game_bar.status.upcast_ref(),
         ];
         for (i, part) in parts.into_iter().enumerate() {
-            let place = bounds(&w, part);
+            let place = bounds(w, part);
             assert!(window.contains_rect(&place), "{i}: {place:?}");
             for other in &parts[..i] {
-                assert!(place.intersection(&bounds(&w, *other)).is_none(), "{i}: {place:?}");
+                assert!(place.intersection(&bounds(w, *other)).is_none(), "{i}: {place:?}");
             }
         }
         fn labels(of: &gtk::Widget, found: &mut Vec<gtk::Label>) {
@@ -1961,13 +2058,11 @@ mod tests {
         }
         let mut found = vec![];
         parts.into_iter().for_each(|part| labels(part, &mut found));
-        assert!(found.len() >= 5);
+        assert!(found.len() >= least, "{} labels", found.len());
         for label in found {
             let is_whole = label.layout().pixel_size().1 <= label.height();
             assert!(!label.layout().is_ellipsized() && is_whole, "{} is cut off", label.label());
         }
-        w.leave_game();
-        w.window.destroy();
     }
 
     #[gtk::test]
@@ -2861,6 +2956,339 @@ mod tests {
         assert!(w.pane.close.is_focus());
         w.pane.close.emit_clicked();
         assert!(wait(|| w.map.is_focus(), Duration::from_secs(5)), "back to the map");
+        w.window.destroy();
+    }
+
+    /// A game about the units of one country.
+    fn units_of(country: &str) -> Setup {
+        Setup {
+            topics: vec![Topic::Subdivision],
+            country: Some(country.into()),
+            ..Ready::World.setup()
+        }
+    }
+
+    /// The same for the countries of a continent.
+    fn units_in(continent: atlas_core::continents::Continent) -> Setup {
+        Setup { country: None, continents: vec![continent], ..units_of("") }
+    }
+
+    fn shown_atlas(w: &Window) -> Arc<Atlas> {
+        w.atlas.borrow().clone().unwrap()
+    }
+
+    /// The country of a unit of the map that is shown, by its number.
+    fn home_of(w: &Window, unit: Thing) -> atlas_core::model::PlaceId {
+        let Thing::Place(id) = unit else { panic!("only units are asked") };
+        shown_atlas(w).world.parts.as_ref().unwrap().home[id.index()]
+    }
+
+    fn country_name(w: &Window, id: atlas_core::model::PlaceId) -> String {
+        shown_atlas(w).world.parts.as_ref().unwrap().countries.places[id.index()].name.clone()
+    }
+
+    fn country_id(w: &Window, key: &str) -> atlas_core::model::PlaceId {
+        let keys = &shown_atlas(w).countries.as_ref().unwrap().keys.clone();
+        atlas_core::model::PlaceId(keys.iter().position(|k| k == key).unwrap() as u16)
+    }
+
+    fn asked(w: &Window) -> Thing {
+        w.round.borrow().as_ref().unwrap().game.question().unwrap().thing
+    }
+
+    fn lives(w: &Window) -> Option<u32> {
+        w.round.borrow().as_ref().unwrap().game.lives()
+    }
+
+    /// Shows the whole world, where most countries are closed.
+    fn look_from_afar(w: &Window) {
+        w.map.set_camera(Camera::fit(w.map.screen(), w.map.camera().projection));
+    }
+
+    /// Long enough for a flight, and for the next click not to be a double one.
+    fn land() {
+        wait(|| false, Duration::from_millis(900));
+    }
+
+    fn part_of(w: &Window, unit: Thing) -> [f32; 4] {
+        main_box(&shown_atlas(w).world, unit)
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_country_is_played() {
+        let w = open_learn("PlayCountry");
+        // The same map serves for both, whatever else the second setup says.
+        let stale = Setup { year: Some(1914), list: CountryList::UnMembers, ..units_of("UKR") };
+        for (setup, key) in [
+            (Setup { lives: None, ..units_of("UKR") }, "subdivision:UKR:lives-unlimited"),
+            (stale, "subdivision:UKR"),
+        ] {
+            let loads = w.loads.get();
+            start(&w, setup);
+            let is_first = w.round.borrow().as_ref().unwrap().setup.year.is_none();
+            assert_eq!(w.loads.get() - loads, u32::from(is_first));
+            land();
+            let atlas = shown_atlas(&w);
+            assert_eq!((atlas.world.places.len(), atlas.year()), (27, None));
+            let [left, bottom, right, top] = atlas.countries.as_ref().unwrap().frames[0];
+            let covered = w.map.screen().covered;
+            for corner in [[left, bottom], [right, top]] {
+                let (x, y) = w.map.camera().to_screen(corner, w.map.size());
+                assert!((0.0..=w.map.width() as f32).contains(&x), "{x}");
+                assert!((covered.top..=w.map.height() as f32).contains(&y), "{y}");
+            }
+            let frame = [left, bottom, right, top];
+            let closest = Camera::framing(frame, atlas.projection, w.map.screen()).scale;
+            let scale = w.map.camera().scale;
+            assert!((scale / closest - 1.0).abs() < 0.1, "{scale} instead of {closest}");
+            let (_, texts) = shown_in(w.game_bar.card.upcast_ref());
+            assert_eq!(texts, [format!("Find: {}", name(&atlas.world, asked(&w)))]);
+
+            for _ in 0..27 {
+                answer(&w);
+            }
+            assert!(!w.is_asking() && w.result.root.is_visible());
+            assert_eq!(w.round.borrow().as_ref().unwrap().key.as_deref(), Some(key));
+            assert_eq!(settings::best(&w.settings, key).points, 27);
+        }
+        assert_eq!(w.notebook.progress().score("subdivision:UA-43"), 2);
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_closed_country_is_flown_to() {
+        let w = open_learn("ClosedCountry");
+        let europe = units_in(atlas_core::continents::Continent::Europe);
+        let click = || {
+            let id = country_id(&w, "SVN");
+            let at = shown_atlas(&w).with_coasts().0[id.index()].shape.label_at;
+            let at = w.map.camera().to_screen(at, w.map.size());
+            w.map.click_on(at);
+        };
+        let is_open = || w.map.is_country_open(country_id(&w, "SVN"));
+        let elapsed =
+            || w.round.borrow().as_ref().unwrap().clock.elapsed(moment()) > Duration::ZERO;
+        for (width, height) in [(1280, 720), (360, 300)] {
+            resize(&w, width, height);
+            start(&w, europe.clone());
+            land();
+            assert!(!is_open());
+            click();
+            assert!(w.is_asking() && lives(&w) == Some(1), "it is no mistake");
+            let time = || w.round.borrow().as_ref().unwrap().clock.elapsed(moment());
+            let before = time();
+            land();
+            assert!(is_open(), "at {width} × {height}");
+            assert!(time() > before + Duration::from_millis(800), "the clock goes on");
+
+            // Neither does it fly while a mistake is shown, nor after the game.
+            for lives in [None, Some(1)] {
+                start(&w, Setup { lives, ..europe.clone() });
+                while home_of(&w, asked(&w)) == country_id(&w, "SVN") {
+                    w.start_game(Setup { lives, ..europe.clone() });
+                }
+                let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+                w.follow(verdict);
+                land();
+                look_from_afar(&w);
+                let camera = w.map.camera();
+                click();
+                assert!(elapsed());
+                let round = w.round.borrow();
+                assert!(!round.as_ref().unwrap().game.is_paused(), "a click goes on");
+                assert_eq!(round.as_ref().unwrap().game.question().is_some(), lives.is_none());
+                drop(round);
+                land();
+                assert_eq!(w.map.camera(), camera, "with {lives:?}");
+            }
+        }
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Clicks a unit of another country that has a capital.
+    fn miss_abroad(w: &Rc<Window>) -> (Thing, Thing) {
+        let world = &shown_atlas(w).world;
+        let asked = asked(w);
+        let is_wrong = |thing: &Thing| {
+            w.map.mark(*thing) == Mark::Open && home_of(w, *thing) != home_of(w, asked)
+        };
+        let known = world.places.iter().filter(|p| p.capital().is_some());
+        let clicked = known.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
+        let click = atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] };
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.judge(&click);
+        w.follow(verdict);
+        (clicked, asked)
+    }
+
+    /// What is said of a mistake and of its answer.
+    fn explained(w: &Window, clicked: Thing, asked: Thing) -> Vec<String> {
+        let world = &shown_atlas(w).world;
+        let says = |thing: Thing, before: &str, after: &str| {
+            let Thing::Place(id) = thing else { panic!("only units are asked") };
+            let (unit, country) = (&world.places[id.index()], country_name(w, home_of(w, thing)));
+            let capital = unit.capital().map(|city| format!("Capital: {city}"));
+            std::iter::once(format!("{before}{}, {country}{after}", unit.name)).chain(capital)
+        };
+        says(clicked, "That was ", "").chain(says(asked, "", " is marked on the map")).collect()
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_mistake_names_both_units() {
+        let w = open_learn("UnitLesson");
+        // Some of its countries have units far away.
+        let oceania = units_in(atlas_core::continents::Continent::Oceania);
+        for (width, height) in [(1280, 720), (360, 300)] {
+            resize(&w, width, height);
+            start(&w, Setup { lives: None, ..oceania.clone() });
+            for _ in 0..12 {
+                look_from_afar(&w);
+                let (clicked, asked) = miss_abroad(&w);
+                let (pictures, texts) = shown_in(w.game_bar.card.upcast_ref());
+                assert_eq!((pictures, &texts), (0, &explained(&w, clicked, asked)));
+                land();
+                assert!(w.is_in_sight(part_of(&w, asked)), "{width}: {texts:?}");
+                // It is not brought there again.
+                let camera = w.map.camera();
+                w.bring_into_view(asked);
+                wait(|| false, Duration::from_millis(100));
+                assert_eq!(w.map.camera(), camera);
+                w.go_on();
+                let home = home_of(&w, asked);
+                assert!(w.map.is_country_open(home), "{} at {width}", country_name(&w, home));
+            }
+
+            start(&w, Setup { lives: Some(1), ..oceania.clone() });
+            let (clicked, asked) = miss_abroad(&w);
+            let (pictures, texts) = shown_in(w.result.root.upcast_ref());
+            assert_eq!(pictures, 0);
+            let expected = explained(&w, clicked, asked);
+            assert!(expected.iter().all(|text| texts.contains(text)), "{expected:?} in {texts:?}");
+            land();
+            assert!(w.map.is_in_view(part_of(&w, asked)));
+        }
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_right_unit_is_followed_by_a_reminder() {
+        let w = open_learn("UnitReminder");
+        let africa = units_in(atlas_core::continents::Continent::Africa);
+        // The regions of Slovenia have no capital.
+        let start = |setup: Setup| {
+            w.start_game(setup.clone());
+            let is_on = || w.is_asking() && w.round.borrow().as_ref().unwrap().setup == setup;
+            assert!(wait(is_on, Duration::from_secs(20)), "the game starts");
+        };
+        for setup in [units_of("UKR"), units_of("SVN"), africa] {
+            start(setup);
+            let found = answer(&w);
+            let Thing::Place(id) = found else { panic!("only units are asked") };
+            let unit = shown_atlas(&w).world.places[id.index()].clone();
+            let mut expected = vec![unit.name.clone(), country_name(&w, home_of(&w, found))];
+            expected.extend(unit.capital().map(|city| format!("Capital: {city}")));
+            assert!(w.reminder.root.is_visible());
+            assert_eq!(shown_in(w.reminder.root.upcast_ref()), (0, expected));
+            assert_eq!(w.map.mark(found), Mark::Right);
+        }
+        // Countries have no line for a country.
+        start(Ready::World.setup());
+        assert!(shown_atlas(&w).countries.is_none(), "another map for another game");
+        let found = answer(&w);
+        assert!(reminds_of(&w, found));
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_country_is_below_the_question() {
+        let w = open_learn("UnitQuestion");
+        start(&w, units_in(atlas_core::continents::Continent::Africa));
+        for _ in 0..3 {
+            let unit = asked(&w);
+            let country = country_name(&w, home_of(&w, unit));
+            let expected = [format!("Find: {}", name(&shown_atlas(&w).world, unit)), country];
+            assert_eq!(shown_in(w.game_bar.card.upcast_ref()).1, expected);
+            answer(&w);
+        }
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    fn has_countries(w: &Window) -> bool {
+        shown_atlas(w).countries.is_none()
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_map_before_comes_back() {
+        let w = open_state("MapBefore", 1914, "French Third Republic");
+        let leave = |name: &str| {
+            wait(|| false, Duration::from_millis(600));
+            let mut camera = w.map.camera();
+            camera.zoom_at((500.0, 300.0), 5.0, w.map.screen());
+            w.map.set_camera(camera);
+            let (year, camera) = (shown_atlas(&w).year(), w.map.camera());
+            start(&w, units_of("SVN"));
+            assert_eq!(shown_atlas(&w).world.places.len(), 12);
+            land();
+            w.leave_game();
+            assert!(wait(|| has_countries(&w) && w.side.is_open(), Duration::from_secs(20)));
+            wait(|| false, Duration::from_millis(600));
+            assert_eq!(shown_atlas(&w).year(), year);
+            assert_eq!(selected(&w).as_deref(), Some(name));
+            assert_eq!(w.map.camera(), camera);
+        };
+        leave("French Third Republic");
+        // With the list that a map of units has.
+        w.settings.set_string(settings::LIST, CountryList::Everything.id()).unwrap();
+        settings::set_history(&w.settings, false);
+        assert!(wait(|| shown_atlas(&w).year().is_none(), Duration::from_secs(20)));
+        let atlas = shown_atlas(&w);
+        assert_eq!(atlas.list, CountryList::Everything);
+        let france = atlas.world.places.iter().find(|place| place.key == "FRA").unwrap().id;
+        w.select(Hit::Place(france));
+        leave("France");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn units_are_no_countries_in_learn() {
+        let w = open_learn("UnitsInLearn");
+        let is_learning = || w.progress.root.is_visible() && w.map.progress().is_some();
+        assert!(is_learning());
+        start(&w, units_of("SVN"));
+        assert!(!is_learning());
+        w.leave_game();
+        // Until the map from before is there.
+        assert!(!has_countries(&w) && w.is_learning());
+        assert!(w.map.progress().is_none() && !w.progress.root.is_visible());
+        w.offer_games(atlas_core::model::PlaceId(0));
+        assert!(!w.offer.root.is_visible());
+        assert!(wait(|| has_countries(&w), Duration::from_secs(20)) && is_learning());
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_game_about_an_unknown_country_does_not_start() {
+        let w = open_learn("UnknownCountry");
+        let before = shown_atlas(&w);
+        w.start_game(units_of("XXX"));
+        assert!(!w.games.root.is_sensitive());
+        assert!(wait(|| w.games.root.is_sensitive(), Duration::from_secs(20)));
+        assert!(!w.is_playing() && Arc::ptr_eq(&before, &shown_atlas(&w)));
+        let text = "The game could not be started";
+        let is_told = || shown_in(w.toasts.upcast_ref()).1.iter().any(|shown| shown == text);
+        assert!(wait(is_told, Duration::from_secs(5)));
         w.window.destroy();
     }
 

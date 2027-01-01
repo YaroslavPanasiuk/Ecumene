@@ -13,9 +13,10 @@ use atlas_core::subdivisions::{State, Units, decode, index};
 use gtk::{gio, glib};
 
 use super::MapView;
+use super::camera::{Camera, Screen, with_surroundings};
 use super::gl::{Renderer, UnitLines};
 use super::render::in_view;
-use crate::store::Atlas;
+use crate::store::{Atlas, Countries};
 
 /// How large a country is on the screen when its units appear, in pixels.
 const SHOWN_PX: f32 = 180.0;
@@ -121,6 +122,55 @@ pub fn is_open([left, bottom, right, top]: [f32; 4], scale: f32, free: (f32, f32
     size + ROUNDING >= SHOWN_PX.min(free.0.min(free.1) * FRAMED)
 }
 
+/// A box as large as another one around a point.
+fn around([x, y]: Pt, [left, bottom, right, top]: [f32; 4]) -> [f32; 4] {
+    let (half, high) = ((right - left) / 2.0, (top - bottom) / 2.0);
+    [x - half, y - high, x + half, y + high]
+}
+
+impl Countries {
+    /// Whether a country is large enough in a view to show its units, whatever their marks are.
+    pub fn opens(&self, id: PlaceId, camera: &Camera, screen: Screen) -> bool {
+        // Nothing could make them larger in the closest view.
+        self.frames.len() == 1
+            || camera.is_closest(screen)
+            || is_open(self.frames[id.index()], camera.scale, screen.free())
+    }
+
+    /// What to bring into view to open a country with a point of it, which may be far from all the rest.
+    fn view_with(&self, id: PlaceId, at: Pt, projection: Projection, screen: Screen) -> [f32; 4] {
+        let frame = self.frames[id.index()];
+        let [left, bottom, right, top] = frame;
+        let held = [left.min(at[0]), bottom.min(at[1]), right.max(at[0]), top.max(at[1])];
+        let is_enough = self.opens(id, &Camera::framing(held, projection, screen), screen);
+        if is_enough { held } else { around(at, frame) }
+    }
+
+    /// What to bring into view to show a unit, given its main part: its country if that has the unit in sight, or
+    /// else the unit and what is around it. The country is open there. `is_covered` tells of points of the screen.
+    pub fn view_of(
+        &self,
+        id: PlaceId,
+        part: [f32; 4],
+        projection: Projection,
+        screen: Screen,
+        is_covered: impl Fn((f32, f32)) -> bool,
+    ) -> [f32; 4] {
+        let frame = self.frames[id.index()];
+        let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
+        let holds = frame[0] <= part[0]
+            && frame[1] <= part[1]
+            && frame[2] >= part[2]
+            && frame[3] >= part[3];
+        let framing = |bbox| Camera::framing(bbox, projection, screen);
+        if holds && !is_covered(framing(frame).to_screen(middle, screen.size)) {
+            return frame;
+        }
+        let region = with_surroundings(part);
+        if self.opens(id, &framing(region), screen) { region } else { around(middle, frame) }
+    }
+}
+
 /// A place, and its units with the lines between them if it has any.
 type Found = (PlaceId, Option<(Country, UnitLines)>);
 
@@ -150,8 +200,7 @@ impl MapView {
     /// Whether countries show their units if they are large enough.
     pub fn shows_units(&self) -> bool {
         let imp = self.imp();
-        let is_today = |atlas: &Arc<Atlas>| atlas.year().is_none() && atlas.countries.is_none();
-        let is_today = imp.atlas.borrow().as_ref().is_some_and(is_today);
+        let is_today = imp.atlas.borrow().as_ref().is_some_and(|atlas| atlas.is_today());
         let is_usual = imp.look.borrow().is_none() && imp.progress.borrow().is_none();
         imp.layers.get().subdivisions && is_today && is_usual
     }
@@ -181,11 +230,9 @@ impl MapView {
             return vec![];
         };
         let (camera, screen) = (self.camera(), self.screen());
-        // Nothing could make them larger then.
-        let are_all_open = countries.frames.len() == 1 || camera.is_closest(screen);
-        let is_large = |frame: &[f32; 4]| is_open(*frame, camera.scale, screen.free());
+        let all = parts.countries.places.iter();
         let mut open: Vec<bool> =
-            countries.frames.iter().map(|frame| are_all_open || is_large(frame)).collect();
+            all.map(|country| countries.opens(country.id, &camera, screen)).collect();
         let look = self.imp().look.borrow();
         let marks = look.iter().flat_map(|look| &look.marks);
         for (mark, home) in marks.zip(&parts.home) {
@@ -196,6 +243,13 @@ impl MapView {
         open
     }
 
+    /// Whether a country of a world of units is open by its size alone, and so stays open without its marks.
+    pub fn is_country_large(&self, id: PlaceId) -> bool {
+        let atlas = self.imp().atlas.borrow();
+        let countries = atlas.as_ref().and_then(|atlas| atlas.countries.as_ref());
+        countries.is_some_and(|countries| countries.opens(id, &self.camera(), self.screen()))
+    }
+
     /// Whether a country of a world of units shows them and takes guesses.
     pub fn is_country_open(&self, id: PlaceId) -> bool {
         self.open_countries().get(id.index()).copied().unwrap_or(false)
@@ -204,6 +258,13 @@ impl MapView {
     /// The closed country that was clicked last, and where. Clicks are announced by "activated".
     pub fn clicked_closed(&self) -> Option<(PlaceId, Pt)> {
         self.imp().clicked_closed.get()
+    }
+
+    /// Glides to a closed country to open it. What was clicked of it stays in view.
+    pub fn fly_to_closed(&self, id: PlaceId, at: Pt) {
+        let atlas = self.imp().atlas.borrow();
+        let Some(countries) = atlas.as_ref().and_then(|a| a.countries.as_ref()) else { return };
+        self.fly_to(countries.view_with(id, at, self.camera().projection, self.screen()));
     }
 
     /// The countries of a world of units that show them and are in view.
@@ -462,12 +523,13 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use atlas_core::continents::Continent;
+    use atlas_core::model::Place;
     use atlas_core::spatial::Click;
     use atlas_core::thing::Thing;
 
     use super::*;
     use crate::map::Look;
-    use crate::map::camera::{Camera, Covered};
+    use crate::map::camera::Covered;
 
     fn country() -> Option<Arc<Country>> {
         let units = Units { units: vec![], quiz: vec![] };
@@ -542,6 +604,75 @@ mod tests {
         let count = |i: usize| found[i].1.as_ref().map(|(country, _)| country.units.units.len());
         assert_eq!([count(0), count(1), count(2)], [Some(27), None, None]);
         assert_eq!(found[0].1.as_ref().unwrap().0.date, "2026-12-01");
+    }
+
+    /// Screens with the question over them, and every projection with all countries that can be played.
+    fn views(mut look: impl FnMut(&Atlas, Screen)) {
+        for projection in Projection::ALL {
+            let atlas = crate::store::load_units(projection, None).unwrap();
+            for (size, top) in
+                [((1280.0, 720.0), 70.0), ((360.0, 300.0), 125.0), ((360.0, 640.0), 125.0)]
+            {
+                look(&atlas, Screen { size, covered: Covered { top, ..Covered::default() } });
+            }
+        }
+    }
+
+    /// The units of a world with the numbers of their countries, and whether they are far away.
+    fn all_units(atlas: &Atlas) -> impl Iterator<Item = (&Place, PlaceId, bool)> {
+        let parts = atlas.world.parts.as_ref().unwrap();
+        let units = atlas.world.places.iter().zip(&parts.home).zip(&parts.far);
+        units.map(|((unit, home), is_far)| (unit, *home, *is_far))
+    }
+
+    #[test]
+    fn a_closed_country_is_open_on_arrival_and_holds_the_click() {
+        let (mut wide, mut apart) = (0, 0);
+        views(|atlas, screen| {
+            let countries = atlas.countries.as_ref().unwrap();
+            for (unit, home, is_far) in all_units(atlas) {
+                let at = unit.shape.label_at;
+                let view = countries.view_with(home, at, atlas.projection, screen);
+                let camera = Camera::framing(view, atlas.projection, screen);
+                let why = || format!("{} in {:?} at {screen:?}", unit.key, atlas.projection);
+                assert!(countries.opens(home, &camera, screen), "{}", why());
+                assert!(camera.shows([at[0], at[1], at[0], at[1]], screen), "{}", why());
+                let frame = countries.frames[home.index()];
+                let holds_frame = view[0] <= frame[0] && view[2] >= frame[2];
+                assert!(is_far || view == frame, "{}", why());
+                wide += usize::from(is_far && holds_frame);
+                apart += usize::from(is_far && !holds_frame);
+            }
+        });
+        assert!(wide > 0 && apart > 0, "{wide} and {apart}");
+    }
+
+    #[test]
+    fn an_answer_is_seen_in_its_country() {
+        let none = |_| false;
+        views(|atlas, screen| {
+            let countries = atlas.countries.as_ref().unwrap();
+            for (unit, home, is_far) in all_units(atlas) {
+                let part = unit.shape.main_part();
+                let why = || format!("{} in {:?} at {screen:?}", unit.key, atlas.projection);
+                let view = countries.view_of(home, part, atlas.projection, screen, none);
+                assert!(is_far || view == countries.frames[home.index()], "{}", why());
+                // As long an explanation as there can be.
+                let end = screen.covered.top + 40.0;
+                let below =
+                    countries.view_of(home, part, atlas.projection, screen, |(_, y)| y < end);
+                let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
+                for (view, top) in [(view, screen.covered.top), (below, end)] {
+                    let camera = Camera::framing(view, atlas.projection, screen);
+                    assert!(countries.opens(home, &camera, screen), "{}", why());
+                    assert!(camera.shows(part, screen), "{}", why());
+                    // The map cannot move further than to the edge of the globe.
+                    let is_arctic = part[3] > 0.8 * atlas.projection.extent()[1];
+                    let (_, y) = camera.to_screen(middle, screen.size);
+                    assert!(y >= top || is_arctic, "{}", why());
+                }
+            }
+        });
     }
 
     /// A map of its own in a window of this size, with the units of some countries, or of all, in a game.
@@ -623,6 +754,47 @@ mod tests {
         map.set_camera(Camera::fit(map.screen(), Projection::EqualEarth));
         map.set_look(Some(look));
         assert!(map.is_country_open(slovenia));
+        window.destroy();
+    }
+
+    /// Labuan is a small island of Malaysia beside Brunei.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn an_islet_wins_over_a_closed_country_nearby() {
+        let keys = ["MYS", "BRN"].map(String::from);
+        let (window, map) = playing((600, 500), Some(&keys));
+        let [malaysia, brunei] = ["MYS", "BRN"].map(|key| country_id(&map, key));
+        frame(&map, malaysia);
+        assert!(map.is_country_open(malaysia) && !map.is_country_open(brunei));
+        let atlas = atlas(&map);
+        let labuan = atlas.world.places.iter().find(|unit| unit.key == "MY-15").unwrap();
+        let (x, y) = map.camera().to_screen(labuan.shape.label_at, map.size());
+        let (places, index) = atlas.with_coasts();
+        let parts = atlas.world.parts.as_ref().unwrap();
+        let (mut in_water, mut on_land) = (0, 0);
+        for (dx, dy) in (-20..=30).flat_map(|dx| (-20..=30).map(move |dy| (dx, dy))) {
+            let to = (x + dx as f32, y + dy as f32);
+            let at = map.camera().to_world(to, map.size());
+            let click = index.click(&parts.countries, at, map.camera().scale, |_| true);
+            if click.on != Some(Thing::Place(brunei)) {
+                continue;
+            }
+            map.imp().clicks.take(); // It is no double-click.
+            map.click_on(to);
+            let closed = map.clicked_closed().map(|(id, _)| id);
+            let is_land =
+                places[brunei.index()].shape.lods[2].iter().any(|polygon| polygon.contains(at));
+            if is_land {
+                assert_eq!((closed, map.clicked()), (Some(brunei), Click::default()));
+                on_land += 1;
+            } else if map.clicked().on == Some(Thing::Place(labuan.id)) {
+                assert_eq!(closed, None);
+                in_water += 1;
+            } else {
+                assert!(closed == Some(brunei) || map.clicked().on.is_some());
+            }
+        }
+        assert!(in_water > 0 && on_land > 0, "{in_water} and {on_land}");
         window.destroy();
     }
 

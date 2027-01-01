@@ -76,8 +76,8 @@ pub struct Bar {
     clicked_text: gtk::Label,
     clicked_capital: gtk::Label,
     clicked_flag: gtk::Picture,
-    /// That of the answer. Hidden while a question is asked.
-    capital: gtk::Label,
+    /// Below the question: the capital of the answer, or the country of the subdivision that is asked.
+    below: gtk::Label,
     /// The year of an old map, so that it is never taken for today's. What the year stands for could give an
     /// answer away.
     year: gtk::Label,
@@ -114,8 +114,8 @@ impl Bar {
                 .build()
         };
         let (question, clicked_text) = (text(), text());
-        let (capital, clicked_capital) = (text(), text());
-        for label in [&capital, &clicked_capital] {
+        let (below, clicked_capital) = (text(), text());
+        for label in [&below, &clicked_capital] {
             label.set_css_classes(&["caption"]);
             label.set_visible(false);
         }
@@ -187,7 +187,7 @@ impl Bar {
             .margin_end(16)
             .build();
         title.append(&clicked);
-        let asked = pair(&question, &capital, &flag);
+        let asked = pair(&question, &below, &flag);
         title.append(&asked);
         let year = gtk::Label::builder().css_classes(["caption", "dimmed"]).margin_top(4).build();
         let content = gtk::Box::builder()
@@ -222,7 +222,7 @@ impl Bar {
             clicked_text,
             clicked_capital,
             clicked_flag,
-            capital,
+            below,
             year,
             time_left,
             status,
@@ -302,24 +302,23 @@ impl Bar {
             }
             _ => None,
         };
+        let country = match &question.prompt {
+            Prompt::Unit { country, .. } => country.as_deref(),
+            _ => None,
+        };
         self.clicked.set_visible(false);
-        self.capital.set_visible(false);
+        self.below.set_label(country.unwrap_or_default());
+        self.below.set_visible(country.is_some());
         self.flag.set_paintable(picture.as_ref());
         self.flag.set_visible(picture.is_some());
         self.make_room();
         self.question.set_visible(picture.is_none());
         let text = match &question.prompt {
             // Translators: {} is a place that the player has to click on the map.
-            Prompt::Name(name) => trf("Find: {}", &[name]),
+            Prompt::Name(name) | Prompt::Unit { name, .. } => trf("Find: {}", &[name]),
             // Translators: {} is a city. The player has to click its country on the map.
             Prompt::Capital(city) => trf("Capital: {}", &[city]),
             Prompt::Feature { kind, name } => feature_text(*kind, name),
-            Prompt::Unit { name, country: None } => trf("Find: {}", &[name]),
-            Prompt::Unit { name, country: Some(country) } => {
-                // Translators: a part of a country, such as a province, and then the country.
-                let both = trf("{}, {}", &[name, country]);
-                trf("Find: {}", &[&both])
-            }
             Prompt::Flag(_) if picture.is_some() => String::new(),
             Prompt::Flag(_) => {
                 glib::g_warning!("ecumene", "the flag of {name} cannot be shown");
@@ -349,7 +348,7 @@ impl Bar {
     /// Shows a text instead of the question, and what is known of the place that it is about.
     fn tell(&self, text: &str, about: &Profile) {
         self.clicked.set_visible(false);
-        show_facts(about, &self.capital, &self.flag);
+        show_facts(about, &self.below, &self.flag);
         self.make_room();
         self.question.set_visible(true);
         self.question.set_label(text);

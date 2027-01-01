@@ -67,6 +67,13 @@ impl Camera {
         new
     }
 
+    /// Shows a box, with some room around it.
+    pub fn framing(bbox: [f32; 4], projection: Projection, screen: Screen) -> Self {
+        let mut new = Self::fit(screen, projection);
+        new.frame(bbox, screen);
+        new
+    }
+
     /// The scale relative to that of the whole globe.
     pub fn zoom(&self, screen: impl Into<Screen>) -> f32 {
         self.scale / fit_scale(&screen.into(), self.projection)

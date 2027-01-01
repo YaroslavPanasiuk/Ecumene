@@ -8,7 +8,7 @@ use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, feature_at};
 use atlas_core::model::{PlaceId, Pt};
-use atlas_core::spatial::{Click, DOT_THRESHOLD_PX};
+use atlas_core::spatial::{Areas, Click, DOT_THRESHOLD_PX, Hit};
 use atlas_core::thing::{Thing, click_feature};
 use gtk::{gdk, glib, graphene};
 
@@ -204,7 +204,7 @@ impl MapView {
         }
     }
 
-    fn hit_at(&self, at: (f32, f32)) -> Option<atlas_core::spatial::Hit> {
+    fn hit_at(&self, at: (f32, f32)) -> Option<Hit> {
         let atlas = self.imp().atlas.borrow();
         let atlas = atlas.as_deref()?;
         let camera = self.camera();
@@ -256,14 +256,33 @@ impl MapView {
         self.emit_by_name::<()>("activated", &[]);
     }
 
-    /// The closed country of a world of units that a click is on. Right at a small country it wins, as in other games.
+    /// The closed country of a world of units that a click is on. Right at a small country it wins, as in other games,
+    /// but beside it a unit of an open country does, such as an islet.
     fn closed_at(&self, at: Pt) -> Option<PlaceId> {
         let atlas = self.imp().atlas.borrow();
         let atlas = atlas.as_deref()?;
         let (countries, parts) = (atlas.countries.as_ref()?, atlas.world.parts.as_ref()?);
-        let click = countries.index.click(&parts.countries, at, self.camera().scale, |_| true);
+        let scale = self.camera().scale;
+        let click = countries.index.click(&parts.countries, at, scale, |_| true);
         let Some(Thing::Place(id)) = click.on else { return None };
-        (!self.is_country_open(id)).then_some(id)
+        if self.is_country_open(id) {
+            return None;
+        }
+        let (slop, areas) = (DOT_THRESHOLD_PX / scale, Areas { conflicts: false, disputes: false });
+        let is_on = countries.index.hit(&parts.countries, at, slop, areas) == Some(Hit::Place(id));
+        (is_on || self.place_at(at).on.is_none()).then_some(id)
+    }
+
+    /// The place that a click in a game is on, if it takes part. Those of closed countries do not.
+    fn place_at(&self, at: Pt) -> Click {
+        let (atlas, look) = (self.imp().atlas.borrow(), self.imp().look.borrow());
+        let (Some(atlas), Some(look)) = (atlas.as_deref(), look.as_ref()) else {
+            return Click::default();
+        };
+        let (open, parts) = (self.open_countries(), atlas.world.parts.as_ref());
+        let is_open = |id: PlaceId| parts.is_none_or(|parts| open[parts.home[id.index()].index()]);
+        let takes_part = |id| look.mark(Thing::Place(id)) != Mark::Outside && is_open(id);
+        atlas.index.click(&atlas.world, at, self.camera().scale, takes_part)
     }
 
     /// What a click in a game is on. A closed country takes no guesses.
@@ -278,13 +297,7 @@ impl MapView {
             let is_meant = |id: FeatureId| look.targets.binary_search(&id).is_ok();
             return click_feature(&atlas.world, at, camera.scale, is_meant);
         }
-        if self.closed_at(at).is_some() {
-            return Click::default();
-        }
-        let (open, parts) = (self.open_countries(), atlas.world.parts.as_ref());
-        let is_open = |id: PlaceId| parts.is_none_or(|parts| open[parts.home[id.index()].index()]);
-        let takes_part = |id| look.mark(Thing::Place(id)) != Mark::Outside && is_open(id);
-        atlas.index.click(&atlas.world, at, camera.scale, takes_part)
+        if self.closed_at(at).is_some() { Click::default() } else { self.place_at(at) }
     }
 
     /// Outlines what is under the pointer without telling which one it is.
