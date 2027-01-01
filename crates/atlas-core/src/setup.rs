@@ -741,9 +741,11 @@ mod tests {
     fn the_index_of_old_states_says_the_same_as_their_map() {
         let sets: [&[Topic]; 6] =
             [&[], &[Location], &[Flag], &[Capital], &[Flag, Capital], &Topic::COUNTRIES];
-        for [map, index] in
-            [-500, 1914].into_iter().flat_map(|y| [old_catalogs(y), bare_catalogs(y)])
-        {
+        for [map, index] in [-500, 1914].into_iter().flat_map(|y| {
+            let mut undated = Era { year: y, ..tiny_era() };
+            undated.states[0].flag_undated = true;
+            [old_catalogs(y), bare_catalogs(y), catalogs(undated)]
+        }) {
             assert_eq!(map.topics(), index.topics());
             for (topics, continent) in sets.iter().flat_map(|t| Continent::ALL.map(|c| (t, c))) {
                 for year in [-500, 1914] {

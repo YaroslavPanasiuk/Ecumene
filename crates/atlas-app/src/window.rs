@@ -690,7 +690,7 @@ impl Window {
     fn select(self: &Rc<Self>, hit: Hit) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         self.map.select(Some(hit));
-        let flag = place_of(&atlas.world, &hit).and_then(|place| place.flag_png.as_deref());
+        let flag = place_of(&atlas.world, &hit).and_then(|place| place.shown_flag());
         self.show_details(pane::rows(&atlas.world, &hit, map::now()), flag);
     }
 

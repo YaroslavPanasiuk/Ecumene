@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 22:30+0200\n"
+"POT-Creation-Date: 2027-01-01 23:33+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,12 +106,13 @@ msgstr ""
 
 #. Translators: said instead of a flag, whose country the player has to find.
 #: crates/atlas-app/src/game_menu.rs:39 crates/atlas-app/src/game_ui.rs:153
-#: crates/atlas-app/src/game_ui.rs:586 crates/atlas-app/src/reminder.rs:78
+#: crates/atlas-app/src/game_ui.rs:586 crates/atlas-app/src/pane.rs:149
+#: crates/atlas-app/src/reminder.rs:78
 msgid "Flag"
 msgstr ""
 
 #: crates/atlas-app/src/game_menu.rs:40 crates/atlas-app/src/pane.rs:52
-#: crates/atlas-app/src/pane.rs:96
+#: crates/atlas-app/src/pane.rs:96 crates/atlas-app/src/pane.rs:148
 msgid "Capital"
 msgstr ""
 
@@ -593,231 +594,235 @@ msgstr ""
 msgid "C_lose"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:39
+#: crates/atlas-app/src/hover.rs:33
+msgid "Flag: date uncertain"
+msgstr ""
+
+#: crates/atlas-app/src/hover.rs:42
 #, rust-format
 msgid "Disputed: {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:40
+#: crates/atlas-app/src/hover.rs:43
 #, rust-format
 msgid "Controlled by {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:47
+#: crates/atlas-app/src/hover.rs:50
 msgid "Approximate"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:49
+#: crates/atlas-app/src/hover.rs:52
 msgid "Outdated"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:58
+#: crates/atlas-app/src/hover.rs:61
 #, rust-format
 msgid "Held by {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:59
+#: crates/atlas-app/src/hover.rs:62
 msgid "Contested"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:66
+#: crates/atlas-app/src/hover.rs:69
 msgid "today"
 msgstr ""
 
 #. Translators: the first and last year of a state.
-#: crates/atlas-app/src/hover.rs:68
+#: crates/atlas-app/src/hover.rs:71
 #, rust-format
 msgid "{} – {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:71
+#: crates/atlas-app/src/hover.rs:74
 msgid "UN member state"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:72
+#: crates/atlas-app/src/hover.rs:75
 msgid "UN observer state"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:73
+#: crates/atlas-app/src/hover.rs:76
 msgid "Partly recognised state"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:74
+#: crates/atlas-app/src/hover.rs:77
 msgid "Unrecognised state"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:75
+#: crates/atlas-app/src/hover.rs:78
 #, rust-format
 msgid "Territory of {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:76
+#: crates/atlas-app/src/hover.rs:79
 msgid "Special territory"
 msgstr ""
 
 #. Translators: a year before Christ.
-#: crates/atlas-app/src/hover.rs:84
+#: crates/atlas-app/src/hover.rs:87
 #, rust-format
 msgid "{} BC"
 msgstr ""
 
 #. Translators: a year after Christ that could be mistaken for another number.
-#: crates/atlas-app/src/hover.rs:86
+#: crates/atlas-app/src/hover.rs:89
 #, rust-format
 msgid "AD {}"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:95
+#: crates/atlas-app/src/hover.rs:98
 msgid "Bronze Age empires, before their collapse"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:96
+#: crates/atlas-app/src/hover.rs:99
 msgid "Before the wars between Persia and Greece"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:97
+#: crates/atlas-app/src/hover.rs:100
 msgid "The death of Alexander the Great"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:98
+#: crates/atlas-app/src/hover.rs:101
 msgid "The Roman Empire at its largest"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:99
+#: crates/atlas-app/src/hover.rs:102
 msgid "The death of Justinian, before the rise of Islam"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:100
+#: crates/atlas-app/src/hover.rs:103
 msgid "Charlemagne is crowned emperor"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:101
+#: crates/atlas-app/src/hover.rs:104
 msgid "The Mongols complete their conquest of China"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:102
+#: crates/atlas-app/src/hover.rs:105
 msgid "Columbus reaches the Americas"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:103
+#: crates/atlas-app/src/hover.rs:106
 msgid "After the Thirty Years' War"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:104
+#: crates/atlas-app/src/hover.rs:107
 msgid "The United States wins its independence"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:105
+#: crates/atlas-app/src/hover.rs:108
 msgid "After the defeat of Napoleon"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:106
+#: crates/atlas-app/src/hover.rs:109
 msgid "Before the Scramble for Africa"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:107
+#: crates/atlas-app/src/hover.rs:110
 msgid "Before the First World War"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:108
+#: crates/atlas-app/src/hover.rs:111
 msgid "Before the Second World War"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:109
+#: crates/atlas-app/src/hover.rs:112
 msgid "Before the collapse of the Soviet Union"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:121
+#: crates/atlas-app/src/hover.rs:124
 #, rust-format
 msgid "{} million"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:122
+#: crates/atlas-app/src/hover.rs:125
 #, rust-format
 msgid "{} billion"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:153
+#: crates/atlas-app/src/hover.rs:156
 msgid "Ocean"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:154
+#: crates/atlas-app/src/hover.rs:157
 msgid "Sea"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:155
+#: crates/atlas-app/src/hover.rs:158
 msgid "Gulf"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:156
+#: crates/atlas-app/src/hover.rs:159
 msgid "Bay"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:157
+#: crates/atlas-app/src/hover.rs:160
 msgid "Strait"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:158
+#: crates/atlas-app/src/hover.rs:161
 msgid "Lake"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:159
+#: crates/atlas-app/src/hover.rs:162
 msgid "Reservoir"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:160
+#: crates/atlas-app/src/hover.rs:163
 msgid "River"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:161
+#: crates/atlas-app/src/hover.rs:164
 msgid "Peak"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:162
+#: crates/atlas-app/src/hover.rs:165
 msgid "Mountain range"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:163
+#: crates/atlas-app/src/hover.rs:166
 msgid "Desert"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:164
+#: crates/atlas-app/src/hover.rs:167
 msgid "Canyon"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:165
+#: crates/atlas-app/src/hover.rs:168
 msgid "Waterfall"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:166
+#: crates/atlas-app/src/hover.rs:169
 msgid "Cape"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:167
+#: crates/atlas-app/src/hover.rs:170
 msgid "Island"
 msgstr ""
 
 #. Translators: a famous natural place that is none of the other kinds.
-#: crates/atlas-app/src/hover.rs:169
+#: crates/atlas-app/src/hover.rs:172
 msgid "Natural sight"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:177
+#: crates/atlas-app/src/hover.rs:180
 #, rust-format
 msgid "−{} m"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:178
+#: crates/atlas-app/src/hover.rs:181
 #, rust-format
 msgid "{} m"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:179
+#: crates/atlas-app/src/hover.rs:182
 #, rust-format
 msgid "{} km"
 msgstr ""
 
-#: crates/atlas-app/src/hover.rs:180 crates/atlas-app/src/pane.rs:226
+#: crates/atlas-app/src/hover.rs:183 crates/atlas-app/src/pane.rs:235
 #, rust-format
 msgid "{} km²"
 msgstr ""
@@ -1113,7 +1118,7 @@ msgid "Time zones"
 msgstr ""
 
 #: crates/atlas-app/src/pane.rs:64 crates/atlas-app/src/pane.rs:99
-#: crates/atlas-app/src/pane.rs:165
+#: crates/atlas-app/src/pane.rs:169
 msgid "Data from"
 msgstr ""
 
@@ -1126,7 +1131,7 @@ msgid "Disputes"
 msgstr ""
 
 #: crates/atlas-app/src/pane.rs:83 crates/atlas-app/src/pane.rs:122
-#: crates/atlas-app/src/pane.rs:151
+#: crates/atlas-app/src/pane.rs:155
 msgid "Neighbours"
 msgstr ""
 
@@ -1148,75 +1153,78 @@ msgstr ""
 msgid "Country"
 msgstr ""
 
-#. Translators: how well the borders of an old state are known.
-#: crates/atlas-app/src/pane.rs:147
-msgid "Borders"
-msgstr ""
-
-#: crates/atlas-app/src/pane.rs:147
-msgid "Estimated"
-msgstr ""
-
 #: crates/atlas-app/src/pane.rs:149
-msgid "Ruled by"
+msgid "Date uncertain"
 msgstr ""
 
 #: crates/atlas-app/src/pane.rs:150
+msgid "Borders"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:150
+msgid "Estimated"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:153
+msgid "Ruled by"
+msgstr ""
+
+#: crates/atlas-app/src/pane.rs:154
 msgid "Rules over"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:153 crates/atlas-app/src/pane.rs:192
+#: crates/atlas-app/src/pane.rs:157 crates/atlas-app/src/pane.rs:196
 msgid "Wikipedia"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:160 crates/atlas-app/src/search_ui.rs:162
+#: crates/atlas-app/src/pane.rs:164 crates/atlas-app/src/search_ui.rs:162
 msgid "Disputed area"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:163
+#: crates/atlas-app/src/pane.rs:167
 msgid "Claimed by"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:164
+#: crates/atlas-app/src/pane.rs:168
 msgid "Controlled by"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:167 crates/atlas-app/src/pane.rs:191
+#: crates/atlas-app/src/pane.rs:171 crates/atlas-app/src/pane.rs:195
 msgid "Places"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:173
+#: crates/atlas-app/src/pane.rs:177
 msgid "Approximate area, estimated from who holds nearby towns."
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:177
+#: crates/atlas-app/src/pane.rs:181
 msgid "Outdated: the source has not been edited for over six months."
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:188
+#: crates/atlas-app/src/pane.rs:192
 msgid "Parties"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:189
+#: crates/atlas-app/src/pane.rs:193
 msgid "Source last edited"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:219
+#: crates/atlas-app/src/pane.rs:228
 #, rust-format
 msgid "{} to {}"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:231
+#: crates/atlas-app/src/pane.rs:240
 #, rust-format
 msgid "${} trillion"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:233
+#: crates/atlas-app/src/pane.rs:242
 #, rust-format
 msgid "${} billion"
 msgstr ""
 
-#: crates/atlas-app/src/pane.rs:235
+#: crates/atlas-app/src/pane.rs:244
 #, rust-format
 msgid "${} million"
 msgstr ""

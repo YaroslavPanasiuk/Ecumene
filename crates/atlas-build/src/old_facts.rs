@@ -5,7 +5,7 @@ use std::fmt::Write;
 
 use anyhow::{Context, Result, bail, ensure};
 use atlas_core::history::{Era, State, YEARS, YEARS_WITH_CONTINENTS};
-use atlas_core::project::unproject;
+use atlas_core::project::{project, unproject};
 use atlas_core::setup::Topic;
 use serde::{Deserialize, Serialize};
 
@@ -68,6 +68,9 @@ struct Banner {
     #[serde(default)]
     sha1: String,
     revision: u64,
+    /// Nothing says that it was in use in these years, but also not that it is from another time.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    undated: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -121,12 +124,15 @@ pub fn apply(eras: &mut [Era], list: &List, flags: &HashMap<String, Flag>) -> Re
         for state in &mut era.states {
             if list.complete.capital.contains(&year) {
                 let own = |c: &&Capital| c.of == state.name && c.years.contains(&year);
-                state.capital = list.capital.iter().find(own).map(|c| c.name.clone());
+                let found = list.capital.iter().find(own);
+                state.capital = found.map(|c| c.name.clone());
+                state.capital_at = found.map(|c| project(c.at[0], c.at[1]));
             }
             if list.complete.flag.contains(&year) {
                 let own = |f: &&Banner| f.of == state.name && f.years.contains(&year);
-                let file = list.flag.iter().find(own).map(|f| &f.file);
-                state.flag_png = file.and_then(|f| flags.get(f)).map(|f| f.png.clone());
+                let found = list.flag.iter().find(own);
+                state.flag_png = found.and_then(|f| flags.get(&f.file)).map(|f| f.png.clone());
+                state.flag_undated = found.is_some_and(|f| f.undated);
             }
         }
     }
@@ -241,7 +247,7 @@ fn length(v: [f64; 2]) -> f64 {
 
 /// How far a place is from a state, which is 0 inside.
 fn km_from(state: &State, at: [f64; 2]) -> f64 {
-    let p = atlas_core::project::project(at[0], at[1]);
+    let p = project(at[0], at[1]);
     let areas = &state.shape.lods[2];
     if areas.iter().any(|a| a.contains(p)) {
         return 0.0;
@@ -461,7 +467,7 @@ fn proposal(
         (Some(file), Topic::Flag) => {
             // The build says which it is, once somebody has looked at the picture.
             let sha1 = String::new();
-            list.flag.push(Banner { of, years, file, sha1, revision });
+            list.flag.push(Banner { of, years, file, sha1, revision, undated: false });
         }
         (Some(name), _) => {
             // Without a position it is refused, unless the state is there.
@@ -603,7 +609,6 @@ mod tests {
     use super::*;
     use atlas_core::fixtures::{shape, tiny_era};
     use atlas_core::model::Polygon;
-    use atlas_core::project::project;
 
     /// Westland has longitudes 0 to 10 and Eastland 10 to 20, both on the equator.
     fn eras() -> Vec<Era> {
@@ -612,7 +617,14 @@ mod tests {
             let corners = [(from, 0.0), (from + 10.0, 0.0), (from + 10.0, 10.0), (from, 10.0)];
             let ring = corners.map(|(lon, lat)| project(lon, lat)).to_vec();
             let shape = shape(vec![Polygon { rings: vec![ring] }]);
-            State { name: name.into(), shape, capital: None, flag_png: None, ..model.clone() }
+            State {
+                name: name.into(),
+                shape,
+                capital: None,
+                capital_at: None,
+                flag_png: None,
+                ..model.clone()
+            }
         };
         let states = vec![state("Westland", 0.0), state("Eastland", 10.0)];
         [1492, 1914].map(|year| Era { year, states: states.clone() }).to_vec()
@@ -656,7 +668,20 @@ mod tests {
         assert_eq!((west.capital.as_deref(), &west.flag_png), (Some("Weston"), &Some(vec![1])));
         assert_eq!((east.capital.as_deref(), &east.flag_png), (Some("Easton"), &Some(vec![2])));
         assert!(eras[0].states.iter().all(|s| s.capital.is_none() && s.flag_png.is_none()));
+        assert_eq!(
+            (west.capital_at, eras[0].states[0].capital_at),
+            (Some(project(5.0, 5.0)), None)
+        );
         assert_eq!(credits, ["Flag of Westland, 1914: Ann, CC BY-SA 3.0"]);
+    }
+
+    #[test]
+    fn a_flag_without_a_year_is_marked() {
+        let flags = FLAGS.replacen("revision = 1", "revision = 1\nundated = true", 1);
+        let (eras, _) = run(&format!("[complete]\nflag = [1914]\n{flags}")).unwrap();
+        let [west, east] = &eras[1].states[..] else { panic!() };
+        assert_eq!((west.flag_undated, east.flag_undated), (true, false));
+        assert!(west.flag_png.is_some());
     }
 
     #[test]

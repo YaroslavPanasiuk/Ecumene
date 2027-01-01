@@ -196,6 +196,14 @@ mod tests {
     }
 
     #[test]
+    fn the_capital_of_an_old_state_moves() {
+        let w = crate::fixtures::tiny_era().into_world(tiny_world());
+        let before = w.places[0].capital_at.unwrap();
+        let after = w.into_projection(Projection::Mercator).places[0].capital_at;
+        assert_eq!(after, Some(point(before, Projection::Mercator)));
+    }
+
+    #[test]
     fn features_move_and_lines_stay_open() {
         let mut w = tiny_world();
         let far = vec![project(0.0, 60.0), project(90.0, 60.0)];

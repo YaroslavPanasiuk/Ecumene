@@ -126,7 +126,7 @@ impl HoverCard {
             };
             self.title.set_label(&text.title);
             self.lines.set_label(&text.lines.join("\n"));
-            let flag = place.and_then(|p| flag(p.flag_png.as_deref()?, 24.0, 40.0));
+            let flag = place.and_then(|p| flag(p.shown_flag()?, 24.0, 40.0));
             // Without a flag, the text needs the left margin itself.
             self.lines
                 .parent()

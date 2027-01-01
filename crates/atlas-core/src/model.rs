@@ -181,18 +181,28 @@ pub struct Past {
     /// In the year of the map, as the flag. See `Place::capital`.
     pub capital: Option<String>,
     pub flag_png: Option<Vec<u8>>,
+    /// No source says that the flag was in use in that year.
+    pub flag_undated: bool,
 }
 
 impl Place {
-    /// For games: that of the year of the map. `facts.capital` stays empty on old maps, so that nothing else
-    /// shows it.
+    /// That of the year of the map. `facts.capital` stays empty on old maps.
     pub fn capital(&self) -> Option<&str> {
         self.past.as_ref().map_or(&self.facts.capital, |past| &past.capital).as_deref()
     }
 
     /// For games: that of the year of the map. `flag_png` stays empty on old maps.
     pub fn flag(&self) -> Option<&[u8]> {
+        self.shown_flag().filter(|_| !self.has_undated_flag())
+    }
+
+    /// The same for Explore, which also shows one that is undated, and says so.
+    pub fn shown_flag(&self) -> Option<&[u8]> {
         self.past.as_ref().map_or(&self.flag_png, |past| &past.flag_png).as_deref()
+    }
+
+    pub fn has_undated_flag(&self) -> bool {
+        self.past.as_ref().is_some_and(|past| past.flag_undated)
     }
 }
 
