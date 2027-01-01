@@ -6,8 +6,14 @@ use crate::dissolve::dissolve;
 use crate::model::*;
 use crate::subdivisions::{Unit, Units};
 
-/// A view that holds most of a country grows at most by this factor for more land.
+// Once most of a country's units are in view, other land is far if it is all of these: it would make the view
+// much longer, it is well apart, and it is a small part of the country.
+/// The factor by which the longer side of the view would have to grow.
 const GROWTH: f32 = 1.3;
+/// The gap to the view, as a share of its longer side.
+const GAP: f32 = 0.1;
+/// The share of all the land of the country that it would have to stay below.
+const LAND: f32 = 0.25;
 /// How much of a country's units are most of it: three quarters. Until then the view grows as much as it takes.
 const MOST: f32 = 0.75;
 
@@ -154,6 +160,9 @@ pub fn far_units(units: &[Unit]) -> Vec<bool> {
         let (a, b) = (&rest[*a], &rest[*b]);
         b.0.len().cmp(&a.0.len()).then_with(|| apart(a.1).total_cmp(&apart(b.1)))
     });
+    // `land_size` is the side of a square.
+    let lands: Vec<f32> = units.iter().map(|u| u.shape.land_size().powi(2)).collect();
+    let all: f32 = lands.iter().sum();
     let mut far = vec![false; units.len()];
     let Some(first) = first else { return far };
     let (first, mut view) = rest.swap_remove(first);
@@ -167,15 +176,18 @@ pub fn far_units(units: &[Unit]) -> Vec<bool> {
         };
         let gaps = rest.iter().map(|(_, around)| gap(*around)).enumerate();
         let Some((nearest, _)) = gaps.min_by(|a, b| a.1.total_cmp(&b.1)) else { break };
-        let wider = union(view, rest[nearest].1);
-        if taken as f32 >= MOST * units.len() as f32 && longer(wider) > GROWTH * longer(view) {
-            break;
+        let (group, around) = rest.swap_remove(nearest);
+        let wider = union(view, around);
+        let is_far = taken as f32 >= MOST * units.len() as f32
+            && longer(wider) > GROWTH * longer(view)
+            && gap(around) >= GAP * longer(view)
+            && group.iter().map(|i| lands[*i]).sum::<f32>() < LAND * all;
+        if is_far {
+            group.into_iter().for_each(|i| far[i] = true);
+        } else {
+            view = wider;
+            taken += group.len();
         }
-        view = wider;
-        taken += rest.swap_remove(nearest).0.len();
-    }
-    for i in rest.into_iter().flat_map(|(group, _)| group) {
-        far[i] = true;
     }
     far
 }
@@ -276,11 +288,11 @@ mod tests {
         assert_eq!((west.color, east.color), (0, 1));
     }
 
-    /// Squares of side 0.1 from the given places to the east, each joined to those named.
-    fn islands(at: &[(f32, &[u16])]) -> Vec<Unit> {
-        let unit = |(x, neighbours): &(f32, &[u16])| {
+    /// Squares of side 0.1 at the given corners, each joined to those named.
+    fn islands(at: &[([f32; 2], &[u16])]) -> Vec<Unit> {
+        let unit = |([x, y], neighbours): &([f32; 2], &[u16])| {
             let mut unit = tiny_units("AAA", 0.0).units.remove(0);
-            let ring = square(*x, 0.0, *x + 0.1, 0.1);
+            let ring = square(*x, *y, *x + 0.1, *y + 0.1);
             unit.shape = shape(vec![Polygon { rings: vec![ring] }]);
             unit.neighbours = neighbours.to_vec();
             unit
@@ -291,20 +303,50 @@ mod tests {
     #[test]
     fn land_of_its_own_far_away_is_left_out() {
         // The first is alone, and the most units are joined at the other end.
-        let units = islands(&[(3.0, &[]), (0.0, &[2]), (0.1, &[1, 3]), (0.2, &[2]), (0.35, &[])]);
+        let units = islands(&[
+            ([3.0, 0.0], &[]),
+            ([0.0, 0.0], &[2]),
+            ([0.1, 0.0], &[1, 3]),
+            ([0.2, 0.0], &[2]),
+            ([0.35, 0.0], &[]),
+        ]);
         assert_eq!(far_units(&units), [true, false, false, false, false]);
         // With one joined to the next all the way, nothing is left out.
-        let joined = islands(&[(3.0, &[3]), (0.0, &[2]), (0.1, &[1, 3]), (0.2, &[2, 0])]);
+        let joined = islands(&[
+            ([3.0, 0.0], &[3]),
+            ([0.0, 0.0], &[2]),
+            ([0.1, 0.0], &[1, 3]),
+            ([0.2, 0.0], &[2, 0]),
+        ]);
         assert_eq!(far_units(&joined), [false; 4]);
-        // Of islands that are each alone, the one in the midst of the others is where it starts.
-        let alone = islands(&[(3.0, &[]), (0.0, &[]), (0.15, &[]), (0.3, &[])]);
-        assert_eq!(far_units(&alone), [true, false, false, false]);
+        // Of islands that are each alone, one in the midst of the others is where it starts.
+        let alone = [3.0, 0.0, 0.15, 0.3, 0.45].map(|x| ([x, 0.0], &[][..]));
+        assert_eq!(far_units(&islands(&alone)), [true, false, false, false, false]);
         assert_eq!(far_units(&[]), [false; 0]);
+    }
+
+    /// Six units joined in two rows of three, and the given islands.
+    fn with_main_land(others: &[([f32; 2], &[u16])]) -> Vec<bool> {
+        let rows: [&[u16]; 6] = [&[1, 3], &[0, 2], &[1], &[0, 4], &[3, 5], &[4]];
+        let main = (0..).zip(rows).map(|(i, n)| ([0.1 * (i % 3) as f32, 0.0], n));
+        let units = islands(&main.chain(others.iter().copied()).collect::<Vec<_>>());
+        far_units(&units).split_off(6)
+    }
+
+    #[test]
+    fn land_is_far_only_if_it_is_small_apart_and_widens_the_view() {
+        assert_eq!(with_main_land(&[([0.35, 0.0], &[])]), [true]);
+        assert_eq!(with_main_land(&[([0.32, 0.0], &[])]), [false], "it is close");
+        assert_eq!(with_main_land(&[([0.1, 0.17], &[])]), [false], "the view grows little");
+        // Two units of eight are a quarter of the land.
+        assert_eq!(with_main_land(&[([0.35, 0.0], &[7]), ([0.45, 0.0], &[6])]), [false; 2]);
+        // The nearer one is left out, and the next is still looked at.
+        assert_eq!(with_main_land(&[([-0.18, 0.0], &[]), ([0.1, 0.27], &[])]), [true, false]);
     }
 
     #[test]
     fn a_frame_holds_the_shapes_given() {
-        let units = islands(&[(0.0, &[]), (3.0, &[])]);
+        let units = islands(&[([0.0, 0.0], &[]), ([3.0, 0.0], &[])]);
         assert_eq!(frame_box(&[&units[0].shape, &units[1].shape]), [0.0, 0.0, 3.1, 0.1]);
         assert_eq!(frame_box(&[]), [0.0; 4]);
         let mut named_elsewhere = units[0].shape.clone();

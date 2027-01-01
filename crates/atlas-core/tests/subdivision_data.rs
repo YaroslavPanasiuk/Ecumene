@@ -161,7 +161,7 @@ fn left_out(units: &[Unit]) -> BTreeSet<&str> {
 fn only_land_that_is_far_away_is_left_out() {
     let bytes = read("subdivisions.ecu");
     let asked = |place: &str| asked_units(place, decode(&bytes, place).unwrap());
-    let expected: [(&str, &[&str]); 14] = [
+    let expected: [(&str, &[&str]); 16] = [
         ("USA", &["US-AK", "US-HI"]),
         ("PRT", &["PT-20", "PT-30"]),
         ("ECU", &["EC-W"]),
@@ -176,12 +176,15 @@ fn only_land_that_is_far_away_is_left_out() {
         ("TKM", &[]),
         ("ERI", &[]),
         ("ARE", &[]),
+        ("MYS", &[]),
+        ("EST", &[]),
     ];
     for (place, far) in expected {
         assert_eq!(left_out(&asked(place)), far.iter().copied().collect(), "{place}");
     }
-    let fiji = asked("FJI");
-    assert!(left_out(&fiji).is_subset(&BTreeSet::from(["FJ-R"])), "{:?}", left_out(&fiji));
+    // Okinawa may be left out, the main islands may not.
+    let japan = asked("JPN");
+    assert!(left_out(&japan).is_subset(&BTreeSet::from(["JP-47"])), "{:?}", left_out(&japan));
 }
 
 #[test]
