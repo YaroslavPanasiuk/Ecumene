@@ -39,6 +39,8 @@ pub fn topic_name(topic: Topic) -> String {
         Topic::Flag => tr("Flag"),
         Topic::Capital => tr("Capital"),
         Topic::Nature(group) => group_name(group),
+        // Translators: a game about the parts of countries, such as states and provinces.
+        Topic::Subdivision => tr("Subdivisions"),
     }
 }
 
@@ -504,6 +506,7 @@ impl Form {
             topics: self.ticked(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
             continents: on(&self.continents),
+            country: None,
             limit,
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
@@ -807,6 +810,7 @@ mod tests {
             topics: vec![Topic::Location],
             list: CountryList::Iso,
             continents: Continent::ALL.to_vec(),
+            country: None,
             limit: None,
             gray_out: true,
             famous: true,

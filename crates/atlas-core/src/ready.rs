@@ -28,6 +28,7 @@ impl Ready {
             topics: vec![topic],
             list: CountryList::Iso,
             continents: Continent::ALL.to_vec(),
+            country: None,
             limit: None,
             gray_out: true,
             famous: true,
@@ -70,6 +71,7 @@ mod tests {
                 topics: vec![topic],
                 list: CountryList::Iso,
                 continents: Continent::ALL.to_vec(),
+                country: None,
                 limit: None,
                 gray_out: true,
                 famous: true,
@@ -81,6 +83,11 @@ mod tests {
             };
             assert_eq!(ready.setup(), expected);
         }
+    }
+
+    #[test]
+    fn ready_games_have_no_units() {
+        assert!(Ready::ALL.iter().all(|ready| !ready.setup().has_units()));
     }
 
     #[test]

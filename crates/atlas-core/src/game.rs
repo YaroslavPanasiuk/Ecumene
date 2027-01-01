@@ -1,6 +1,6 @@
 //! The rules of the game: what is asked, whether a click answers it, and the score.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use crate::geography::{Feature, FeatureId, Group, Kind};
 use crate::model::{Place, PlaceId, World};
@@ -19,6 +19,11 @@ pub enum Prompt {
     Feature {
         kind: Kind,
         name: String,
+    },
+    /// A subdivision, and its country if the game has several.
+    Unit {
+        name: String,
+        country: Option<String>,
     },
 }
 
@@ -113,7 +118,17 @@ impl Game {
                 weight(progress.score(&id(world, *thing, *topic)))
             }),
         }
-        drawn.truncate(setup.limited(drawn.len()));
+        let limit = setup.limited(drawn.len());
+        match &world.parts {
+            Some(parts) if limit < drawn.len() => {
+                let home = |thing| match thing {
+                    Thing::Place(id) => Some(parts.home[id.index()]),
+                    Thing::Feature(_) => None,
+                };
+                take_turns(&mut drawn, limit, seed, |(thing, _)| home(*thing));
+            }
+            _ => drawn.truncate(limit),
+        }
         if drawn.is_empty() {
             return None;
         }
@@ -340,6 +355,8 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
         Topic::Capital => other.capital() == place.capital(),
         Topic::Flag => same_flag(place, other),
         Topic::Nature(_) => false,
+        // Namesakes are in other countries, and the question says which one is meant.
+        Topic::Subdivision => other.id == place.id,
     };
     let is_right = |thing: &Thing| match thing {
         Thing::Place(id) => fits(&world.places[id.index()]),
@@ -350,9 +367,24 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
         Topic::Location | Topic::Nature(_) => Prompt::Name(place.name.clone()),
         Topic::Capital => Prompt::Capital(place.capital().unwrap_or_default().into()),
         Topic::Flag => Prompt::Flag(place.flag().unwrap_or_default().to_vec()),
+        Topic::Subdivision => {
+            Prompt::Unit { name: place.name.clone(), country: country_of(world, among, id) }
+        }
     };
     let thing = Thing::Place(id);
     Question { id: self::id(world, thing, topic), prompt, thing, answers, topic }
+}
+
+/// The name of the country of a unit, if units of another one take part too.
+fn country_of(world: &World, among: &[Thing], unit: PlaceId) -> Option<String> {
+    let parts = world.parts.as_ref()?;
+    let home = parts.home[unit.index()];
+    let is_elsewhere = |thing: &Thing| match thing {
+        Thing::Place(id) => parts.home[id.index()] != home,
+        Thing::Feature(_) => false,
+    };
+    let name = || parts.countries.places[home.index()].name.clone();
+    among.iter().any(is_elsewhere).then(name)
 }
 
 /// How many questions there are about each.
@@ -403,6 +435,27 @@ fn shuffle<T>(items: &mut [T], seed: u64) {
     }
 }
 
+/// Keeps `limit` items, which the groups give in turns, each its own in the order that they are in. The order of
+/// the turns and that of what is kept are shuffled. With one group the first items stay as they are.
+fn take_turns<T, G: Ord>(items: &mut Vec<T>, limit: usize, seed: u64, group: impl Fn(&T) -> G) {
+    let mut groups: BTreeMap<G, VecDeque<T>> = BTreeMap::new();
+    for item in std::mem::take(items) {
+        groups.entry(group(&item)).or_default().push_back(item);
+    }
+    let mut groups: Vec<VecDeque<T>> = groups.into_values().collect();
+    if let [only] = &mut groups[..] {
+        items.extend(only.drain(..).take(limit));
+        return;
+    }
+    let mut seeds = random(seed);
+    shuffle(&mut groups, seeds());
+    while items.len() < limit && groups.iter().any(|group| !group.is_empty()) {
+        let turn = groups.iter_mut().filter_map(VecDeque::pop_front);
+        items.extend(turn.take(limit - items.len()));
+    }
+    shuffle(items, seeds());
+}
+
 /// How likely a question is to come next: ten times as likely if it is unknown as if it is known.
 fn weight(score: u8) -> f64 {
     1.0 - 0.9 * f64::from(score) / f64::from(FULL)
@@ -428,7 +481,7 @@ fn draw<T>(items: &mut Vec<T>, seed: u64, weight: impl Fn(&T) -> f64) {
 mod tests {
     use super::*;
     use crate::continents::Continent;
-    use crate::fixtures::{playable_world, tiny_world};
+    use crate::fixtures::{playable_world, tiny_world, unit_world_of};
     use crate::lists::CountryList;
 
     const fn at(number: u16) -> Thing {
@@ -467,6 +520,7 @@ mod tests {
             topics: topics.to_vec(),
             list: CountryList::Everything,
             continents: Continent::ALL.to_vec(),
+            country: None,
             limit: None,
             gray_out: true,
             famous: false,
@@ -1115,5 +1169,91 @@ mod tests {
         assert_eq!(game.total(), 1, "the colony is not asked for it");
         assert_eq!(game.question().unwrap().prompt, Prompt::Flag(vec![7]));
         assert_eq!(game.judge(&on(at(1))), Verdict::Won);
+    }
+
+    fn about_units(country: Option<&str>) -> Setup {
+        Setup { country: country.map(Into::into), ..setup(&[Topic::Subdivision]) }
+    }
+
+    #[test]
+    fn countries_take_turns_when_few_are_asked() {
+        let world = unit_world_of(&[("KEN", 100), ("TZA", 3), ("FRA", 3)]);
+        // How many questions each country has.
+        let shares = |limit, pick, seed| {
+            let setup = Setup { limit, pick, ..about_units(None) };
+            let game = Game::new(&world, &setup, &Progress::default(), seed).unwrap();
+            let mut shares = [0; 3];
+            for question in &game.questions {
+                let Thing::Place(id) = question.thing else { panic!("a unit") };
+                shares[world.parts.as_ref().unwrap().home[id.index()].index()] += 1;
+            }
+            shares
+        };
+        for (seed, pick) in (0..20).flat_map(|s| [(s, Pick::Random), (s, Pick::WeakFirst)]) {
+            assert_eq!(shares(Some(9), pick, seed), [3, 3, 3]);
+            assert_eq!(shares(Some(50), pick, seed), [44, 3, 3]);
+            assert_eq!(shares(None, pick, seed), [100, 3, 3]);
+        }
+        let order_of = |country, limit, seed| {
+            let setup = Setup { limit, ..about_units(country) };
+            let game = Game::new(&world, &setup, &Progress::default(), seed).unwrap();
+            game.questions.iter().map(|q| q.thing).collect::<Vec<_>>()
+        };
+        let order = |seed| order_of(None, Some(9), seed);
+        let (one, all) = (Some("KEN"), order_of(Some("KEN"), None, 1));
+        assert_eq!(order_of(one, Some(9), 1), all[..9], "one country takes no turns");
+        assert_eq!(order(1), order(1));
+        assert_ne!(order(1), order(2));
+        // What was taken is shuffled, so that the turns do not show.
+        let turns: Vec<_> = order(1).chunks(3).map(<[_]>::to_vec).collect();
+        let home = |thing: &Thing| match thing {
+            Thing::Place(id) => world.parts.as_ref().unwrap().home[id.index()],
+            Thing::Feature(_) => panic!("a unit"),
+        };
+        assert!(turns.windows(2).any(|w| w[0].iter().map(home).ne(w[1].iter().map(home))));
+    }
+
+    #[test]
+    fn a_unit_names_its_country_only_if_there_are_several() {
+        let world = unit_world_of(&[("KEN", 2), ("FRA", 1)]);
+        let prompts = |setup: &Setup| {
+            let game = Game::new(&world, setup, &Progress::default(), 1).unwrap();
+            let mut prompts: Vec<_> = game.questions.iter().map(|q| q.prompt.clone()).collect();
+            prompts.sort_by_key(|prompt| format!("{prompt:?}"));
+            prompts
+        };
+        let unit = |name: &str, country: Option<&str>| Prompt::Unit {
+            name: name.into(),
+            country: country.map(Into::into),
+        };
+        let one = [unit("KEN 0", None), unit("KEN 1", None)];
+        assert_eq!(prompts(&about_units(Some("KEN"))), one);
+        // The names of the countries are those of the fixture.
+        let all = [
+            unit("FRA 0", Some("Enclavia")),
+            unit("KEN 0", Some("Bigland")),
+            unit("KEN 1", Some("Bigland")),
+        ];
+        assert_eq!(prompts(&about_units(None)), all);
+        // The map has both countries, even if one question is asked.
+        let short = Setup { limit: Some(1), ..about_units(None) };
+        let [Prompt::Unit { country, .. }] = &prompts(&short)[..] else { panic!("a unit") };
+        assert!(country.is_some());
+        assert!(Game::new(&world, &about_units(Some("XXX")), &Progress::default(), 1).is_none());
+    }
+
+    #[test]
+    fn namesakes_elsewhere_are_wrong() {
+        let mut world = unit_world_of(&[("KEN", 1), ("FRA", 1)]);
+        world.places.iter_mut().for_each(|p| p.name = "Eastern".into());
+        let mut game = Game::new(&world, &about_units(None), &Progress::default(), 1).unwrap();
+        let asked = answer(&game);
+        let other = if asked == at(0) { at(1) } else { at(0) };
+        let question = game.question().unwrap();
+        assert_eq!(question.answers, [asked]);
+        let key = &world.places[usize::from(asked != at(0))].key;
+        assert_eq!(question.id, format!("subdivision:{key}"));
+        let lost = Verdict::Lost { clicked: Some(other), answer: asked };
+        assert_eq!(game.judge(&on(other)), lost);
     }
 }

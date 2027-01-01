@@ -284,6 +284,7 @@ fn the_menu_counts_what_a_game_on_an_old_map_asks() {
             let setup = Setup {
                 topics: topics.clone(),
                 continents: continents.clone(),
+                country: None,
                 year: Some(year),
                 list: CountryList::Iso,
                 limit: None,

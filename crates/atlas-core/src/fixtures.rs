@@ -5,6 +5,7 @@ use crate::geography::*;
 use crate::history::{Era, State};
 use crate::model::*;
 use crate::subdivisions::{Unit, Units};
+use crate::unit_world::unit_world;
 
 pub fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pt> {
     vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -68,6 +69,24 @@ pub fn tiny_units(country: &str, x: f32) -> Units {
         }
     };
     Units { units: vec![unit(0), unit(1)], quiz: vec![] }
+}
+
+/// A world of units: so many for each country, which are called as `KEN 0` with the key `KEN-0`.
+pub fn unit_world_of(countries: &[(&str, u16)]) -> World {
+    let mut today = tiny_world();
+    for (place, (key, _)) in today.places.iter_mut().zip(countries) {
+        place.key = (*key).into();
+    }
+    let units = |&(key, count): &(&str, u16)| {
+        let unit = |n: u16| {
+            let mut unit = tiny_units(key, 0.0).units.remove(0);
+            (unit.key, unit.name) = (format!("{key}-{n}"), format!("{key} {n}"));
+            unit.neighbours = vec![];
+            unit
+        };
+        (key.to_string(), Units { units: (0..count).map(unit).collect(), quiz: vec![] })
+    };
+    unit_world(today, countries.iter().map(units).collect())
 }
 
 /// A named and an unnamed lake in Bigland, a river in two parts, and a peak.

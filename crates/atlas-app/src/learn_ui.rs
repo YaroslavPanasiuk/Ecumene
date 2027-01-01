@@ -53,7 +53,7 @@ fn title(ready: Ready) -> String {
 /// The icon of games about something.
 pub fn icon_of(topic: Topic) -> &'static str {
     match topic {
-        Topic::Location => "ecumene-pin-symbolic",
+        Topic::Location | Topic::Subdivision => "ecumene-pin-symbolic",
         Topic::Flag => "ecumene-flag-symbolic",
         Topic::Capital => "ecumene-star-symbolic",
         Topic::Nature(_) => "ecumene-mountain-symbolic",

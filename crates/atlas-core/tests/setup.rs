@@ -22,6 +22,7 @@ fn setup(topics: &[Topic], list: CountryList, continents: &[Continent]) -> Setup
         topics,
         list,
         continents,
+        country: None,
         limit: None,
         gray_out: true,
         famous: true,

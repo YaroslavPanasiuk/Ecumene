@@ -176,6 +176,7 @@ mod tests {
     fn questions_have_names_of_their_own() {
         assert_eq!(id(Topic::Location, None, "FRA"), "find-places:FRA");
         assert_eq!(id(Topic::Flag, Some(-500), "Rome"), "flag@-500:Rome");
+        assert_eq!(id(Topic::Subdivision, None, "UA-43"), "subdivision:UA-43");
     }
 
     #[test]

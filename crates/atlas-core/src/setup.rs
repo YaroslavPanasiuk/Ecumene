@@ -17,6 +17,8 @@ pub enum Topic {
     Capital,
     /// The name of a natural place.
     Nature(Group),
+    /// The name of a first-level subdivision. It is asked alone.
+    Subdivision,
 }
 
 impl Topic {
@@ -30,15 +32,17 @@ impl Topic {
             Self::Flag => "flag",
             Self::Capital => "capital",
             Self::Nature(group) => group.id(),
+            Self::Subdivision => "subdivision",
         }
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        let country = Self::COUNTRIES.into_iter().find(|topic| topic.id() == id);
-        country.or_else(|| Group::from_id(id).map(Self::Nature))
+        let mut named = Self::COUNTRIES.into_iter().chain([Self::Subdivision]);
+        let named = named.find(|topic| topic.id() == id);
+        named.or_else(|| Group::from_id(id).map(Self::Nature))
     }
 
-    /// Nothing for topics about countries.
+    /// Nothing for topics about countries and subdivisions.
     pub fn group(self) -> Option<Group> {
         match self {
             Self::Nature(group) => Some(group),
@@ -82,6 +86,8 @@ pub struct Setup {
     pub topics: Vec<Topic>,
     pub list: CountryList,
     pub continents: Vec<Continent>,
+    /// One country by its key, whose subdivisions are asked instead of those of the continents.
+    pub country: Option<String>,
     /// How many questions there are at most, or nothing for all. Never 0.
     pub limit: Option<u32>,
     /// Whether places turn gray once they are done.
@@ -108,7 +114,12 @@ impl Setup {
 
     /// Whether anything is asked about countries.
     pub fn has_countries(&self) -> bool {
-        self.topics.iter().any(|t| t.group().is_none())
+        self.topics.iter().any(|t| Topic::COUNTRIES.contains(t))
+    }
+
+    /// Whether it is about subdivisions, and so about nothing else.
+    pub fn has_units(&self) -> bool {
+        self.topics.contains(&Topic::Subdivision)
     }
 
     /// Whether missed questions come back until each is answered rightly.
@@ -150,8 +161,32 @@ struct Entry {
     lists: Vec<CountryList>,
     continents: Vec<Continent>,
     topics: Vec<Topic>,
-    /// Always so for countries.
+    /// Always so for countries and units.
     is_famous: bool,
+    /// The key of the country of a unit. Nothing for all else.
+    country: Option<String>,
+}
+
+impl Entry {
+    fn unit(thing: Thing, key: &str, country: &str) -> Self {
+        Self {
+            thing,
+            key: key.into(),
+            lists: vec![],
+            continents: continents_of(country),
+            topics: vec![Topic::Subdivision],
+            is_famous: true,
+            country: Some(country.into()),
+        }
+    }
+}
+
+/// A country whose units can be played. `units` are their keys.
+#[derive(Clone, Debug)]
+pub struct Playable {
+    pub key: String,
+    pub is_checked: bool,
+    pub units: Vec<String>,
 }
 
 /// What can be asked about one map. The menu counts with it and the game asks from it, so that both
@@ -172,7 +207,7 @@ impl Catalog {
                 Topic::Location => true,
                 Topic::Flag => known.flag,
                 Topic::Capital => known.capital,
-                Topic::Nature(_) => false,
+                Topic::Nature(_) | Topic::Subdivision => false,
             };
             Topic::COUNTRIES.into_iter().filter(has).collect()
         };
@@ -188,11 +223,21 @@ impl Catalog {
             },
             topics: topics(known),
             is_famous: true,
+            country: None,
         };
         Self { year: Some(year), entries: states.iter().enumerate().map(entry).collect() }
     }
 
-    /// Takes the world of an earlier year, or today's with all places or those of one list.
+    /// What can be asked about subdivisions, with each unit numbered in the order given.
+    pub fn of_units(countries: &[Playable]) -> Self {
+        let units = countries.iter().flat_map(|c| c.units.iter().map(move |unit| (c, unit)));
+        let entry = |(i, (country, unit)): (usize, (&Playable, &String))| {
+            Entry::unit(Thing::Place(PlaceId(i as u16)), unit, &country.key)
+        };
+        Self { year: None, entries: units.enumerate().map(entry).collect() }
+    }
+
+    /// Takes the world of an earlier year, or today's with all places or those of one list, or one of units.
     pub fn new(world: &World) -> Self {
         if let Some(old) = &world.old {
             let known = |p: &Place| Known {
@@ -204,13 +249,22 @@ impl Catalog {
             let states: Vec<Known> = world.places.iter().map(known).collect();
             return Self::of_year(old.year, &states);
         }
+        if let Some(parts) = &world.parts {
+            let entry = |(place, home): (&Place, &PlaceId)| {
+                let country = &parts.countries.places[home.index()].key;
+                Entry::unit(Thing::Place(place.id), &place.key, country)
+            };
+            let entries = world.places.iter().zip(&parts.home).map(entry).collect();
+            return Self { year: None, entries };
+        }
         let entry = |place: &Place| Entry {
             thing: Thing::Place(place.id),
             key: place.key.clone(),
             lists: CountryList::ALL.into_iter().filter(|list| list.has(place)).collect(),
-            continents: Continent::ALL.into_iter().filter(|c| c.has(&place.key)).collect(),
+            continents: continents_of(&place.key),
             topics: Topic::COUNTRIES.into_iter().filter(|t| can_ask(world, place, *t)).collect(),
             is_famous: true,
+            country: None,
         };
         let natural = |(i, f): (usize, &Feature)| {
             Some(Entry {
@@ -220,6 +274,7 @@ impl Catalog {
                 continents: f.play.as_ref().filter(|_| !f.name.is_empty())?.continents.clone(),
                 topics: vec![Topic::Nature(f.kind.group())],
                 is_famous: f.rank <= FAMOUS_RANK,
+                country: None,
             })
         };
         let nature = world.features.iter().enumerate().filter_map(natural);
@@ -235,6 +290,17 @@ impl Catalog {
     /// The setup without what means nothing on this map.
     pub fn effective(&self, setup: &Setup) -> Setup {
         let mut setup = setup.clone();
+        if setup.has_units() {
+            setup.topics = vec![Topic::Subdivision];
+            setup.year = None;
+            setup.list = CountryList::Everything;
+            setup.famous = true;
+            if setup.country.is_some() {
+                setup.continents = Continent::ALL.to_vec();
+            }
+        } else {
+            setup.country = None;
+        }
         if setup.year.is_some() {
             let on_map = self.topics();
             if on_map == [Topic::Location] {
@@ -254,6 +320,9 @@ impl Catalog {
     fn entries(&self, setup: &Setup) -> impl Iterator<Item = &Entry> {
         self.entries.iter().filter(move |e| {
             let is_chosen = match e.thing {
+                Thing::Place(_) if e.country.is_some() => {
+                    setup.has_units() && (setup.country.is_none() || setup.country == e.country)
+                }
                 Thing::Place(_) => setup.has_countries() && e.lists.contains(&setup.list),
                 Thing::Feature(_) => {
                     e.topics.iter().any(|t| setup.topics.contains(t))
@@ -314,7 +383,7 @@ impl Catalog {
             setup.repeat &= setup.pick != Pick::Mistakes;
             self.key(&setup)
         };
-        a.year == b.year && key(a) == key(b)
+        self.effective(a).year == self.effective(b).year && key(a) == key(b)
     }
 
     /// Whether this is one of the games that are always offered.
@@ -344,7 +413,9 @@ impl Catalog {
         if let Some(year) = setup.year {
             key += &format!("@{year}");
         }
-        if setup.has_continents() {
+        if let Some(country) = &setup.country {
+            key += &format!(":{country}");
+        } else if setup.has_continents() {
             key += &format!(":{}", joined(used.map(|c| c.id())));
         }
         let famous = Setup { famous: true, ..setup.clone() };
@@ -386,6 +457,11 @@ fn joined<'a>(ids: impl Iterator<Item = &'a str>) -> String {
     ids.join("+")
 }
 
+/// Those that the place with this key is in.
+fn continents_of(key: &str) -> Vec<Continent> {
+    Continent::ALL.into_iter().filter(|c| c.has(key)).collect()
+}
+
 /// Whether a flag could be that of either place.
 pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
     let has_rulers = |of: &Place, ruler: &Place| {
@@ -404,7 +480,7 @@ pub(crate) fn same_flag(a: &Place, b: &Place) -> bool {
 /// Whether there is a question about a place of today or of an earlier year.
 pub(crate) fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
     match topic {
-        Topic::Nature(_) => false,
+        Topic::Nature(_) | Topic::Subdivision => false,
         Topic::Location => true,
         Topic::Capital => place.capital().is_some(),
         Topic::Flag => {
@@ -420,7 +496,7 @@ pub(crate) fn can_ask(world: &World, place: &Place, topic: Topic) -> bool {
 mod tests {
     use super::*;
     use crate::continents::Continent::*;
-    use crate::fixtures::{playable_world, tiny_era, tiny_world};
+    use crate::fixtures::{playable_world, tiny_era, tiny_world, unit_world_of};
     use crate::geography::Group;
     use crate::history::Era;
     use crate::model::PlaceId;
@@ -432,6 +508,7 @@ mod tests {
             topics: topics.to_vec(),
             list: CountryList::Everything,
             continents: continents.to_vec(),
+            country: None,
             limit: None,
             gray_out: true,
             famous: true,
@@ -612,8 +689,92 @@ mod tests {
         assert_eq!(key(&[Africa, Antarctica]), key(&[Africa]));
     }
 
+    /// Kenya with two units and France with three, as the menu knows them and as their world has them.
+    fn unit_catalogs() -> [Catalog; 2] {
+        let playable = |key: &str, count: u16| Playable {
+            key: key.into(),
+            is_checked: true,
+            units: (0..count).map(|n| format!("{key}-{n}")).collect(),
+        };
+        let countries = [playable("KEN", 2), playable("FRA", 3)];
+        [Catalog::of_units(&countries), Catalog::new(&unit_world_of(&[("KEN", 2), ("FRA", 3)]))]
+    }
+
+    fn about_units(country: Option<&str>, continents: &[Continent]) -> Setup {
+        Setup { country: country.map(Into::into), ..setup(&[Subdivision], continents) }
+    }
+
+    #[test]
+    fn units_are_asked_by_country_or_continent() {
+        for catalog in unit_catalogs() {
+            let count = |country, continents: &[Continent]| {
+                catalog.available(&about_units(country, continents))
+            };
+            assert_eq!(
+                [count(Some("KEN"), &Continent::ALL), count(Some("KEN"), &[Europe])],
+                [2, 2]
+            );
+            assert_eq!(count(Some("KEN"), &[]), 2, "whatever the continents");
+            assert_eq!(count(None, &[Europe]), 3);
+            assert_eq!(count(None, &Continent::ALL), 5);
+            assert_eq!(count(Some("XXX"), &Continent::ALL), 0);
+            assert_eq!(catalog.things(&about_units(Some("KEN"), &[])).len(), 2);
+            // Nothing else that was chosen means anything.
+            let stale = Setup {
+                topics: vec![Location, Nature(Group::Lakes), Subdivision],
+                year: Some(1279),
+                list: CountryList::UnMembers,
+                famous: false,
+                ..about_units(None, &[Europe])
+            };
+            assert_eq!(catalog.effective(&stale), about_units(None, &[Europe]));
+            assert!(catalog.same_game(&stale, &about_units(None, &[Europe])));
+            assert_eq!(catalog.available(&setup(&[Location], &Continent::ALL)), 0, "only units");
+        }
+        let countries = Catalog::new(&world());
+        assert_eq!(countries.available(&about_units(None, &Continent::ALL)), 0);
+        let stale = Setup { country: Some("KEN".into()), ..setup(&[Location], &[Africa]) };
+        assert_eq!(countries.effective(&stale), setup(&[Location], &[Africa]));
+    }
+
+    #[test]
+    fn keys_of_games_about_units() {
+        for catalog in unit_catalogs() {
+            let key = |setup: Setup| catalog.key(&setup);
+            let kenya = || about_units(Some("KEN"), &Continent::ALL);
+            assert_eq!(key(kenya()), "subdivision:KEN");
+            assert_eq!(key(about_units(None, &[Europe])), "subdivision:europe");
+            let both = "subdivision:africa+europe";
+            assert_eq!(key(about_units(None, &Continent::ALL)), both);
+            let more = Setup { limit: Some(1), lives: Some(3), ..kenya() };
+            assert_eq!(key(more), "subdivision:KEN:limit-1:lives-3");
+            let mixed = Setup { topics: vec![Location, Subdivision], ..kenya() };
+            assert_eq!(key(mixed), "subdivision:KEN");
+        }
+    }
+
+    #[test]
+    fn mistakes_about_units_are_known() {
+        let playable = Playable {
+            key: "FRA".into(),
+            is_checked: false,
+            units: ["FR-ARA", "FR-BRE"].map(String::from).to_vec(),
+        };
+        let mut world = unit_world_of(&[("FRA", 2)]);
+        world.places.iter_mut().zip(&playable.units).for_each(|(p, key)| p.key = key.clone());
+        let mut progress = Progress::default();
+        progress.note("subdivision:FR-BRE", false, 0);
+        let mistakes = Setup { pick: Pick::Mistakes, ..about_units(None, &Continent::ALL) };
+        for catalog in [Catalog::of_units(&[playable]), Catalog::new(&world)] {
+            let expected = [(Thing::Place(PlaceId(1)), Subdivision)];
+            assert_eq!(catalog.asked(&mistakes, &progress), expected);
+        }
+    }
+
     #[test]
     fn topics_are_known_by_their_ids() {
+        assert_eq!(Topic::from_id("subdivision"), Some(Subdivision));
+        assert!(!Topic::COUNTRIES.contains(&Subdivision) && Subdivision.group().is_none());
         for topic in Topic::COUNTRIES.into_iter().chain(Group::ALL.map(Nature)) {
             assert_eq!(Topic::from_id(topic.id()), Some(topic));
         }
@@ -679,6 +840,7 @@ mod tests {
             list,
             topics: vec![Location, Nature(Group::Lakes)],
             continents: vec![Africa, NorthAmerica],
+            country: None,
             limit: Some(1),
             gray_out: false,
             famous: false,

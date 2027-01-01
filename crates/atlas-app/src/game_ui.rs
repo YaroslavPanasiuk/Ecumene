@@ -314,6 +314,12 @@ impl Bar {
             // Translators: {} is a city. The player has to click its country on the map.
             Prompt::Capital(city) => trf("Capital: {}", &[city]),
             Prompt::Feature { kind, name } => feature_text(*kind, name),
+            Prompt::Unit { name, country: None } => trf("Find: {}", &[name]),
+            Prompt::Unit { name, country: Some(country) } => {
+                // Translators: a part of a country, such as a province, and then the country.
+                let both = trf("{}, {}", &[name, country]);
+                trf("Find: {}", &[&both])
+            }
             Prompt::Flag(_) if picture.is_some() => String::new(),
             Prompt::Flag(_) => {
                 glib::g_warning!("ecumene", "the flag of {name} cannot be shown");
