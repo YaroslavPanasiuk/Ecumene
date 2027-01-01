@@ -84,6 +84,7 @@ pub fn decode(bytes: &[u8]) -> Result<World, FormatError> {
         features: vec![],
         old: None,
         plain: vec![],
+        parts: None,
     };
     if !rest.is_empty() {
         let capitals: Vec<Option<Pt>> = read_section(&mut rest)?;

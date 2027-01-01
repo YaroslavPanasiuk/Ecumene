@@ -4,6 +4,7 @@ use crate::continents::Continent;
 use crate::geography::*;
 use crate::history::{Era, State};
 use crate::model::*;
+use crate::subdivisions::{Unit, Units};
 
 pub fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<Pt> {
     vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -44,6 +45,29 @@ pub fn place(id: u16, name: &str, shape: Shape) -> Place {
         shape,
         color: (id % 6) as u8,
     }
+}
+
+/// Two units side by side, each a square of side 0.5, of which the first starts at `x`.
+pub fn tiny_units(country: &str, x: f32) -> Units {
+    let unit = |n: u16| {
+        let left = x + 0.5 * f32::from(n);
+        let shape = one(vec![square(left, 0.0, left + 0.5, 0.5)]);
+        Unit {
+            key: format!("{country}-{n}"),
+            name: format!("{country} {n}"),
+            local_name: None,
+            kind: "province".into(),
+            qid: format!("Q{n}"),
+            capital: Some(format!("{country} {n} City")),
+            capital_at: Some(shape.label_at),
+            population: None,
+            area_km2: None,
+            neighbours: vec![1 - n],
+            shape,
+            color: n as u8,
+        }
+    };
+    Units { units: vec![unit(0), unit(1)], quiz: vec![] }
 }
 
 /// A named and an unnamed lake in Bigland, a river in two parts, and a peak.
@@ -137,6 +161,7 @@ pub fn tiny_world() -> World {
         features: features(),
         old: None,
         plain: vec![],
+        parts: None,
     }
 }
 

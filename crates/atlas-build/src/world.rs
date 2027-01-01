@@ -189,6 +189,7 @@ pub fn assemble(drafts: Assembled, now: i64) -> Result<World> {
         features: vec![],
         old: None,
         plain: vec![],
+        parts: None,
     })
 }
 

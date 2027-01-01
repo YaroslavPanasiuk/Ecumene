@@ -274,6 +274,18 @@ pub struct World {
     /// Today's land that is in no place, because the chosen list of countries does not have it.
     #[serde(skip)]
     pub plain: Vec<Shape>,
+    /// Set for a world whose places are units.
+    #[serde(skip)]
+    pub parts: Option<Parts>,
+}
+
+/// What a world of units has besides them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Parts {
+    /// The chosen countries as places, and all other land in `plain`.
+    pub countries: Box<World>,
+    /// The country of each unit, by its number there.
+    pub home: Vec<PlaceId>,
 }
 
 /// Number of colours for ordinary countries, and of reds for conflicts.

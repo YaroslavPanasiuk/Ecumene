@@ -1,10 +1,12 @@
 //! Checks the bundled file of subdivisions.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use atlas_core::format::decode as decode_world;
+use atlas_core::model::{Polygon, Pt};
 use atlas_core::project::{Projection, project};
 use atlas_core::subdivisions::{Index, State, Units, decode, index};
+use atlas_core::unit_world::{asked_units, frame_box};
 
 fn read(name: &str) -> Vec<u8> {
     std::fs::read(format!("{}/../../assets/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -105,4 +107,77 @@ fn places_are_found_in_every_projection() {
             assert_eq!(at, Some(key), "{city} in {to:?}");
         }
     }
+}
+
+fn area(polygons: &[Polygon]) -> f64 {
+    let ring = |r: &Vec<Pt>| {
+        let at = |p: Pt| [f64::from(p[0] - r[0][0]), f64::from(p[1] - r[0][1])];
+        let next = r.iter().cycle().skip(1);
+        let cross = r.iter().zip(next).map(|(a, b)| {
+            let (a, b) = (at(*a), at(*b));
+            a[0] * b[1] - a[1] * b[0]
+        });
+        cross.sum::<f64>().abs() / 2.0
+    };
+    let land = |p: &Polygon| ring(&p.rings[0]) - p.rings[1..].iter().map(ring).sum::<f64>();
+    polygons.iter().map(land).sum()
+}
+
+#[test]
+fn slovenia_has_twelve_regions() {
+    let units = decode(&read("subdivisions.ecu"), "SVN").unwrap();
+    assert_eq!(units.units.len(), 212);
+    let regions = asked_units("SVN", units.clone());
+    assert_eq!(regions.len(), 12);
+    assert!(regions.iter().all(|r| r.key.starts_with("SVN/")));
+    for lod in 0..3 {
+        for region in &regions {
+            let mut segments = HashSet::new();
+            for ring in region.shape.lods[lod].iter().flat_map(|p| &p.rings) {
+                for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                    let (a, b) = (a.map(f32::to_bits), b.map(f32::to_bits));
+                    let segment = (a.min(b), a.max(b));
+                    assert!(segments.insert(segment), "{} at {lod}", region.key);
+                }
+            }
+        }
+        let whole: f64 = units.units.iter().map(|u| area(&u.shape.lods[lod])).sum();
+        let joined: f64 = regions.iter().map(|r| area(&r.shape.lods[lod])).sum();
+        assert!((joined / whole - 1.0).abs() < 1e-3, "{joined} and not {whole} at {lod}");
+    }
+    for region in &regions {
+        assert!(!region.neighbours.is_empty(), "{}", region.key);
+        for n in &region.neighbours {
+            assert_ne!(region.color, regions[usize::from(*n)].color, "{}", region.key);
+        }
+    }
+}
+
+#[test]
+fn countries_are_framed_without_what_is_far_away() {
+    let bytes = read("subdivisions.ecu");
+    let framed = |place: &str| {
+        let units = decode(&bytes, place).unwrap().units;
+        let shapes: Vec<_> = units.iter().map(|u| &u.shape).collect();
+        (frame_box(&shapes), units)
+    };
+    let far: [(&str, &[&str]); 7] = [
+        ("CPV", &[]),
+        ("BHS", &[]),
+        ("FJI", &[]),
+        ("IDN", &[]),
+        ("USA", &["US-AK", "US-HI"]),
+        ("PRT", &["PT-20", "PT-30"]),
+        ("ECU", &["EC-W"]),
+    ];
+    for (place, far) in far {
+        let ([left, bottom, right, top], units) = framed(place);
+        let is_out = |at: Pt| at[0] < left || at[0] > right || at[1] < bottom || at[1] > top;
+        let out = units.iter().filter(|u| is_out(u.shape.label_at));
+        let out: BTreeSet<&str> = out.map(|u| u.key.as_str()).collect();
+        assert_eq!(out, far.iter().copied().collect(), "{place}");
+    }
+    let ([left, _, right, _], _) = framed("RUS");
+    let map = project(180.0, 0.0)[0] - project(-180.0, 0.0)[0];
+    assert!(right - left < map / 2.0, "{left} to {right}");
 }

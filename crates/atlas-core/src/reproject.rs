@@ -21,12 +21,16 @@ impl World {
         let places = self.places.iter_mut().map(|p| &mut p.shape);
         let disputes = self.disputes.iter_mut().map(|d| &mut d.shape);
         let land = self.old.iter_mut().flat_map(|old| &mut old.land);
-        places.chain(disputes).chain(land).for_each(|s| convert(s, to));
+        places.chain(disputes).chain(land).chain(&mut self.plain).for_each(|s| convert(s, to));
         for c in &mut self.conflicts {
             c.areas.iter_mut().flat_map(|a| &mut a.bands).for_each(|s| convert(s, to));
             c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
         }
         self.features.iter_mut().for_each(|f| convert_feature(f, to));
+        if let Some(parts) = &mut self.parts {
+            let countries = std::mem::take(&mut *parts.countries);
+            *parts.countries = countries.into_projection(to);
+        }
         self
     }
 }
@@ -131,9 +135,10 @@ fn split(points: &[Pt], closed: bool, to: Projection) -> Vec<Pt> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{shape, tiny_era, tiny_world};
+    use crate::fixtures::{shape, tiny_era, tiny_units, tiny_world};
     use crate::geography::Form;
     use crate::project::project;
+    use crate::unit_world::unit_world;
 
     fn near(a: Pt, b: Pt) -> bool {
         (a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5
@@ -193,6 +198,26 @@ mod tests {
             let again = shape(s.lods[2].clone());
             assert_eq!(s.bbox, again.bbox);
         }
+    }
+
+    #[test]
+    fn a_world_of_units_moves_with_its_projection() {
+        let mut today = tiny_world();
+        today.places.truncate(3);
+        let chosen = vec![("BIGLAND".to_string(), tiny_units("AA", 0.0))];
+        let old = unit_world(today, chosen);
+        let moved = old.clone().into_projection(Projection::Mercator);
+        let is_moved = |new: &Shape, old: &Shape| {
+            let (lon, lat) = locate(old.label_at);
+            let want = Projection::Mercator.project(lon, lat);
+            (new.label_at[0] - want[0]).abs() < 1e-4 && (new.label_at[1] - want[1]).abs() < 1e-4
+        };
+        let (new_parts, old_parts) = (moved.parts.unwrap(), old.parts.unwrap());
+        assert!(is_moved(&moved.places[1].shape, &old.places[1].shape));
+        let (new, was) = (&new_parts.countries, &old_parts.countries);
+        assert!(is_moved(&new.places[0].shape, &was.places[0].shape));
+        assert!(is_moved(&moved.plain[1], &old.plain[1]));
+        assert_eq!(new.plain, moved.plain);
     }
 
     #[test]
