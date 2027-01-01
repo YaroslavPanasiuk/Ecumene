@@ -12,6 +12,7 @@ use adw::prelude::*;
 use atlas_core::model::PlaceId;
 use atlas_core::progress::levels;
 use atlas_core::search::Found;
+use atlas_core::setup::{Playable, Setup};
 use atlas_core::spatial::{Areas, Hit};
 use atlas_core::thing::Thing;
 use gtk::{gdk, gio, glib};
@@ -35,12 +36,14 @@ use crate::search_ui::Search;
 use crate::settings::Mode;
 use crate::side::{self, Side};
 use crate::sound::Player;
-use crate::store::{self, Atlas};
+use crate::store::{self, Atlas, Catalogs};
 use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
 use crate::{about, layers_ui, mode_ui, progress_ui, settings, updater};
 
 pub struct Window {
+    /// For what is done after a wait.
+    me: std::rc::Weak<Self>,
     pub window: adw::ApplicationWindow,
     pub map: MapView,
     settings: gio::Settings,
@@ -97,6 +100,10 @@ pub struct Window {
     game_starts: game::Starts,
     /// Set when the world has to be loaded again once the game is over.
     reload_waits: Cell<bool>,
+    /// Set once the units were asked to be counted.
+    counting: Cell<bool>,
+    /// The countries with units, once they are counted.
+    counted: Cell<Option<&'static [Playable]>>,
 }
 
 /// How long a year has to stay chosen before its map is loaded.
@@ -111,6 +118,7 @@ impl Window {
         let this = Rc::new_cyclic(|this: &std::rc::Weak<Self>| {
             let (this, this_again, learner) = (this.clone(), this.clone(), this.clone());
             let player = this.clone();
+            let this_window = this.clone();
             let search = Search::new(move |found| {
                 if let Some(this) = this.upgrade() {
                     this.go_to(found);
@@ -133,7 +141,7 @@ impl Window {
                     this.play_setup(setup, true);
                 }
             });
-            Self::build(app, search, games, progress, (overlay, offer))
+            Self::build(this_window, app, search, games, progress, (overlay, offer))
         });
         this.add_actions();
         this.connect_map();
@@ -152,6 +160,7 @@ impl Window {
     }
 
     fn build(
+        me: std::rc::Weak<Self>,
         app: &adw::Application,
         search: Rc<Search>,
         games: Rc<Games>,
@@ -279,6 +288,7 @@ impl Window {
         map.start_in(settings::projection(&settings));
         let atlas = RefCell::default();
         Self {
+            me,
             window,
             map,
             settings,
@@ -315,6 +325,8 @@ impl Window {
             game_steps: Default::default(),
             game_starts: Default::default(),
             reload_waits: Default::default(),
+            counting: Default::default(),
+            counted: Default::default(),
         }
     }
 
@@ -584,10 +596,37 @@ impl Window {
         self.games_button.set_visible(is_learning && !self.side.is_open());
         self.games.close.set_visible(self.side.is_narrow());
         if let Some(atlas) = self.atlas.borrow().as_deref().filter(|_| is_learning) {
-            self.games.update(&atlas.catalogs, &self.settings, &self.notebook.progress());
+            if settings::played(&self.settings).iter().any(Setup::has_units) {
+                self.count_units();
+            }
+            self.games.update(&self.catalogs(atlas), &self.settings, &self.notebook.progress());
         }
         self.show_progress();
         self.clear_map();
+    }
+
+    /// What games can ask, with the units once they are counted.
+    fn catalogs(&self, atlas: &Atlas) -> Catalogs {
+        let catalogs = atlas.catalogs.clone();
+        match self.counted.get() {
+            Some(countries) => catalogs.with_units(countries),
+            None => catalogs,
+        }
+    }
+
+    /// Counts the units, unless that was asked before, and then shows the games about them.
+    fn count_units(&self) {
+        if self.counting.replace(true) {
+            return;
+        }
+        let this = self.me.clone();
+        glib::spawn_future_local(async move {
+            let Some(countries) = store::playable().await else { return };
+            if let Some(this) = this.upgrade() {
+                this.counted.set(Some(countries));
+                this.arrange();
+            }
+        });
     }
 
     /// Finds room for the side, and tells the map what lies over it, so that the world stays clear of that.
@@ -773,7 +812,7 @@ impl Window {
         let (width, height) = self.map.size();
         let at = self.map.pointer().unwrap_or((width / 2.0, height / 2.0));
         let (place, topic) = (&atlas.world.places[id.index()], self.progress.topic());
-        let offers = offers(atlas.catalogs.of(None), &place.key, topic, atlas.list);
+        let offers = offers(atlas.catalogs.of_year(None), &place.key, topic, atlas.list);
         self.card.reset();
         self.offer.present(at, &place.name, topic, levels[id.index()], offers);
     }

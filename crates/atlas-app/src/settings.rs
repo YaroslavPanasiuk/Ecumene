@@ -138,6 +138,8 @@ struct SavedGame {
     topics: Vec<String>,
     list: String,
     continents: Vec<String>,
+    /// Empty is none.
+    country: String,
     /// 0 is no limit.
     limit: u32,
     gray_out: bool,
@@ -159,7 +161,7 @@ impl SavedGame {
             topics: self.topics.iter().filter_map(|id| Topic::from_id(id)).collect(),
             list: CountryList::from_id(&self.list),
             continents: self.continents.iter().filter_map(|id| Continent::from_id(id)).collect(),
-            country: None,
+            country: Some(self.country.clone()).filter(|key| !key.is_empty()),
             limit: (self.limit > 0).then_some(self.limit),
             gray_out: self.gray_out,
             famous: self.famous,
@@ -181,6 +183,7 @@ impl SavedGame {
             ("topics", self.topics.to_variant()),
             ("list", self.list.to_variant()),
             ("continents", self.continents.to_variant()),
+            ("country", self.country.to_variant()),
             ("limit", self.limit.to_variant()),
             ("gray-out", self.gray_out.to_variant()),
             ("famous", self.famous.to_variant()),
@@ -193,7 +196,8 @@ impl SavedGame {
         fields.into_iter().map(|(name, value)| (name.into(), value)).collect()
     }
 
-    /// Nothing if anything is missing or of another kind.
+    /// Nothing if anything is missing or of another kind. Only the country, which older versions did not save,
+    /// may be missing.
     fn from_entry(entry: &Entry) -> Option<Self> {
         fn get<T: glib::variant::FromVariant>(entry: &Entry, name: &str) -> Option<T> {
             entry.get(name)?.get()
@@ -202,6 +206,7 @@ impl SavedGame {
             topics: get(entry, "topics")?,
             list: get(entry, "list")?,
             continents: get(entry, "continents")?,
+            country: entry.get("country").map_or_else(|| Some(String::new()), |v| v.get())?,
             limit: get(entry, "limit")?,
             gray_out: get(entry, "gray-out")?,
             famous: get(entry, "famous")?,
@@ -220,6 +225,7 @@ impl From<&Setup> for SavedGame {
             topics: setup.topics.iter().map(|t| t.id().into()).collect(),
             list: setup.list.id().into(),
             continents: setup.continents.iter().map(|c| c.id().into()).collect(),
+            country: setup.country.clone().unwrap_or_default(),
             limit: setup.limit.unwrap_or(0),
             gray_out: setup.gray_out,
             famous: setup.famous,
@@ -244,6 +250,7 @@ pub fn game(settings: &gio::Settings) -> Setup {
         topics: ids("game-topics"),
         list: settings.string("game-list").into(),
         continents: ids("game-continents"),
+        country: settings.string("game-country").into(),
         limit: settings.uint("game-limit"),
         gray_out: settings.boolean("game-gray-out"),
         famous: settings.boolean("game-famous"),
@@ -261,6 +268,7 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_strv("game-topics", saved.topics));
     warn(settings.set_string("game-list", &saved.list));
     warn(settings.set_strv("game-continents", saved.continents));
+    warn(settings.set_string("game-country", &saved.country));
     warn(settings.set_uint("game-limit", saved.limit));
     warn(settings.set_boolean("game-gray-out", saved.gray_out));
     warn(settings.set_boolean("game-famous", saved.famous));
@@ -446,6 +454,32 @@ mod tests {
         assert_eq!(known(&scores, &times, "flag:asia"), points(7, Some(60000)));
     }
 
+    fn about_a_country(key: &str) -> Setup {
+        let topics = vec![Topic::Subdivision];
+        Setup { topics, country: Some(key.into()), ..atlas_core::ready::Ready::World.setup() }
+    }
+
+    #[test]
+    fn a_game_about_a_country_survives_saving() {
+        let settings = in_memory();
+        let japan = about_a_country("JPN");
+        set_game(&settings, &japan);
+        assert_eq!(game(&settings), japan);
+        set_played(&settings, std::slice::from_ref(&japan));
+        assert_eq!(played(&settings), [japan]);
+        set_game(&settings, &atlas_core::ready::Ready::World.setup());
+        assert_eq!(game(&settings).country, None, "none is saved over it");
+    }
+
+    #[test]
+    fn games_from_before_have_no_country() {
+        let settings = in_memory();
+        let mut entry = SavedGame::from(&atlas_core::ready::Ready::World.setup()).entry();
+        entry.remove("country");
+        settings.set_value(PLAYED, &[entry].to_variant()).unwrap();
+        assert_eq!(played(&settings), [atlas_core::ready::Ready::World.setup()]);
+    }
+
     #[test]
     fn the_last_game_is_known_once_there_was_one() {
         let settings = open_in(Some(&gio::memory_settings_backend_new()));
@@ -566,6 +600,7 @@ mod tests {
             topics: ids(default("game-topics")),
             list: default("game-list"),
             continents: ids(default("game-continents")),
+            country: default("game-country"),
             limit: default("game-limit").parse().unwrap(),
             gray_out: default("game-gray-out").parse().unwrap(),
             famous: default("game-famous").parse().unwrap(),

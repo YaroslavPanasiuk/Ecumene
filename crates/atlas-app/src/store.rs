@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result, ensure};
 use atlas_core::format::decode;
@@ -11,11 +12,11 @@ use atlas_core::lists::CountryList;
 use atlas_core::model::{Conflict, ControlArea, Parts, Place, PlaceId, Shape, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
-use atlas_core::setup::{Catalog, Setup};
+use atlas_core::setup::{Catalog, Playable, Setup};
 use atlas_core::spatial::{Hit, SpatialIndex};
-use atlas_core::subdivisions::{self, OUTDATED, State};
-use atlas_core::unit_world::{frame_box, unit_world};
-use gtk::glib;
+use atlas_core::subdivisions::{self, Entry, Index as Subdivisions, OUTDATED, State};
+use atlas_core::unit_world::{asked_units, frame_box, unit_world};
+use gtk::{gio, glib};
 
 use crate::updater::{data_dir, load_best};
 
@@ -25,6 +26,11 @@ pub struct Catalogs {
     today: Catalog,
     old: Vec<(i32, Catalog)>,
     credits: Vec<String>,
+    /// The names of today's countries by key.
+    names: HashMap<String, String>,
+    /// Both empty while units are not counted.
+    countries: Vec<Playable>,
+    units: Catalog,
 }
 
 impl Catalogs {
@@ -37,7 +43,31 @@ impl Catalogs {
             Index::default()
         });
         let old = index.years.iter().map(|(year, states)| (*year, Catalog::of_year(*year, states)));
-        Self { today: Catalog::new(today), old: old.collect(), credits: index.credits }
+        let names = today.places.iter().map(|p| (p.key.clone(), p.name.clone())).collect();
+        Self {
+            today: Catalog::new(today),
+            old: old.collect(),
+            credits: index.credits,
+            names,
+            ..Self::default()
+        }
+    }
+
+    /// Adds the units of the countries that today's world names, so that games can ask about them.
+    pub fn with_units(mut self, countries: &[Playable]) -> Self {
+        let named = countries.iter().filter(|c| self.names.contains_key(&c.key));
+        self.countries = named.cloned().collect();
+        self.units = Catalog::of_units(&self.countries);
+        self
+    }
+
+    pub fn has_units(&self) -> bool {
+        !self.countries.is_empty()
+    }
+
+    /// The countries whose units can be asked, with their names.
+    pub fn playable(&self) -> Vec<(&Playable, &str)> {
+        self.countries.iter().map(|c| (c, &self.names[&c.key][..])).collect()
     }
 
     /// Authors of flags on old maps that ask for attribution.
@@ -45,9 +75,28 @@ impl Catalogs {
         &self.credits
     }
 
-    /// A year without a map means today.
-    pub fn of(&self, year: Option<i32>) -> &Catalog {
+    /// What the game is about. It is empty for units while they are not counted.
+    pub fn of(&self, setup: &Setup) -> &Catalog {
+        if setup.has_units() { &self.units } else { self.of_year(setup.year) }
+    }
+
+    /// What is not about units. A year without a map means today.
+    pub fn of_year(&self, year: Option<i32>) -> &Catalog {
         self.old.iter().find(|(y, _)| Some(*y) == year).map_or(&self.today, |(_, catalog)| catalog)
+    }
+
+    /// What the best score of a game is kept under. There is none for a game about units while these are not
+    /// counted, as every game about continents would have the same.
+    pub fn key(&self, setup: &Setup) -> Option<String> {
+        (!setup.has_units() || self.has_units()).then(|| self.of(setup).key(setup))
+    }
+
+    /// Whether two setups are the same game. Without keys, only equal ones are.
+    pub fn same_game(&self, a: &Setup, b: &Setup) -> bool {
+        match (self.key(a), self.key(b)) {
+            (Some(_), Some(_)) => self.of(a).same_game(a, b),
+            _ => a == b,
+        }
     }
 
     /// The years that have a map.
@@ -210,15 +259,53 @@ pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Res
     Ok(Atlas::of_today(world, projection, list))
 }
 
+/// Those whose units can be played.
+fn playable_entries(index: &Subdivisions) -> impl Iterator<Item = &Entry> {
+    let with_units =
+        index.entries.iter().filter(|e| matches!(e.state, State::Checked | State::Unchecked));
+    with_units.filter(|e| !OUTDATED.contains(&&e.place[..]))
+}
+
+/// Keeps only the keys, and lets each country go before the next one is unpacked.
+fn count_playable() -> Result<Vec<Playable>> {
+    let bytes = subdivisions()?;
+    let path = || bundled_path(SUBDIVISIONS).display().to_string();
+    let index = subdivisions::index(&bytes).with_context(path)?;
+    let count = |entry: &Entry| {
+        let units = subdivisions::decode(&bytes, &entry.place).with_context(path)?;
+        // The keys of the places of a world of units.
+        let units = asked_units(&entry.place, units).into_iter().map(|unit| unit.key).collect();
+        let is_checked = entry.state == State::Checked;
+        Ok(Playable { key: entry.place.clone(), is_checked, units })
+    };
+    playable_entries(&index).map(count).collect()
+}
+
+/// Counted once in the life of the app, on a worker. Nothing if the file cannot be read.
+pub async fn playable() -> Option<&'static [Playable]> {
+    static COUNTED: OnceLock<Option<Vec<Playable>>> = OnceLock::new();
+    // A second caller waits for the first one.
+    let count = || {
+        let counted = COUNTED.get_or_init(|| {
+            let counted = count_playable().inspect_err(|error| {
+                glib::g_warning!("ecumene", "cannot count subdivisions: {error:#}");
+            });
+            counted.ok()
+        });
+        counted.as_deref()
+    };
+    gio::spawn_blocking(count).await.unwrap_or_else(|_| {
+        glib::g_critical!("ecumene", "counting subdivisions failed unexpectedly");
+        None
+    })
+}
+
 /// A world of the units of these countries, or of all that can be played.
 pub fn load_units(projection: Projection, countries: Option<&[String]>) -> Result<Atlas> {
     let bytes = subdivisions()?;
     let path = || bundled_path(SUBDIVISIONS).display().to_string();
     let index = subdivisions::index(&bytes).with_context(path)?;
-    let entries = index.entries.iter();
-    let with_units = entries.filter(|e| matches!(e.state, State::Checked | State::Unchecked));
-    let playable: Vec<&str> =
-        with_units.map(|e| &e.place[..]).filter(|key| !OUTDATED.contains(key)).collect();
+    let playable: Vec<&str> = playable_entries(&index).map(|e| &e.place[..]).collect();
     let keys = match countries {
         Some(chosen) => chosen.iter().map(|key| &key[..]).collect(),
         None => playable.clone(),
@@ -324,6 +411,8 @@ pub fn same_in(hit: Hit, old: &World, new: &World) -> Option<Hit> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
     use atlas_core::continents::Continent;
     use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
@@ -434,7 +523,8 @@ mod tests {
         let catalogs = Catalogs::new(&tiny_world(), &encode(&[early, tiny_era()], &credits));
         assert_eq!(catalogs.credits(), credits);
         let count = |year| {
-            catalogs.of(year).available(&setup(CountryList::Everything, &[Topic::Location], year))
+            let setup = setup(CountryList::Everything, &[Topic::Location], year);
+            catalogs.of(&setup).available(&setup)
         };
         assert_eq!([Some(-500), Some(1914)].map(count), [1, 1], "one of two is in Europe");
         assert_eq!(catalogs.years(), [-500, 1914]);
@@ -448,7 +538,7 @@ mod tests {
         world.places[3].key = "KOS".into();
         world.places[3].status = Status::PartlyRecognised;
         let count = |atlas: &Atlas, list| {
-            atlas.catalogs.of(None).available(&Setup {
+            atlas.catalogs.of_year(None).available(&Setup {
                 topics: vec![Topic::Location],
                 list,
                 continents: vec![Continent::Europe],
@@ -510,6 +600,33 @@ mod tests {
         expected.sort_unstable();
         assert_eq!(keys, expected);
         assert!(!keys.contains(&"CAF") && !keys.contains(&"COG"));
+    }
+
+    #[test]
+    fn every_unit_is_counted() {
+        let countries = count_playable().unwrap();
+        assert_eq!(countries.len(), 173);
+        let slovenia = countries.iter().find(|c| c.key == "SVN").unwrap();
+        assert_eq!(slovenia.units.len(), 12);
+        let catalogs = Catalogs::new(&today().unwrap(), &[]);
+        assert!(!catalogs.has_units() && catalogs.playable().is_empty());
+        let world = Setup {
+            continents: Continent::ALL.to_vec(),
+            ..setup(CountryList::Iso, &[Topic::Subdivision], None)
+        };
+        assert_eq!(catalogs.of(&world).available(&world), 0, "not counted yet");
+        let catalogs = catalogs.with_units(&countries);
+        assert!(catalogs.has_units());
+        let named = catalogs.playable();
+        assert_eq!(named.len(), countries.len());
+        assert!(named.iter().any(|(c, name)| c.key == "JPN" && *name == "Japan"));
+
+        let atlas = load_units(Projection::EqualEarth, None).unwrap();
+        assert_eq!(catalogs.of(&world).available(&world), atlas.world.places.len());
+        let counted: HashSet<&str> =
+            countries.iter().flat_map(|c| &c.units).map(|key| &key[..]).collect();
+        let loaded: HashSet<&str> = atlas.world.places.iter().map(|p| &p.key[..]).collect();
+        assert_eq!(counted, loaded);
     }
 
     #[test]

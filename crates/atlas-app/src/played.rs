@@ -13,15 +13,14 @@ pub fn add(mut played: Vec<Setup>, setup: &Setup, catalogs: &Catalogs) -> Vec<Se
 }
 
 pub fn without(mut played: Vec<Setup>, setup: &Setup, catalogs: &Catalogs) -> Vec<Setup> {
-    let catalog = catalogs.of(setup.year);
-    played.retain(|other| !catalog.same_game(other, setup));
+    played.retain(|other| !catalogs.same_game(other, setup));
     played
 }
 
 /// The games that can be played now, except those that are always offered.
 pub fn shown(played: &[Setup], catalogs: &Catalogs, progress: &Progress) -> Vec<Setup> {
     let is_offered = |setup: &&Setup| {
-        !catalogs.of(setup.year).is_ready_made(setup) && is_playable(catalogs, setup, progress)
+        !catalogs.of(setup).is_ready_made(setup) && is_playable(catalogs, setup, progress)
     };
     played.iter().filter(is_offered).cloned().collect()
 }
@@ -29,7 +28,7 @@ pub fn shown(played: &[Setup], catalogs: &Catalogs, progress: &Progress) -> Vec<
 /// Whether a game has any questions now.
 fn is_playable(catalogs: &Catalogs, setup: &Setup, progress: &Progress) -> bool {
     let has_map = setup.year.is_none_or(|year| catalogs.years().contains(&year));
-    has_map && !catalogs.of(setup.year).asked(setup, progress).is_empty()
+    has_map && !catalogs.of(setup).asked(setup, progress).is_empty()
 }
 
 #[cfg(test)]
@@ -38,7 +37,7 @@ mod tests {
     use atlas_core::format::decode;
     use atlas_core::lists::CountryList;
     use atlas_core::ready::Ready;
-    use atlas_core::setup::{Pick, Topic};
+    use atlas_core::setup::{Pick, Playable, Topic};
 
     use super::*;
 
@@ -68,6 +67,48 @@ mod tests {
     fn ready_made_games_are_not_shown() {
         let played = [Ready::World.setup(), game(3), Ready::Mistakes.setup()];
         assert_eq!(shown(&played, &catalogs(), &Progress::default()), [game(3)]);
+    }
+
+    /// A game about units of one country, or of a continent if there is none.
+    fn units_of(country: Option<&str>, continent: Continent) -> Setup {
+        let topics = vec![Topic::Subdivision];
+        let continents = vec![continent];
+        Setup { topics, continents, country: country.map(Into::into), ..Ready::World.setup() }
+    }
+
+    fn counted() -> Catalogs {
+        let playable = |key: &str| Playable {
+            key: key.into(),
+            is_checked: true,
+            units: vec![format!("{key}-1"), format!("{key}-2")],
+        };
+        catalogs().with_units(&[playable("FRA"), playable("KEN")])
+    }
+
+    #[test]
+    fn games_about_units_wait_until_they_are_counted() {
+        let games =
+            [units_of(Some("FRA"), Continent::Europe), units_of(Some("XXX"), Continent::Asia)];
+        let progress = Progress::default();
+        assert_eq!(shown(&games, &catalogs(), &progress), []);
+        assert_eq!(shown(&games, &counted(), &progress), [games[0].clone()]);
+        let kept = add(games.to_vec(), &game(3), &counted());
+        assert!(kept.contains(&games[1]), "it stays in the set");
+    }
+
+    #[test]
+    fn uncounted_games_about_units_are_only_the_same_if_equal() {
+        let [europe, africa] = [Continent::Europe, Continent::Africa].map(|c| units_of(None, c));
+        let uncounted = catalogs();
+        let played = add(vec![europe.clone()], &africa, &uncounted);
+        assert_eq!(played, [africa.clone(), europe.clone()]);
+        assert_eq!(add(played.clone(), &africa, &uncounted), played, "not kept twice");
+        assert_eq!(without(played, &africa, &uncounted), std::slice::from_ref(&europe));
+        assert_eq!(uncounted.key(&europe), None, "no best score either");
+        let counted = counted();
+        assert_ne!(counted.key(&europe), counted.key(&africa));
+        let limited = Setup { limit: Some(100), ..europe.clone() };
+        assert_eq!(add(vec![europe], &limited, &counted), [limited]);
     }
 
     #[test]

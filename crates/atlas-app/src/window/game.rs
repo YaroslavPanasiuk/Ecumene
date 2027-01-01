@@ -36,7 +36,8 @@ use crate::store::{self, Atlas, Known};
 pub(super) struct Round {
     game: Game,
     setup: Setup,
-    key: String,
+    /// Nothing if no best score can be kept.
+    key: Option<String>,
     best_before: Score,
     clock: Clock,
     /// The time at the last right answer, in milliseconds.
@@ -201,7 +202,8 @@ impl Window {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let at = self.games.position(setup);
         let played = settings::played(&self.settings);
-        settings::set_played(&self.settings, &played::without(played, setup, &atlas.catalogs));
+        let played = played::without(played, setup, &self.catalogs(&atlas));
+        settings::set_played(&self.settings, &played);
         self.arrange();
         self.games.focus_entry(at.unwrap_or(0));
     }
@@ -238,7 +240,8 @@ impl Window {
             move |setup| this.start_game(setup)
         );
         let progress = self.notebook.progress().clone();
-        let catalogs = atlas.catalogs.clone();
+        self.count_units();
+        let catalogs = self.catalogs(&atlas);
         game_menu::present(&self.window, first, catalogs, &self.settings, progress, start);
     }
 
@@ -300,7 +303,8 @@ impl Window {
             }
             return;
         };
-        let played = played::add(settings::played(&self.settings), &setup, &atlas.catalogs);
+        let catalogs = self.catalogs(&atlas);
+        let played = played::add(settings::played(&self.settings), &setup, &catalogs);
         settings::set_played(&self.settings, &played);
         self.stop_reminding();
         let earlier = self.round.take().map(|round| round.before);
@@ -311,9 +315,10 @@ impl Window {
         if let Some((atlas, first)) = other {
             self.show(atlas, first);
         }
-        let catalog = atlas.catalogs.of(setup.year);
-        let key = catalog.key(&setup);
-        let best_before = settings::best(&self.settings, &key);
+        let catalog = catalogs.of(&setup);
+        let key = catalogs.key(&setup);
+        let best = key.as_ref().map(|key| settings::best(&self.settings, key));
+        let best_before = best.unwrap_or_default();
         let asked = catalog.effective(&setup);
         let view = view_box(&atlas.world, &asked.continents);
         let has_flags = catalog.questions(&setup).iter().any(|(_, topic)| *topic == Topic::Flag);
@@ -508,8 +513,8 @@ impl Window {
                 round.millis = round.clock.elapsed(now).as_millis() as u32;
                 let points = round.game.found() as u32;
                 let score = Score { points, millis: Some(round.millis) };
-                if round.setup.has_score() {
-                    settings::record(&self.settings, &round.key, score);
+                if let Some(key) = round.key.as_deref().filter(|_| round.setup.has_score()) {
+                    settings::record(&self.settings, key, score);
                 }
                 if verdict == Verdict::Won {
                     round.clock.pause(now);
@@ -1276,7 +1281,7 @@ mod tests {
             assert_eq!(w.round.borrow().as_ref().unwrap().game.total(), 1);
             judge(true);
         }
-        let key = w.round.borrow().as_ref().unwrap().key.clone();
+        let key = w.round.borrow().as_ref().unwrap().key.clone().unwrap();
         assert_eq!(settings::best(&w.settings, &key).points, 0, "there is no best score");
         w.start_game(mistakes);
         assert!(!w.is_asking(), "nothing is left, so the last result stays");
@@ -2406,7 +2411,7 @@ mod tests {
         w.games.entry(1).emit_by_name::<()>("activated", &[]);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().setup, europe());
-        let key = w.round.borrow().as_ref().unwrap().key.clone();
+        let key = w.round.borrow().as_ref().unwrap().key.clone().unwrap();
         settings::record(&w.settings, &key, Score { points: 7, millis: None });
         w.leave_game();
         assert_eq!(w.games.entries(), ["Location · Europe", "Flag · Europe · 3 lives"]);
@@ -2421,6 +2426,30 @@ mod tests {
         assert_eq!(w.games.entries(), ["Flag · Europe · 3 lives"]);
         assert!(w.games.entry(0).is_focus(), "the next one");
         assert_eq!(settings::best(&w.settings, &key).points, 7, "the best score stays");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn games_about_units_are_counted_in_learn() {
+        let s = Duration::from_secs;
+        let w = open_learn("Counted");
+        let topics = vec![Topic::Subdivision];
+        let country = Some("SVN".into());
+        let slovenia = Setup { topics, country, lives: Some(3), ..Ready::World.setup() };
+        settings::set_played(&w.settings, std::slice::from_ref(&slovenia));
+        w.show_layers();
+        assert!(wait(|| w.games.position(&slovenia) == Some(0), s(30)), "counted and shown");
+
+        // A later map has them too.
+        let shown = || w.atlas.borrow().as_ref().unwrap().clone();
+        let first = shown();
+        w.settings.set_string(settings::LIST, "un-members").unwrap();
+        assert!(wait(|| !Arc::ptr_eq(&first, &shown()), s(20)));
+        assert!(!shown().catalogs.has_units() && w.catalogs(&shown()).has_units());
+        assert_eq!(w.games.position(&slovenia), Some(0));
+        w.play(Choice::Remove(slovenia.clone()));
+        assert_eq!(w.games.position(&slovenia), None);
         w.window.destroy();
     }
 

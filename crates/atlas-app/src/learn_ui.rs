@@ -230,13 +230,16 @@ impl Games {
 
     /// Shows what there is to play, now that something was played or another world is there.
     pub fn update(&self, catalogs: &Catalogs, settings: &gio::Settings, progress: &Progress) {
-        let best = |setup: &Setup| settings::best(settings, &catalogs.of(setup.year).key(setup));
+        let best = |setup: &Setup| {
+            let key = catalogs.key(setup);
+            key.map_or_else(Score::default, |key| settings::best(settings, &key))
+        };
         for (ready, row) in &self.ready {
             if *ready != Ready::Mistakes {
                 row.set_best(best(&ready.setup()));
                 continue;
             }
-            let count = catalogs.of(None).asked(&ready.setup(), progress).len();
+            let count = catalogs.of(&ready.setup()).asked(&ready.setup(), progress).len();
             row.note.set_label(&match count {
                 1 => tr("1 question"),
                 _ => trf("{} questions", &[&count.to_string()]),
@@ -246,7 +249,7 @@ impl Games {
         }
         let shown = played::shown(&settings::played(settings), catalogs, progress);
         let entries = shown.into_iter().map(|setup| Entry {
-            text: describe(catalogs.of(setup.year), &setup),
+            text: describe(catalogs.of(&setup), &setup),
             best: best(&setup),
             setup,
         });

@@ -698,7 +698,7 @@ pub fn present(
         #[strong]
         settings,
         move || {
-            let catalog = catalogs.of(form.year());
+            let catalog = catalogs.of_year(form.year());
             form.tidy(&catalog.topics());
             let setup = form.setup();
             let best = setup.as_ref().map(|s| settings::best(&settings, &catalog.key(s)));

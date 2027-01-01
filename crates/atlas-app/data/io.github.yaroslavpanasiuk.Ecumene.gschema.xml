@@ -102,6 +102,10 @@
       <default>['africa', 'antarctica', 'asia', 'europe', 'north-america', 'oceania', 'south-america']</default>
       <summary>Continents chosen for the last game</summary>
     </key>
+    <key name="game-country" type="s">
+      <default>''</default>
+      <summary>The key of the country whose subdivisions the last game asked, or empty for those of the continents</summary>
+    </key>
     <key name="game-limit" type="u">
       <default>0</default>
       <summary>The most questions that the last game could have, or 0 for all</summary>
