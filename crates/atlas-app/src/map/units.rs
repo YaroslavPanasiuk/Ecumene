@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use adw::subclass::prelude::*;
+use adw::{prelude::*, subclass::prelude::*};
 use atlas_core::format::FormatError;
 use atlas_core::model::PlaceId;
 use atlas_core::project::Projection;
@@ -11,6 +11,7 @@ use atlas_core::subdivisions::{State, Units, decode, index};
 use gtk::{gio, glib};
 
 use super::MapView;
+use super::gl::UnitLines;
 use super::render::in_view;
 
 /// How large a country is on the screen when its units appear, in pixels.
@@ -101,12 +102,15 @@ pub fn is_shown(size: f32, scale: f32) -> bool {
     size * scale >= SHOWN_PX
 }
 
+/// A place, and its units with the lines between them if it has any.
+type Found = (PlaceId, Option<(Country, UnitLines)>);
+
 /// Slow enough to belong on a worker thread. Takes places with their keys.
 fn load(
     bytes: &[u8],
     places: &[(PlaceId, String)],
     projection: Projection,
-) -> Result<Vec<(PlaceId, Option<Country>)>, FormatError> {
+) -> Result<Vec<Found>, FormatError> {
     let index = index(bytes)?;
     let country = |key: &str| {
         let entry = index.entries.iter().find(|entry| entry.place == key)?;
@@ -117,7 +121,8 @@ fn load(
             .inspect_err(|error| glib::g_warning!("ecumene", "no subdivisions of {key}: {error}"))
             .ok()?
             .into_projection(projection);
-        Some(Country { units, state: entry.state.clone(), date: index.date.clone() })
+        let lines = UnitLines::borders(&units);
+        Some((Country { units, state: entry.state.clone(), date: index.date.clone() }, lines))
     };
     Ok(places.iter().map(|(id, key)| (*id, country(key))).collect())
 }
@@ -139,11 +144,40 @@ impl MapView {
         self.imp().units.borrow().get(id).filter(|_| is_shown).cloned()
     }
 
+    /// The countries that show their units now.
+    pub(super) fn countries_with_units(&self) -> Vec<(PlaceId, Arc<Country>)> {
+        let atlas = self.imp().atlas.borrow();
+        let Some(atlas) = atlas.as_ref().filter(|_| self.shows_units()) else { return vec![] };
+        let (camera, size) = (self.camera(), self.size());
+        let places = atlas.world.places.iter().filter(|p| in_view(&p.shape, &camera, size));
+        places.filter_map(|p| Some((p.id, self.country_units(p.id)?))).collect()
+    }
+
+    /// Keeps what was loaded, and draws it from now on.
+    fn add_units(&self, countries: Vec<Found>) {
+        let imp = self.imp();
+        imp.area.make_current();
+        let (mut units, mut renderer) = (imp.units.borrow_mut(), imp.renderer.borrow_mut());
+        for (id, found) in countries {
+            let (country, lines) = found.unzip();
+            let dropped = units.insert(id, country.map(Arc::new));
+            let Some(renderer) = renderer.as_mut() else { continue };
+            dropped.into_iter().for_each(|id| renderer.clear_units(id));
+            if let Some(Err(error)) = lines.map(|lines| renderer.set_units(id, lines)) {
+                glib::g_critical!("ecumene", "cannot prepare subdivisions: {error:#}");
+            }
+        }
+    }
+
     /// Forgets all units. What is still being loaded will be thrown away.
     pub(super) fn clear_units(&self) {
         let imp = self.imp();
         if !imp.units.borrow().is_empty() {
             imp.units.borrow_mut().clear();
+            imp.area.make_current();
+            if let Some(renderer) = imp.renderer.borrow_mut().as_mut() {
+                renderer.clear_all_units();
+            }
             imp.units_era.set(imp.units_era.get().wrapping_add(1));
         }
     }
@@ -189,11 +223,8 @@ impl MapView {
                 }
                 match found {
                     Ok((file, countries)) => {
-                        let mut units = imp.units.borrow_mut();
-                        units.file = Some(file);
-                        for (id, country) in countries {
-                            units.insert(id, country.map(Arc::new));
-                        }
+                        imp.units.borrow_mut().file = Some(file);
+                        map.add_units(countries);
                     }
                     Err(error) => {
                         // Several countries may have been asked for at once.
@@ -292,8 +323,8 @@ mod tests {
         let asked = ["UKR", "VAT", "XXX"].map(|key| key.to_string());
         let asked: Vec<_> = asked.into_iter().zip(0..).map(|(key, i)| (PlaceId(i), key)).collect();
         let found = load(&bytes, &asked, Projection::Mercator).unwrap();
-        let count = |i: usize| found[i].1.as_ref().map(|country| country.units.units.len());
+        let count = |i: usize| found[i].1.as_ref().map(|(country, _)| country.units.units.len());
         assert_eq!([count(0), count(1), count(2)], [Some(27), None, None]);
-        assert_eq!(found[0].1.as_ref().unwrap().date, "2026-12-01");
+        assert_eq!(found[0].1.as_ref().unwrap().0.date, "2026-12-01");
     }
 }

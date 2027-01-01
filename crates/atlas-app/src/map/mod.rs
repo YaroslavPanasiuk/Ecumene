@@ -310,6 +310,9 @@ impl MapView {
                     Ok(renderer) => {
                         map.imp().renderer.replace(Some(renderer));
                         map.prepare_levels(None);
+                        // Their lines have to be on this graphics card.
+                        map.clear_units();
+                        map.update_units();
                     }
                     Err(error) => glib::g_critical!("ecumene", "cannot draw the map: {error:#}"),
                 }
@@ -422,6 +425,7 @@ impl MapView {
         let plain = if look.is_some() { theme.faint_coast(land) } else { theme.coast(land) };
         let others = world.map_or(0, |w| w.plain.len());
         coasts.extend(std::iter::repeat_n(Some((coast_width, plain.alpha(1.0))), others));
+        let units: Vec<_> = self.countries_with_units().into_iter().map(|(id, _)| id).collect();
         let (selected, bright) = self.outlined();
         let bright = bright.and_then(|id| gl::find(world?, id));
         renderer.draw(&gl::Frame {
@@ -450,6 +454,8 @@ impl MapView {
                 slot => red(slot as u8).alpha(1.0),
             }),
             selected,
+            units: &units,
+            unit_border: theme.border.alpha(0.55),
             conflicts: layers.areas.conflicts && look.is_none(),
             disputes: layers.areas.disputes && look.is_none(),
             marks: &marks,

@@ -1,12 +1,14 @@
 //! Draws meshes with OpenGL. Shapes stay on the graphics card, so moving the map is nearly free.
 
+use std::collections::HashMap;
 use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
 use atlas_core::geography::{Feature, FeatureId, Form};
-use atlas_core::model::{Polygon, World};
+use atlas_core::model::{PlaceId, Polygon, World};
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
+use atlas_core::subdivisions::Units;
 use glow::HasContext;
 use gtk::gdk::RGBA;
 
@@ -135,6 +137,21 @@ pub struct Level {
     coasts: Mesh,
     borders: Mesh,
     islands: Mesh,
+}
+
+/// Lines of subdivisions at each level of detail.
+pub struct UnitLines([Mesh; 3]);
+
+impl UnitLines {
+    /// The lines between the units of a country, without its coasts and its borders with others. Slow enough to
+    /// belong on a worker thread.
+    pub fn borders(units: &Units) -> Self {
+        let shapes = units.units.iter().map(|unit| &unit.shape);
+        Self(std::array::from_fn(|lod| {
+            let [_, borders, _] = Mesh::edges(shapes.clone(), lod);
+            borders
+        }))
+    }
 }
 
 /// The features that `Level::lakes` has an item for, in order.
@@ -272,6 +289,8 @@ pub struct Renderer {
     levels: [Option<GpuLevel>; 3],
     /// Only while a game needs them.
     outlines: [Option<GpuMesh>; 3],
+    /// The lines between the units of countries, at each level of detail.
+    units: HashMap<PlaceId, [GpuMesh; 3]>,
 }
 
 pub struct Frame<'a> {
@@ -303,6 +322,9 @@ pub struct Frame<'a> {
     /// For towns: the reds again, then the government's and the contested colour.
     pub dots: &'a [RGBA],
     pub selected: Option<Hit>,
+    /// The countries that show their units.
+    pub units: &'a [PlaceId],
+    pub unit_border: RGBA,
     pub conflicts: bool,
     pub disputes: bool,
     /// By place number, the colours of places that do not have their usual one. Empty if all do.
@@ -349,6 +371,7 @@ impl Renderer {
             dots: None,
             levels: [None, None, None],
             outlines: [None, None, None],
+            units: HashMap::new(),
         })
     }
 
@@ -359,6 +382,7 @@ impl Renderer {
             self.clear_outlines(lod);
         }
         self.clear_dots();
+        self.clear_all_units();
         let globe = Mesh::build(std::iter::once((&globe(projection), 0)), 0);
         let old = std::mem::replace(&mut self.globe, upload(&self.gl, globe)?);
         self.delete(old);
@@ -390,6 +414,26 @@ impl Renderer {
 
     pub fn clear_outlines(&mut self, lod: usize) {
         if let Some(mesh) = self.outlines[lod].take() {
+            self.delete(mesh);
+        }
+    }
+
+    pub fn set_units(&mut self, id: PlaceId, lines: UnitLines) -> Result<()> {
+        self.clear_units(id);
+        let [a, b, c] = lines.0;
+        let gl = &self.gl;
+        self.units.insert(id, [upload(gl, a)?, upload(gl, b)?, upload(gl, c)?]);
+        Ok(())
+    }
+
+    pub fn clear_units(&mut self, id: PlaceId) {
+        for mesh in self.units.remove(&id).into_iter().flatten() {
+            self.delete(mesh);
+        }
+    }
+
+    pub fn clear_all_units(&mut self) {
+        for mesh in std::mem::take(&mut self.units).into_values().flatten() {
             self.delete(mesh);
         }
     }
@@ -448,6 +492,7 @@ impl Renderer {
             self.clear_outlines(lod);
         }
         self.clear_dots();
+        self.clear_all_units();
         let globe = GpuMesh { items: vec![], ..self.globe };
         for buffer in globe.buffers {
             unsafe { self.gl.delete_buffer(buffer) };
@@ -510,6 +555,9 @@ impl Renderer {
                 self.outline(&level.rivers, f, f.accent, 5.0, Some(i));
             }
             self.waters(level, f);
+            for lines in f.units.iter().filter_map(|id| self.units.get(id)) {
+                self.outline(&lines[wanted], f, f.unit_border, 0.8, None);
+            }
             if f.conflicts {
                 if f.disputes {
                     self.disputes_beside_conflicts(level, f);
@@ -1008,7 +1056,9 @@ fn gl_function(name: &str) -> *const std::ffi::c_void {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
+    use crate::map::mesh::BREAK;
+    use atlas_core::fixtures::{playable_world, shape, tiny_era, tiny_world};
+    use atlas_core::subdivisions::Unit;
 
     #[test]
     fn contested_land_and_old_sources_are_drawn_differently() {
@@ -1093,5 +1143,35 @@ mod tests {
         let inks = [open, done, done, open];
         let runs = by_size(items.iter().zip(inks).collect());
         assert_eq!(runs, [(done, vec![3..9]), (open, vec![9..12, 0..3])]);
+    }
+
+    #[test]
+    fn only_lines_between_units_are_drawn() {
+        let square = |x: f32| {
+            shape(vec![Polygon {
+                rings: vec![vec![[x, 0.0], [x + 1.0, 0.0], [x + 1.0, 1.0], [x, 1.0]]],
+            }])
+        };
+        let unit = |x: f32| Unit {
+            key: format!("AA-{x}"),
+            name: "Unit".into(),
+            local_name: None,
+            kind: "province".into(),
+            qid: String::new(),
+            capital: None,
+            capital_at: None,
+            population: None,
+            area_km2: None,
+            neighbours: vec![],
+            shape: square(x),
+            color: 0,
+        };
+        let lines = UnitLines::borders(&Units { units: vec![unit(0.0), unit(1.0)], quiz: vec![] });
+        for mesh in &lines.0 {
+            let mut points: Vec<_> = mesh.outline.iter().filter(|p| p[0] < BREAK).collect();
+            points.sort_by(|a, b| a[1].total_cmp(&b[1]));
+            assert_eq!(points, [&[1.0, 0.0], &[1.0, 1.0]], "the line between them, once");
+            assert_eq!(mesh.items.len(), 2);
+        }
     }
 }
