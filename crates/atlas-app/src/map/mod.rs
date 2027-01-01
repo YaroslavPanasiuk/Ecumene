@@ -43,6 +43,8 @@ pub struct Look {
     pub group: Option<Group>,
     /// The features that a click may mean, in order.
     pub targets: Vec<FeatureId>,
+    /// What was just found and has no questions left, though it still shines.
+    pub finished: Option<Thing>,
     /// Whether places can still be clicked, so that the one under the pointer is outlined.
     pub playing: bool,
 }
@@ -54,6 +56,12 @@ impl Look {
             Thing::Feature(id) => self.features.get(id.index()),
         };
         mark.copied().unwrap_or(Mark::Outside)
+    }
+
+    /// Whether a click on something means anything.
+    pub fn is_open(&self, thing: Thing) -> bool {
+        let is_open = matches!(self.mark(thing), Mark::Open | Mark::Right);
+        self.playing && is_open && self.finished != Some(thing)
     }
 
     /// Whether a feature is on the map. Lakes and rivers help to find the way, but the others would cover
@@ -680,6 +688,12 @@ impl MapView {
         self.imp().activated.get()
     }
 
+    /// How something looks in a game.
+    #[cfg(test)]
+    pub fn mark(&self, thing: Thing) -> Mark {
+        self.imp().look.borrow().as_ref().map_or(Mark::Outside, |look| look.mark(thing))
+    }
+
     /// Shows the map as a game does, or as usual again.
     pub fn set_look(&self, look: Option<Look>) {
         self.select(None);
@@ -874,6 +888,17 @@ mod tests {
     const PEAK: u16 = 3;
     const SEA: u16 = 4;
     const RANGE: u16 = 7;
+
+    #[test]
+    fn what_is_finished_cannot_be_clicked_while_it_shines() {
+        let place = |id| Thing::Place(PlaceId(id));
+        let marks = vec![Mark::Right, Mark::Open, Mark::Found];
+        let look = Look { marks, playing: true, ..Look::default() };
+        assert!(look.is_open(place(0)) && look.is_open(place(1)) && !look.is_open(place(2)));
+        let look = Look { finished: Some(place(0)), ..look };
+        assert!(!look.is_open(place(0)) && look.is_open(place(1)));
+        assert!(!Look { playing: false, ..look }.is_open(place(1)));
+    }
 
     #[test]
     fn lakes_and_rivers_are_shown_all_the_time_and_others_while_they_are_asked() {

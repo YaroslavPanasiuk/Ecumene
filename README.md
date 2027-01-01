@@ -113,7 +113,8 @@ The code is under GPL-3.0-or-later. The data comes from:
   [list of current heads of state and government](https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government),
   CC BY-SA 4.0
 - borders of earlier years: adapted from [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria),
-  CC BY 4.0. They were corrected, simplified and extended to today's coasts.
+  CC BY 4.0. They were corrected, simplified, extended to today's coasts, and replaced by today's borders where those
+  are the same.
 - descriptions of states: adapted from Wikipedia, CC BY-SA 4.0. They are the first two sentences of each article,
   some of them changed; the app links to the article. The changed texts are under the same licence.
 - areas of control: adapted from these Wikipedia modules, CC BY-SA 4.0. The adapted areas in the world file

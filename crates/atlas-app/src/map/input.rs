@@ -291,8 +291,7 @@ impl MapView {
     fn update_aim(&self) {
         let open = |thing: &Thing| {
             let look = self.imp().look.borrow();
-            let is_open = |mark| matches!(mark, Mark::Open | Mark::Right);
-            look.as_ref().is_some_and(|look| look.playing && is_open(look.mark(*thing)))
+            look.as_ref().is_some_and(|look| look.is_open(*thing))
         };
         let aimed = self.pointer().and_then(|at| self.click_at(at).on).filter(open);
         self.set_cursor_from_name(aimed.map(|_| "pointer"));

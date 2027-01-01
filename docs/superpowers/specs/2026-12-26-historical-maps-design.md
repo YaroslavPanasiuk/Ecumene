@@ -65,6 +65,7 @@ What a look at the source showed, and what follows:
 | Groups in brackets, such as "(British Empire)", lie over their members | Leave out groups. Use them only to find rulers |
 | Only some colonies name their ruler: "British Africa" does, "German Africa" and "Belgian Congo" do not | Complete the rulers by hand |
 | Coastlines are rough and miss today's by a little | Cut states at today's coast and give narrow strips left on the coast to the state beside them **(call)** |
+| Borders are rough too, and miss today's by up to 15 km where they never changed | Where a border of a state is that close to one of today, draw today's instead. Land narrower than about 17 km between the two goes to the state beside it (added on 2027-01-01) |
 | Mexico is missing in 1914, New Zealand in 1914 and 1938, and many small islands | Fill by hand, with an outline from another year of the source or a place's outline of today **(call)** |
 | Some links lead elsewhere: "British Africa" goes to "Scramble for Africa" | Correct by hand |
 | One state is many records, each for a few years | Its dates run from its first to its last record **(call)** |
@@ -94,7 +95,7 @@ Sources: Cliopatria over historical-basemaps, which has only fixed years and wro
 ## Constraints
 
 - `world.ecu`, its format and the monthly job do not change.
-- The new file is installed next to `world.ecu`, is under 5 MB, and is not read while today's map is shown.
+- The new file is installed next to `world.ecu`, is under 7 MB, and is not read while today's map is shown.
   **(call)**
 - An old map appears within a second and pans at 60 frames per second. **(call)**
 - `atlas-core` stays free of GTK. All interface text goes through `tr` or `trf`.

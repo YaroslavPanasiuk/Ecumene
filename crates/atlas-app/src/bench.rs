@@ -135,6 +135,7 @@ fn everything(group: Group) -> Look {
         features: all,
         group: Some(group),
         targets: (0..5000).map(FeatureId).collect(),
+        finished: None,
         playing: true,
     }
 }
