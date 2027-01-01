@@ -27,7 +27,8 @@ pub fn shown(played: &[Setup], catalogs: &Catalogs, progress: &Progress) -> Vec<
 
 /// Whether a game has any questions now.
 fn is_playable(catalogs: &Catalogs, setup: &Setup, progress: &Progress) -> bool {
-    let has_map = setup.year.is_none_or(|year| catalogs.years().contains(&year));
+    let has_year = setup.year.is_none_or(|year| catalogs.years().contains(&year));
+    let has_map = setup.has_units() || has_year;
     has_map && !catalogs.of(setup).asked(setup, progress).is_empty()
 }
 
@@ -92,6 +93,9 @@ mod tests {
         let progress = Progress::default();
         assert_eq!(shown(&games, &catalogs(), &progress), []);
         assert_eq!(shown(&games, &counted(), &progress), [games[0].clone()]);
+        let stale = Setup { year: Some(1914), ..games[0].clone() };
+        let found = shown(std::slice::from_ref(&stale), &counted(), &progress);
+        assert_eq!(found, [stale], "it needs no old map");
         let kept = add(games.to_vec(), &game(3), &counted());
         assert!(kept.contains(&games[1]), "it stays in the set");
     }

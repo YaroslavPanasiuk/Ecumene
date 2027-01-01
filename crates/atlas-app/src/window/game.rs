@@ -247,7 +247,22 @@ impl Window {
         self.choose_game_from(&played.unwrap_or_else(|| settings::game(&self.settings)));
     }
 
+    /// The menu about subdivisions needs them to be counted, and appears once they are.
     fn choose_game_from(self: &Rc<Self>, first: &Setup) {
+        if !first.has_units() || self.counted.get().is_some() {
+            return self.show_menu(first);
+        }
+        let (counted, first) = (self.counted_units(), first.clone());
+        glib::spawn_future_local(async move {
+            // Another click may have opened it meanwhile.
+            if let Some(this) = counted.await.filter(|this| this.window.visible_dialog().is_none())
+            {
+                this.show_menu(&first);
+            }
+        });
+    }
+
+    fn show_menu(self: &Rc<Self>, first: &Setup) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let start = glib::clone!(
             #[weak(rename_to = this)]
@@ -255,9 +270,9 @@ impl Window {
             move |setup| this.start_game(setup)
         );
         let progress = self.notebook.progress().clone();
-        self.count_units();
-        let catalogs = self.catalogs(&atlas);
-        game_menu::present(&self.window, first, catalogs, &self.settings, progress, start);
+        let (catalogs, counted) = (self.catalogs(&atlas), self.counted_units());
+        let counted = async move { Some(counted.await?.catalogs(&atlas)) };
+        game_menu::present(&self.window, first, catalogs, counted, &self.settings, progress, start);
     }
 
     /// Starts a game, first loading the world of its year, with its list of countries or of its units, unless that
@@ -770,6 +785,8 @@ mod tests {
     use atlas_core::spatial::Hit;
 
     use super::*;
+
+    mod menu;
 
     #[test]
     fn a_game_that_was_left_or_replaced_does_not_start() {

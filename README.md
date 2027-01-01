@@ -15,7 +15,9 @@ offline, and refreshes its data once a month.
 - Play a game: under Learn, start a usual one with a click, or practise your mistakes. Under Custom Game there,
   choose everything yourself: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
   deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Set a time limit
+  the fifteen earlier years, in ten of them also by capital, and for 1815, 1914 and 1938 by flag. Or choose
+  Subdivisions there and find the states, provinces and the like of one country, of continents or of the world; it
+  says how many of the countries are not fully checked. Set a time limit
   for each question and a number of lives if you like, or unlimited ones. After a mistake the answer is shown for
   five seconds, and for flags also the flag of the place that you clicked; click the map or press Space to go on
   sooner. Every combination has its own best score and best time. Sounds can be turned off in the menu.

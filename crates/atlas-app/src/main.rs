@@ -1,6 +1,7 @@
 mod about;
 mod bench;
 mod choice;
+mod country_row;
 mod game_menu;
 mod game_ui;
 mod hover;

@@ -104,6 +104,8 @@ pub struct Window {
     counting: Cell<bool>,
     /// The countries with units, once they are counted.
     counted: Cell<Option<&'static [Playable]>>,
+    /// What games can ask, with the map that it was made for.
+    catalogs: RefCell<Option<(std::sync::Weak<Atlas>, Rc<Catalogs>)>>,
 }
 
 /// How long a year has to stay chosen before its map is loaded.
@@ -327,6 +329,7 @@ impl Window {
             reload_waits: Default::default(),
             counting: Default::default(),
             counted: Default::default(),
+            catalogs: Default::default(),
         }
     }
 
@@ -595,7 +598,7 @@ impl Window {
         self.enable(&["history"], has_tools && self.history.is_sensitive());
         self.games_button.set_visible(is_learning && !self.side.is_open());
         self.games.close.set_visible(self.side.is_narrow());
-        if let Some(atlas) = self.atlas.borrow().as_deref().filter(|_| is_learning) {
+        if let Some(atlas) = self.atlas.borrow().as_ref().filter(|_| is_learning) {
             if settings::played(&self.settings).iter().any(Setup::has_units) {
                 self.count_units();
             }
@@ -606,27 +609,41 @@ impl Window {
     }
 
     /// What games can ask, with the units once they are counted.
-    fn catalogs(&self, atlas: &Atlas) -> Catalogs {
+    fn catalogs(&self, atlas: &Arc<Atlas>) -> Rc<Catalogs> {
+        let map = Arc::downgrade(atlas);
+        let mut kept = self.catalogs.borrow_mut();
+        if let Some((_, catalogs)) = kept.as_ref().filter(|(of, _)| of.ptr_eq(&map)) {
+            return catalogs.clone();
+        }
         let catalogs = atlas.catalogs.clone();
-        match self.counted.get() {
+        let catalogs = Rc::new(match self.counted.get() {
             Some(countries) => catalogs.with_units(countries),
             None => catalogs,
-        }
+        });
+        *kept = Some((map, catalogs.clone()));
+        catalogs
     }
 
     /// Counts the units, unless that was asked before, and then shows the games about them.
     fn count_units(&self) {
-        if self.counting.replace(true) {
-            return;
+        if !self.counting.replace(true) {
+            glib::spawn_future_local(self.counted_units());
         }
+    }
+
+    /// Waits until the units are counted or cannot be. Nothing if the window is gone by then.
+    fn counted_units(&self) -> impl Future<Output = Option<Rc<Self>>> + use<> {
         let this = self.me.clone();
-        glib::spawn_future_local(async move {
-            let Some(countries) = store::playable().await else { return };
-            if let Some(this) = this.upgrade() {
-                this.counted.set(Some(countries));
+        async move {
+            let countries = store::playable().await;
+            let this = this.upgrade()?;
+            if countries.is_some() && this.counted.get().is_none() {
+                this.counted.set(countries);
+                this.catalogs.take();
                 this.arrange();
             }
-        });
+            Some(this)
+        }
     }
 
     /// Finds room for the side, and tells the map what lies over it, so that the world stays clear of that.

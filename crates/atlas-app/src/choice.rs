@@ -27,14 +27,22 @@ const NOTE_WIDTH: i32 = 48;
 /// What is chosen wraps in the closed row if it has more letters, to leave room for the title.
 const CLOSED_WIDTH: i32 = 18;
 
-/// A row to choose one of these. If any has a note, the row also shows that of the one that is chosen.
-pub fn combo(title: String, choices: Vec<Choice>) -> adw::ComboRow {
+/// A row to choose one of these. Only the open list shows their notes. What is chosen wraps in the closed row if it
+/// has more than `width` letters. A third line would be cut off there.
+pub fn plain_combo(title: String, choices: Vec<Choice>, width: i32) -> adw::ComboRow {
     let names: Vec<&str> = choices.iter().map(|choice| choice.name.as_str()).collect();
+    let names = gtk::StringList::new(&names);
     let row = adw::ComboRow::builder().title(title).use_markup(false).build();
     // The standard ones cut texts off after 20 letters.
-    row.set_factory(Some(&closed()));
-    row.set_list_factory(Some(&open(&row, choices.clone())));
-    row.set_model(Some(&gtk::StringList::new(&names)));
+    row.set_factory(Some(&closed(width)));
+    row.set_list_factory(Some(&open(&row, choices)));
+    row.set_model(Some(&names));
+    row
+}
+
+/// The same, but if any has a note, the row also shows that of the one that is chosen.
+pub fn combo(title: String, choices: Vec<Choice>) -> adw::ComboRow {
+    let row = plain_combo(title, choices.clone(), CLOSED_WIDTH);
     if choices.iter().any(|choice| !choice.note.is_empty()) {
         row.bind_property("selected", &row, "subtitle")
             .transform_to(move |_, chosen: u32| {
@@ -87,8 +95,14 @@ fn name_of(item: &gtk::ListItem) -> glib::GString {
     item.item().and_downcast::<gtk::StringObject>().map(|name| name.string()).unwrap_or_default()
 }
 
+/// Where a line of the open list is among all choices, of which a search leaves only some.
+fn position_of(item: &gtk::ListItem, row: &adw::ComboRow) -> Option<u32> {
+    let (item, all) = (item.item()?, row.model()?);
+    (0..all.n_items()).find(|at| all.item(*at).as_ref() == Some(&item))
+}
+
 /// Shows what is chosen, at the end of the row.
-fn closed() -> gtk::SignalListItemFactory {
+fn closed(max_width: i32) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
@@ -97,12 +111,12 @@ fn closed() -> gtk::SignalListItemFactory {
         name.set_justify(gtk::Justification::Right);
         item.set_child(Some(&name));
     });
-    factory.connect_bind(|_, item| {
+    factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         if let Some(name) = item.child().and_downcast::<gtk::Label>() {
             let text = name_of(item);
             // A little more, as some letters are wider than others.
-            let width = (text.chars().count() as i32 + 2).min(CLOSED_WIDTH);
+            let width = (text.chars().count() as i32 + 2).min(max_width);
             name.set_width_chars(width);
             name.set_max_width_chars(width);
             name.set_label(&text);
@@ -123,7 +137,7 @@ fn open(row: &adw::ComboRow, choices: Vec<Choice>) -> gtk::SignalListItemFactory
         move |_, item| {
             let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
             let Some(row) = row.upgrade() else { return };
-            let position = item.position();
+            let Some(position) = position_of(item, &row) else { return };
             let texts = gtk::Box::builder()
                 .orientation(gtk::Orientation::Vertical)
                 .hexpand(true)

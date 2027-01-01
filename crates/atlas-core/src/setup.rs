@@ -298,6 +298,7 @@ impl Catalog {
             if setup.country.is_some() {
                 setup.continents = Continent::ALL.to_vec();
             }
+            setup.continents.retain(|c| Continent::offered(true).contains(c));
         } else {
             setup.country = None;
         }
@@ -729,6 +730,10 @@ mod tests {
             };
             assert_eq!(catalog.effective(&stale), about_units(None, &[Europe]));
             assert!(catalog.same_game(&stale, &about_units(None, &[Europe])));
+            let places = |setup| catalog.effective(&setup).continents;
+            assert_eq!(places(about_units(None, &[Antarctica])), [], "nothing is there");
+            assert_eq!(places(about_units(None, &Continent::ALL)), Continent::offered(true));
+            assert_eq!(places(about_units(Some("KEN"), &[])), Continent::offered(true));
             assert_eq!(catalog.available(&setup(&[Location], &Continent::ALL)), 0, "only units");
         }
         let countries = Catalog::new(&world());

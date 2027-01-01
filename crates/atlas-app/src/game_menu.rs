@@ -1,6 +1,6 @@
 //! The menu that sets up a game.
 
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -14,6 +14,7 @@ use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
 use crate::choice::{self, Choice};
+use crate::country_row::{CountryRow, checked_text};
 use crate::game_ui::score_text;
 use crate::i18n::{tr, trf};
 use crate::layers_ui::{list_name, map_choices};
@@ -121,6 +122,14 @@ const CUSTOM_LIVES_ROW: u32 = UNLIMITED_ROW + 1;
 /// Of the dialog, in pixels.
 const WIDTH: i32 = 460;
 
+/// What a game can be about, by the names of the toggles.
+const COUNTRIES: &str = "countries";
+const SUBDIVISIONS: &str = "subdivisions";
+
+/// A game that would ask about more subdivisions than `MANY` is offered with only `FEW`.
+const MANY: usize = 200;
+const FEW: u32 = 50;
+
 /// The row for a number that is typed, after those for no number and for each choice.
 const fn custom_row(choices: &[u32]) -> u32 {
     choices.len() as u32 + 1
@@ -170,6 +179,8 @@ fn parse_number(text: &str, max: u32) -> Option<u32> {
 /// The choices that matter, which are the ones to show.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Parts {
+    /// Set for subdivisions, which have no old maps and no topics. A single country can be chosen.
+    units: bool,
     /// What counts as a country.
     list: bool,
     nature: bool,
@@ -183,14 +194,18 @@ struct Parts {
 
 /// `ticked` may have topics that are hidden. `on_map` are those that the map has questions about.
 fn visible(year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
+    if ticked.contains(&Topic::Subdivision) {
+        return Parts { units: true, continents: true, ..Parts::default() };
+    }
     let Some(year) = year else {
         return Parts {
-            list: ticked.iter().any(|t| t.group().is_none()),
+            list: ticked.iter().any(|t| Topic::COUNTRIES.contains(t)),
             nature: true,
             which_ones: ticked.iter().any(|t| t.group().is_some()),
             continents: true,
             flag: true,
             capital: true,
+            ..Parts::default()
         };
     };
     Parts {
@@ -214,10 +229,11 @@ fn summary(
         Ok(setup) => setup,
         Err(text) => return missing(text),
     };
-    if catalog.effective(setup).topics.is_empty() {
+    let asked = catalog.effective(setup);
+    if asked.topics.is_empty() {
         return missing(tr("Choose what to guess"));
     }
-    if setup.has_continents() && setup.continents.is_empty() {
+    if asked.continents.is_empty() {
         return missing(tr("Choose where to play"));
     }
     let available = catalog.asked(setup, progress).len();
@@ -236,6 +252,11 @@ fn summary(
         text = format!("{text} · {}", trf("Best: {}", &[&score_text(best)]));
     }
     (text, true)
+}
+
+/// Whether all of many questions would be asked, which the player may not expect.
+fn asks_many(catalog: &Catalog, setup: &Setup, progress: &Progress) -> bool {
+    setup.has_units() && setup.limit.is_none() && catalog.asked(setup, progress).len() > MANY
 }
 
 fn choice(label: String, active: bool) -> gtk::ToggleButton {
@@ -276,13 +297,17 @@ fn on<T: Copy>(choices: &[(T, gtk::ToggleButton)]) -> Vec<T> {
 
 /// The widgets that hold the choices. Those that are hidden keep theirs.
 struct Form {
+    /// Countries and nature, or subdivisions once these are counted.
+    kind: adw::ToggleGroup,
     /// The first row is today, then come the years.
     map: adw::ComboRow,
+    map_frame: gtk::ListBox,
     years: Vec<i32>,
     /// Says "Countries" or "States".
     countries: gtk::Label,
     /// Whether the player ticked "Location", while a map that has nothing else to ask keeps it ticked.
     own_location: Cell<Option<bool>>,
+    topics_section: gtk::Box,
     nature_section: gtk::Box,
     places_section: gtk::Box,
     topics: [(Topic, gtk::ToggleButton); 3],
@@ -294,6 +319,17 @@ struct Form {
     list_frame: gtk::ListBox,
     world: gtk::ToggleButton,
     continents: [(Continent, gtk::ToggleButton); 7],
+    /// Asks about the subdivisions of one country instead.
+    one: gtk::ToggleButton,
+    /// What the player ticked of the continents, while one country takes their place.
+    own_continents: RefCell<Option<Vec<Continent>>>,
+    /// Set while choices of places follow each other, so that only the first reports the change.
+    following: Cell<bool>,
+    /// There once the units are counted.
+    country: OnceCell<CountryRow>,
+    country_frame: gtk::ListBox,
+    /// How many of the chosen countries are not fully checked.
+    checked: gtk::Label,
     pick: adw::ComboRow,
     /// Holds the rules, which are those of most games unless its subtitle says otherwise.
     rules: adw::ExpanderRow,
@@ -308,8 +344,9 @@ struct Form {
 }
 
 impl Form {
-    /// `years` have a map.
-    fn new(last: &Setup, years: Vec<i32>) -> Self {
+    /// The country is still to be offered.
+    fn new(last: &Setup, catalogs: &Catalogs) -> Self {
+        let years = catalogs.years();
         let noted = |title: String, choices: Vec<Choice>, selected: u32| {
             let row = choice::combo(title, choices);
             row.set_selected(selected);
@@ -360,29 +397,73 @@ impl Form {
             &heading(tr("Nature")),
             &[choices(nature.iter().map(|(_, b)| b)).upcast_ref(), which_frame.upcast_ref()],
         );
+        let has_units = last.has_units() && catalogs.has_units();
+        let kind = adw::ToggleGroup::new();
+        // Translators: what is chosen with "Countries and Nature" and "Subdivisions".
+        let label = tr("What to Play");
+        let labelled: &gtk::Widget = kind.upcast_ref();
+        labelled.update_property(&[gtk::accessible::Property::Label(&label)]);
+        // Translators: games about countries, flags, capitals, seas, mountains and so on.
+        let countries = tr("Countries and Nature");
+        let subdivisions = topic_name(Topic::Subdivision);
+        for (id, name) in [(COUNTRIES, countries), (SUBDIVISIONS, subdivisions)] {
+            kind.add(adw::Toggle::builder().name(id).label(name).build());
+        }
+        kind.set_active_name(Some(if has_units { SUBDIVISIONS } else { COUNTRIES }));
+        let is_one = has_units && last.country.is_some();
+        let has = |c: &Continent| !is_one && last.continents.contains(c);
         // Translators: all continents.
-        let world = choice(tr("World"), Continent::ALL.iter().all(|c| last.continents.contains(c)));
-        let continents =
-            Continent::ALL.map(|c| (c, choice(continent_name(c), last.continents.contains(&c))));
-        let places = choices(std::iter::once(&world).chain(continents.iter().map(|(_, b)| b)));
+        let world = choice(tr("World"), Continent::offered(has_units).iter().all(has));
+        let continents = Continent::ALL.map(|c| (c, choice(continent_name(c), has(&c))));
+        // Translators: a game about the subdivisions of a country that is chosen next, and not of continents.
+        let one = choice(tr("One Country"), is_one);
+        let buttons = continents.iter().map(|(_, button)| button);
+        let places = choices(std::iter::once(&world).chain(buttons).chain([&one]));
+        let country_frame = rows(&[]);
+        country_frame.set_visible(false);
+        let checked = gtk::Label::builder()
+            .xalign(0.0)
+            .wrap(true)
+            .visible(false)
+            .css_classes(["caption", "dimmed"])
+            .build();
         // Translators: heading for the choice of continents.
-        let places_section = section(&heading(tr("Where")), &[places.upcast_ref()]);
+        let places_section = section(
+            &heading(tr("Where")),
+            &[places.upcast_ref(), country_frame.upcast_ref(), checked.upcast_ref()],
+        );
+        let countries = heading(tr("Countries"));
+        let list_frame = rows(&[list.upcast_ref()]);
+        let topics_section = section(
+            &countries,
+            &[choices(topics.iter().map(|(_, b)| b)).upcast_ref(), list_frame.upcast_ref()],
+        );
         let row = years.iter().position(|y| Some(*y) == last.year).map_or(0, |i| i + 1);
+        let map = noted(tr("Map"), map_choices(&years), row as u32);
         Self {
-            map: noted(tr("Map"), map_choices(&years), row as u32),
+            kind,
+            map_frame: rows(&[map.upcast_ref()]),
+            map,
             years,
-            countries: heading(tr("Countries")),
+            countries,
             own_location: Cell::new(None),
+            topics_section,
             nature_section,
             places_section,
             topics,
             nature,
             which_frame,
             which,
-            list_frame: rows(&[list.upcast_ref()]),
+            list_frame,
             list,
             world,
             continents,
+            one,
+            own_continents: RefCell::new(is_one.then(|| last.continents.clone())),
+            following: Cell::new(false),
+            country: OnceCell::new(),
+            country_frame,
+            checked,
             // Translators: heading for the number of questions, the time, the lives and so on of a game.
             rules: adw::ExpanderRow::builder().title(tr("Rules")).build(),
             pick: combo(
@@ -433,19 +514,37 @@ impl Form {
         ];
         folded.into_iter().for_each(|row| self.rules.add_row(row));
         let game = rows(&[self.pick.upcast_ref(), self.rules.upcast_ref()]);
+        page.append(&self.kind);
         if !self.years.is_empty() {
-            page.append(&rows(&[self.map.upcast_ref()]));
+            page.append(&self.map_frame);
         }
-        let topics = choices(self.topics.iter().map(|(_, b)| b));
-        page.append(&section(
-            &self.countries,
-            &[topics.upcast_ref(), self.list_frame.upcast_ref()],
-        ));
+        page.append(&self.topics_section);
         page.append(&self.nature_section);
         page.append(&self.places_section);
         // Translators: heading for which questions a game asks, and its rules.
         page.append(&section(&heading(tr("Game")), &[game.upcast_ref()]));
         page
+    }
+
+    fn has_units(&self) -> bool {
+        self.kind.active_name().as_deref() == Some(SUBDIVISIONS)
+    }
+
+    /// Lets the player choose subdivisions, beginning with this country. `changed` is told of another one.
+    fn offer_units(&self, catalogs: &Catalogs, chosen: Option<&str>, changed: &Rc<dyn Fn()>) {
+        let row = CountryRow::new(&catalogs.playable(), chosen);
+        let changed = changed.clone();
+        row.root.connect_selected_notify(move |_| changed());
+        self.country_frame.append(&row.root);
+        let _ = self.country.set(row);
+        self.enable_units(true, "");
+    }
+
+    fn enable_units(&self, is_enabled: bool, why_not: &str) {
+        if let Some(toggle) = self.kind.toggle_by_name(SUBDIVISIONS) {
+            toggle.set_enabled(is_enabled);
+            toggle.set_tooltip(why_not);
+        }
     }
 
     /// The year of the chosen map, or nothing for today's.
@@ -467,6 +566,9 @@ impl Form {
         let mut ticked = [on(&self.topics), on(&self.nature)].concat();
         if self.own_location.get() == Some(false) {
             ticked.retain(|topic| *topic != Topic::Location);
+        }
+        if self.has_units() {
+            ticked.push(Topic::Subdivision);
         }
         ticked
     }
@@ -490,6 +592,33 @@ impl Form {
         }
     }
 
+    /// Unticks the continents while one country takes their place, and ticks them again afterwards.
+    fn fix_places(&self) {
+        let is_one = self.has_units() && self.one.is_active();
+        let own = self.own_continents.take();
+        let ticked = match &own {
+            Some(own) if !is_one => own.clone(),
+            None if is_one => vec![],
+            _ => on(&self.continents),
+        };
+        self.own_continents.replace(is_one.then(|| own.unwrap_or_else(|| on(&self.continents))));
+        self.continents.iter().for_each(|(c, button)| button.set_active(ticked.contains(c)));
+        self.fix_world();
+    }
+
+    /// The continents were ticked instead of one country.
+    fn leave_country(&self) {
+        self.own_continents.take();
+        self.one.set_active(false);
+    }
+
+    /// Ticks "World" if all continents are that can be seen.
+    fn fix_world(&self) {
+        let offered = Continent::offered(self.has_units());
+        let mut seen = self.continents.iter().filter(|(c, _)| offered.contains(c));
+        self.world.set_active(seen.all(|(_, button)| button.is_active()));
+    }
+
     /// What is chosen, or what is missing.
     fn setup(&self) -> Result<Setup, String> {
         let (row, typed) = (self.limit.selected(), self.number.text());
@@ -502,11 +631,13 @@ impl Form {
             // It is hidden, so nobody could correct it.
             .or(self.repeats().then_some(Some(1)))
             .ok_or_else(|| tr("Enter a number of lives"))?;
+        let is_one = self.has_units() && self.one.is_active();
+        let own_continents = self.own_continents.borrow().clone();
         Ok(Setup {
             topics: self.ticked(),
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
-            continents: on(&self.continents),
-            country: None,
+            continents: own_continents.unwrap_or_else(|| on(&self.continents)),
+            country: self.country.get().filter(|_| is_one).and_then(CountryRow::key),
             limit,
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
@@ -518,10 +649,13 @@ impl Form {
         })
     }
 
-    /// Shows only the choices that matter. `on_map` are the topics that the chosen map has.
-    fn tidy(&self, on_map: &[Topic]) {
-        let parts = visible(self.year(), &self.ticked(), on_map);
-        self.fix_location(self.year().is_some() && !parts.flag && !parts.capital);
+    /// Shows only the choices that matter.
+    fn tidy(&self, catalogs: &Catalogs) {
+        let on_map = catalogs.of_year(self.year()).topics();
+        let parts = visible(self.year(), &self.ticked(), &on_map);
+        if !parts.units {
+            self.fix_location(self.year().is_some() && !parts.flag && !parts.capital);
+        }
         // Translators: heading for the choice of what to ask about the states of an earlier year.
         let states = tr("States");
         let is_old = self.year().is_some();
@@ -533,10 +667,18 @@ impl Form {
                 _ => true,
             });
         }
+        self.map_frame.set_visible(!parts.units);
+        self.topics_section.set_visible(!parts.units);
         self.list_frame.set_visible(parts.list);
         self.nature_section.set_visible(parts.nature);
         self.which_frame.set_visible(parts.which_ones);
         self.places_section.set_visible(parts.continents);
+        for (continent, button) in &self.continents {
+            button.set_visible(Continent::offered(parts.units).contains(continent));
+        }
+        self.one.set_visible(parts.units);
+        let is_one = parts.units && self.one.is_active();
+        self.country_frame.set_visible(is_one);
         self.pick.set_subtitle(&pick_text(self.pick()));
         self.lives.set_visible(!self.repeats());
         let has_own_lives = self.lives.selected() == CUSTOM_LIVES_ROW;
@@ -544,7 +686,13 @@ impl Form {
         self.repeat.set_visible(self.pick() != Pick::Mistakes);
         self.number.set_visible(self.limit.selected() == custom_row(&LIMITS));
         self.seconds.set_visible(self.time.selected() == custom_row(&SECONDS));
-        match self.setup() {
+        let setup = self.setup();
+        // The row of the country says so itself.
+        let of_several = setup.as_ref().ok().filter(|_| parts.units && !is_one);
+        let checked = of_several.and_then(|setup| checked_text(setup, &catalogs.playable()));
+        self.checked.set_visible(checked.is_some());
+        self.checked.set_label(&checked.unwrap_or_default());
+        match setup {
             // Translators: a game without a time limit, with one life and so on.
             Ok(setup) => {
                 self.rules.set_subtitle(&rules(&setup).unwrap_or_else(|| tr("Usual rules")))
@@ -556,47 +704,52 @@ impl Form {
         }
     }
 
-    /// Calls back after every change. "World" and the continents follow each other.
-    fn connect_changed(self: &Rc<Self>, changed: impl Fn() + 'static) {
-        let changed = Rc::new(changed);
-        let following = Rc::new(Cell::new(false));
+    /// Changes choices of places that follow another one, unless that one follows itself.
+    fn follow(&self, change: impl FnOnce(&Self), changed: &Rc<dyn Fn()>) {
+        if self.following.replace(true) {
+            return; // What was pressed reports the change itself.
+        }
+        change(self);
+        self.following.set(false);
+        changed();
+    }
+
+    /// Calls back after every change. "World", the continents and one country follow each other.
+    fn connect_changed(self: &Rc<Self>, changed: &Rc<dyn Fn()>) {
         for (_, button) in self.topics.iter().chain(&self.nature) {
             let changed = changed.clone();
             button.connect_toggled(move |_| changed());
         }
-        for (_, button) in &self.continents {
+        let follow = |button: &gtk::ToggleButton, change: fn(&Self, bool)| {
             button.connect_toggled(glib::clone!(
                 #[strong]
                 changed,
-                #[strong]
-                following,
                 #[weak(rename_to = form)]
                 self,
-                move |_| {
-                    if following.replace(true) {
-                        return; // "World" was pressed and reports the change itself.
-                    }
-                    form.world.set_active(form.continents.iter().all(|(_, b)| b.is_active()));
-                    following.set(false);
-                    changed();
-                }
+                move |button| form.follow(|form| change(form, button.is_active()), &changed)
             ));
+        };
+        for (_, button) in &self.continents {
+            follow(button, |form, is_ticked| {
+                if is_ticked {
+                    form.leave_country();
+                }
+                form.fix_world();
+            });
         }
-        self.world.connect_toggled(glib::clone!(
+        follow(&self.world, |form, is_ticked| {
+            if is_ticked {
+                form.leave_country();
+            }
+            form.continents.iter().for_each(|(_, button)| button.set_active(is_ticked));
+        });
+        follow(&self.one, |form, _| form.fix_places());
+        self.kind.connect_active_name_notify(glib::clone!(
             #[strong]
             changed,
-            #[strong]
-            following,
             #[weak(rename_to = form)]
             self,
-            move |world| {
-                if following.replace(true) {
-                    return;
-                }
-                form.continents.iter().for_each(|(_, b)| b.set_active(world.is_active()));
-                following.set(false);
-                changed();
-            }
+            move |_| form.follow(Self::fix_places, &changed)
         ));
         let rows =
             [&self.map, &self.list, &self.which, &self.pick, &self.limit, &self.time, &self.lives];
@@ -618,7 +771,11 @@ impl Form {
             changed,
             move |_| changed()
         ));
-        self.gray_out.connect_active_notify(move |_| changed());
+        self.gray_out.connect_active_notify(glib::clone!(
+            #[strong]
+            changed,
+            move |_| changed()
+        ));
     }
 }
 
@@ -670,16 +827,20 @@ fn show_unfolded(row: &adw::ExpanderRow, page: &gtk::Box, scroll: &gtk::Adjustme
     });
 }
 
-/// Asks what to play, starting from the `last` game.
+/// Asks what to play, starting from the `last` game. If units are not counted yet, `counted` waits for the
+/// catalogs that have them, or that still do not if they cannot be read.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
     last: &Setup,
-    catalogs: Catalogs,
+    catalogs: Rc<Catalogs>,
+    counted: impl Future<Output = Option<Rc<Catalogs>>> + 'static,
     settings: &gio::Settings,
     progress: Progress,
     start: impl Fn(Setup) + 'static,
 ) {
-    let form = Rc::new(Form::new(last, catalogs.years()));
+    let form = Rc::new(Form::new(last, &catalogs));
+    let has_units = catalogs.has_units();
+    let catalogs = Rc::new(RefCell::new(catalogs));
     let text =
         gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).css_classes(["numeric"]).build();
     let button = gtk::Button::builder()
@@ -688,26 +849,51 @@ pub fn present(
         .valign(gtk::Align::Center)
         .css_classes(["pill", "suggested-action"])
         .build();
-    let update = glib::clone!(
+    // Translators: a button that sets the number of questions. {} is that number.
+    let fewer = gtk::Button::builder()
+        .label(trf("Ask only {}", &[&FEW.to_string()]))
+        .valign(gtk::Align::Center)
+        .visible(false)
+        .css_classes(["flat"])
+        .build();
+    let update: Rc<dyn Fn()> = Rc::new(glib::clone!(
         #[weak]
         form,
         #[weak]
         text,
         #[weak]
         button,
+        #[weak]
+        fewer,
         #[strong]
         settings,
+        #[strong]
+        catalogs,
         move || {
-            let catalog = catalogs.of_year(form.year());
-            form.tidy(&catalog.topics());
+            let catalogs = catalogs.borrow().clone();
+            form.tidy(&catalogs);
             let setup = form.setup();
-            let best = setup.as_ref().map(|s| settings::best(&settings, &catalog.key(s)));
+            let known = setup.as_ref().ok();
+            let best = known.and_then(|setup| catalogs.key(setup));
+            let best = best.map(|key| settings::best(&settings, &key)).unwrap_or_default();
+            let catalog = known.map_or_else(|| catalogs.of_year(None), |setup| catalogs.of(setup));
+            fewer.set_visible(known.is_some_and(|s| asks_many(catalog, s, &progress)));
             let setup = setup.as_ref().map_err(Clone::clone);
-            let (line, can_start) = summary(catalog, setup, &progress, best.unwrap_or_default());
+            let (line, can_start) = summary(catalog, setup, &progress, best);
             text.set_label(&line);
             button.set_sensitive(can_start);
         }
-    );
+    ));
+    fewer.connect_clicked(glib::clone!(
+        #[weak]
+        form,
+        #[weak]
+        button,
+        move |_| {
+            form.limit.set_selected(choice_row(&LIMITS, Some(FEW)));
+            button.grab_focus(); // This one is gone.
+        }
+    ));
     let custom = [
         (&form.limit, &form.number, custom_row(&LIMITS)),
         (&form.time, &form.seconds, custom_row(&SECONDS)),
@@ -743,6 +929,7 @@ pub fn present(
         .margin_end(18)
         .build();
     bottom.append(&text);
+    bottom.append(&fewer);
     bottom.append(&button);
     let view = adw::ToolbarView::builder()
         .content(&scroll)
@@ -752,8 +939,28 @@ pub fn present(
     view.add_bottom_bar(&bottom);
     // The dialog does not grow later, so there has to be room for the rows that are hidden at first.
     let (_, height, _, _) = view.measure(gtk::Orientation::Vertical, WIDTH);
+    form.connect_changed(&update);
+    if has_units {
+        form.offer_units(&catalogs.borrow(), last.country.as_deref(), &update);
+    } else {
+        form.enable_units(false, "");
+        glib::spawn_future_local(glib::clone!(
+            #[weak]
+            form,
+            #[strong]
+            update,
+            async move {
+                let Some(counted) = counted.await else { return };
+                if counted.has_units() {
+                    form.offer_units(&counted, None, &update);
+                    catalogs.replace(counted);
+                } else {
+                    form.enable_units(false, &tr("The file of subdivisions cannot be read"));
+                }
+            }
+        ));
+    }
     update();
-    form.connect_changed(update);
     let dialog = adw::Dialog::builder()
         .title(tr("Custom Game"))
         .content_width(WIDTH)
@@ -964,6 +1171,58 @@ mod tests {
             let modern = Parts { continents: true, flag: true, capital: true, ..Parts::default() };
             assert_eq!(visible(Some(1914), ticked, all), modern);
         }
+    }
+
+    #[test]
+    fn visible_choices_for_units() {
+        let lakes = Topic::Nature(Group::Lakes);
+        let units = Parts { units: true, continents: true, ..Parts::default() };
+        for year in [None, Some(-500), Some(1914)] {
+            for hidden in [&[][..], &[lakes, Topic::Flag]] {
+                let ticked = [hidden, &[Topic::Subdivision]].concat();
+                assert_eq!(visible(year, &ticked, &Topic::COUNTRIES), units, "{year:?}");
+            }
+        }
+    }
+
+    /// As many units in France as in Kenya.
+    fn units(each: usize) -> Catalog {
+        let playable = |key: &str| atlas_core::setup::Playable {
+            key: key.into(),
+            is_checked: true,
+            units: (0..each).map(|n| format!("{key}-{n}")).collect(),
+        };
+        Catalog::of_units(&["KEN", "FRA"].map(playable))
+    }
+
+    fn about_units(country: Option<&str>, continents: &[Continent]) -> Setup {
+        let country = country.map(Into::into);
+        // What is hidden makes no difference.
+        let (topics, year) = (vec![Topic::Flag, Topic::Subdivision], Some(1279));
+        Setup { topics, year, country, continents: continents.to_vec(), ..setup() }
+    }
+
+    #[test]
+    fn the_summary_counts_units() {
+        let of = |setup: Setup| summary(&units(3), Ok(&setup), NONE);
+        assert_eq!(of(about_units(None, &Continent::ALL)), ("6 questions".into(), true));
+        assert_eq!(of(about_units(Some("KEN"), &[])), ("3 questions".into(), true));
+        for nowhere in [&[][..], &[Continent::Antarctica]] {
+            assert_eq!(of(about_units(None, nowhere)), ("Choose where to play".into(), false));
+        }
+    }
+
+    #[test]
+    fn fewer_of_many_units_are_offered() {
+        let progress = Progress::default();
+        let of = |each, setup: &Setup| asks_many(&units(each), setup, &progress);
+        let world = about_units(None, &Continent::ALL);
+        assert!(of(101, &world) && !of(100, &world), "more than 200");
+        assert!(!of(101, &about_units(Some("KEN"), &Continent::ALL)));
+        assert!(!of(101, &Setup { limit: Some(50), ..world.clone() }), "fewer are asked");
+        assert!(!of(101, &Setup { pick: Pick::Mistakes, ..world }), "there are none");
+        let states = Catalog::of_year(1279, &states(500, false));
+        assert!(!asks_many(&states, &Setup { year: Some(1279), ..setup() }, &progress));
     }
 
     fn states(count: usize, capital: bool) -> Vec<Known> {

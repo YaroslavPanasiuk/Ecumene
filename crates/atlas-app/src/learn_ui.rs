@@ -4,13 +4,15 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
+use atlas_core::continents::Continent;
 use atlas_core::lists::CountryList;
 use atlas_core::progress::Progress;
 use atlas_core::ready::Ready;
-use atlas_core::setup::{Catalog, Pick, Setup, Topic};
+use atlas_core::setup::{Pick, Setup, Topic};
 use atlas_core::timing::Score;
 use gtk::{gio, glib};
 
+use crate::country_row::checked_text;
 use crate::game_menu::{continent_name, pick_name, rules, topic_name};
 use crate::game_ui::score_text;
 use crate::hover::year;
@@ -53,26 +55,34 @@ fn title(ready: Ready) -> String {
 /// The icon of games about something.
 pub fn icon_of(topic: Topic) -> &'static str {
     match topic {
-        Topic::Location | Topic::Subdivision => "ecumene-pin-symbolic",
+        Topic::Location => "ecumene-pin-symbolic",
         Topic::Flag => "ecumene-flag-symbolic",
         Topic::Capital => "ecumene-star-symbolic",
         Topic::Nature(_) => "ecumene-mountain-symbolic",
+        Topic::Subdivision => "ecumene-subdivisions-symbolic",
     }
 }
 
 /// Sums a game up in two lines, such as "Flag · Europe" and "UN Members · 3 lives". Different games never have
 /// the same ones.
-fn describe(catalog: &Catalog, setup: &Setup) -> (String, String) {
-    let setup = &catalog.effective(setup);
+fn describe(catalogs: &Catalogs, setup: &Setup) -> (String, String) {
+    let setup = &catalogs.of(setup).effective(setup);
+    let playable = catalogs.playable();
     let topics: Vec<String> = setup.topics.iter().map(|topic| topic_name(*topic)).collect();
     let mut what = vec![topics.join(", ")];
     what.extend(setup.year.map(year));
-    if setup.has_continents() {
-        let is_world = setup.continents.len() == atlas_core::continents::Continent::ALL.len();
+    if let Some(country) = &setup.country {
+        let known = playable.iter().find(|(playable, _)| playable.key == *country);
+        what.push(known.map_or(country.clone(), |(_, name)| name.to_string()));
+    } else if setup.has_continents() {
+        let is_world = setup.continents.len() == Continent::offered(setup.has_units()).len();
         let names = setup.continents.iter().map(|c| continent_name(*c)).collect::<Vec<_>>();
         what.push(if is_world { tr("World") } else { names.join(", ") });
     }
     let mut how = vec![];
+    if setup.has_units() {
+        how.extend(checked_text(setup, &playable));
+    }
     if setup.year.is_none() && setup.has_countries() && setup.list != CountryList::Iso {
         how.push(list_name(setup.list));
     }
@@ -117,6 +127,7 @@ impl Row {
 #[derive(Clone, PartialEq)]
 struct Entry {
     setup: Setup,
+    icon: &'static str,
     text: (String, String),
     best: Score,
 }
@@ -248,8 +259,13 @@ impl Games {
             self.mistakes.set_visible(count > 0);
         }
         let shown = played::shown(&settings::played(settings), catalogs, progress);
+        let icon = |setup: &Setup| {
+            let asked = catalogs.of(setup).effective(setup);
+            asked.topics.first().map_or("", |topic| icon_of(*topic))
+        };
         let entries = shown.into_iter().map(|setup| Entry {
-            text: describe(catalogs.of(&setup), &setup),
+            icon: icon(&setup),
+            text: describe(catalogs, &setup),
             best: best(&setup),
             setup,
         });
@@ -284,7 +300,7 @@ impl Games {
 
     fn entry_row(&self, entry: &Entry) -> adw::ActionRow {
         let setup = &entry.setup;
-        let row = Row::new(&entry.text.0, setup.topics.first().map_or("", |t| icon_of(*t)));
+        let row = Row::new(&entry.text.0, entry.icon);
         row.root.set_subtitle(&entry.text.1);
         row.set_best(entry.best);
         let button = |icon: &str, text: String, choice: Choice| {
@@ -374,7 +390,6 @@ impl Games {
 
 #[cfg(test)]
 mod tests {
-    use atlas_core::continents::Continent;
     use atlas_core::fixtures::playable_world;
     use atlas_core::geography::Group;
 
@@ -382,7 +397,7 @@ mod tests {
 
     #[test]
     fn different_games_read_differently() {
-        let catalog = Catalog::new(&playable_world());
+        let catalogs = Catalogs::new(&playable_world(), &[]);
         let europe = Setup { continents: vec![Continent::Europe], ..Ready::Flags.setup() };
         let rivers = |famous| {
             let topics = vec![Topic::Flag, Topic::Nature(Group::Rivers)];
@@ -398,12 +413,47 @@ mod tests {
             rivers(true),
             rivers(false),
         ];
-        let texts = games.map(|setup| describe(&catalog, &setup));
+        let texts = games.map(|setup| describe(&catalogs, &setup));
         for (i, text) in texts.iter().enumerate() {
             assert!(!texts[..i].contains(text), "{text:?}");
         }
         assert_eq!(texts[1], ("Flag · Europe".into(), "3 lives".into()));
         let members = Setup { list: CountryList::UnMembers, lives: Some(3), ..europe };
-        assert_eq!(describe(&catalog, &members).1, "UN Members · 3 lives");
+        assert_eq!(describe(&catalogs, &members).1, "UN Members · 3 lives");
+    }
+
+    #[test]
+    fn games_about_units_are_described() {
+        let world = atlas_core::format::decode(&crate::store::bundled()).unwrap();
+        let catalogs = Catalogs::new(&world, &[]).with_units(&crate::store::bundled_playable());
+        let units = |country: Option<&str>, continents: &[Continent]| Setup {
+            topics: vec![Topic::Subdivision],
+            country: country.map(Into::into),
+            continents: continents.to_vec(),
+            ..Ready::World.setup()
+        };
+        let text = |setup: Setup| {
+            let (what, how) = describe(&catalogs, &setup);
+            [what, how]
+        };
+        let is_checked = |key: &str| {
+            catalogs.playable().into_iter().find(|(c, _)| c.key == key).unwrap().0.is_checked
+        };
+        assert!(is_checked("UKR") && !is_checked("JPN"));
+        assert_eq!(text(units(Some("UKR"), &[])), ["Subdivisions · Ukraine", ""]);
+        let japan = Setup { seconds: Some(10), ..units(Some("JPN"), &[]) };
+        let expected = ["Subdivisions · Japan", "Not fully checked · 10 seconds"];
+        assert_eq!(text(japan), expected);
+        let countries = catalogs.playable();
+        let europe = units(None, &[Continent::Europe]);
+        let checked = checked_text(&europe, &countries).unwrap();
+        // What was chosen for other games says nothing.
+        let (topics, year) = (vec![Topic::Flag, Topic::Subdivision], Some(1914));
+        let lives = Setup { lives: Some(3), topics, year, ..europe };
+        let expected = ["Subdivisions · Europe", &format!("{checked} · 3 lives")];
+        assert_eq!(text(lives), expected);
+        for world in [&Continent::ALL[..], Continent::offered(true)] {
+            assert_eq!(text(units(None, world))[0], "Subdivisions · World");
+        }
     }
 }

@@ -5,6 +5,7 @@
     <file alias="ecumene-flag-symbolic.svg">icons/ecumene-flag-symbolic.svg</file>
     <file alias="ecumene-star-symbolic.svg">icons/ecumene-star-symbolic.svg</file>
     <file alias="ecumene-mountain-symbolic.svg">icons/ecumene-mountain-symbolic.svg</file>
+    <file alias="ecumene-subdivisions-symbolic.svg">icons/ecumene-subdivisions-symbolic.svg</file>
     <file alias="ecumene-layers-symbolic.svg">icons/ecumene-layers-symbolic.svg</file>
   </gresource>
 </gresources>

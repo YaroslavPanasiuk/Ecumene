@@ -300,6 +300,11 @@ fn count_playable() -> Result<Vec<Playable>> {
     playable_entries(&index).map(count).collect()
 }
 
+#[cfg(test)]
+pub fn bundled_playable() -> Vec<Playable> {
+    count_playable().unwrap()
+}
+
 /// Counted once in the life of the app, on a worker. Nothing if the file cannot be read.
 pub async fn playable() -> Option<&'static [Playable]> {
     static COUNTED: OnceLock<Option<Vec<Playable>>> = OnceLock::new();

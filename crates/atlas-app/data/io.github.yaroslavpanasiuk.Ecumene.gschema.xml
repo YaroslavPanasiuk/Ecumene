@@ -92,7 +92,7 @@
     </key>
     <key name="game-topics" type="as">
       <default>['find-places']</default>
-      <summary>What the last game asked: find-places, flag, capital, or a group of natural places: seas, bays, straits, lakes, rivers, peaks, ranges, deserts, famous-places</summary>
+      <summary>What the last game asked: find-places, flag, capital, subdivision, or a group of natural places: seas, bays, straits, lakes, rivers, peaks, ranges, deserts, famous-places</summary>
     </key>
     <key name="game-list" type="s">
       <default>'iso-3166'</default>

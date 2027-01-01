@@ -28,6 +28,19 @@ impl Continent {
         Self::SouthAmerica,
     ];
 
+    /// Those to choose from. Antarctica has no subdivisions.
+    pub fn offered(has_units: bool) -> &'static [Self] {
+        const DIVIDED: [Continent; 6] = [
+            Continent::Africa,
+            Continent::Asia,
+            Continent::Europe,
+            Continent::NorthAmerica,
+            Continent::Oceania,
+            Continent::SouthAmerica,
+        ];
+        if has_units { &DIVIDED } else { &Self::ALL }
+    }
+
     /// The name used in settings.
     pub fn id(self) -> &'static str {
         match self {
