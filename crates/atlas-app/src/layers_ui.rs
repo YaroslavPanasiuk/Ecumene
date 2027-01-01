@@ -21,12 +21,13 @@ pub struct Rows {
     pub todays_borders: bool,
     /// What counts as a country.
     pub list: bool,
+    pub subdivisions: bool,
     /// Disputes and conflicts.
     pub areas: bool,
 }
 
 pub fn rows(is_old: bool) -> Rows {
-    Rows { todays_borders: is_old, list: !is_old, areas: !is_old }
+    Rows { todays_borders: is_old, list: !is_old, subdivisions: !is_old, areas: !is_old }
 }
 
 pub fn popover(settings: &gio::Settings) -> gtk::Popover {
@@ -51,10 +52,15 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
         tr("Without them, all land has one colour"),
     ));
     political.add(&row(layers::NAMES, tr("Country Names"), String::new()));
+    let subdivisions = row(
+        layers::SUBDIVISIONS,
+        tr("Subdivisions"),
+        tr("States, provinces and the like, once you zoom in"),
+    );
     let disputes = row(layers::DISPUTES, tr("Disputed Areas"), tr("Claimed by more than one side"));
     let conflicts =
         row(layers::CONFLICTS, tr("Conflict Areas"), tr("Who holds what in current conflicts"));
-    for row in [&disputes, &conflicts] {
+    for row in [&subdivisions, &disputes, &conflicts] {
         // They are only shown together with borders.
         settings.bind(layers::BORDERS, row, "sensitive").get().no_sensitivity().build();
         political.add(row);
@@ -73,7 +79,7 @@ pub fn popover(settings: &gio::Settings) -> gtk::Popover {
         geography.add(&row(key(layer), title, subtitle));
     }
     [&projection, &countries].into_iter().for_each(choice::keep_focus);
-    show_rows(settings, &borders, &countries, [&disputes, &conflicts]);
+    show_rows(settings, &borders, &countries, [&subdivisions, &disputes, &conflicts]);
     let groups = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(18)
@@ -97,14 +103,16 @@ fn show_rows(
     settings: &gio::Settings,
     borders: &adw::SwitchRow,
     countries: &adw::ComboRow,
-    areas: [&adw::SwitchRow; 2],
+    of_today: [&adw::SwitchRow; 3],
 ) {
-    let [disputes, conflicts] = areas;
+    let [subdivisions, disputes, conflicts] = of_today;
     let update = glib::clone!(
         #[weak]
         borders,
         #[weak]
         countries,
+        #[weak]
+        subdivisions,
         #[weak]
         disputes,
         #[weak]
@@ -113,6 +121,7 @@ fn show_rows(
             let shown = rows(saved::is_history(settings));
             borders.set_visible(shown.todays_borders);
             countries.set_visible(shown.list);
+            subdivisions.set_visible(shown.subdivisions);
             disputes.set_visible(shown.areas);
             conflicts.set_visible(shown.areas);
         }
@@ -203,9 +212,9 @@ mod tests {
 
     #[test]
     fn only_rows_that_mean_something_are_there() {
-        let today = Rows { todays_borders: false, list: true, areas: true };
+        let today = Rows { todays_borders: false, list: true, subdivisions: true, areas: true };
         assert_eq!(rows(false), today);
-        let old = Rows { todays_borders: true, list: false, areas: false };
+        let old = Rows { todays_borders: true, list: false, subdivisions: false, areas: false };
         assert_eq!(rows(true), old);
     }
 }

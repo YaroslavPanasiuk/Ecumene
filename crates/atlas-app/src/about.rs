@@ -10,6 +10,9 @@ use crate::store::Atlas;
 const CLIOPATRIA: &str =
     "<a href=\"https://github.com/Seshat-Global-History-Databank/cliopatria\">Cliopatria</a>";
 
+const OPENSTREETMAP: &str =
+    "<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>";
+
 /// Where the data comes from, as markup.
 fn sources(atlas: Option<&Atlas>) -> String {
     let mut lines = vec![
@@ -18,6 +21,7 @@ fn sources(atlas: Option<&Atlas>) -> String {
         tr("Flags: Wikimedia Commons. Those that ask for attribution are listed under Credits."),
         tr("Leaders and conflict areas: adapted from Wikipedia, CC BY-SA 4.0. The adapted areas \
             are available under the same licence. They are estimates, based on who holds each town."),
+        trf("Subdivisions: {}, Open Database License 1.0.", &[OPENSTREETMAP]),
         trf(
             "Borders of earlier years: adapted from {} by the Seshat Global History Databank, CC BY 4.0. They \
              were corrected, simplified and extended to today's coasts.",

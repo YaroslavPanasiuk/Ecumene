@@ -131,7 +131,7 @@ fn capital<'a>(scene: &Scene<'a>) -> Option<(&'a Place, (f32, f32))> {
     Some((place, scene.camera.to_screen(place.capital_at?, scene.size)))
 }
 
-fn in_view(shape: &Shape, camera: &Camera, size: (f32, f32)) -> bool {
+pub(super) fn in_view(shape: &Shape, camera: &Camera, size: (f32, f32)) -> bool {
     let (left, top) = camera.to_screen([shape.bbox[0], shape.bbox[3]], size);
     let (right, bottom) = camera.to_screen([shape.bbox[2], shape.bbox[1]], size);
     right > -8.0 && bottom > -8.0 && left < size.0 + 8.0 && top < size.1 + 8.0

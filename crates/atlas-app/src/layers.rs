@@ -7,6 +7,8 @@ use gtk::{gio, prelude::*};
 pub const BORDERS: &str = "show-borders";
 pub const TODAYS_BORDERS: &str = "show-todays-borders";
 pub const NAMES: &str = "show-country-names";
+/// Of countries that are large enough on the screen.
+pub const SUBDIVISIONS: &str = "show-subdivisions";
 pub const DISPUTES: &str = "show-disputes";
 pub const CONFLICTS: &str = "show-conflicts";
 
@@ -26,6 +28,8 @@ pub struct Layers {
     /// Without them all land has one colour, and neither disputes nor conflicts are shown.
     pub borders: bool,
     pub names: bool,
+    /// Only together with borders, and only on today's map.
+    pub subdivisions: bool,
     /// Faintly, and only on maps of earlier years.
     pub todays_borders: bool,
     pub areas: Areas,
@@ -38,6 +42,7 @@ impl Default for Layers {
         Self {
             borders: true,
             names: true,
+            subdivisions: false,
             todays_borders: false,
             areas: Areas::ALL,
             geography: [false; 5],
@@ -56,6 +61,7 @@ impl Layers {
         Self {
             borders,
             names: settings.boolean(NAMES),
+            subdivisions: borders && settings.boolean(SUBDIVISIONS),
             todays_borders: settings.boolean(TODAYS_BORDERS),
             areas,
             geography,
@@ -67,6 +73,7 @@ impl Layers {
         Self {
             borders: true,
             names: self.names,
+            subdivisions: false,
             todays_borders: false,
             areas: Areas { conflicts: false, disputes: false },
             geography: [false; 5],
@@ -109,6 +116,7 @@ mod tests {
             assert_eq!(default(key), Some(true), "{key}");
         }
         assert_eq!(default(TODAYS_BORDERS), Some(false));
+        assert_eq!(default(SUBDIVISIONS), Some(false));
         for layer in Layer::ALL {
             assert_eq!(default(key(layer)), Some(false), "{layer:?}");
         }
@@ -118,6 +126,7 @@ mod tests {
     fn learn_shows_only_countries() {
         let all = Layers {
             names: false,
+            subdivisions: true,
             todays_borders: true,
             geography: [true; 5],
             ..Layers::default()

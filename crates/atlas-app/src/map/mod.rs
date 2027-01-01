@@ -11,6 +11,7 @@ pub mod mesh;
 mod press;
 mod render;
 mod shapes;
+pub mod units;
 
 use std::cell::{Cell, Ref, RefCell};
 use std::sync::{Arc, OnceLock};
@@ -117,6 +118,11 @@ mod imp {
         /// Where the pointer is, unless it is away or dragging the map.
         pub pointer: Cell<Option<(f32, f32)>>,
         pub flight: RefCell<Option<adw::TimedAnimation>>,
+        pub units: RefCell<units::Loaded>,
+        /// Distinguishes the units that are wanted now from those still being loaded for something else.
+        pub units_era: Cell<u32>,
+        #[cfg(test)]
+        pub break_units: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -277,6 +283,7 @@ impl MapView {
             None => Camera::fit(screen, imp.projection.get()),
         };
         imp.camera.set(Some(camera));
+        self.update_units();
     }
 
     fn redraw(&self) {
@@ -476,6 +483,7 @@ impl MapView {
         self.imp().look.take();
         self.imp().progress.take();
         self.clear_outlines();
+        self.clear_units();
         let shown = (atlas.year(), atlas.list);
         let old = self.imp().atlas.replace(Some(atlas));
         if old.is_some_and(|old| (old.year(), old.list) != shown) {
@@ -486,6 +494,7 @@ impl MapView {
             self.set_level(lod, level);
         }
         self.prepare_levels(ready);
+        self.update_units();
         self.update_hover();
         self.redraw();
     }
@@ -625,6 +634,7 @@ impl MapView {
     pub fn set_camera(&self, camera: Camera) {
         self.imp().wanted.set(None);
         self.imp().camera.set(Some(camera));
+        self.update_units();
         self.update_hover();
         self.redraw();
     }
@@ -653,6 +663,7 @@ impl MapView {
         self.imp().aimed.set(None);
         self.imp().look.replace(look);
         self.prepare_outlines();
+        self.update_units();
         self.update_hover();
         // In a game that says nothing, but the card has to go.
         self.emit_by_name::<()>("hovered", &[]);
@@ -663,6 +674,7 @@ impl MapView {
     pub fn set_progress(&self, levels: Option<Vec<Option<Level>>>) {
         if *self.imp().progress.borrow() != levels {
             self.imp().progress.replace(levels);
+            self.update_units();
             self.redraw();
         }
     }
@@ -717,6 +729,7 @@ impl MapView {
 
     pub fn set_layers(&self, layers: Layers) {
         self.imp().layers.set(layers);
+        self.update_units();
         self.update_hover();
         self.redraw();
     }

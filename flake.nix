@@ -28,7 +28,7 @@
           postInstall = ''
             id=io.github.yaroslavpanasiuk.Ecumene
             data=crates/atlas-app/data
-            install -Dm644 assets/world.ecu assets/history.ecu -t $out/share/ecumene
+            install -Dm644 assets/world.ecu assets/history.ecu assets/subdivisions.ecu -t $out/share/ecumene
             install -Dm644 $data/$id.desktop -t $out/share/applications
             install -Dm644 $data/$id.metainfo.xml -t $out/share/metainfo
             install -Dm644 $data/$id.svg -t $out/share/icons/hicolor/scalable/apps
@@ -46,6 +46,7 @@
             schemas=$(find $out/share -name gschemas.compiled -printf '%h\n')
             gsettings --schemadir "$schemas" list-keys io.github.yaroslavpanasiuk.Ecumene
             test -s $out/share/ecumene/history.ecu
+            test -s $out/share/ecumene/subdivisions.ecu
           '';
           meta = {
             description = "Political world map that works offline";

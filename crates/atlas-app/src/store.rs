@@ -98,6 +98,7 @@ impl Atlas {
 
 const WORLD: &str = "world.ecu";
 const HISTORY: &str = "history.ecu";
+const SUBDIVISIONS: &str = "subdivisions.ecu";
 
 /// Where a packaged file lives, or the repository's copy when run from there. Tests always take the latter,
 /// because packages run them before anything is installed.
@@ -109,6 +110,12 @@ fn bundled_path(name: &str) -> PathBuf {
 /// Whether there are maps of earlier years.
 pub fn has_history() -> bool {
     bundled_path(HISTORY).is_file()
+}
+
+/// The file with the subdivisions of today's countries.
+pub fn subdivisions() -> Result<Vec<u8>> {
+    let path = bundled_path(SUBDIVISIONS);
+    std::fs::read(&path).with_context(|| path.display().to_string())
 }
 
 /// The data that came with the app, or nothing if the file is missing.

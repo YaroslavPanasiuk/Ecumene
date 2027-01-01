@@ -1,6 +1,7 @@
 //! The main window.
 
 mod game;
+mod subdivisions;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
