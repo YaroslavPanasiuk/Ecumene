@@ -901,8 +901,7 @@ impl Window {
         let projection = settings::projection(&self.settings);
         let list = settings::list(&self.settings);
         let year = settings::year(&self.settings);
-        let what = |atlas: &Atlas| (atlas.world.data_version.clone(), atlas.year(), atlas.list);
-        let shown = self.atlas.borrow().as_deref().map(what);
+        let shown = self.atlas.borrow().clone();
         // The old map stays until there is something to put in its place.
         let lod = shown.is_some().then(|| self.map.camera_in(projection).lod());
         let work = move || {
@@ -923,7 +922,11 @@ impl Window {
         }
         match result {
             Ok(Ok((atlas, first, problem))) => {
-                if shown == Some(what(&atlas)) {
+                let is_same = |old: &Arc<Atlas>| {
+                    old.world.data_version == atlas.world.data_version
+                        && old.shown() == atlas.shown()
+                };
+                if shown.as_ref().is_some_and(is_same) {
                     self.show_projected(Arc::new(atlas), first);
                 } else {
                     self.show(Arc::new(atlas), first);

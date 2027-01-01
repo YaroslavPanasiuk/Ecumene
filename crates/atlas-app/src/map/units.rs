@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use adw::{prelude::*, subclass::prelude::*};
 use atlas_core::format::FormatError;
+use atlas_core::game::Mark;
 use atlas_core::model::{PlaceId, Pt};
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
@@ -12,8 +13,9 @@ use atlas_core::subdivisions::{State, Units, decode, index};
 use gtk::{gio, glib};
 
 use super::MapView;
-use super::gl::UnitLines;
+use super::gl::{Renderer, UnitLines};
 use super::render::in_view;
+use crate::store::Atlas;
 
 /// How large a country is on the screen when its units appear, in pixels.
 const SHOWN_PX: f32 = 180.0;
@@ -110,6 +112,15 @@ pub fn is_shown(size: f32, scale: f32) -> bool {
     size * scale >= SHOWN_PX
 }
 
+/// Whether a country of a world of units shows them, by its size alone. `free` is how large the map is without what
+/// covers it. A country that is framed is always large enough, in small windows by the second limit.
+pub fn is_open([left, bottom, right, top]: [f32; 4], scale: f32, free: (f32, f32)) -> bool {
+    const FRAMED: f32 = 0.6;
+    const ROUNDING: f32 = 0.5;
+    let size = (right - left).max(top - bottom) * scale;
+    size + ROUNDING >= SHOWN_PX.min(free.0.min(free.1) * FRAMED)
+}
+
 /// A place, and its units with the lines between them if it has any.
 type Found = (PlaceId, Option<(Country, UnitLines)>);
 
@@ -129,7 +140,7 @@ fn load(
             .inspect_err(|error| glib::g_warning!("ecumene", "no subdivisions of {key}: {error}"))
             .ok()?
             .into_projection(projection);
-        let lines = UnitLines::borders(&units);
+        let lines = UnitLines::borders(units.units.iter().map(|unit| &unit.shape));
         Some((Country { units, state: entry.state.clone(), date: index.date.clone() }, lines))
     };
     Ok(places.iter().map(|(id, key)| (*id, country(key))).collect())
@@ -139,7 +150,8 @@ impl MapView {
     /// Whether countries show their units if they are large enough.
     pub fn shows_units(&self) -> bool {
         let imp = self.imp();
-        let is_today = imp.atlas.borrow().as_ref().is_some_and(|atlas| atlas.year().is_none());
+        let is_today = |atlas: &Arc<Atlas>| atlas.year().is_none() && atlas.countries.is_none();
+        let is_today = imp.atlas.borrow().as_ref().is_some_and(is_today);
         let is_usual = imp.look.borrow().is_none() && imp.progress.borrow().is_none();
         imp.layers.get().subdivisions && is_today && is_usual
     }
@@ -161,6 +173,83 @@ impl MapView {
         places.filter_map(|p| Some((p.id, self.country_units(p.id)?))).collect()
     }
 
+    /// Whether each country of a world of units shows them, by its number. Empty for other worlds.
+    pub(super) fn open_countries(&self) -> Vec<bool> {
+        let atlas = self.imp().atlas.borrow();
+        let Some(atlas) = atlas.as_deref() else { return vec![] };
+        let (Some(countries), Some(parts)) = (&atlas.countries, &atlas.world.parts) else {
+            return vec![];
+        };
+        let (camera, screen) = (self.camera(), self.screen());
+        // Nothing could make them larger then.
+        let are_all_open = countries.frames.len() == 1 || camera.is_closest(screen);
+        let is_large = |frame: &[f32; 4]| is_open(*frame, camera.scale, screen.free());
+        let mut open: Vec<bool> =
+            countries.frames.iter().map(|frame| are_all_open || is_large(frame)).collect();
+        let look = self.imp().look.borrow();
+        let marks = look.iter().flat_map(|look| &look.marks);
+        for (mark, home) in marks.zip(&parts.home) {
+            if matches!(mark, Mark::Answer | Mark::Wrong) {
+                open[home.index()] = true;
+            }
+        }
+        open
+    }
+
+    /// Whether a country of a world of units shows them and takes guesses.
+    pub fn is_country_open(&self, id: PlaceId) -> bool {
+        self.open_countries().get(id.index()).copied().unwrap_or(false)
+    }
+
+    /// The closed country that was clicked last, and where. Clicks are announced by "activated".
+    pub fn clicked_closed(&self) -> Option<(PlaceId, Pt)> {
+        self.imp().clicked_closed.get()
+    }
+
+    /// The countries of a world of units that show them and are in view.
+    pub(super) fn open_in_view(&self) -> Vec<PlaceId> {
+        let atlas = self.imp().atlas.borrow();
+        let Some(atlas) = atlas.as_deref() else { return vec![] };
+        let (camera, size) = (self.camera(), self.size());
+        let places = atlas.with_coasts().0.iter().zip(self.open_countries());
+        let open = places.filter(|(p, is_open)| *is_open && in_view(&p.shape, &camera, size));
+        open.map(|(p, _)| p.id).collect()
+    }
+
+    /// Prepares the lines between the units of countries that have come into view open. They stay until there is
+    /// another world.
+    fn update_lines(&self, atlas: Arc<Atlas>) {
+        let imp = self.imp();
+        let wanted = imp.units.borrow_mut().wanted(&self.open_in_view());
+        if wanted.is_empty() {
+            return;
+        }
+        let era = imp.units_era.get();
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = map)]
+            self,
+            async move {
+                let lines = gio::spawn_blocking(move || {
+                    let home = atlas.world.parts.iter().flat_map(|parts| &parts.home);
+                    let units = || atlas.world.places.iter().zip(home.clone());
+                    let of = |id: PlaceId| units().filter(move |(_, home)| **home == id);
+                    let lines = |id| UnitLines::borders(of(id).map(|(unit, _)| &unit.shape));
+                    wanted.into_iter().map(|id| (id, lines(id))).collect::<Vec<_>>()
+                });
+                let Ok(lines) = lines.await else { return };
+                let imp = map.imp();
+                if imp.units_era.get() != era {
+                    return;
+                }
+                if let Some(renderer) = imp.renderer.borrow_mut().as_mut() {
+                    imp.area.make_current();
+                    lines.into_iter().for_each(|(id, lines)| set_lines(renderer, id, lines));
+                }
+                map.redraw();
+            }
+        ));
+    }
+
     /// Keeps what was loaded, and draws it from now on.
     fn add_units(&self, countries: Vec<Found>) {
         let imp = self.imp();
@@ -171,8 +260,8 @@ impl MapView {
             let dropped = units.insert(id, country.map(Arc::new));
             let Some(renderer) = renderer.as_mut() else { continue };
             dropped.into_iter().for_each(|id| renderer.clear_units(id));
-            if let Some(Err(error)) = lines.map(|lines| renderer.set_units(id, lines)) {
-                glib::g_critical!("ecumene", "cannot prepare subdivisions: {error:#}");
+            if let Some(lines) = lines {
+                set_lines(renderer, id, lines);
             }
         }
     }
@@ -246,6 +335,10 @@ impl MapView {
     /// Starts to load what has come into view, or forgets everything if units are not shown.
     pub(super) fn update_units(&self) {
         let imp = self.imp();
+        let of_units = imp.atlas.borrow().clone().filter(|atlas| atlas.countries.is_some());
+        if let Some(atlas) = of_units {
+            return self.update_lines(atlas);
+        }
         if !self.shows_units() {
             if imp.selected_unit.get().is_some() {
                 self.select(None);
@@ -333,6 +426,12 @@ impl MapView {
     }
 }
 
+fn set_lines(renderer: &mut Renderer, id: PlaceId, lines: UnitLines) {
+    if let Err(error) = renderer.set_units(id, lines) {
+        glib::g_critical!("ecumene", "cannot prepare subdivisions: {error:#}");
+    }
+}
+
 #[cfg(test)]
 pub mod fixtures {
     use atlas_core::fixtures::{shape, square};
@@ -360,7 +459,15 @@ pub mod fixtures {
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, Instant};
+
+    use atlas_core::continents::Continent;
+    use atlas_core::spatial::Click;
+    use atlas_core::thing::Thing;
+
     use super::*;
+    use crate::map::Look;
+    use crate::map::camera::{Camera, Covered};
 
     fn country() -> Option<Arc<Country>> {
         let units = Units { units: vec![], quiz: vec![] };
@@ -410,6 +517,14 @@ mod tests {
     }
 
     #[test]
+    fn a_country_opens_when_it_is_large_enough() {
+        let frame = [0.0, 0.0, 1.0, 0.5];
+        let open = |scale, free| is_open(frame, scale, free);
+        assert_eq!([179.0, 180.0].map(|scale| open(scale, (1200.0, 700.0))), [false, true]);
+        assert_eq!([119.0, 120.0].map(|scale| open(scale, (360.0, 200.0))), [false, true]);
+    }
+
+    #[test]
     fn a_broken_file_gives_nothing() {
         let asked = [(PlaceId(0), "UKR".to_string())];
         assert!(load(b"broken", &asked, Projection::Mercator).is_err());
@@ -427,5 +542,126 @@ mod tests {
         let count = |i: usize| found[i].1.as_ref().map(|(country, _)| country.units.units.len());
         assert_eq!([count(0), count(1), count(2)], [Some(27), None, None]);
         assert_eq!(found[0].1.as_ref().unwrap().0.date, "2026-12-01");
+    }
+
+    /// A map of its own in a window of this size, with the units of some countries, or of all, in a game.
+    fn playing(size: (i32, i32), keys: Option<&[String]>) -> (gtk::Window, MapView) {
+        let map = MapView::default();
+        let window = gtk::Window::builder().decorated(false).child(&map).build();
+        window.set_default_size(size.0, size.1);
+        window.present();
+        assert!(wait(|| map.width() > 0), "the window appears");
+        assert_eq!((map.width(), map.height()), size);
+        let atlas = crate::store::load_units(Projection::EqualEarth, keys).unwrap();
+        let marks = vec![Mark::Open; atlas.world.places.len()];
+        map.set_atlas(Arc::new(atlas), None);
+        map.set_look(Some(Look { marks, playing: true, ..Look::default() }));
+        (window, map)
+    }
+
+    fn wait(until: impl Fn() -> bool) -> bool {
+        let (context, start) = (glib::MainContext::default(), Instant::now());
+        while !until() && start.elapsed() < Duration::from_secs(20) {
+            context.iteration(false);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        until()
+    }
+
+    fn atlas(map: &MapView) -> Arc<Atlas> {
+        map.imp().atlas.borrow().clone().unwrap()
+    }
+
+    fn country_id(map: &MapView, key: &str) -> PlaceId {
+        let atlas = atlas(map);
+        let keys = &atlas.countries.as_ref().unwrap().keys;
+        PlaceId(keys.iter().position(|k| k == key).unwrap() as u16)
+    }
+
+    fn frame(map: &MapView, id: PlaceId) {
+        let mut camera = map.camera();
+        camera.frame(atlas(map).countries.as_ref().unwrap().frames[id.index()], map.screen());
+        map.set_camera(camera);
+    }
+
+    /// Clicks where the name of a country would be, and returns where that is in the world.
+    fn click_country(map: &MapView, id: PlaceId) -> Pt {
+        let at = atlas(map).with_coasts().0[id.index()].shape.label_at;
+        map.imp().clicks.take(); // It is no double-click.
+        map.click_on(map.camera().to_screen(at, map.size()));
+        at
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn closed_countries_take_no_guesses() {
+        let bytes = crate::store::subdivisions().unwrap();
+        let europe = index(&bytes).unwrap().entries.into_iter().filter(|e| e.units > 0);
+        let europe = europe.filter(|e| Continent::Europe.has(&e.place));
+        let europe: Vec<String> = europe.map(|e| e.place).collect();
+        let (window, map) = playing((1280, 720), Some(&europe));
+        let slovenia = country_id(&map, "SVN");
+        let home = |unit: PlaceId| atlas(&map).world.parts.as_ref().unwrap().home[unit.index()];
+
+        assert!(!map.is_country_open(slovenia));
+        let at = click_country(&map, slovenia);
+        let (closed, where_to) = map.clicked_closed().unwrap();
+        assert_eq!((closed, map.clicked()), (slovenia, Click::default()));
+        assert!((where_to[0] - at[0]).hypot(where_to[1] - at[1]) < 1e-3);
+        map.hover_at(map.camera().to_screen(at, map.size()));
+        assert_eq!(map.imp().aimed.get(), None);
+
+        frame(&map, slovenia);
+        assert!(map.is_country_open(slovenia));
+        click_country(&map, slovenia);
+        let Some(Thing::Place(unit)) = map.clicked().on else { panic!("no unit was clicked") };
+        assert_eq!((home(unit), map.clicked_closed()), (slovenia, None));
+
+        // A mistake opens it in any view.
+        let mut look = map.imp().look.borrow().clone().unwrap();
+        look.marks[unit.index()] = Mark::Answer;
+        map.set_camera(Camera::fit(map.screen(), Projection::EqualEarth));
+        map.set_look(Some(look));
+        assert!(map.is_country_open(slovenia));
+        window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn every_country_opens_when_framed() {
+        for size in [(1280, 720), (360, 300)] {
+            let (window, map) = playing(size, None);
+            // As the question and the controls of a game do.
+            map.set_covered(Covered { top: 60.0, bottom: 50.0, ..Covered::default() });
+            let atlas = atlas(&map);
+            let keys = &atlas.countries.as_ref().unwrap().keys;
+            for (id, key) in ids(0..keys.len()).into_iter().zip(keys) {
+                frame(&map, id);
+                assert!(map.is_country_open(id), "{key} at {size:?}");
+            }
+            window.destroy();
+        }
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn lines_between_units_come_with_their_country() {
+        let keys = ["JPN", "SVN"].map(String::from);
+        let (window, map) = playing((1280, 720), Some(&keys));
+        let [japan, slovenia] = ["JPN", "SVN"].map(|key| country_id(&map, key));
+        let has_lines = |id| {
+            let renderer = map.imp().renderer.borrow();
+            renderer.as_ref().is_some_and(|renderer| renderer.has_units(id))
+        };
+        assert!(!map.is_country_open(japan) && !has_lines(japan));
+        frame(&map, japan);
+        assert_eq!(map.open_in_view(), [japan]);
+        assert!(wait(|| has_lines(japan)) && !has_lines(slovenia));
+        window.destroy();
+
+        // The only country is always open.
+        let (window, map) = playing((1280, 720), Some(&keys[1..]));
+        assert!(map.is_country_open(country_id(&map, "SVN")));
+        window.destroy();
     }
 }

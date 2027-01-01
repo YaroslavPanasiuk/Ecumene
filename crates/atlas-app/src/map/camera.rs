@@ -30,7 +30,7 @@ impl From<(f32, f32)> for Screen {
 }
 
 impl Screen {
-    fn free(&self) -> (f32, f32) {
+    pub fn free(&self) -> (f32, f32) {
         let Covered { top, right, bottom, left } = self.covered;
         ((self.size.0 - left - right).max(1.0), (self.size.1 - top - bottom).max(1.0))
     }
@@ -70,6 +70,11 @@ impl Camera {
     /// The scale relative to that of the whole globe.
     pub fn zoom(&self, screen: impl Into<Screen>) -> f32 {
         self.scale / fit_scale(&screen.into(), self.projection)
+    }
+
+    /// Whether the map cannot be enlarged further.
+    pub fn is_closest(&self, screen: impl Into<Screen>) -> bool {
+        self.zoom(screen) > MAX_ZOOM * 0.999
     }
 
     /// The zoom that decides what is drawn, which does not depend on what covers the map.
@@ -285,6 +290,15 @@ mod tests {
     fn north_is_up() {
         let c = Camera::fit(SIZE, EE);
         assert!(c.to_screen([0.0, 1.0], SIZE).1 < c.to_screen([0.0, 0.0], SIZE).1);
+    }
+
+    #[test]
+    fn the_largest_zoom_is_known() {
+        let mut c = Camera::fit(PART, EE);
+        c.zoom_at((300.0, 200.0), MAX_ZOOM * 0.9, PART);
+        assert!(!c.is_closest(PART));
+        c.zoom_at((300.0, 200.0), 2.0, PART);
+        assert!(c.is_closest(PART));
     }
 
     #[test]

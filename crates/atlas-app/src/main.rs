@@ -28,18 +28,18 @@ mod window;
 
 use std::time::Instant;
 
-use atlas_core::geography::Group;
 use gtk::{gio, glib, prelude::*};
+
+use bench::Bench;
 
 pub const APP_ID: &str = "io.github.yaroslavpanasiuk.Ecumene";
 
 fn main() -> glib::ExitCode {
     let started = Instant::now();
     i18n::init();
-    // A group of natural places, to measure the map while a game asks about it.
-    let game = std::env::args().find_map(|a| Group::from_id(a.strip_prefix("--bench-game=")?));
-    let bench = game.is_some() || std::env::args().any(|a| a == "--bench-pan");
-    let flags = if bench { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
+    let bench = std::env::args().find_map(|a| Bench::from_arg(&a));
+    let flags =
+        if bench.is_some() { gio::ApplicationFlags::NON_UNIQUE } else { Default::default() };
     let app = adw::Application::builder().application_id(APP_ID).flags(flags).build();
     app.connect_startup(|_| load_style());
     app.set_accels_for_action("win.search", &["<Control>f"]);
@@ -52,10 +52,10 @@ fn main() -> glib::ExitCode {
             window.present();
             return;
         }
-        let window = window::Window::new(app, bench);
+        let window = window::Window::new(app, bench.is_some());
         window.window.present();
-        if bench {
-            bench::run(&window.map, started, game);
+        if let Some(bench) = bench {
+            bench::run(&window.map, started, bench);
         }
         // The window owns its contents for as long as it is open.
         let keep = std::cell::RefCell::new(Some(window.clone()));

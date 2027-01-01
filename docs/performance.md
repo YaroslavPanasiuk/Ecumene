@@ -53,6 +53,21 @@ The path of `--bench-pan` stays over central Europe. At most 60 countries stay l
 largest one, Russia, is decoded in 3 ms. The file is read again whenever countries are loaded, because keeping its 9 MB
 in memory, and not returning freed memory, made the difference about 40 MB.
 
+The map of a game about the subdivisions of all 173 countries, measured on 1 January 2027 in the same way, in a headless
+Weston session at 60 Hz. Reproduce with `ecumene --bench-units`. These are ranges of three runs; the runs with today's
+map and with subdivisions took turns:
+
+| | Today's map | All subdivisions |
+|---|---|---|
+| Frame time, p50 / p95 | 16.7 / 16.8 ms | 16.7 / 16.8 ms |
+| Longest frame | 17 to 26 ms | 27 to 39 ms |
+| From the start of loading to the map | | 0.13 s |
+| Resident memory | 188 to 192 MB | 239 to 250 MB |
+| of which the app's own (anonymous) | 64 to 68 MB | 115 to 126 MB |
+
+That is in Equal Earth, the projection of the files. Others have to be computed for every point first: the map is there
+after 0.6 s in Mercator, and after 0.85 to 0.93 s in Mollweide, which takes the longest.
+
 Games about natural places, measured in the same way on 26 December 2026, with every natural place in play.
 Reproduce with `ecumene --bench-game=seas`, or another group. What is asked decides what is drawn besides lakes
 and rivers:

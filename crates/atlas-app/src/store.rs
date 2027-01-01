@@ -3,16 +3,18 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use atlas_core::format::decode;
 use atlas_core::geography::FeatureId;
 use atlas_core::history::{self, Index};
 use atlas_core::lists::CountryList;
-use atlas_core::model::{Conflict, ControlArea, Place, PlaceId, World};
+use atlas_core::model::{Conflict, ControlArea, Parts, Place, PlaceId, Shape, World};
 use atlas_core::project::Projection;
 use atlas_core::search::SearchIndex;
 use atlas_core::setup::{Catalog, Setup};
 use atlas_core::spatial::{Hit, SpatialIndex};
+use atlas_core::subdivisions::{self, OUTDATED, State};
+use atlas_core::unit_world::{frame_box, unit_world};
 use gtk::glib;
 
 use crate::updater::{data_dir, load_best};
@@ -64,16 +66,57 @@ pub struct Atlas {
     pub search: SearchIndex,
     /// The same whatever the year and the list.
     pub catalogs: Catalogs,
+    /// Set if its places are units.
+    pub countries: Option<Countries>,
+}
+
+/// The countries whose units are the places of a world, by their number there.
+pub struct Countries {
+    pub keys: Vec<String>,
+    pub index: SpatialIndex,
+    /// What to bring into view, without units that are far away.
+    pub frames: Vec<[f32; 4]>,
+}
+
+impl Countries {
+    fn new(units: &[Place], parts: &Parts) -> Self {
+        let mut near: Vec<Vec<&Shape>> = vec![vec![]; parts.countries.places.len()];
+        for ((unit, home), is_far) in units.iter().zip(&parts.home).zip(&parts.far) {
+            if !is_far {
+                near[home.index()].push(&unit.shape);
+            }
+        }
+        Self {
+            keys: parts.countries.places.iter().map(|p| p.key.clone()).collect(),
+            index: SpatialIndex::new(&parts.countries),
+            frames: near.iter().map(|units| frame_box(units)).collect(),
+        }
+    }
 }
 
 impl Atlas {
-    /// Takes a world as it comes from its file, or one of an earlier year.
+    /// Takes a world as it comes from its file, or one of an earlier year or of units.
     fn new(world: World, projection: Projection, list: CountryList, catalogs: Catalogs) -> Self {
         let world = world.into_projection(projection);
-        let world = if world.old.is_some() { world } else { world.showing(list) };
+        let has_list = world.old.is_none() && world.parts.is_none();
+        let world = if has_list { world.showing(list) } else { world };
         let index = SpatialIndex::new(&world);
         let search = SearchIndex::new(&world);
-        Self { world, projection, list, index, search, catalogs }
+        let countries = world.parts.as_ref().map(|parts| Countries::new(&world.places, parts));
+        Self { world, projection, list, index, search, catalogs, countries }
+    }
+
+    /// What tells it apart from other maps of the same data.
+    pub fn shown(&self) -> (Option<i32>, CountryList, Option<&[String]>) {
+        (self.year(), self.list, self.countries.as_ref().map(|c| &c.keys[..]))
+    }
+
+    /// What has coasts and borders with others: the countries of units, or else the places.
+    pub fn with_coasts(&self) -> (&[Place], &SpatialIndex) {
+        match (&self.world.parts, &self.countries) {
+            (Some(parts), Some(countries)) => (&parts.countries.places, &countries.index),
+            _ => (&self.world.places, &self.index),
+        }
     }
 
     /// The year that it shows, or nothing for today.
@@ -146,13 +189,18 @@ pub fn with_play(mut world: World, bundled: &[u8]) -> World {
     world
 }
 
-/// The newest data on this computer, or an earlier year on the land of that data.
-pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Result<Atlas> {
+/// Today's world with all of its places, from the newest data on this computer.
+fn today() -> Result<World> {
     // Downloaded data still works if the packaged file is missing.
     let bundled = bundled();
     let world = load_best(&data_dir(), &bundled)
         .with_context(|| bundled_path(WORLD).display().to_string())?;
-    let world = with_play(world, &bundled);
+    Ok(with_play(world, &bundled))
+}
+
+/// The newest data on this computer, or an earlier year on the land of that data.
+pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Result<Atlas> {
+    let world = today()?;
     if let Some(year) = year {
         let path = bundled_path(HISTORY);
         let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
@@ -160,6 +208,32 @@ pub fn load(projection: Projection, list: CountryList, year: Option<i32>) -> Res
             .with_context(|| path.display().to_string());
     }
     Ok(Atlas::of_today(world, projection, list))
+}
+
+/// A world of the units of these countries, or of all that can be played.
+pub fn load_units(projection: Projection, countries: Option<&[String]>) -> Result<Atlas> {
+    let bytes = subdivisions()?;
+    let path = || bundled_path(SUBDIVISIONS).display().to_string();
+    let index = subdivisions::index(&bytes).with_context(path)?;
+    let entries = index.entries.iter();
+    let with_units = entries.filter(|e| matches!(e.state, State::Checked | State::Unchecked));
+    let playable: Vec<&str> =
+        with_units.map(|e| &e.place[..]).filter(|key| !OUTDATED.contains(key)).collect();
+    let keys = match countries {
+        Some(chosen) => chosen.iter().map(|key| &key[..]).collect(),
+        None => playable.clone(),
+    };
+    let mut chosen = Vec::new();
+    for key in keys {
+        ensure!(playable.contains(&key), "{key} has no subdivisions to play");
+        chosen.push((key.to_string(), subdivisions::decode(&bytes, key).with_context(path)?));
+    }
+    let today = today()?;
+    let history = std::fs::read(bundled_path(HISTORY)).unwrap_or_default();
+    let catalogs = Catalogs::new(&today, &history);
+    let world = unit_world(today, chosen);
+    // No list leaves any of these countries out.
+    Ok(Atlas::new(world, projection, CountryList::Everything, catalogs))
 }
 
 fn old_atlas(
@@ -260,6 +334,7 @@ mod tests {
     use atlas_core::search::Found;
     use atlas_core::setup::{Pick, Setup, Topic};
     use atlas_core::spatial::Areas;
+    use atlas_core::unit_world::asked_units;
 
     #[test]
     fn an_old_atlas_keeps_the_version_of_its_land() {
@@ -412,6 +487,48 @@ mod tests {
         let at = today.world.plain[0].main_part();
         let middle = [(at[0] + at[2]) / 2.0, (at[1] + at[3]) / 2.0];
         assert_eq!(today.index.hit(&today.world, middle, 0.0, Areas::ALL), None);
+    }
+
+    #[test]
+    fn all_units_can_be_loaded() {
+        let bytes = subdivisions().unwrap();
+        let index = subdivisions::index(&bytes).unwrap();
+        let with_units = index.entries.iter().filter(|e| e.units > 0).map(|e| &e.place[..]);
+        let expected: Vec<&str> = with_units.filter(|key| !OUTDATED.contains(key)).collect();
+        assert_eq!(expected.len(), 173);
+        let units = |key| asked_units(key, subdivisions::decode(&bytes, key).unwrap()).len();
+        let count: usize = expected.iter().map(|key| units(key)).sum();
+
+        let atlas = load_units(Projection::EqualEarth, None).unwrap();
+        let countries = atlas.countries.as_ref().unwrap();
+        let mut keys: Vec<&str> = countries.keys.iter().map(|key| &key[..]).collect();
+        assert_eq!((countries.frames.len(), atlas.world.places.len()), (expected.len(), count));
+        keys.sort_unstable();
+        let mut expected = expected;
+        expected.sort_unstable();
+        assert_eq!(keys, expected);
+        assert!(!keys.contains(&"CAF") && !keys.contains(&"COG"));
+    }
+
+    #[test]
+    fn units_of_chosen_countries_are_loaded() {
+        let load = |keys: &[&str]| {
+            let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
+            load_units(Projection::Mercator, Some(&keys))
+        };
+        for key in ["CAF", "VAT", "XXX"] {
+            assert!(load(&["JPN", key]).is_err(), "{key}");
+        }
+        let atlas = load(&["USA"]).unwrap();
+        assert_eq!(atlas.world.places.len(), 51);
+        let [left, _, right, _] = atlas.countries.as_ref().unwrap().frames[0];
+        let at =
+            |key: &str| atlas.world.places.iter().find(|p| p.key == key).unwrap().shape.label_at;
+        assert!((left..right).contains(&at("US-KS")[0]));
+        assert!(!(left..right).contains(&at("US-HI")[0]), "it is far");
+        let today = Atlas::of_today(today().unwrap(), Projection::Mercator, atlas.list);
+        assert_ne!(atlas.shown(), today.shown());
+        assert_ne!(atlas.shown(), load(&["JPN"]).unwrap().shown());
     }
 
     #[test]

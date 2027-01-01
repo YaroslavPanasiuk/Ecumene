@@ -70,6 +70,8 @@ pub struct Scene<'a> {
     pub spotlight: Option<FeatureId>,
     /// The countries that show their subdivisions.
     pub units: &'a [(PlaceId, Arc<Country>)],
+    /// Whether each country of a world of units shows them.
+    pub open: &'a [bool],
     pub widget: &'a gtk::Widget,
 }
 
@@ -77,8 +79,11 @@ pub struct Scene<'a> {
 pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) -> bool {
     let Scene { atlas, camera, size, theme, .. } = *scene;
     let world = &atlas.world;
-    let shown: Vec<&Place> =
-        world.places.iter().filter(|p| in_view(&p.shape, &camera, size)).collect();
+    let is_open = |id: PlaceId| scene.open.get(id.index()).copied().unwrap_or(false);
+    let parts = world.parts.as_ref();
+    let takes_part = |p: &Place| parts.is_none_or(|parts| is_open(parts.home[p.id.index()]));
+    let places = world.places.iter().filter(|p| takes_part(p));
+    let shown: Vec<&Place> = places.filter(|p| in_view(&p.shape, &camera, size)).collect();
     let slop = DOT_THRESHOLD_PX / camera.scale;
     let is_dot = |p: &Place| atlas.index.is_dot(p.id, slop);
 
@@ -94,6 +99,17 @@ pub fn draw(scene: &Scene, cache: &Cache, snapshot: &gtk::Snapshot) -> bool {
         // A grey ring, where places have a filled dot.
         dot(snapshot, at, DOT_RADIUS + 0.8, colors::disputed(theme.dark).alpha(1.0));
         dot(snapshot, at, DOT_RADIUS - 0.8, theme.border.alpha(1.0));
+    }
+    if let Some(parts) = parts {
+        let index = atlas.with_coasts().1;
+        let closed = parts.countries.places.iter().filter(|p| !is_open(p.id));
+        for p in closed.filter(|p| index.is_dot(p.id, slop) && in_view(&p.shape, &camera, size)) {
+            let at = camera.to_screen(p.shape.label_at, size);
+            // The marks of its units would tell what is found there.
+            let color = theme.fills[p.color as usize % 6];
+            dot(snapshot, at, DOT_RADIUS + 0.8, theme.coast(color).alpha(1.0));
+            dot(snapshot, at, DOT_RADIUS, color.alpha(1.0));
+        }
     }
     for p in shown.iter().filter(|p| is_dot(p)) {
         let at = camera.to_screen(p.shape.label_at, size);

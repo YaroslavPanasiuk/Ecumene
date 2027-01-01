@@ -1,31 +1,61 @@
 //! `--bench-pan`: moves the map for ten seconds and reports how smoothly it went. `--bench-game=lakes` does so
-//! while a game about everything asks about lakes, or about another group.
+//! while a game about everything asks about lakes, or about another group, and `--bench-units` on a map of the
+//! subdivisions of all countries, after telling how long that took to appear.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use atlas_core::game::Mark;
 use atlas_core::geography::{FeatureId, Group};
-use gtk::{glib, prelude::*};
+use gtk::{gio, glib, prelude::*};
 
-use crate::map::{Look, MapView};
+use crate::map::gl::Level;
+use crate::map::{Look, MapView, now};
+use crate::store;
 
 const SECONDS: f32 = 10.0;
 
 /// How long a game has for preparing its outlines, in seconds.
 const PREPARING: f32 = 3.0;
 
-pub fn run(map: &MapView, started: Instant, game: Option<Group>) {
+/// What is on the map while it is measured.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Bench {
+    Usual,
+    Game(Group),
+    Units,
+}
+
+impl Bench {
+    pub fn from_arg(arg: &str) -> Option<Self> {
+        match arg {
+            "--bench-pan" => Some(Self::Usual),
+            "--bench-units" => Some(Self::Units),
+            _ => Some(Self::Game(Group::from_id(arg.strip_prefix("--bench-game=")?)?)),
+        }
+    }
+}
+
+pub fn run(map: &MapView, started: Instant, bench: Bench) {
     let frames: Rc<RefCell<Vec<(f32, f32)>>> = Rc::default();
     let begin: RefCell<Option<Instant>> = RefCell::new(None);
     let last = RefCell::new(Instant::now());
     let game_since: Cell<Option<Instant>> = Cell::new(None);
+    let units: Cell<Option<Rc<Cell<bool>>>> = Cell::new(None);
     map.add_tick_callback(move |map, _| {
         if !map.is_ready() {
             return glib::ControlFlow::Continue;
         }
-        if let Some(group) = game {
+        if bench == Bench::Units {
+            let are_there = units.take().unwrap_or_else(|| show_units(map));
+            units.set(Some(are_there.clone()));
+            if !are_there.get() {
+                return glib::ControlFlow::Continue;
+            }
+        }
+        if let Bench::Game(group) = bench {
             let since = game_since.get().unwrap_or_else(|| {
                 map.set_look(Some(everything(group)));
                 Instant::now()
@@ -59,6 +89,42 @@ pub fn run(map: &MapView, started: Instant, game: Option<Group>) {
         map.set_camera(camera);
         glib::ControlFlow::Continue
     });
+}
+
+/// Shows all subdivisions as a game does. Tells when they have been drawn.
+fn show_units(map: &MapView) -> Rc<Cell<bool>> {
+    let are_there: Rc<Cell<bool>> = Rc::default();
+    let told = are_there.clone();
+    let begin = Instant::now();
+    let camera = map.camera();
+    glib::spawn_future_local(glib::clone!(
+        #[weak]
+        map,
+        async move {
+            let work = move || {
+                let atlas = store::load_units(camera.projection, None)?;
+                let level = Level::build(&atlas.world, camera.lod(), now());
+                anyhow::Ok((atlas, level))
+            };
+            let loaded = gio::spawn_blocking(work).await.expect("loading does not panic");
+            let (atlas, level) = loaded.expect("the subdivisions can be read");
+            let (marks, features) = (atlas.world.places.len(), atlas.world.features.len());
+            map.set_atlas(Arc::new(atlas), Some((camera.lod(), level)));
+            map.set_look(Some(Look {
+                marks: vec![Mark::Open; marks],
+                features: vec![Mark::Open; features],
+                playing: true,
+                ..Look::default()
+            }));
+            let Some(clock) = map.frame_clock() else { return };
+            clock.connect_after_paint(move |_| {
+                if !told.replace(true) {
+                    println!("map of all subdivisions after {:?}", begin.elapsed());
+                }
+            });
+        }
+    ));
+    are_there
 }
 
 /// More marks and targets than there are things of either kind.

@@ -20,10 +20,10 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use atlas_core::game::Mark;
 use atlas_core::geography::{Feature, FeatureId, Group, Layer};
-use atlas_core::model::{Place, PlaceId};
+use atlas_core::model::{Place, PlaceId, Pt};
 use atlas_core::progress::Level;
 use atlas_core::project::Projection;
-use atlas_core::spatial::{Click, DOT_THRESHOLD_PX, Hit};
+use atlas_core::spatial::{Click, DOT_THRESHOLD_PX, Hit, SpatialIndex};
 use atlas_core::thing::Thing;
 use gtk::{gio, glib, glib::subclass::Signal};
 
@@ -110,6 +110,7 @@ mod imp {
         pub progress: RefCell<Option<Vec<Option<Level>>>>,
         /// What was last clicked in a game.
         pub clicked: RefCell<Click>,
+        pub clicked_closed: Cell<Option<(PlaceId, Pt)>>,
         pub clicks: Cell<press::Clicks>,
         /// What a click in a game would be on.
         pub aimed: Cell<Option<Thing>>,
@@ -220,6 +221,7 @@ mod imp {
             let progress = self.progress.borrow();
             let (selected, bright) = map.outlined();
             let units = map.countries_with_units();
+            let open = map.open_countries();
             let scene = render::Scene {
                 atlas,
                 camera,
@@ -232,6 +234,7 @@ mod imp {
                 layers: self.layers.get(),
                 spotlight: self.spotlight.get(),
                 units: &units,
+                open: &open,
                 widget: map.upcast_ref(),
             };
             let moved = render::draw(&scene, &self.cache, snapshot);
@@ -357,7 +360,9 @@ impl MapView {
         let red = |slot: u8| colors::conflict(slot % 4, slot >= 4, dark);
         let look = imp.look.borrow();
         // A game always shows countries, as they are asked or help to find the way.
-        let borders = layers.borders || look.is_some();
+        let atlas = imp.atlas.borrow();
+        let parts = atlas.as_ref().and_then(|a| a.world.parts.as_ref());
+        let borders = layers.borders || look.is_some() || parts.is_some();
         let progress = imp.progress.borrow();
         // The colours that places have now instead of their usual ones, by their number.
         let own: Vec<Option<colors::Rgb>> = match (&*look, &*progress) {
@@ -366,7 +371,6 @@ impl MapView {
             (None, None) => vec![],
         };
         let marks: Vec<_> = own.iter().map(|color| color.map(|c| c.alpha(1.0))).collect();
-        let atlas = imp.atlas.borrow();
         let old = atlas.as_ref().is_some_and(|a| a.world.old.is_some());
         let world = atlas.as_ref().map(|a| &a.world);
         let land = match &*look {
@@ -410,19 +414,22 @@ impl MapView {
             })
             .collect();
         let usual = theme.land(borders);
-        let places = atlas.iter().flat_map(|a| a.world.places.iter().map(move |p| (a, p)));
+        let places = atlas.iter().map(|a| a.with_coasts());
+        let places = places.flat_map(|(places, index)| places.iter().map(move |p| (index, p)));
         // Ragged coasts would be too heavy on a map of the world.
         let coast_width = (1.0 + zoom.log2() / 6.0).clamp(1.0, 1.5);
         // The coast of each place, and the band around it.
-        let edge = |(a, p): (&Arc<Atlas>, &Place)| {
-            let mark = look.as_ref().map(|look| look.mark(Thing::Place(p.id)));
-            let fill = own.get(p.id.index()).copied().flatten();
+        let edge = |(index, p): (&SpatialIndex, &Place)| {
+            // Marks are about units, and not about their countries.
+            let mark = look.as_ref().filter(|_| parts.is_none());
+            let mark = mark.map(|look| look.mark(Thing::Place(p.id)));
+            let fill = own.get(p.id.index()).copied().flatten().filter(|_| parts.is_none());
             let fill = fill.unwrap_or(usual[p.color as usize % 6]);
             let takes_part = mark != Some(Mark::Outside);
             let coast = if takes_part { theme.coast(fill) } else { theme.faint_coast(fill) };
             let scale = self.camera().scale;
-            let is_dot = a.index.is_dot(p.id, DOT_THRESHOLD_PX / scale);
-            let reach = if is_dot { 0.0 } else { band_reach(a.index.land_size(p.id), scale) };
+            let is_dot = index.is_dot(p.id, DOT_THRESHOLD_PX / scale);
+            let reach = if is_dot { 0.0 } else { band_reach(index.land_size(p.id), scale) };
             let band = (borders && takes_part && reach > 0.0)
                 .then(|| (reach * 2.0, theme.band(fill).alpha(1.0)));
             (Some((coast_width, coast.alpha(1.0))), band)
@@ -431,7 +438,11 @@ impl MapView {
         let plain = if look.is_some() { theme.faint_coast(land) } else { theme.coast(land) };
         let others = world.map_or(0, |w| w.plain.len());
         coasts.extend(std::iter::repeat_n(Some((coast_width, plain.alpha(1.0))), others));
-        let units: Vec<_> = self.countries_with_units().into_iter().map(|(id, _)| id).collect();
+        let open = self.open_countries();
+        let units: Vec<_> = match parts {
+            Some(_) => self.open_in_view(),
+            None => self.countries_with_units().into_iter().map(|(id, _)| id).collect(),
+        };
         let (selected, bright) = self.outlined();
         let bright = bright.and_then(|id| gl::find(world?, id));
         renderer.draw(&gl::Frame {
@@ -460,6 +471,7 @@ impl MapView {
                 slot => red(slot as u8).alpha(1.0),
             }),
             selected,
+            countries: parts.map(|parts| gl::Open { home: &parts.home, is_open: &open }),
             units: &units,
             unit_border: theme.border.alpha(0.55),
             conflicts: layers.areas.conflicts && look.is_none(),
@@ -494,13 +506,13 @@ impl MapView {
         self.imp().selected_unit.set(None);
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
+        self.imp().clicked_closed.set(None);
         self.imp().look.take();
         self.imp().progress.take();
         self.clear_outlines();
         self.clear_units();
-        let shown = (atlas.year(), atlas.list);
-        let old = self.imp().atlas.replace(Some(atlas));
-        if old.is_some_and(|old| (old.year(), old.list) != shown) {
+        let old = self.imp().atlas.replace(Some(atlas.clone()));
+        if old.is_some_and(|old| old.shown() != atlas.shown()) {
             self.clear_levels(); // Another year or list of countries looks different.
         }
         let ready = first.as_ref().map(|(lod, _)| *lod);

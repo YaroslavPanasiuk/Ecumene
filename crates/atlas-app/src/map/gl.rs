@@ -5,10 +5,10 @@ use std::ops::Range;
 
 use anyhow::{Result, anyhow, ensure};
 use atlas_core::geography::{Feature, FeatureId, Form};
-use atlas_core::model::{PlaceId, Polygon, World};
+use atlas_core::model::{PlaceId, Polygon, Shape, World};
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
-use atlas_core::subdivisions::{Unit, Units};
+use atlas_core::subdivisions::Unit;
 use glow::HasContext;
 use gtk::gdk::RGBA;
 
@@ -126,6 +126,8 @@ void main() {
 /// Everything drawn at one level of detail.
 pub struct Level {
     places: Mesh,
+    /// The countries of a world of units.
+    countries: Mesh,
     /// Today's places under the states of an earlier year, or land that is in no place of today.
     land: Mesh,
     disputes: Mesh,
@@ -133,7 +135,7 @@ pub struct Level {
     contested: Mesh,
     lakes: Mesh,
     rivers: Mesh,
-    /// Of today's places and then of `land`. Empty for an earlier year.
+    /// Of today's places, or the countries of units, and then of `land`. Empty for an earlier year.
     coasts: Mesh,
     borders: Mesh,
     islands: Mesh,
@@ -145,8 +147,7 @@ pub struct UnitLines([Mesh; 3]);
 impl UnitLines {
     /// The lines between the units of a country, without its coasts and its borders with others. Slow enough to
     /// belong on a worker thread.
-    pub fn borders(units: &Units) -> Self {
-        let shapes = units.units.iter().map(|unit| &unit.shape);
+    pub fn borders<'a>(shapes: impl Iterator<Item = &'a Shape> + Clone) -> Self {
         Self(std::array::from_fn(|lod| {
             let [_, borders, _] = Mesh::edges(shapes.clone(), lod);
             borders
@@ -239,14 +240,23 @@ impl Level {
             })
         };
         let land = world.old.iter().flat_map(|old| &old.land).chain(&world.plain);
-        let today = world.places.iter().map(|p| &p.shape).chain(&world.plain);
-        let today = today.filter(|_| world.old.is_none());
-        let [coasts, borders, islands] = Mesh::edges(today, lod);
+        let countries = world.parts.as_ref().map(|parts| &parts.countries.places[..]);
+        let today = countries.unwrap_or(&world.places);
+        let shapes = today.iter().map(|p| &p.shape).chain(&world.plain);
+        let shapes = shapes.filter(|_| world.old.is_none());
+        let [coasts, mut borders, islands] = Mesh::edges(shapes, lod);
+        if let Some(countries) = countries {
+            borders.items.truncate(countries.len()); // Without those between plain land.
+        }
         Self {
             coasts,
             borders,
             islands,
             places: Mesh::build(world.places.iter().map(|p| (&p.shape, p.color)), lod),
+            countries: Mesh::build(
+                countries.into_iter().flatten().map(|p| (&p.shape, p.color)),
+                lod,
+            ),
             land: Mesh::build(land.map(|s| (s, 0)), lod),
             disputes: Mesh::build(world.disputes.iter().map(|d| (&d.shape, 0)), lod),
             control: Mesh::build(bands(false), lod),
@@ -272,6 +282,7 @@ struct GpuMesh {
 
 struct GpuLevel {
     places: GpuMesh,
+    countries: GpuMesh,
     land: GpuMesh,
     disputes: GpuMesh,
     control: GpuMesh,
@@ -312,7 +323,8 @@ pub struct Frame<'a> {
     pub pixel_ratio: f32,
     pub ocean: RGBA,
     pub border: RGBA,
-    /// How wide each coast is, and its colour: those of today's places, then of land in none of them.
+    /// How wide each coast is, and its colour: those of today's places or of `countries`, then of land in none of
+    /// them.
     pub coasts: &'a [Option<Stroke>],
     /// The same for the bands in the sea around the islands of small countries, which hold them together.
     pub bands: &'a [Option<Stroke>],
@@ -334,7 +346,9 @@ pub struct Frame<'a> {
     /// For towns: the reds again, then the government's and the contested colour.
     pub dots: &'a [RGBA],
     pub selected: Option<Hit>,
-    /// The countries that show their units.
+    /// Set for a world of units.
+    pub countries: Option<Open<'a>>,
+    /// The countries that have lines between their units.
     pub units: &'a [PlaceId],
     pub unit_border: RGBA,
     pub conflicts: bool,
@@ -349,6 +363,25 @@ pub struct Frame<'a> {
     pub outlines: &'a [Option<Outline>],
     /// A feature to emphasize.
     pub bright: Option<Part>,
+}
+
+/// Which countries of a world of units show them. The others have one colour.
+#[derive(Clone, Copy)]
+pub struct Open<'a> {
+    /// The country of each unit.
+    pub home: &'a [PlaceId],
+    /// By country.
+    pub is_open: &'a [bool],
+}
+
+impl Open<'_> {
+    fn country(&self, i: usize) -> bool {
+        self.is_open.get(i).copied().unwrap_or(false)
+    }
+
+    fn unit(&self, i: usize) -> bool {
+        self.home.get(i).is_some_and(|home| self.country(home.index()))
+    }
 }
 
 fn bytes<T>(data: &[T]) -> &[u8] {
@@ -406,6 +439,7 @@ impl Renderer {
         self.clear_level(lod);
         self.levels[lod] = Some(GpuLevel {
             places: upload(&self.gl, level.places)?,
+            countries: upload(&self.gl, level.countries)?,
             land: upload(&self.gl, level.land)?,
             disputes: upload(&self.gl, level.disputes)?,
             control: upload(&self.gl, level.control)?,
@@ -437,6 +471,11 @@ impl Renderer {
         let gl = &self.gl;
         self.units.insert(id, [upload(gl, a)?, upload(gl, b)?, upload(gl, c)?]);
         Ok(())
+    }
+
+    #[cfg(test)]
+    pub fn has_units(&self, id: PlaceId) -> bool {
+        self.units.contains_key(&id)
     }
 
     pub fn clear_units(&mut self, id: PlaceId) {
@@ -500,6 +539,7 @@ impl Renderer {
         if let Some(level) = self.levels[lod].take() {
             for mesh in [
                 level.places,
+                level.countries,
                 level.land,
                 level.disputes,
                 level.control,
@@ -570,7 +610,12 @@ impl Renderer {
         } else if let Some(level) = ready {
             self.strokes(&level.islands, f, f.bands, true);
             self.fill(&level.land, f, &[f.land; 6], 0.0);
-            self.fill_places(&level.places, f);
+            if let Some(open) = f.countries {
+                self.fill_some(&level.countries, f, &[], |i| !open.country(i));
+                self.fill_some(&level.places, f, f.marks, |i| open.unit(i));
+            } else {
+                self.fill_places(&level.places, f);
+            }
             if !f.borders {
                 // Smooths the coasts and closes hairline gaps, below the lakes on a border.
                 self.outline(&level.land, f, f.land, 1.1, None);
@@ -822,12 +867,21 @@ impl Renderer {
         if f.marks.is_empty() {
             self.fill(places, f, f.fills, 0.0);
         } else {
-            self.fill_marked(places, f);
+            self.fill_some(places, f, f.marks, |_| true);
         }
     }
 
-    /// Fills places in their usual order, some of them in one colour of their own.
-    fn fill_marked(&self, mesh: &GpuMesh, f: &Frame) {
+    /// Fills places in their usual order, some of them in one colour of their own. `is_there` takes the number of
+    /// a place.
+    fn fill_some(
+        &self,
+        mesh: &GpuMesh,
+        f: &Frame,
+        marks: &[Option<RGBA>],
+        is_there: impl Fn(usize) -> bool,
+    ) {
+        let in_view = in_view(f);
+        let shown = |i: usize, item: &Item| is_there(i) && in_view(item);
         let gl = &self.gl;
         let own: Vec<f32> = f.fills.iter().flat_map(premultiplied).collect();
         unsafe {
@@ -836,7 +890,7 @@ impl Renderer {
             gl.uniform_1_f32(self.uniform(self.fill, "hatch").as_ref(), 0.0);
             let palette = self.uniform(self.fill, "palette");
             gl.bind_vertex_array(Some(mesh.fill));
-            for (color, r) in runs(&mesh.items, f.marks, in_view(f)) {
+            for (color, r) in runs(&mesh.items, marks, shown) {
                 match color {
                     Some(color) => {
                         let all = [premultiplied(&color); 8].concat();
@@ -931,10 +985,10 @@ fn in_view(f: &Frame) -> impl Fn(&Item) -> bool {
 fn runs(
     items: &[Item],
     marks: &[Option<RGBA>],
-    shown: impl Fn(&Item) -> bool,
+    shown: impl Fn(usize, &Item) -> bool,
 ) -> Vec<(Option<RGBA>, Range<u32>)> {
     let mut out: Vec<(Option<RGBA>, Range<u32>)> = Vec::new();
-    for (i, item) in items.iter().enumerate().filter(|(_, item)| shown(item)) {
+    for (i, item) in items.iter().enumerate().filter(|(i, item)| shown(*i, item)) {
         let (color, r) = (marks.get(i).copied().flatten(), item.triangles.clone());
         match out.last_mut() {
             Some((last, range)) if *last == color && range.end == r.start => range.end = r.end,
@@ -1091,6 +1145,8 @@ mod tests {
     use crate::map::mesh::BREAK;
     use crate::map::units::fixtures::unit;
     use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
+    use atlas_core::subdivisions::Units;
+    use atlas_core::unit_world::unit_world;
 
     #[test]
     fn contested_land_and_old_sources_are_drawn_differently() {
@@ -1116,6 +1172,27 @@ mod tests {
         let level = Level::build(&old, 1, 0);
         assert_eq!((level.places.items.len(), level.land.items.len()), (2, 4));
         assert_eq!(Level::build(&tiny_world(), 1, 0).land.items.len(), 0);
+    }
+
+    #[test]
+    fn a_world_of_units_has_the_coasts_and_borders_of_countries() {
+        let today = tiny_world();
+        let key = today.places[0].key.clone();
+        let halves = Units { units: vec![unit("A", 0.0), unit("B", 1.0)], quiz: vec![] };
+        let level = Level::build(&unit_world(today, vec![(key, halves)]), 1, 0);
+        let counts = [&level.places, &level.countries, &level.land].map(|mesh| mesh.items.len());
+        assert_eq!(counts, [2, 1, 3]);
+        assert_eq!((level.coasts.items.len(), level.islands.items.len()), (4, 4));
+        assert_eq!(level.borders.items.len(), 1, "none between plain land");
+        assert!(Level::build(&tiny_world(), 1, 0).countries.items.is_empty());
+    }
+
+    #[test]
+    fn a_country_shows_either_its_units_or_one_colour() {
+        let home = [0, 0, 1].map(PlaceId);
+        let open = Open { home: &home, is_open: &[false, true] };
+        assert_eq!([0, 1, 2, 3].map(|i| open.unit(i)), [false, false, true, false]);
+        assert_eq!([0, 1, 2].map(|i| open.country(i)), [false, true, false]);
     }
 
     #[test]
@@ -1157,8 +1234,11 @@ mod tests {
             .collect();
         let grey = Some(RGBA::new(0.5, 0.5, 0.5, 1.0));
         let marks = [None, None, grey, grey, None];
-        assert_eq!(runs(&items, &marks, |_| true), [(None, 0..6), (grey, 6..12), (None, 12..15)]);
-        let without_one = |item: &Item| item.triangles.start != 3;
+        assert_eq!(
+            runs(&items, &marks, |_, _| true),
+            [(None, 0..6), (grey, 6..12), (None, 12..15)]
+        );
+        let without_one = |i: usize, _: &Item| i != 1;
         assert_eq!(
             runs(&items, &marks, without_one),
             [(None, 0..3), (grey, 6..12), (None, 12..15)]
@@ -1179,10 +1259,8 @@ mod tests {
 
     #[test]
     fn only_lines_between_units_are_drawn() {
-        let lines = UnitLines::borders(&Units {
-            units: vec![unit("A", 0.0), unit("B", 1.0)],
-            quiz: vec![],
-        });
+        let units = [unit("A", 0.0), unit("B", 1.0)];
+        let lines = UnitLines::borders(units.iter().map(|unit| &unit.shape));
         for mesh in &lines.0 {
             let mut points: Vec<_> = mesh.outline.iter().filter(|p| p[0] < BREAK).collect();
             points.sort_by(|a, b| a[1].total_cmp(&b[1]));
