@@ -246,7 +246,9 @@ impl MapView {
             imp.clicked.replace(self.click_at(at));
         } else {
             self.set_spotlight(None);
-            imp.activated.set(self.hit_at(at));
+            let hit = self.hit_at(at);
+            imp.activated.set(hit);
+            imp.activated_unit.set(self.unit_at(hit, self.camera().to_world(at, self.size())));
         }
         self.emit_by_name::<()>("activated", &[]);
     }
@@ -287,7 +289,10 @@ impl MapView {
         }
         let hit = self.pointer().and_then(|at| self.hit_at(at));
         let feature = self.pointer().and_then(|at| self.feature_at(at));
+        let point = self.pointer().map(|at| self.camera().to_world(at, self.size()));
+        let unit = point.and_then(|point| self.unit_at(hit, point));
         let changed = self.imp().hovered.replace(hit) != hit;
+        let changed = self.imp().hovered_unit.replace(unit) != unit || changed;
         let changed = self.imp().hovered_feature.replace(feature) != feature || changed;
         self.set_cursor_from_name(hit.map(|_| "pointer"));
         // Also announced while the pointer moves within one place, so that the card can follow it.

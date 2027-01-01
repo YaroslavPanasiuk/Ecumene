@@ -119,6 +119,10 @@ mod imp {
         pub pointer: Cell<Option<(f32, f32)>>,
         pub flight: RefCell<Option<adw::TimedAnimation>>,
         pub units: RefCell<units::Loaded>,
+        pub hovered_unit: Cell<Option<units::UnitId>>,
+        pub activated_unit: Cell<Option<units::UnitId>>,
+        /// Instead of `selected`.
+        pub selected_unit: Cell<Option<units::UnitId>>,
         /// Distinguishes the units that are wanted now from those still being loaded for something else.
         pub units_era: Cell<u32>,
         #[cfg(test)]
@@ -485,7 +489,9 @@ impl MapView {
         // Numbers from the old world mean nothing in the new one.
         self.imp().hovered.set(None);
         self.imp().hovered_feature.set(None);
+        self.imp().hovered_unit.set(None);
         self.imp().selected.set(None);
+        self.imp().selected_unit.set(None);
         self.imp().spotlight.set(None);
         self.imp().aimed.set(None);
         self.imp().look.take();
@@ -668,6 +674,7 @@ impl MapView {
         self.set_spotlight(None);
         self.imp().hovered.set(None);
         self.imp().hovered_feature.set(None);
+        self.imp().hovered_unit.set(None);
         self.imp().aimed.set(None);
         self.imp().look.replace(look);
         self.prepare_outlines();
@@ -793,6 +800,9 @@ impl MapView {
             self.set_spotlight(None);
         }
         self.imp().selected.set(hit);
+        if self.imp().selected_unit.take().is_some() {
+            self.outline_unit();
+        }
         let atlas = self.imp().atlas.borrow();
         let name = match (hit, atlas.as_deref()) {
             (Some(hit), Some(atlas)) => crate::hover::card_text(&atlas.world, &hit, now()).title,

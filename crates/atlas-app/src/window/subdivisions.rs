@@ -1,12 +1,74 @@
 //! Subdivisions of countries in the window.
 
+use std::rc::Rc;
+use std::sync::Arc;
+
+use adw::prelude::*;
+use atlas_core::model::PlaceId;
+
+use super::Window;
+use crate::map::units::{Country, UnitId};
+use crate::pane::{self, Target};
+
+impl Window {
+    /// Selects a subdivision and tells about it, if its country is loaded.
+    pub(super) fn select_unit(self: &Rc<Self>, id: UnitId) {
+        if let Some(country) = self.map.country(id.place) {
+            self.show_unit(id, &country);
+        }
+    }
+
+    /// The country may be from the map before, as long as its place is the same.
+    fn show_unit(self: &Rc<Self>, id: UnitId, country: &Country) {
+        let Some(atlas) = self.atlas.borrow().clone() else { return };
+        self.map.select_unit(Some(id));
+        let place = &atlas.world.places[id.place.index()];
+        self.show_details(pane::unit_rows(place, country, id.unit), None);
+    }
+
+    /// Selects what a link leads to and brings it into view.
+    pub(super) fn open_target(self: &Rc<Self>, target: Target) {
+        let id = match target {
+            Target::Hit(hit) => return self.open(hit),
+            Target::Unit(id) => id,
+        };
+        let Some(country) = self.map.country(id.place) else { return };
+        self.show_unit(id, &country);
+        self.map.grab_focus(); // For the arrow keys and Escape.
+        self.map.fly_to(country.units.units[usize::from(id.unit)].shape.main_part());
+    }
+
+    /// The selected unit, its country, and the key of its place, which stays the same in another world.
+    pub(super) fn known_unit(&self) -> Option<KnownUnit> {
+        let id = self.map.selected_unit().filter(|_| self.side.is_open())?;
+        let key = self.atlas.borrow().as_ref()?.world.places[id.place.index()].key.clone();
+        Some(KnownUnit { key, number: id.unit, country: self.map.country(id.place)? })
+    }
+
+    /// Selects it again if the map still shows subdivisions of its country.
+    pub(super) fn restore_unit(self: &Rc<Self>, known: KnownUnit) {
+        let atlas = self.atlas.borrow().clone();
+        let places = atlas.iter().flat_map(|atlas| &atlas.world.places);
+        let place = places.clone().position(|place| place.key == known.key);
+        if let Some(place) = place.filter(|_| self.map.shows_units()) {
+            let id = UnitId { place: PlaceId(place as u16), unit: known.number };
+            self.show_unit(id, &known.country);
+        }
+    }
+}
+
+pub(super) struct KnownUnit {
+    key: String,
+    number: u16,
+    country: Arc<Country>,
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
 
-    use atlas_core::model::PlaceId;
-
     use super::super::*;
+    use super::*;
     use crate::map::camera::Camera;
 
     const S: Duration = Duration::from_secs(1);
@@ -102,6 +164,138 @@ mod tests {
         look_at(&w, "FRA", 1.0);
         wait(|| false, S / 2);
         assert!(count(&w, "FRA").is_none(), "it is not tried again");
+        w.window.destroy();
+    }
+
+    /// Clicks on a place on the globe, wherever that is on the screen now.
+    fn click(w: &Window, lon: f64, lat: f64) {
+        let camera = w.map.camera();
+        let at = camera.to_screen(camera.projection.project(lon, lat), w.map.size());
+        w.map.click_on(at);
+    }
+
+    fn selected(w: &Window) -> Option<String> {
+        let id = w.map.selected_unit()?;
+        Some(w.map.country(id.place)?.units.units[usize::from(id.unit)].key.clone())
+    }
+
+    fn open_at(test: &str, key: &str) -> Rc<Window> {
+        let w = open(test, true);
+        look_at(&w, key, 1.0);
+        assert!(wait(|| count(&w, key).is_some(), 5 * S), "its units are there");
+        w
+    }
+
+    const LVIV: (f64, f64) = (24.03, 49.84);
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_click_selects_a_unit() {
+        let w = open_at("ClickUnit", "UKR");
+        click(&w, LVIV.0, LVIV.1);
+        assert_eq!(selected(&w).as_deref(), Some("UA-46"));
+        assert!(w.map.selected().is_none() && w.side.is_open());
+        look_at(&w, "UKR", 0.05);
+        assert_eq!(selected(&w).as_deref(), Some("UA-46"), "it stays while it is small");
+        click(&w, LVIV.0, LVIV.1);
+        assert_eq!(selected(&w), None);
+        assert_eq!(w.map.selected(), Some(Hit::Place(place(&w, "UKR"))));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn disputes_win_over_units() {
+        let w = open_at("DisputeUnit", "UKR");
+        w.settings.set_boolean(layers::CONFLICTS, false).unwrap();
+        click(&w, 34.1, 45.2);
+        assert!(matches!(w.map.selected(), Some(Hit::Dispute { .. })), "{:?}", w.map.selected());
+        assert_eq!(selected(&w), None);
+        w.settings.set_boolean(layers::DISPUTES, false).unwrap();
+        click(&w, 34.1, 45.2);
+        assert_eq!(selected(&w).as_deref(), Some("UA-43"));
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_joined_territory_selects_its_country() {
+        let w = open("JoinedUnit", true);
+        let list = atlas_core::lists::CountryList::UnMembers;
+        w.settings.set_string(settings::LIST, list.id()).unwrap();
+        let is_there = || w.atlas.borrow().as_ref().is_some_and(|atlas| atlas.list == list);
+        assert!(wait(is_there, 20 * S));
+        look_at(&w, "SUR", 0.3);
+        assert!(wait(|| count(&w, "FRA").is_some(), 5 * S));
+        click(&w, -53.0, 4.0);
+        assert_eq!(w.map.selected(), Some(Hit::Place(place(&w, "FRA"))));
+        assert_eq!(selected(&w), None);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_unit_stays_selected_in_another_projection() {
+        let w = open_at("ProjectedUnit", "UKR");
+        click(&w, LVIV.0, LVIV.1);
+        let to = atlas_core::project::Projection::Mercator;
+        assert_ne!(w.map.camera().projection, to);
+        w.settings.set_string(settings::PROJECTION, to.id()).unwrap();
+        assert!(wait(|| w.map.camera().projection == to, 20 * S));
+        assert!(wait(|| selected(&w).as_deref() == Some("UA-46"), 5 * S));
+        assert!(w.side.is_open());
+        let id = w.map.selected_unit().unwrap();
+        let country = w.map.country(id.place).unwrap();
+        let (x, y) = LVIV;
+        assert_eq!(country.units.at(to.project(x, y)), Some(id.unit), "it has moved along");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn turning_it_off_closes_the_unit() {
+        let w = open_at("CloseUnit", "UKR");
+        let choose = || {
+            assert!(wait(|| count(&w, "UKR").is_some(), 20 * S));
+            click(&w, LVIV.0, LVIV.1);
+            assert!(selected(&w).is_some() && w.side.is_open());
+        };
+        for layer in [layers::SUBDIVISIONS, layers::BORDERS] {
+            choose();
+            w.settings.set_boolean(layer, false).unwrap();
+            assert!(w.map.selected_unit().is_none() && !w.side.is_open(), "{layer}");
+            w.turn_on(layer);
+        }
+        choose();
+        settings::set_history(&w.settings, true);
+        assert!(wait(|| w.atlas.borrow().as_ref().is_some_and(|a| a.year().is_some()), 20 * S));
+        assert!(w.map.selected_unit().is_none() && !w.side.is_open(), "History");
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn flying_to_chukotka_frames_its_main_part() {
+        let w = open_at("FlyToUnit", "RUS");
+        let place = place(&w, "RUS");
+        let country = w.map.country(place).unwrap();
+        let unit = country.units.units.iter().position(|unit| unit.key == "RU-CHU").unwrap();
+        w.open_target(Target::Unit(UnitId { place, unit: unit as u16 }));
+        wait(|| false, S);
+        assert_eq!(selected(&w).as_deref(), Some("RU-CHU"));
+        assert!(w.map.camera().zoom(w.map.size()) > 3.0);
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_card_tells_about_a_unit() {
+        let w = open_at("UnitCard", "UKR");
+        let camera = w.map.camera();
+        w.map.hover_at(camera.to_screen(camera.projection.project(LVIV.0, LVIV.1), w.map.size()));
+        let (title, lines, has_flag) = w.card.text();
+        assert_eq!((title.as_str(), has_flag), ("Lviv", false));
+        assert!(lines.starts_with("Oblast · Ukraine\nLviv · "), "{lines}");
         w.window.destroy();
     }
 }

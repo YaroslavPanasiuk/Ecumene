@@ -3,14 +3,11 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use atlas_core::model::World;
-use atlas_core::spatial::Hit;
 use gtk::glib;
 
-use crate::hover_card::{flag_view, place_of};
+use crate::hover_card::flag_view;
 use crate::i18n::{tr, trf};
-use crate::map::now;
-use crate::pane;
+use crate::pane::{PaneModel, Target};
 
 pub struct Pane {
     pub root: gtk::ScrolledWindow,
@@ -48,14 +45,12 @@ impl Pane {
     }
 
     /// Fills the pane. `follow` is called when a link is chosen.
-    pub fn show(&self, world: &World, hit: &Hit, follow: Rc<dyn Fn(Hit)>) {
+    pub fn show(&self, model: PaneModel, flag: Option<&[u8]>, follow: Rc<dyn Fn(Target)>) {
         while let Some(child) = self.content.first_child() {
             self.content.remove(&child);
         }
-        let model = pane::rows(world, hit, now());
         let heading = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        let png = place_of(world, hit).and_then(|p| p.flag_png.as_deref());
-        if let Some(flag) = png.and_then(|png| flag_view(png, 72.0, 160.0)) {
+        if let Some(flag) = flag.and_then(|png| flag_view(png, 72.0, 160.0)) {
             flag.set_margin_bottom(6);
             heading.append(&flag);
         }

@@ -3,6 +3,7 @@
 use atlas_core::geography::{Fact, Feature, Kind};
 use atlas_core::model::{Conflict, Place, Status, World};
 use atlas_core::spatial::Hit;
+use atlas_core::subdivisions::Unit;
 
 use crate::i18n::{tr, trf};
 
@@ -122,6 +123,22 @@ pub fn population(n: u64) -> String {
     }
 }
 
+/// What the card says about a subdivision of a country.
+pub fn unit_text(country: &str, unit: &Unit) -> CardText {
+    let mut lines = vec![format!("{} · {country}", capitalised(&unit.kind))];
+    let facts = [unit.capital.clone(), unit.population.map(population)];
+    let facts: Vec<String> = facts.into_iter().flatten().collect();
+    if !facts.is_empty() {
+        lines.push(facts.join(" · "));
+    }
+    CardText { title: unit.name.clone(), lines }
+}
+
+pub fn capitalised(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+}
+
 /// What the card says about a geographical feature.
 pub fn feature_text(f: &Feature) -> CardText {
     let line = match f.fact {
@@ -219,6 +236,19 @@ mod tests {
         assert_eq!(card_text(&w, &Hit::Place(PlaceId(0)), 0).lines, ["UN member state"]);
         let c = card_text(&w, &Hit::Place(PlaceId(1)), 0);
         assert_eq!(c.lines, ["Territory of Bigland", "0.9 million"]);
+    }
+
+    #[test]
+    fn unit_card() {
+        let mut unit = crate::map::units::fixtures::unit("Lviv", 0.0);
+        let text = unit_text("Ukraine", &unit);
+        assert_eq!(
+            (text.title.as_str(), &text.lines[..]),
+            ("Lviv", &["Oblast · Ukraine".into()][..])
+        );
+        unit.capital = Some("Lviv".into());
+        unit.population = Some(2_478_133);
+        assert_eq!(unit_text("Ukraine", &unit).lines, ["Oblast · Ukraine", "Lviv · 2.5 million"]);
     }
 
     #[test]

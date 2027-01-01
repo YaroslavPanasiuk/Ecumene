@@ -16,7 +16,7 @@ use atlas_core::spatial::{Areas, Hit};
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
-use crate::hover_card::HoverCard;
+use crate::hover_card::{HoverCard, place_of};
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
 use crate::learn_ui::Games;
@@ -25,6 +25,7 @@ use crate::map::camera::{Covered, with_surroundings};
 use crate::map::gl::Level;
 use crate::map::{self, MapView};
 use crate::mode_ui::Face;
+use crate::pane::{self, PaneModel};
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
 use crate::progress_ui::offers;
@@ -530,7 +531,11 @@ impl Window {
     fn show_layers(&self) {
         let layers = Layers::read(&self.settings);
         let layers = if self.is_learning() { layers.learning() } else { layers };
+        let had_unit = self.map.selected_unit().is_some();
         self.map.set_layers(layers);
+        if had_unit && self.map.selected_unit().is_none() {
+            self.close();
+        }
         let atlas = self.atlas.borrow();
         let any = atlas.as_ref().is_some_and(|a| !a.world.conflicts.is_empty());
         let shown = atlas.as_ref().and_then(|a| a.year());
@@ -665,14 +670,20 @@ impl Window {
     /// Selects something and tells about it.
     fn select(self: &Rc<Self>, hit: Hit) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
+        self.map.select(Some(hit));
+        let flag = place_of(&atlas.world, &hit).and_then(|place| place.flag_png.as_deref());
+        self.show_details(pane::rows(&atlas.world, &hit, map::now()), flag);
+    }
+
+    /// Opens the pane with the details of what was selected.
+    fn show_details(self: &Rc<Self>, model: PaneModel, flag: Option<&[u8]>) {
         let this = Rc::downgrade(self);
-        let follow = Rc::new(move |hit| {
+        let follow = Rc::new(move |target| {
             if let Some(this) = this.upgrade() {
-                this.open(hit);
+                this.open_target(target);
             }
         });
-        self.map.select(Some(hit));
-        self.pane.show(&atlas.world, &hit, follow);
+        self.pane.show(model, flag, follow);
         self.pages.set_visible_child(&self.pane.root);
         self.side.set_open(true);
         // The games are hidden now, and so is the map in narrow windows.
@@ -802,7 +813,10 @@ impl Window {
                         this.click_in_game();
                         return None;
                     }
-                    this.click(this.map.activated());
+                    match this.map.activated_unit() {
+                        Some(unit) => this.select_unit(unit),
+                        None => this.click(this.map.activated()),
+                    }
                     None
                 }
             ),
@@ -828,6 +842,7 @@ impl Window {
         self.card.reset();
         self.offer.root.popdown();
         // Stored first, because the map announces what is under the pointer straight away.
+        let unit = self.known_unit();
         let old = self.atlas.replace(Some(atlas.clone()));
         let selected = self.map.selected().filter(|_| self.side.is_open());
         let selected = selected.and_then(|hit| {
@@ -848,6 +863,9 @@ impl Window {
         if let Some(hit) = selected {
             self.select(hit);
         }
+        if let Some(unit) = unit {
+            self.restore_unit(unit);
+        }
     }
 
     /// Shows the world that is already open in another projection.
@@ -857,9 +875,13 @@ impl Window {
         if old.is_none_or(|old| old.projection != atlas.projection) {
             self.offer.root.popdown(); // What it points at has moved.
         }
-        let selected = self.map.selected();
+        // Places and units keep their numbers.
+        let (selected, unit) = (self.map.selected(), self.map.selected_unit());
         self.map.set_atlas(atlas.clone(), first);
-        self.map.select(selected);
+        match unit {
+            Some(unit) => self.map.select_unit(Some(unit)),
+            None => self.map.select(selected),
+        }
         self.search.set_atlas(atlas);
         self.show_progress();
     }

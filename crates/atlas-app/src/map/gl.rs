@@ -8,7 +8,7 @@ use atlas_core::geography::{Feature, FeatureId, Form};
 use atlas_core::model::{PlaceId, Polygon, World};
 use atlas_core::project::Projection;
 use atlas_core::spatial::Hit;
-use atlas_core::subdivisions::Units;
+use atlas_core::subdivisions::{Unit, Units};
 use glow::HasContext;
 use gtk::gdk::RGBA;
 
@@ -152,6 +152,16 @@ impl UnitLines {
             borders
         }))
     }
+
+    /// Everything around one unit.
+    pub fn around(unit: &Unit) -> Self {
+        Self(std::array::from_fn(|lod| {
+            let rings = unit.shape.lods[lod].iter().flat_map(|polygon| &polygon.rings);
+            let closed = rings.map(|ring| ring.iter().chain(ring.first()).copied().collect());
+            let rings: Vec<Vec<_>> = closed.collect();
+            Mesh::lines(std::iter::once((&rings[..], unit.shape.bbox)))
+        }))
+    }
 }
 
 /// The features that `Level::lakes` has an item for, in order.
@@ -291,6 +301,8 @@ pub struct Renderer {
     outlines: [Option<GpuMesh>; 3],
     /// The lines between the units of countries, at each level of detail.
     units: HashMap<PlaceId, [GpuMesh; 3]>,
+    /// The same around the selected unit.
+    chosen_unit: Option<[GpuMesh; 3]>,
 }
 
 pub struct Frame<'a> {
@@ -372,6 +384,7 @@ impl Renderer {
             levels: [None, None, None],
             outlines: [None, None, None],
             units: HashMap::new(),
+            chosen_unit: None,
         })
     }
 
@@ -432,7 +445,23 @@ impl Renderer {
         }
     }
 
+    /// Outlines a unit, or none any more.
+    pub fn set_chosen_unit(&mut self, lines: Option<UnitLines>) -> Result<()> {
+        for mesh in self.chosen_unit.take().into_iter().flatten() {
+            self.delete(mesh);
+        }
+        if let Some(UnitLines([a, b, c])) = lines {
+            let gl = &self.gl;
+            self.chosen_unit = Some([upload(gl, a)?, upload(gl, b)?, upload(gl, c)?]);
+        }
+        Ok(())
+    }
+
+    /// Also the outline of the selected one.
     pub fn clear_all_units(&mut self) {
+        for mesh in self.chosen_unit.take().into_iter().flatten() {
+            self.delete(mesh);
+        }
         for mesh in std::mem::take(&mut self.units).into_values().flatten() {
             self.delete(mesh);
         }
@@ -580,6 +609,9 @@ impl Renderer {
                 }
                 // A crisp line would make an estimated area look surveyed.
                 Some(Hit::Control { .. }) | None => {}
+            }
+            if let Some(lines) = &self.chosen_unit {
+                self.outline(&lines[wanted], f, f.accent, 2.6, None);
             }
             match (f.bright, outlines) {
                 (Some(Part::Lake(i)), _) => self.outline(&level.lakes, f, f.accent, 2.6, Some(i)),
@@ -1057,8 +1089,8 @@ fn gl_function(name: &str) -> *const std::ffi::c_void {
 mod tests {
     use super::*;
     use crate::map::mesh::BREAK;
-    use atlas_core::fixtures::{playable_world, shape, tiny_era, tiny_world};
-    use atlas_core::subdivisions::Unit;
+    use crate::map::units::fixtures::unit;
+    use atlas_core::fixtures::{playable_world, tiny_era, tiny_world};
 
     #[test]
     fn contested_land_and_old_sources_are_drawn_differently() {
@@ -1147,31 +1179,24 @@ mod tests {
 
     #[test]
     fn only_lines_between_units_are_drawn() {
-        let square = |x: f32| {
-            shape(vec![Polygon {
-                rings: vec![vec![[x, 0.0], [x + 1.0, 0.0], [x + 1.0, 1.0], [x, 1.0]]],
-            }])
-        };
-        let unit = |x: f32| Unit {
-            key: format!("AA-{x}"),
-            name: "Unit".into(),
-            local_name: None,
-            kind: "province".into(),
-            qid: String::new(),
-            capital: None,
-            capital_at: None,
-            population: None,
-            area_km2: None,
-            neighbours: vec![],
-            shape: square(x),
-            color: 0,
-        };
-        let lines = UnitLines::borders(&Units { units: vec![unit(0.0), unit(1.0)], quiz: vec![] });
+        let lines = UnitLines::borders(&Units {
+            units: vec![unit("A", 0.0), unit("B", 1.0)],
+            quiz: vec![],
+        });
         for mesh in &lines.0 {
             let mut points: Vec<_> = mesh.outline.iter().filter(|p| p[0] < BREAK).collect();
             points.sort_by(|a, b| a[1].total_cmp(&b[1]));
             assert_eq!(points, [&[1.0, 0.0], &[1.0, 1.0]], "the line between them, once");
             assert_eq!(mesh.items.len(), 2);
+        }
+    }
+
+    #[test]
+    fn an_outline_is_closed() {
+        for mesh in &UnitLines::around(&unit("A", 0.0)).0 {
+            let ends = mesh.outline.iter().position(|p| p[0] >= BREAK).unwrap();
+            assert_eq!(ends, 5);
+            assert_eq!(mesh.outline[0], mesh.outline[4]);
         }
     }
 }

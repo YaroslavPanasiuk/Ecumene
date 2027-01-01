@@ -5,8 +5,9 @@ use std::sync::Arc;
 
 use adw::{prelude::*, subclass::prelude::*};
 use atlas_core::format::FormatError;
-use atlas_core::model::PlaceId;
+use atlas_core::model::{PlaceId, Pt};
 use atlas_core::project::Projection;
+use atlas_core::spatial::Hit;
 use atlas_core::subdivisions::{State, Units, decode, index};
 use gtk::{gio, glib};
 
@@ -177,6 +178,59 @@ impl MapView {
         }
     }
 
+    /// A country whose units are loaded, however small it is now.
+    pub fn country(&self, id: PlaceId) -> Option<Arc<Country>> {
+        self.imp().units.borrow().get(id).cloned()
+    }
+
+    /// The unit that the pointer is over; changes are announced by "hovered".
+    pub fn hovered_unit(&self) -> Option<UnitId> {
+        self.imp().hovered_unit.get()
+    }
+
+    /// The unit that was last clicked, if it was one; announced by "activated".
+    pub fn activated_unit(&self) -> Option<UnitId> {
+        self.imp().activated_unit.get()
+    }
+
+    pub fn selected_unit(&self) -> Option<UnitId> {
+        self.imp().selected_unit.get()
+    }
+
+    /// Selects a unit instead of anything else. It is outlined as soon as its country is loaded.
+    pub fn select_unit(&self, unit: Option<UnitId>) {
+        self.select(None);
+        self.imp().selected_unit.set(unit);
+        self.update_units();
+        self.outline_unit();
+    }
+
+    /// Outlines the selected unit, and names it for screen readers.
+    pub(super) fn outline_unit(&self) {
+        let imp = self.imp();
+        let id = imp.selected_unit.get();
+        let country = id.and_then(|id| self.country(id.place));
+        let unit = id.zip(country.as_ref());
+        let unit = unit.and_then(|(id, c)| c.units.units.get(usize::from(id.unit)));
+        imp.area.make_current();
+        if let Some(renderer) = imp.renderer.borrow_mut().as_mut()
+            && let Err(error) = renderer.set_chosen_unit(unit.map(UnitLines::around))
+        {
+            glib::g_critical!("ecumene", "cannot outline a subdivision: {error:#}");
+        }
+        if let Some(unit) = unit {
+            self.update_property(&[gtk::accessible::Property::Label(&unit.name)]);
+        }
+        self.redraw();
+    }
+
+    /// The unit at a point of the world, given what else is there.
+    pub(super) fn unit_at(&self, hit: Option<Hit>, at: Pt) -> Option<UnitId> {
+        let Some(Hit::Place(place)) = hit else { return None };
+        let unit = self.country_units(place)?.units.at(at)?;
+        Some(UnitId { place, unit })
+    }
+
     /// Forgets all units. What is still being loaded will be thrown away.
     pub(super) fn clear_units(&self) {
         let imp = self.imp();
@@ -194,13 +248,20 @@ impl MapView {
     pub(super) fn update_units(&self) {
         let imp = self.imp();
         if !self.shows_units() {
+            if imp.selected_unit.get().is_some() {
+                self.select(None);
+            }
+            imp.hovered_unit.set(None);
             return self.clear_units();
         }
         let Some(atlas) = imp.atlas.borrow().clone() else { return };
         let (camera, size) = (self.camera(), self.size());
         let places = atlas.world.places.iter();
-        let places = places.filter(|p| is_shown(atlas.index.size(p.id), camera.scale));
-        let places = places.filter(|p| in_view(&p.shape, &camera, size));
+        let chosen = imp.selected_unit.get().map(|id| id.place);
+        let places = places.filter(|p| {
+            let is_large = is_shown(atlas.index.size(p.id), camera.scale);
+            (is_large && in_view(&p.shape, &camera, size)) || chosen == Some(p.id)
+        });
         let places: Vec<PlaceId> = places.map(|p| p.id).collect();
         let wanted = imp.units.borrow_mut().wanted(&places);
         if wanted.is_empty() {
@@ -233,6 +294,9 @@ impl MapView {
                     Ok((file, countries)) => {
                         imp.units.borrow_mut().file = Some(file);
                         map.add_units(countries);
+                        if map.selected_unit().is_some() {
+                            map.outline_unit();
+                        }
                     }
                     Err(error) => {
                         // Several countries may have been asked for at once.
@@ -246,6 +310,13 @@ impl MapView {
                 map.redraw();
             }
         ));
+    }
+
+    /// Puts the pointer somewhere.
+    #[cfg(test)]
+    pub fn hover_at(&self, at: (f32, f32)) {
+        self.imp().pointer.set(Some(at));
+        self.update_hover();
     }
 
     #[cfg(test)]
@@ -262,6 +333,31 @@ impl MapView {
     #[cfg(test)]
     pub fn break_units_file(&self) {
         self.imp().break_units.set(true);
+    }
+}
+
+#[cfg(test)]
+pub mod fixtures {
+    use atlas_core::fixtures::{shape, square};
+    use atlas_core::model::Polygon;
+    use atlas_core::subdivisions::Unit;
+
+    /// A square unit with no facts but its type.
+    pub fn unit(name: &str, x: f32) -> Unit {
+        Unit {
+            key: format!("AA-{name}"),
+            name: name.into(),
+            local_name: None,
+            kind: "oblast".into(),
+            qid: String::new(),
+            capital: None,
+            capital_at: None,
+            population: None,
+            area_km2: None,
+            neighbours: vec![],
+            shape: shape(vec![Polygon { rings: vec![square(x, 0.0, x + 1.0, 1.0)] }]),
+            color: 0,
+        }
     }
 }
 

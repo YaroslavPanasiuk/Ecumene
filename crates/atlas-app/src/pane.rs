@@ -2,10 +2,19 @@
 
 use atlas_core::model::*;
 use atlas_core::spatial::Hit;
+use atlas_core::subdivisions::{OUTDATED, State, Unit};
 use gtk::glib;
 
-use crate::hover::{grouped, holder, is_outdated, status};
+use crate::hover::{capitalised, grouped, holder, is_outdated, status};
 use crate::i18n::{tr, trf};
+use crate::map::units::{Country, UnitId};
+
+/// What a link leads to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Target {
+    Hit(Hit),
+    Unit(UnitId),
+}
 
 #[derive(Debug, Default, PartialEq)]
 pub struct PaneModel {
@@ -14,7 +23,7 @@ pub struct PaneModel {
     pub note: Option<String>,
     pub rows: Vec<(String, String)>,
     /// Headings with what they lead to.
-    pub links: Vec<(String, Vec<(String, Hit)>)>,
+    pub links: Vec<(String, Vec<(String, Target)>)>,
     /// The source's name and address.
     pub source: Option<(String, String)>,
 }
@@ -59,10 +68,11 @@ fn place(world: &World, p: &Place) -> PaneModel {
     let conflicts =
         world.conflicts.iter().filter(|c| c.places.contains(&p.id) && !c.areas.is_empty());
     let conflicts = conflicts
-        .map(|c| (c.name.clone(), Hit::Control { conflict: c.id, area: 0, under }))
+        .map(|c| (c.name.clone(), Target::Hit(Hit::Control { conflict: c.id, area: 0, under })))
         .collect();
     let disputes = world.disputes.iter().filter(|d| d.places.contains(&p.id) || d.covers == under);
-    let disputes = disputes.map(|d| (d.name.clone(), Hit::Dispute { id: d.id, under })).collect();
+    let disputes =
+        disputes.map(|d| (d.name.clone(), Target::Hit(Hit::Dispute { id: d.id, under }))).collect();
     PaneModel {
         title: p.name.clone(),
         subtitle: status(world, p),
@@ -74,6 +84,51 @@ fn place(world: &World, p: &Place) -> PaneModel {
         ]),
         ..PaneModel::default()
     }
+}
+
+/// A subdivision, by its number in its country.
+pub fn unit_rows(place: &Place, country: &Country, unit: u16) -> PaneModel {
+    let units = &country.units.units;
+    let u: &Unit = &units[usize::from(unit)];
+    let rows = [
+        // Translators: the name of a province or the like in the language of its country.
+        (tr("Local name"), u.local_name.clone()),
+        (tr("Capital"), u.capital.clone()),
+        (tr("Population"), u.population.map(grouped)),
+        (tr("Area"), u.area_km2.map(area)),
+        (tr("Data from"), day(&country.date)),
+    ];
+    let note = match country.state {
+        _ if OUTDATED.contains(&place.key.as_str()) => {
+            Some(tr("Outdated: these are the subdivisions from before a reform."))
+        }
+        State::Checked => None,
+        // Translators: about the borders and facts of a province or the like.
+        _ => Some(tr("Not fully checked.")),
+    };
+    let link = |i: &u16| {
+        let id = UnitId { place: place.id, unit: *i };
+        (units[usize::from(*i)].name.clone(), Target::Unit(id))
+    };
+    let mut neighbours: Vec<_> = u.neighbours.iter().map(link).collect();
+    neighbours.sort_by(|a, b| a.0.cmp(&b.0));
+    PaneModel {
+        title: u.name.clone(),
+        subtitle: format!("{} · {}", capitalised(&u.kind), place.name),
+        note,
+        rows: rows.into_iter().filter_map(|(label, value)| Some((label, value?))).collect(),
+        links: some_links([
+            (tr("Country"), vec![(place.name.clone(), Target::Hit(Hit::Place(place.id)))]),
+            (tr("Neighbours"), neighbours),
+        ]),
+        source: None,
+    }
+}
+
+/// A day such as 2026-12-01 in words.
+fn day(iso: &str) -> Option<String> {
+    let time = glib::DateTime::from_iso8601(&format!("{iso}T00:00:00Z"), None).ok()?;
+    Some(date(time.to_unix()))
 }
 
 /// The first year whose borders are known well.
@@ -144,22 +199,17 @@ fn wikipedia(article: &str) -> String {
     format!("https://en.wikipedia.org/wiki/{}", glib::Uri::escape_string(&title, None, false))
 }
 
-type Links = (String, Vec<(String, Hit)>);
+type Links = (String, Vec<(String, Target)>);
 
 fn some_links<const N: usize>(links: [Links; N]) -> Vec<Links> {
     links.into_iter().filter(|(_, l)| !l.is_empty()).collect()
 }
 
-fn place_links(world: &World, ids: &[PlaceId]) -> Vec<(String, Hit)> {
-    let mut links: Vec<_> =
-        ids.iter().map(|id| (world.places[id.index()].name.clone(), Hit::Place(*id))).collect();
+fn place_links(world: &World, ids: &[PlaceId]) -> Vec<(String, Target)> {
+    let link = |id: &PlaceId| (world.places[id.index()].name.clone(), Target::Hit(Hit::Place(*id)));
+    let mut links: Vec<_> = ids.iter().map(link).collect();
     links.sort_by(|a, b| a.0.cmp(&b.0));
     links
-}
-
-fn capitalised(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
 /// A few zones are listed; many are given as a range. They come sorted from west to east.
@@ -199,7 +249,10 @@ pub fn date(time: i64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use atlas_core::subdivisions::{State, Units};
+
     use super::*;
+    use crate::map::units::fixtures::unit;
     use atlas_core::fixtures::{tiny_era, tiny_world};
 
     const BIG: PlaceId = PlaceId(0);
@@ -299,14 +352,20 @@ mod tests {
                     "Conflicts".to_string(),
                     vec![(
                         "Redwar".to_string(),
-                        Hit::Control { conflict: ConflictId(0), area: 0, under }
+                        Target::Hit(Hit::Control { conflict: ConflictId(0), area: 0, under })
                     )]
                 ),
                 (
                     "Disputes".to_string(),
-                    vec![("Greyzone".to_string(), Hit::Dispute { id: DisputeId(0), under })]
+                    vec![(
+                        "Greyzone".to_string(),
+                        Target::Hit(Hit::Dispute { id: DisputeId(0), under })
+                    )]
                 ),
-                ("Neighbours".to_string(), vec![("Enclavia".to_string(), Hit::Place(PlaceId(1)))]),
+                (
+                    "Neighbours".to_string(),
+                    vec![("Enclavia".to_string(), Target::Hit(Hit::Place(PlaceId(1))))]
+                ),
             ]
         );
         assert_eq!(rows(&w, &Hit::Place(PlaceId(2)), 0).links, []);
@@ -329,7 +388,7 @@ mod tests {
         assert_eq!(m.note.as_deref(), Some("Claimed by both."));
         assert_eq!(
             m.links,
-            [("Places".to_string(), vec![("Bigland".to_string(), Hit::Place(BIG))])]
+            [("Places".to_string(), vec![("Bigland".to_string(), Target::Hit(Hit::Place(BIG)))])]
         );
     }
 
@@ -346,7 +405,7 @@ mod tests {
         assert_eq!((label.as_str(), url.as_str()), ("Wikipedia", "https://example.org/redwar"));
         assert_eq!(
             m.links,
-            [("Places".to_string(), vec![("Bigland".to_string(), Hit::Place(BIG))])]
+            [("Places".to_string(), vec![("Bigland".to_string(), Target::Hit(Hit::Place(BIG)))])]
         );
         assert!(!m.note.unwrap().contains("Outdated"));
         let old = rows(&w, &hit, edited + 184 * 86_400);
@@ -366,12 +425,12 @@ mod tests {
         let m = rows(&w, &Hit::Place(PlaceId(1)), 0);
         assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Oldland Colony", "1801 – 1922"));
         assert_eq!(m.note.as_deref(), Some("Oldland Colony was a state."));
-        let oldland = ("Oldland".to_string(), Hit::Place(PlaceId(0)));
+        let oldland = ("Oldland".to_string(), Target::Hit(Hit::Place(PlaceId(0))));
         assert_eq!(m.links[0], ("Ruled by".to_string(), vec![oldland]));
         let address = "https://en.wikipedia.org/wiki/Kingdom_of_Hawai%CA%BBi".to_string();
         assert_eq!(m.source, Some(("Wikipedia".to_string(), address)));
         let ruler = rows(&w, &Hit::Place(PlaceId(0)), 0);
-        let colony = ("Oldland Colony".to_string(), Hit::Place(PlaceId(1)));
+        let colony = ("Oldland Colony".to_string(), Target::Hit(Hit::Place(PlaceId(1))));
         assert_eq!(ruler.links[0], ("Rules over".to_string(), vec![colony]));
     }
 
@@ -393,6 +452,50 @@ mod tests {
     #[test]
     fn no_facts_of_today_on_old_maps() {
         assert_eq!(rows(&old_world(1914), &Hit::Place(BIG), 0).rows, []);
+    }
+
+    fn country(state: State) -> Country {
+        let (mut a, mut b, mut c) = (unit("Lviv", 0.0), unit("Volyn", 1.0), unit("Rivne", 2.0));
+        a.neighbours = vec![1, 2];
+        (b.neighbours, c.neighbours) = (vec![0], vec![0]);
+        a.local_name = Some("Львівська область".into());
+        a.capital = Some("Lviv".into());
+        a.population = Some(2_478_133);
+        a.area_km2 = Some(21_833.0);
+        let units = Units { units: vec![a, b, c], quiz: vec![] };
+        Country { units, state, date: "2026-12-01".into() }
+    }
+
+    #[test]
+    fn a_unit_has_facts_and_leads_to_its_country_and_neighbours() {
+        let w = tiny_world();
+        let (place, country) = (&w.places[0], country(State::Checked));
+        let m = unit_rows(place, &country, 0);
+        assert_eq!((m.title.as_str(), m.subtitle.as_str()), ("Lviv", "Oblast · Bigland"));
+        assert_eq!(labels(&m), ["Local name", "Capital", "Population", "Area", "Data from"]);
+        assert_eq!(value(&m, "Population"), "2,478,133");
+        assert_eq!(value(&m, "Area"), "21,833 km²");
+        assert_eq!(value(&m, "Data from"), "1 December 2026");
+        assert_eq!(m.note, None);
+        let to = |unit| Target::Unit(UnitId { place: BIG, unit });
+        let neighbours = vec![("Rivne".to_string(), to(2)), ("Volyn".to_string(), to(1))];
+        let home = vec![("Bigland".to_string(), Target::Hit(Hit::Place(BIG)))];
+        assert_eq!(
+            m.links,
+            [("Country".to_string(), home), ("Neighbours".to_string(), neighbours)]
+        );
+        assert_eq!(labels(&unit_rows(place, &country, 1)), ["Data from"], "nothing is known");
+    }
+
+    #[test]
+    fn a_unit_says_how_far_it_can_be_trusted() {
+        let mut w = tiny_world();
+        let open = unit_rows(&w.places[0], &country(State::Unchecked), 0);
+        assert_eq!(open.note.as_deref(), Some("Not fully checked."));
+        w.places[0].key = "CAF".into();
+        let old = unit_rows(&w.places[0], &country(State::Unchecked), 0);
+        let note = "Outdated: these are the subdivisions from before a reform.";
+        assert_eq!(old.note.as_deref(), Some(note));
     }
 
     #[test]

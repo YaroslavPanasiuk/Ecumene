@@ -5,7 +5,8 @@ use atlas_core::model::{Place, World};
 use atlas_core::spatial::Hit;
 use gtk::{gdk, glib, graphene, gsk, prelude::*};
 
-use crate::hover::{CardText, card_text, feature_text};
+use crate::hover::{CardText, card_text, feature_text, unit_text};
+use crate::map::units::UnitId;
 use crate::map::{MapView, now};
 use crate::progress_ui::level_text;
 
@@ -16,6 +17,7 @@ const GAP: i32 = 14;
 enum Shown {
     Hit(Hit),
     Feature(FeatureId),
+    Unit(UnitId),
 }
 
 pub struct HoverCard {
@@ -96,6 +98,7 @@ impl HoverCard {
     pub fn follow(&self, map: &MapView, world: &World) {
         // A feature lies on top of its country.
         let hovered = map.hovered_feature().map(Shown::Feature);
+        let hovered = hovered.or(map.hovered_unit().map(Shown::Unit));
         let hovered = hovered.or(map.hovered().map(Shown::Hit));
         let (Some(hovered), Some((x, y))) = (hovered, map.pointer()) else {
             self.root.set_visible(false);
@@ -111,6 +114,14 @@ impl HoverCard {
                     (CardText { title, lines: vec![level_text(level)] }, None)
                 }
                 (Shown::Hit(hit), _) => (card_text(world, &hit, now()), place_of(world, &hit)),
+                (Shown::Unit(id), _) => {
+                    let country = map.country(id.place);
+                    let unit = country.as_ref().map(|c| &c.units.units[usize::from(id.unit)]);
+                    let name = &world.places[id.place.index()].name;
+                    let text = unit.map(|unit| unit_text(name, unit));
+                    // The flag of the country would look like that of the unit.
+                    (text.unwrap_or(CardText { title: name.clone(), lines: vec![] }), None)
+                }
                 (Shown::Feature(id), _) => (feature_text(&world.features[id.index()]), None),
             };
             self.title.set_label(&text.title);
