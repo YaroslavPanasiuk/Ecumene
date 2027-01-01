@@ -73,9 +73,15 @@ impl Theme {
         #[allow(deprecated)]
         let named = |name| widget.style_context().lookup_color(name);
         let grey = |v| RGBA::new(v, v, v, 1.0);
+        let accent_bg = named("accent_bg_color").unwrap_or(accent);
+        // libadwaita makes `accent_color` from the background with `oklab()`, which this lookup cannot
+        // work out. It gives black then, which is no accent.
+        let outline = named("accent_color")
+            .filter(|c| [c.red(), c.green(), c.blue()] != [0.0; 3])
+            .unwrap_or_else(|| adw::rgba_to_standalone(&accent_bg, dark));
         Self::new(
-            named("accent_bg_color").unwrap_or(accent),
-            named("accent_color").unwrap_or(accent),
+            accent_bg,
+            outline,
             named("window_bg_color").unwrap_or(grey(if dark { 0.13 } else { 0.98 })),
             named("window_fg_color").unwrap_or(grey(if dark { 1.0 } else { 0.2 })),
         )
@@ -307,6 +313,51 @@ mod tests {
         };
         let (a, b) = (lab(a), lab(b));
         (a.0 - b.0).hypot(a.1 - b.1).hypot(a.2 - b.2)
+    }
+
+    fn close(a: Rgb, b: RGBA) -> bool {
+        [a.0 - b.red(), a.1 - b.green(), a.2 - b.blue()].iter().all(|d| d.abs() < 0.002)
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn outlines_have_the_accent_colour() {
+        adw::init().unwrap();
+        let widget = gtk::Label::new(None);
+        let style = adw::StyleManager::default();
+        for (scheme, dark) in
+            [(adw::ColorScheme::ForceLight, false), (adw::ColorScheme::ForceDark, true)]
+        {
+            style.set_color_scheme(scheme);
+            let accent = Theme::of(&widget).accent;
+            let wanted = adw::rgba_to_standalone(&style.accent_color_rgba(), dark);
+            eprintln!("dark {dark}: outline {accent:?}, wanted {wanted}");
+            assert_ne!(accent, Rgb(0.0, 0.0, 0.0), "dark {dark}");
+            assert!(close(accent, wanted), "dark {dark}: {accent:?} is not {wanted}");
+        }
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn outlines_follow_the_colours_of_a_theme() {
+        adw::init().unwrap();
+        let display = gtk::gdk::Display::default().unwrap();
+        let (green, orange) = (RGBA::new(0.0, 0.6, 0.2, 1.0), RGBA::new(1.0, 0.4, 0.0, 1.0));
+        for (style, wanted) in [
+            (
+                format!("@define-color accent_bg_color {green};"),
+                adw::rgba_to_standalone(&green, adw::StyleManager::default().is_dark()),
+            ),
+            (format!("@define-color accent_color {orange};"), orange),
+        ] {
+            let css = gtk::CssProvider::new();
+            css.load_from_string(&style);
+            let priority = gtk::STYLE_PROVIDER_PRIORITY_USER;
+            gtk::style_context_add_provider_for_display(&display, &css, priority);
+            let accent = Theme::of(&gtk::Label::new(None)).accent;
+            gtk::style_context_remove_provider_for_display(&display, &css);
+            assert!(close(accent, wanted), "{style} gives {accent:?}, not {wanted}");
+        }
     }
 
     #[test]
