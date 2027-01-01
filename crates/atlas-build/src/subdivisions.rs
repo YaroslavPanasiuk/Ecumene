@@ -592,6 +592,8 @@ source = "https://example.org/tiny"
             let expected = still_old(&entry.place).unwrap_or(count);
             assert_eq!(entry.units as usize, expected, "{}", entry.place);
             assert!(expected == count || entry.state == State::Unchecked, "{}", entry.place);
+            let is_outdated = atlas_core::subdivisions::OUTDATED.contains(&entry.place.as_str());
+            assert_eq!(is_outdated, still_old(&entry.place).is_some(), "{}", entry.place);
         }
     }
 

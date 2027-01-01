@@ -3,6 +3,7 @@
 use crate::geography::{Feature, Form};
 use crate::model::{Polygon, Pt, Shape, World};
 use crate::project::{Projection, locate};
+use crate::subdivisions::Units;
 
 /// The longest edge left whole, in degrees. Longer ones are split, because a border that is straight
 /// in one projection may be curved in another.
@@ -26,6 +27,20 @@ impl World {
             c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
         }
         self.features.iter_mut().for_each(|f| convert_feature(f, to));
+        self
+    }
+}
+
+impl Units {
+    /// Expects units as they come from their file, in Equal Earth.
+    pub fn into_projection(mut self, to: Projection) -> Self {
+        if to == Projection::EqualEarth {
+            return self;
+        }
+        for unit in &mut self.units {
+            convert(&mut unit.shape, to);
+            unit.capital_at = unit.capital_at.map(|at| point(at, to));
+        }
         self
     }
 }

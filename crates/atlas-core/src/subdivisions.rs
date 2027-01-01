@@ -14,6 +14,9 @@ use crate::model::{FILL_COLORS, Pt, Shape};
 const MAGIC: &[u8] = b"ECUSUBD\0";
 const VERSION: u32 = 1;
 
+/// Places whose units are those from before a reform, as the sources do not have the new ones yet.
+pub const OUTDATED: [&str; 2] = ["CAF", "COG"];
+
 /// How far the data about a place can be trusted.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum State {
@@ -137,6 +140,16 @@ pub fn decode(bytes: &[u8], place: &str) -> Result<Units, FormatError> {
 }
 
 impl Units {
+    /// The unit that a point is in, by its number.
+    pub fn at(&self, p: Pt) -> Option<u16> {
+        let holds = |unit: &Unit| {
+            let [left, bottom, right, top] = unit.shape.bbox;
+            let is_near = p[0] >= left && p[0] <= right && p[1] >= bottom && p[1] <= top;
+            is_near && unit.shape.lods[2].iter().any(|polygon| polygon.contains(p))
+        };
+        self.units.iter().position(holds).map(|i| i as u16)
+    }
+
     /// Checks that everything one unit says about another holds.
     pub fn validate(&self) -> Result<(), String> {
         let ensure = |ok: bool, what: &str, key: &str| {
@@ -168,6 +181,7 @@ mod tests {
     use super::*;
     use crate::fixtures::{shape, square};
     use crate::model::Polygon;
+    use crate::project::{Projection, locate};
 
     fn unit(key: &str, x: f32, neighbour: u16) -> Unit {
         Unit {
@@ -223,6 +237,31 @@ mod tests {
         assert_eq!(index(&bytes).unwrap(), the_index());
         assert_eq!(decode(&bytes, "AAA").unwrap(), units("AA"));
         assert_eq!(decode(&bytes, "CCC").unwrap(), units("CC"));
+    }
+
+    #[test]
+    fn units_move_with_their_projection() {
+        let to = Projection::Mercator;
+        let moved = units("AA").into_projection(to);
+        for (unit, old) in moved.units.iter().zip(units("AA").units) {
+            let near = |a: Pt, b: Pt| {
+                let (lon, lat) = locate(b);
+                let want = to.project(lon, lat);
+                (a[0] - want[0]).abs() < 1e-4 && (a[1] - want[1]).abs() < 1e-4
+            };
+            assert!(near(unit.shape.label_at, old.shape.label_at));
+            assert!(near(unit.capital_at.unwrap(), old.capital_at.unwrap()));
+        }
+        assert_eq!(units("AA").into_projection(Projection::EqualEarth), units("AA"));
+    }
+
+    #[test]
+    fn a_point_is_in_one_unit() {
+        let units = units("AA");
+        assert_eq!(units.at([0.5, 0.5]), Some(0));
+        assert_eq!(units.at([1.5, 0.5]), Some(1));
+        assert_eq!(units.at([5.0, 5.0]), None);
+        assert_eq!(units.at([f32::NAN, 0.0]), None);
     }
 
     #[test]

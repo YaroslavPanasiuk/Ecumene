@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use atlas_core::format::decode as decode_world;
-use atlas_core::project::project;
+use atlas_core::project::{Projection, project};
 use atlas_core::subdivisions::{Index, State, Units, decode, index};
 
 fn read(name: &str) -> Vec<u8> {
@@ -62,23 +62,28 @@ fn keys_and_names_are_unique() {
     }
 }
 
+/// A city, where it is, and the country and the unit that it is in.
+type City = (&'static str, f64, f64, &'static str, &'static str);
+
+const CITIES: [City; 11] = [
+    ("Simferopol", 34.10, 44.95, "UKR", "UA-43"),
+    ("Sevastopol", 33.52, 44.60, "UKR", "UA-40"),
+    ("Sukhumi", 41.02, 43.00, "GEO", "GE-AB"),
+    ("Tiraspol", 29.63, 46.84, "MDA", "MD-SN"),
+    ("Kyrenia", 33.32, 35.33, "CYP", "CY-06"),
+    ("Hargeisa", 44.06, 9.56, "SOM", "SO-WO"),
+    ("Oslo", 10.75, 59.91, "NOR", "NO-03"),
+    ("Ho Chi Minh City", 106.70, 10.78, "VNM", "VN-SG"),
+    // The centres of Anadyr and Ajaccio are outside the simple coast of the map. These are just inland.
+    ("Anadyr", 177.45, 64.73, "RUS", "RU-CHU"),
+    ("Honolulu", -157.85, 21.32, "USA", "US-HI"),
+    ("Ajaccio", 8.75, 41.94, "FRA", "FR-20R"),
+];
+
 #[test]
 fn places_are_in_the_units_that_most_states_recognise() {
     let bytes = read("subdivisions.ecu");
-    for (city, lon, lat, place, key) in [
-        ("Simferopol", 34.10, 44.95, "UKR", "UA-43"),
-        ("Sevastopol", 33.52, 44.60, "UKR", "UA-40"),
-        ("Sukhumi", 41.02, 43.00, "GEO", "GE-AB"),
-        ("Tiraspol", 29.63, 46.84, "MDA", "MD-SN"),
-        ("Kyrenia", 33.32, 35.33, "CYP", "CY-06"),
-        ("Hargeisa", 44.06, 9.56, "SOM", "SO-WO"),
-        ("Oslo", 10.75, 59.91, "NOR", "NO-03"),
-        ("Ho Chi Minh City", 106.70, 10.78, "VNM", "VN-SG"),
-        // The centres of Anadyr and Ajaccio are outside the simple coast of the map. These are just inland.
-        ("Anadyr", 177.45, 64.73, "RUS", "RU-CHU"),
-        ("Honolulu", -157.85, 21.32, "USA", "US-HI"),
-        ("Ajaccio", 8.75, 41.94, "FRA", "FR-20R"),
-    ] {
+    for (city, lon, lat, place, key) in CITIES {
         let at = project(lon, lat);
         let units = decode(&bytes, place).unwrap().units;
         let holds = |u: &&atlas_core::subdivisions::Unit| {
@@ -86,5 +91,18 @@ fn places_are_in_the_units_that_most_states_recognise() {
         };
         let found: Vec<&str> = units.iter().filter(holds).map(|u| u.key.as_str()).collect();
         assert_eq!(found, [key], "{city}");
+    }
+}
+
+#[test]
+fn places_are_found_in_every_projection() {
+    let bytes = read("subdivisions.ecu");
+    for (city, lon, lat, place, key) in CITIES {
+        for to in Projection::ALL {
+            let units = decode(&bytes, place).unwrap().into_projection(to);
+            let at =
+                units.at(to.project(lon, lat)).map(|i| units.units[usize::from(i)].key.as_str());
+            assert_eq!(at, Some(key), "{city} in {to:?}");
+        }
     }
 }
