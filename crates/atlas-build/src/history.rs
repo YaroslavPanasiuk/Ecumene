@@ -9,13 +9,14 @@ use atlas_core::history::{Era, State, YEARS, YEARS_WITH_CONTINENTS};
 use atlas_core::model::{FILL_COLORS, PlaceId, Pt, Shape};
 use geo::orient::Direction;
 use geo::{
-    Area, BooleanOps, BoundingRect, Buffer, ChamberlainDuquetteArea, Distance, Euclidean,
-    Intersects, MultiPolygon, Orient, Polygon, Rect, Simplify, unary_union,
+    Area, BooleanOps, BoundingRect, Buffer, ChamberlainDuquetteArea, Contains, Coord, Distance,
+    Euclidean, Intersects, LineString, MultiPolygon, Orient, Polygon, Rect, Simplify, unary_union,
 };
 use rstar::RTree;
 use rstar::primitives::{GeomWithData, Line};
 use serde::Deserialize;
 
+use crate::borders::{Today, grow, without_hairs};
 use crate::descriptions::Texts;
 use crate::locator::Locator;
 use crate::natural_earth::Geometry;
@@ -297,7 +298,7 @@ fn drafts_of(
 }
 
 /// Several areas as one. `unary_union` loses those whose rings run another way than the first one's.
-fn join<'a>(areas: impl IntoIterator<Item = &'a Areas>) -> Areas {
+pub fn join<'a>(areas: impl IntoIterator<Item = &'a Areas>) -> Areas {
     let areas: Vec<Areas> = areas.into_iter().map(|a| a.orient(Direction::Default)).collect();
     unary_union(&areas)
 }
@@ -436,16 +437,18 @@ struct Coast {
     /// Today's land without a strip along the coast.
     inland: Areas,
     islands: Vec<Polygon<f64>>,
+    today: Today,
 }
 
 impl Coast {
-    fn new(land: &[(String, Areas)]) -> Self {
-        let land = join(land.iter().map(|(_, g)| g));
+    fn new(places: &[(String, Areas)]) -> Self {
+        let land = join(places.iter().map(|(_, g)| g));
         let small = |p: &&Polygon<f64>| km2(p) < SMALL_ISLAND_KM2;
         Self {
             // Little islands vanish anyway, and the strip need not be exact.
             inland: land.simplify(REACH / 20.0).buffer(-REACH),
             islands: land.0.iter().filter(small).cloned().collect(),
+            today: Today::new(places),
             land,
         }
     }
@@ -454,13 +457,15 @@ impl Coast {
 fn finish(year: i32, drafts: &[Draft], coast: &Coast, texts: &Texts) -> Result<Era> {
     let mut geoms: Vec<Areas> = drafts.iter().map(|d| d.geom.clone()).collect();
     separate(&mut geoms);
+    coast.today.follow(&mut geoms);
     for (geom, d) in geoms.iter().zip(drafts) {
         ensure!(!geom.0.is_empty(), "nothing is left of {}", d.name);
     }
     if MODERN.contains(&year) {
         fill_islands(&mut geoms, &coast.islands);
     }
-    let before = geoms.clone();
+    // Only for how far apart they are, which need not be exact.
+    let before: Vec<Areas> = geoms.iter().map(|g| g.simplify(GAP / 20.0)).collect();
     reach_out(&mut geoms, &coast.inland);
     let mut built = build_shapes(&geoms);
     // Names belong on land, where they can be clicked, and not on what reaches past the coast.
@@ -547,7 +552,7 @@ fn km2(p: &Polygon<f64>) -> f64 {
 }
 
 /// Whether the boxes around two areas meet.
-fn meet(a: &Areas, b: &Areas) -> bool {
+pub fn meet(a: &Areas, b: &Areas) -> bool {
     a.bounding_rect().zip(b.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b))
 }
 
@@ -605,25 +610,61 @@ fn fill_islands(geoms: &mut [Areas], islands: &[Polygon<f64>]) {
     }
 }
 
-/// The parts of `land` whose boxes meet that of `area`.
-fn near(land: &Areas, area: &Areas) -> Areas {
-    let meets = |p: &&Polygon<f64>| {
-        p.bounding_rect().zip(area.bounding_rect()).is_some_and(|(a, b)| a.intersects(&b))
+/// How much of its surroundings `near` keeps, in degrees.
+const MARGIN: f64 = 0.1;
+
+/// What `land` has in the box around `area`, as comparing with whole continents takes long. What leaves
+/// the box may run back and forth along its edge, so this is only for comparing it with `area`.
+pub fn near(land: &Areas, area: &Areas) -> Areas {
+    let Some(bounds) = area.bounding_rect() else { return MultiPolygon(vec![]) };
+    let margin = Coord { x: MARGIN, y: MARGIN };
+    let bounds = Rect::new(bounds.min() - margin, bounds.max() + margin);
+    let crop = |p: &Polygon<f64>| {
+        let around = p.bounding_rect().filter(|r| r.intersects(&bounds))?;
+        if bounds.contains(&around) {
+            return Some(p.clone());
+        }
+        let holes = p.interiors().iter().map(|ring| crop_ring(ring, bounds));
+        Some(Polygon::new(crop_ring(p.exterior(), bounds), holes.collect()))
     };
-    land.0.iter().filter(meets).cloned().collect()
+    let cropped = land.0.iter().filter_map(crop);
+    cropped.filter(|p| !p.exterior().0.is_empty()).collect()
+}
+
+/// Cuts a ring at each side of a box in turn.
+fn crop_ring(ring: &LineString<f64>, bounds: Rect<f64>) -> LineString<f64> {
+    let (low, high) = (bounds.min(), bounds.max());
+    let mut points = ring.0.clone();
+    // How far inside of each side a point is.
+    let sides: [&dyn Fn(Coord<f64>) -> f64; 4] =
+        [&|c| c.x - low.x, &|c| high.x - c.x, &|c| c.y - low.y, &|c| high.y - c.y];
+    for inside in sides {
+        let mut out = Vec::new();
+        for (a, b) in points.iter().zip(points.iter().cycle().skip(1)) {
+            let (from, to) = (inside(*a), inside(*b));
+            if from >= 0.0 {
+                out.push(*a);
+            }
+            if (from >= 0.0) != (to >= 0.0) {
+                out.push(*a + (*b - *a) * (from / (from - to)));
+            }
+        }
+        points = out;
+    }
+    LineString(points)
 }
 
 /// Lets states reach past the coast, so that they can be cut exactly there. The larger ones go first.
 fn reach_out(geoms: &mut [Areas], inland: &Areas) {
     let world = Rect::new((-180.0, -90.0), (180.0, 90.0)).to_polygon();
     for i in by_size(geoms).into_iter().rev() {
-        let mut more = geoms[i].buffer(REACH).intersection(&world);
+        // The outline itself stays exact, and how far it reaches need not be.
+        let mut more = grow(&geoms[i], REACH).intersection(&world);
         more = more.difference(&near(inland, &more));
-        for (_, other) in geoms.iter().enumerate().filter(|(j, _)| *j != i) {
-            if meet(&more, other) {
-                more = more.difference(other);
-            }
-        }
+        let others = geoms.iter().enumerate().filter(|(j, _)| *j != i);
+        let others: Areas = others.flat_map(|(_, other)| near(other, &more)).collect();
+        // Hairs along the others would multiply with every state.
+        more = without_hairs(more.difference(&others));
         geoms[i] = geoms[i].union(&more);
     }
 }
@@ -1122,6 +1163,104 @@ mod tests {
         }
         assert_eq!(at(&era, 1.5, 1.5), ["Inside"], "the smaller one keeps its land");
         assert_eq!(state(&era, "Big").neighbours.len(), 2);
+    }
+
+    /// Two places whose border winds around the line between 5, 0 and 5, 10.
+    fn winding_land() -> (Vec<(String, Areas)>, Vec<[f64; 2]>) {
+        let wave = |i: i32| [5.0 + (f64::from(i) * 0.9).sin() * 0.06, f64::from(i) / 10.0];
+        let border: Vec<[f64; 2]> = (0..=100).map(wave).collect();
+        let side = |x: f64| {
+            let mut ring = border.clone();
+            ring.extend([[x, 10.0], [x, 0.0], border[0]]);
+            MultiPolygon(vec![crate::natural_earth::polygon(vec![ring])])
+        };
+        (vec![("WWW".into(), side(0.0)), ("EEE".into(), side(10.0))], border)
+    }
+
+    fn built_on(land: &[(String, Areas)], records: &[Value]) -> Era {
+        let eras = try_build(records, "", land).unwrap();
+        eras.into_iter().find(|e| e.year == 1815).unwrap()
+    }
+
+    /// How many corners of the winding border a state has.
+    fn corners_of(era: &Era, name: &str, border: &[[f64; 2]]) -> usize {
+        let rings = state(era, name).shape.lods[2].iter().flat_map(|p| &p.rings);
+        let has: Vec<Pt> = rings.flatten().copied().collect();
+        let near = |a: Pt, b: Pt| (a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5;
+        border.iter().filter(|c| has.iter().any(|p| near(*p, project(c[0], c[1])))).count()
+    }
+
+    #[test]
+    fn a_border_that_is_still_there_is_as_exact_as_today() {
+        let (land, border) = winding_land();
+        // One overlaps the border and the other leaves a gap.
+        let records = [
+            record("Westland", [1800, 1850], "", [0.0, 0.0, 5.02, 10.0]),
+            record("Eastland", [1800, 1850], "", [5.06, 0.0, 10.0, 10.0]),
+        ];
+        let era = built_on(&land, &records);
+        for name in ["Westland", "Eastland"] {
+            assert!(corners_of(&era, name, &border) > 90, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_border_is_exact_where_only_a_part_of_it_is_still_there() {
+        let (land, border) = winding_land();
+        let records = [
+            record("Westland", [1800, 1850], "", [0.0, 0.0, 5.0, 10.0]),
+            record("North", [1800, 1850], "", [5.0, 5.0, 10.0, 10.0]),
+            record("South", [1800, 1850], "", [5.0, 0.0, 10.0, 5.0]),
+        ];
+        let era = built_on(&land, &records);
+        for name in ["North", "South"] {
+            assert!(corners_of(&era, name, &border) > 45, "{name}");
+        }
+        assert_eq!((at(&era, 8.0, 5.05), at(&era, 8.0, 4.95)), (vec!["North"], vec!["South"]));
+    }
+
+    #[test]
+    fn a_border_that_moved_stays_where_it_was() {
+        let (land, border) = winding_land();
+        let records = [
+            record("Westland", [1800, 1850], "", [0.0, 0.0, 5.5, 10.0]),
+            record("Eastland", [1800, 1850], "", [5.5, 0.0, 10.0, 10.0]),
+        ];
+        let era = built_on(&land, &records);
+        assert_eq!((at(&era, 5.4, 5.0), at(&era, 5.6, 5.0)), (vec!["Westland"], vec!["Eastland"]));
+        assert_eq!(corners_of(&era, "Westland", &border), 0);
+    }
+
+    #[test]
+    fn a_small_exclave_is_no_inexact_border() {
+        let (land, _) = winding_land();
+        let mut west = record("Westland", [1800, 1850], "", WEST);
+        // The smaller one keeps its land.
+        let parts =
+            [[1.0, 0.0, 5.0, 10.0], [8.0, 0.0, 8.1, 0.1]].map(|corners| json!([ring(corners)]));
+        west["geometry"] = json!({"type": "MultiPolygon", "coordinates": parts.to_vec()});
+        let city = record("City", [1800, 1850], "", [6.0, 5.0, 6.1, 5.1]);
+        let era = built_on(&land, &[west, record("Eastland", [1800, 1850], "", EAST), city]);
+        assert_eq!(at(&era, 8.05, 0.05), ["Westland"]);
+        assert_eq!(at(&era, 6.05, 5.05), ["City"]);
+    }
+
+    #[test]
+    fn cropping_changes_nothing_in_the_box() {
+        let hole = ring([3.0, 3.0, 7.0, 7.0]);
+        let land = vec![ring([0.0, 0.0, 10.0, 10.0]), hole];
+        let land = MultiPolygon(vec![crate::natural_earth::polygon(land)]);
+        for corners in [[2.0, 2.0, 4.0, 4.0], [-1.0, 4.0, 11.0, 5.0], [8.0, 8.0, 12.0, 12.0]] {
+            let area = area(corners);
+            let same = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{corners:?}: {a} {b}");
+            let near = near(&land, &area);
+            same(
+                area.intersection(&near).unsigned_area(),
+                area.intersection(&land).unsigned_area(),
+            );
+            same(area.difference(&near).unsigned_area(), area.difference(&land).unsigned_area());
+        }
+        assert!(near(&land, &area([20.0, 20.0, 21.0, 21.0])).0.is_empty());
     }
 
     #[test]

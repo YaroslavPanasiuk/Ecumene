@@ -18,7 +18,7 @@ const TODAY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/world.ecu
 #[test]
 fn the_file_is_complete() {
     let bytes = std::fs::read(HISTORY).unwrap();
-    assert!(bytes.len() < 5_000_000, "{} bytes", bytes.len());
+    assert!(bytes.len() < 7_000_000, "{} bytes", bytes.len());
     for year in YEARS {
         let era = decode(&bytes, year).unwrap();
         assert!(!era.states.is_empty(), "nothing in {year}");

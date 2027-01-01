@@ -1,5 +1,6 @@
 //! Builds the Ecumene world file.
 
+mod borders;
 mod checks;
 mod conflicts;
 mod corrections;
