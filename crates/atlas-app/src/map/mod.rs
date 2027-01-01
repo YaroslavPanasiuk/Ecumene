@@ -668,6 +668,12 @@ impl MapView {
         self.imp().activated.get()
     }
 
+    /// How something looks in a game.
+    #[cfg(test)]
+    pub fn mark(&self, thing: Thing) -> Mark {
+        self.imp().look.borrow().as_ref().map_or(Mark::Outside, |look| look.mark(thing))
+    }
+
     /// Shows the map as a game does, or as usual again.
     pub fn set_look(&self, look: Option<Look>) {
         self.select(None);

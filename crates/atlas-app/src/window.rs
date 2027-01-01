@@ -13,6 +13,7 @@ use atlas_core::model::PlaceId;
 use atlas_core::progress::levels;
 use atlas_core::search::Found;
 use atlas_core::spatial::{Areas, Hit};
+use atlas_core::thing::Thing;
 use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
@@ -29,6 +30,7 @@ use crate::pane::{self, PaneModel};
 use crate::pane_view::Pane;
 use crate::practice::Notebook;
 use crate::progress_ui::offers;
+use crate::reminder;
 use crate::search_ui::Search;
 use crate::settings::Mode;
 use crate::side::{self, Side};
@@ -80,11 +82,17 @@ pub struct Window {
     game_bar: game_ui::Bar,
     /// How much of the map lies under the question of this game. Explanations may be higher.
     game_top: Cell<i32>,
+    /// Tells about the country that was just found.
+    reminder: reminder::Card,
+    /// What was just found, while it shines on the map.
+    shining: Cell<Option<Thing>>,
+    /// Counts what has shone, so that the time of one does not end a later one.
+    shines: Cell<u32>,
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
     sounds: Player,
     notebook: Notebook,
-    /// Counts what a game has shown, so that a flash that was replaced does not end later ones.
+    /// Counts what a game has shown, so that the end of one mistake does not skip a later one.
     game_steps: Cell<u32>,
     game_starts: game::Starts,
     /// Set when the world has to be loaded again once the game is over.
@@ -234,6 +242,8 @@ impl Window {
         timeline.root.set_margin_bottom(12);
         overlay.add_overlay(&timeline.root);
         overlay.add_overlay(&card.root);
+        let reminder = reminder::Card::new();
+        overlay.add_overlay(&reminder.root);
         let result = game_ui::Panel::new();
         overlay.add_overlay(&result.root);
         let pane = Pane::new();
@@ -295,6 +305,9 @@ impl Window {
             loads: Default::default(),
             game_bar,
             game_top: Default::default(),
+            reminder,
+            shining: Default::default(),
+            shines: Default::default(),
             result,
             round: Default::default(),
             sounds: Default::default(),
@@ -584,6 +597,12 @@ impl Window {
             return;
         }
         if self.is_playing() {
+            // The result takes the place of the question, and must not hide the answer that it speaks of.
+            if self.explains_loss() {
+                let result = self.result.root.measure(gtk::Orientation::Vertical, width).1;
+                let bottom = ((result + side::MARGIN) as f32).min(height as f32 / 2.0);
+                return self.map.set_covered(Covered { bottom, ..Default::default() });
+            }
             let top = self.game_top.get() as f32;
             return self.map.set_covered(Covered { top, ..Default::default() });
         }

@@ -6,14 +6,16 @@ use std::time::Duration;
 use adw::prelude::*;
 use atlas_core::game::{Prompt, Question};
 use atlas_core::geography::Kind;
+use atlas_core::setup::Topic;
 use atlas_core::timing::Score;
-use gtk::{gdk, glib, pango};
+use gtk::{glib, pango};
 
 use crate::hover;
 use crate::hover_card::flag;
 use crate::i18n::{tr, trf};
 use crate::map::input::double_click_time;
 use crate::pane::GOOD_BORDERS;
+use crate::reminder::{Profile, capital_text, show_facts};
 
 /// The height and greatest width of a question's flag, in pixels. Emblems have to be recognised.
 const FLAG: (f32, f32) = (120.0, 240.0);
@@ -67,12 +69,15 @@ pub struct Bar {
     flag: gtk::Picture,
     /// Holds `clicked` and `asked` side by side. In narrow windows they are below each other.
     title: gtk::Box,
-    /// The place that was clicked by mistake and its flag, if both flags are shown.
+    /// The place that was clicked by mistake with its capital and flag, if there is more to tell than names.
     pub clicked: gtk::Box,
-    /// The question or its answer, and its flag.
+    /// The question or its answer, with the capital and flag.
     pub asked: gtk::Box,
     clicked_text: gtk::Label,
+    clicked_capital: gtk::Label,
     clicked_flag: gtk::Picture,
+    /// That of the answer. Hidden while a question is asked.
+    capital: gtk::Label,
     /// The year of an old map, so that it is never taken for today's. What the year stands for could give an
     /// answer away.
     year: gtk::Label,
@@ -109,6 +114,11 @@ impl Bar {
                 .build()
         };
         let (question, clicked_text) = (text(), text());
+        let (capital, clicked_capital) = (text(), text());
+        for label in [&capital, &clicked_capital] {
+            label.set_css_classes(&["caption"]);
+            label.set_visible(false);
+        }
         let number = || gtk::Label::builder().css_classes(["numeric"]).build();
         let (lives, count, stopwatch) = (number(), number(), number());
 
@@ -146,9 +156,16 @@ impl Bar {
         };
         let (flag, clicked_flag) = (picture(), picture());
         flag.set_visible(false);
-        let pair = |text: &gtk::Label, flag: &gtk::Picture| {
+        let pair = |text: &gtk::Label, capital: &gtk::Label, flag: &gtk::Picture| {
             let pair = gtk::Box::builder().halign(gtk::Align::Center).build();
-            pair.append(text);
+            let texts = gtk::Box::builder()
+                .orientation(gtk::Orientation::Vertical)
+                .valign(gtk::Align::Center)
+                .build();
+            texts.append(text);
+            texts.append(capital);
+            text.bind_property("visible", &texts, "visible").sync_create().build();
+            pair.append(&texts);
             // A picture asks for more height than it needs if it can have more width, but not in here.
             let frame = gtk::Box::builder()
                 .halign(gtk::Align::Center)
@@ -161,7 +178,7 @@ impl Bar {
             pair.append(&frame);
             pair
         };
-        let clicked = pair(&clicked_text, &clicked_flag);
+        let clicked = pair(&clicked_text, &clicked_capital, &clicked_flag);
         clicked.set_visible(false);
         let title = gtk::Box::builder()
             .halign(gtk::Align::Center)
@@ -170,7 +187,7 @@ impl Bar {
             .margin_end(16)
             .build();
         title.append(&clicked);
-        let asked = pair(&question, &flag);
+        let asked = pair(&question, &capital, &flag);
         title.append(&asked);
         let year = gtk::Label::builder().css_classes(["caption", "dimmed"]).margin_top(4).build();
         let content = gtk::Box::builder()
@@ -203,7 +220,9 @@ impl Bar {
             clicked,
             asked,
             clicked_text,
+            clicked_capital,
             clicked_flag,
+            capital,
             year,
             time_left,
             status,
@@ -284,6 +303,7 @@ impl Bar {
             _ => None,
         };
         self.clicked.set_visible(false);
+        self.capital.set_visible(false);
         self.flag.set_paintable(picture.as_ref());
         self.flag.set_visible(picture.is_some());
         self.make_room();
@@ -310,20 +330,20 @@ impl Bar {
 
     /// Explains a mistake instead of asking.
     pub fn teach(&self, mistake: &Mistake) {
-        let Some((clicked, answer)) = lesson_parts(mistake) else {
-            return self.tell(&lesson_text(mistake), mistake.flag.as_ref());
+        let parts = lesson_parts(mistake).zip(mistake.clicked.as_ref());
+        let Some(((clicked, answer), profile)) = parts else {
+            return self.tell(&lesson_text(mistake), &mistake.answer);
         };
-        self.tell(&answer, mistake.flag.as_ref());
+        self.tell(&answer, &mistake.answer);
         self.clicked_text.set_label(&clicked);
-        self.clicked_flag.set_paintable(mistake.clicked_flag.as_ref());
+        show_facts(profile, &self.clicked_capital, &self.clicked_flag);
         self.clicked.set_visible(true);
     }
 
-    /// Shows a text instead of the question, and a flag if the text is about one.
-    fn tell(&self, text: &str, flag: Option<&gdk::Paintable>) {
+    /// Shows a text instead of the question, and what is known of the place that it is about.
+    fn tell(&self, text: &str, about: &Profile) {
         self.clicked.set_visible(false);
-        self.flag.set_paintable(flag);
-        self.flag.set_visible(flag.is_some());
+        show_facts(about, &self.capital, &self.flag);
         self.make_room();
         self.question.set_visible(true);
         self.question.set_label(text);
@@ -408,69 +428,53 @@ pub fn millis_time(millis: u32) -> Duration {
 }
 
 /// What went wrong, by what was clicked, if anything was.
-fn mistake_text(clicked: Option<&str>) -> String {
-    match clicked {
-        Some(clicked) => trf("That was {}", &[clicked]),
+fn mistake_text(mistake: &Mistake) -> String {
+    match &mistake.clicked {
+        Some(clicked) => trf("That was {}", &[&clicked.name]),
         None => tr("Time's up"),
     }
 }
 
 /// What went wrong and what was asked for, while the map shows both.
 fn lesson_text(mistake: &Mistake) -> String {
-    let answer = mistake.answer.as_str();
-    match (mistake.clicked.as_deref(), &mistake.flag) {
-        // Translators: the place that was clicked by mistake, then the right one.
-        (Some(clicked), None) => trf("That was {}. {} is marked on the map", &[clicked, answer]),
-        (None, None) => trf("Time's up. {} is marked on the map", &[answer]),
+    let answer = mistake.answer.name.as_str();
+    match (&mistake.clicked, mistake.asks_flag) {
+        (Some(clicked), false) => {
+            // Translators: the place that was clicked by mistake, then the right one.
+            trf("That was {}. {} is marked on the map", &[&clicked.name, answer])
+        }
+        (None, false) => trf("Time's up. {} is marked on the map", &[answer]),
         // Translators: the place that was clicked by mistake, then the one whose flag is shown.
-        (Some(clicked), Some(_)) => trf("That was {}. {} has this flag", &[clicked, answer]),
-        (None, Some(_)) => trf("Time's up. {} has this flag", &[answer]),
+        (Some(clicked), true) => trf("That was {}. {} has this flag", &[&clicked.name, answer]),
+        (None, true) => trf("Time's up. {} has this flag", &[answer]),
     }
 }
 
-/// The same in two texts, one for each flag. Nothing unless there are both.
+/// The same in two texts, one for each place. Nothing unless there are two places and more to tell than names.
 fn lesson_parts(mistake: &Mistake) -> Option<(String, String)> {
-    mistake.clicked_flag.as_ref().and(mistake.flag.as_ref())?;
-    Some((mistake_text(mistake.clicked.as_deref()), answer_text(mistake)))
+    let clicked = mistake.clicked.as_ref()?;
+    let has_facts = clicked.has_facts() || mistake.answer.has_facts();
+    has_facts.then(|| (mistake_text(mistake), answer_text(mistake)))
 }
 
-/// What a place is called in the explanation of a mistake: with its capital if that was asked for.
-pub fn lesson_name(name: &str, capital: Option<&str>) -> String {
-    match capital {
-        // Translators: a capital and its country, such as "Paris (France)".
-        Some(capital) if capital != name => trf("{} ({})", &[capital, name]),
-        _ => name.into(),
-    }
+/// The height and greatest width of the flags in the explanation of a mistake.
+pub fn lesson_flag_size(is_large: bool) -> (f32, f32) {
+    if is_large { LESSON_FLAG } else { SMALL_LESSON_FLAG }
 }
 
 /// A question that was not answered.
 pub struct Mistake {
     /// Nothing if time ran out.
-    clicked: Option<String>,
-    /// That of the clicked place, if there is also the right one and it can be shown.
-    clicked_flag: Option<gdk::Paintable>,
-    answer: String,
-    /// The right one, if a flag was asked for and can be shown.
-    flag: Option<gdk::Paintable>,
+    clicked: Option<Profile>,
+    answer: Profile,
+    /// Whether the question was the flag of the answer, and that can be shown.
+    asks_flag: bool,
 }
 
 impl Mistake {
-    /// Takes the name and the PNG flag of what was clicked. The flag only matters if one was asked for.
-    pub fn new(
-        clicked: Option<(String, Option<&[u8]>)>,
-        answer: String,
-        prompt: &Prompt,
-        is_large: bool,
-    ) -> Self {
-        let (height, width) = if is_large { LESSON_FLAG } else { SMALL_LESSON_FLAG };
-        let picture = |png: &[u8]| flag(png, height, width);
-        let flag = match prompt {
-            Prompt::Flag(png) => picture(png),
-            _ => None,
-        };
-        let (clicked, clicked_png) = clicked.unzip();
-        let clicked_flag = flag.as_ref().and(clicked_png.flatten()).and_then(picture);
-        Self { clicked, clicked_flag, answer, flag }
+    pub fn new(clicked: Option<Profile>, answer: Profile, topic: Topic) -> Self {
+        let asks_flag = topic == Topic::Flag && answer.flag.is_some();
+        Self { clicked, answer, asks_flag }
     }
 }
 
@@ -490,9 +494,10 @@ pub struct Ending {
 
 /// What was asked for. If this speaks of a flag, that is shown below.
 fn answer_text(mistake: &Mistake) -> String {
-    match mistake.flag {
-        Some(_) => trf("{} has this flag", &[&mistake.answer]),
-        None => trf("{} is marked on the map", &[&mistake.answer]),
+    let name = mistake.answer.name.as_str();
+    match mistake.asks_flag {
+        true => trf("{} has this flag", &[name]),
+        false => trf("{} is marked on the map", &[name]),
     }
 }
 
@@ -505,8 +510,11 @@ fn result_lines(ending: &Ending) -> Vec<String> {
         lines.push(tr("You reached the end"));
     }
     if let Some(mistake) = &ending.mistake {
-        lines.push(mistake_text(mistake.clicked.as_deref()));
+        let capital = |of: &Profile| of.capital.as_deref().map(capital_text);
+        lines.push(mistake_text(mistake));
+        lines.extend(mistake.clicked.as_ref().and_then(capital));
         lines.push(answer_text(mistake));
+        lines.extend(capital(&mistake.answer));
     }
     let total = ending.total.to_string();
     let mut line = match ending.first_time {
@@ -539,7 +547,7 @@ pub struct Panel {
     pub again: gtk::Button,
     pub change: gtk::Button,
     pub close: gtk::Button,
-    /// That of the clicked place and the right one, each below the line that speaks of it. The clamps keep
+    /// That of the clicked place and the right one, each below the lines that speak of it. The clamps keep
     /// them from growing as wide as the text.
     flags: [(gtk::Picture, adw::Clamp); 2],
     lines: RefCell<Vec<gtk::Label>>,
@@ -581,7 +589,14 @@ impl Panel {
             text.append(&size);
             (flag, size)
         });
-        inside.append(&text);
+        // Low windows have no room for two flags, but always for the buttons.
+        let scroller = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .propagate_natural_width(true)
+            .child(&text)
+            .build();
+        inside.append(&scroller);
         inside.append(&buttons);
         let root = gtk::Box::builder()
             .halign(gtk::Align::Center)
@@ -598,12 +613,19 @@ impl Panel {
 
     pub fn show(&self, ending: &Ending) {
         let mistake = ending.mistake.as_ref();
-        let clicked = mistake
-            .and_then(|m| Some((m.clicked_flag.as_ref()?, mistake_text(m.clicked.as_deref()))));
-        let right = mistake.and_then(|m| Some((m.flag.as_ref()?, answer_text(m))));
-        let about_flags = [clicked, right].map(|about| about.unzip());
-        for ((picture, size), (flag, _)) in self.flags.iter().zip(&about_flags) {
-            picture.set_paintable(*flag);
+        let clicked = mistake.and_then(|m| Some((m.clicked.as_ref()?, mistake_text(m))));
+        let right = mistake.map(|m| (&m.answer, answer_text(m)));
+        let lines = result_lines(ending);
+        // The number of the line above each flag: what is said of the place, or its capital below that.
+        let above = [clicked, right].map(|about| {
+            let (place, sentence) = about?;
+            let at = lines.iter().position(|line| *line == sentence)?;
+            Some(at + usize::from(place.capital.is_some()))
+        });
+        let places = [mistake.and_then(|m| m.clicked.as_ref()), mistake.map(|m| &m.answer)];
+        for ((picture, size), place) in self.flags.iter().zip(places) {
+            let flag = place.and_then(|place| place.flag.as_ref());
+            picture.set_paintable(flag);
             size.set_visible(flag.is_some());
             if let Some(flag) = flag {
                 size.set_maximum_size(flag.intrinsic_width());
@@ -613,8 +635,7 @@ impl Panel {
         for old in self.lines.take() {
             self.text.remove(&old);
         }
-        let lines = result_lines(ending).into_iter().enumerate().map(|(i, line)| {
-            let about = about_flags.iter().position(|(_, about)| about.as_ref() == Some(&line));
+        let lines = lines.into_iter().enumerate().map(|(i, line)| {
             let class = if i == 0 { "title-4" } else { "body" };
             let label = gtk::Label::builder()
                 .label(line)
@@ -623,7 +644,7 @@ impl Panel {
                 .css_classes([class])
                 .build();
             self.text.append(&label);
-            if let Some(at) = about {
+            if let Some(at) = above.iter().position(|above| *above == Some(i)) {
                 self.text.reorder_child_after(&self.flags[at].1, Some(&label));
             }
             label
@@ -645,6 +666,8 @@ impl Panel {
 
 #[cfg(test)]
 mod tests {
+    use gtk::gdk;
+
     use super::*;
 
     fn of(points: u32, millis: u32) -> Score {
@@ -669,16 +692,17 @@ mod tests {
     }
 
     fn mistake(clicked: Option<&str>, answer: &str) -> Mistake {
-        Mistake {
-            clicked: clicked.map(String::from),
-            clicked_flag: None,
-            answer: answer.into(),
-            flag: None,
-        }
+        let clicked = clicked.map(Profile::named);
+        Mistake::new(clicked, Profile::named(answer), Topic::Location)
     }
 
+    fn flagged(name: &str) -> Profile {
+        Profile { flag: Some(gdk::Paintable::new_empty(3, 2)), ..Profile::named(name) }
+    }
+
+    /// The same after a question about the flag of the answer.
     fn with_flag(mistake: Mistake) -> Mistake {
-        Mistake { flag: Some(gdk::Paintable::new_empty(3, 2)), ..mistake }
+        Mistake::new(mistake.clicked, flagged(&mistake.answer.name), Topic::Flag)
     }
 
     #[test]
@@ -727,21 +751,44 @@ mod tests {
     }
 
     #[test]
-    fn a_lesson_can_show_both_flags() {
-        let one = with_flag(mistake(Some("Laos"), "Mongolia"));
-        assert_eq!(lesson_parts(&one), None);
-        assert_eq!(lesson_parts(&with_flag(mistake(None, "Mongolia"))), None);
-        assert_eq!(lesson_parts(&mistake(Some("Laos"), "Mongolia")), None);
-        let both = Mistake { clicked_flag: Some(gdk::Paintable::new_empty(3, 2)), ..one };
-        let parts = lesson_parts(&both).unwrap();
-        assert_eq!(parts, ("That was Laos".into(), "Mongolia has this flag".into()));
+    fn a_lesson_is_about_both_places_if_there_is_more_to_tell() {
+        let both = |clicked, answer| {
+            lesson_parts(&Mistake::new(clicked, answer, Topic::Location))
+                .map(|(clicked, _)| clicked)
+        };
+        let named = Profile::named;
+        assert_eq!(both(Some(named("Laos")), named("Mongolia")), None);
+        assert_eq!(both(None, flagged("Mongolia")), None);
+        let clicked = Some("That was Laos".to_string());
+        assert_eq!(both(Some(named("Laos")), flagged("Mongolia")), clicked);
+        assert_eq!(both(Some(flagged("Laos")), named("Mongolia")), clicked);
     }
 
     #[test]
-    fn a_lesson_about_a_capital_names_it() {
-        assert_eq!(lesson_name("Mongolia", Some("Ulaanbaatar")), "Ulaanbaatar (Mongolia)");
-        assert_eq!(lesson_name("Singapore", Some("Singapore")), "Singapore");
-        assert_eq!(lesson_name("Mongolia", None), "Mongolia");
+    fn only_questions_about_flags_speak_of_them() {
+        let text = |topic| answer_text(&Mistake::new(None, flagged("Mongolia"), topic));
+        assert_eq!(text(Topic::Flag), "Mongolia has this flag");
+        assert_eq!(text(Topic::Location), "Mongolia is marked on the map");
+        assert_eq!(text(Topic::Capital), "Mongolia is marked on the map");
+        let unknown = Mistake::new(None, Profile::named("Mongolia"), Topic::Flag);
+        assert_eq!(answer_text(&unknown), "Mongolia is marked on the map");
+    }
+
+    #[test]
+    fn the_result_tells_both_capitals() {
+        let with =
+            |name, capital: &str| Profile { capital: Some(capital.into()), ..Profile::named(name) };
+        let clicked = Some(with("Laos", "Vientiane"));
+        let shown = Mistake::new(clicked, with("Mongolia", "Ulaanbaatar"), Topic::Location);
+        let lines = result_lines(&Ending { mistake: Some(shown), ..ending(of(0, 0)) });
+        let expected = [
+            "That was Laos",
+            "Capital: Vientiane",
+            "Mongolia is marked on the map",
+            "Capital: Ulaanbaatar",
+            "Score: 0 of 57",
+        ];
+        assert_eq!(lines, expected);
     }
 
     #[test]

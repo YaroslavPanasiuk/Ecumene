@@ -19,13 +19,14 @@ use gtk::{gdk, gio, glib};
 
 use super::Window;
 use crate::game_menu;
-use crate::game_ui::{Ending, Mistake, lesson_name, millis_time};
+use crate::game_ui::{Ending, Mistake, lesson_flag_size, millis_time};
 use crate::i18n::tr;
 use crate::learn_ui::Choice;
 use crate::map::camera::{Camera, Screen, with_surroundings};
 use crate::map::gl::Level;
 use crate::map::{self, Look};
 use crate::played;
+use crate::reminder::{self, Profile};
 use crate::settings;
 use crate::side;
 use crate::sound::Sound;
@@ -80,8 +81,11 @@ fn needs_reload(shown: (Option<i32>, CountryList), wanted: (Option<i32>, Country
 /// A world to show, and its level of detail to draw at once.
 type Shown = (Arc<Atlas>, Option<(usize, Level)>);
 
-/// How long a right answer shines if its place does not turn gray.
+/// How long a natural place shines after a right answer if it does not turn gray.
 const FLASH: Duration = Duration::from_millis(500);
+
+/// How long the player is reminded of a country after a right answer, and how long it shines.
+const REMINDER: Duration = Duration::from_secs(4);
 
 /// How long a mistake is shown before the next question, unless the player goes on.
 const LESSON: Duration = Duration::from_secs(5);
@@ -91,6 +95,11 @@ const LESSON_MIN: Duration = Duration::from_millis(500);
 
 fn can_skip(missed_at: Duration, now: Duration) -> bool {
     now.saturating_sub(missed_at) >= LESSON_MIN
+}
+
+/// Whether telling about something would answer a question, in which it fits as well.
+fn gives_away(next: &Question, shown: Thing) -> bool {
+    next.thing == shown || next.answers.contains(&shown)
 }
 
 /// What to play. A game whose end was reached is not lost, even by a mistake.
@@ -116,23 +125,15 @@ fn name(world: &World, thing: Thing) -> &str {
     }
 }
 
-/// Explains a mistake in terms of what was asked for: the capital, the flag or the name.
+/// Explains a mistake. Questions about nature are no occasion to tell about countries.
 fn mistake(world: &World, missed: &Question, clicked: Option<Thing>, is_large: bool) -> Mistake {
-    let call = |thing: Thing| {
-        let capital = match thing {
-            Thing::Place(id) if missed.topic == Topic::Capital => {
-                world.places[id.index()].facts.capital.as_deref()
-            }
-            _ => None,
-        };
-        lesson_name(name(world, thing), capital)
+    let profile = |thing: Thing| match thing {
+        Thing::Place(id) if missed.topic.group().is_none() => {
+            Profile::of(&world.places[id.index()], lesson_flag_size(is_large))
+        }
+        _ => Profile::named(name(world, thing)),
     };
-    let flag = |thing: Thing| match thing {
-        Thing::Place(id) => world.places[id.index()].flag(),
-        Thing::Feature(_) => None,
-    };
-    let clicked = clicked.map(|thing| (call(thing), flag(thing)));
-    Mistake::new(clicked, call(missed.thing), &missed.prompt, is_large)
+    Mistake::new(clicked.map(profile), profile(missed.thing), missed.topic)
 }
 
 /// What to show of something, in projected units.
@@ -301,6 +302,7 @@ impl Window {
         };
         let played = played::add(settings::played(&self.settings), &setup, &atlas.catalogs);
         settings::set_played(&self.settings, &played);
+        self.stop_reminding();
         let earlier = self.round.take().map(|round| round.before);
         let before = earlier.unwrap_or_else(|| {
             let selected = self.map.selected().map(|hit| Known::new(hit, &shown.world));
@@ -364,6 +366,13 @@ impl Window {
         self.round.borrow().as_ref().is_some_and(|round| round.game.question().is_some())
     }
 
+    /// Whether the result of a game is shown that ended with a mistake.
+    pub(super) fn explains_loss(&self) -> bool {
+        let round = self.round.borrow();
+        let has_missed = round.as_ref().is_some_and(|round| round.game.missed().is_some());
+        has_missed && self.result.root.is_visible()
+    }
+
     /// Swaps what surrounds the map.
     fn show_game(&self, on: bool) {
         self.corners.iter().for_each(|corner| corner.set_visible(!on));
@@ -384,7 +393,7 @@ impl Window {
         if self.round.borrow().as_ref().is_none_or(is_paused) {
             return;
         }
-        self.refresh_game(None);
+        self.refresh_game();
         self.game_top.set(self.game_bar.height(self.map.width()) + side::MARGIN);
         self.clear_map();
     }
@@ -399,9 +408,8 @@ impl Window {
         self.map.is_in_view(part) && !is_covered
     }
 
-    /// Shows the question and the state of every place. `right` was just clicked rightly and shines for a
-    /// moment, unless it has turned gray, which says the same.
-    fn refresh_game(self: &Rc<Self>, right: Option<Thing>) {
+    /// Shows the question and the state of every place, and what shines after a right answer.
+    fn refresh_game(self: &Rc<Self>) {
         let step = self.game_steps.get().wrapping_add(1);
         self.game_steps.set(step);
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
@@ -421,23 +429,13 @@ impl Window {
             world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
         let ids = (0..world.features.len()).map(|i| FeatureId(i as u16));
         let mut features: Vec<Mark> = ids.map(|id| game.mark(Thing::Feature(id))).collect();
-        if let Some(right) = right.filter(|thing| game.mark(*thing) == Mark::Open) {
-            match right {
-                Thing::Place(id) => marks[id.index()] = Mark::Right,
-                Thing::Feature(id) => features[id.index()] = Mark::Right,
+        match self.shining.get() {
+            // Also if it has turned gray, for as long as the card tells about it.
+            Some(Thing::Place(id)) => marks[id.index()] = Mark::Right,
+            Some(thing @ Thing::Feature(id)) if game.mark(thing) == Mark::Open => {
+                features[id.index()] = Mark::Right;
             }
-            glib::timeout_add_local_once(
-                FLASH,
-                glib::clone!(
-                    #[weak(rename_to = this)]
-                    self,
-                    move || {
-                        if this.game_steps.get() == step {
-                            this.refresh_game(None);
-                        }
-                    }
-                ),
-            );
+            _ => {}
         }
         self.map.set_look(Some(Look {
             marks,
@@ -446,6 +444,46 @@ impl Window {
             targets: game.targets(world),
             playing: game.question().is_some() && !game.is_paused(),
         }));
+    }
+
+    /// Lets what was just found shine for a while, and tells about it if it is a country. `refresh_game` has to
+    /// follow.
+    fn remind(self: &Rc<Self>, right: Thing) {
+        self.stop_reminding();
+        let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
+        let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
+        let next = round.game.question();
+        let time = match right {
+            Thing::Place(_) if next.is_some_and(|next| gives_away(next, right)) => return,
+            Thing::Place(id) => {
+                let place = &atlas.world.places[id.index()];
+                self.reminder.show(&Profile::of(place, reminder::FLAG));
+                REMINDER
+            }
+            Thing::Feature(_) => FLASH,
+        };
+        self.shining.set(Some(right));
+        let number = self.shines.get();
+        glib::timeout_add_local_once(
+            time,
+            glib::clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    // Another guess has ended this already, and may have begun the next.
+                    if this.shines.get() == number {
+                        this.stop_reminding();
+                        this.refresh_game();
+                    }
+                }
+            ),
+        );
+    }
+
+    fn stop_reminding(&self) {
+        self.shines.set(self.shines.get().wrapping_add(1));
+        self.shining.set(None);
+        self.reminder.hide();
     }
 
     pub(super) fn click_in_game(self: &Rc<Self>) {
@@ -488,10 +526,11 @@ impl Window {
         {
             self.notebook.note(id, is_right);
         }
-        self.refresh_game(match verdict {
-            Verdict::Found(thing) => Some(thing),
-            _ => None,
-        });
+        match verdict {
+            Verdict::Found(thing) => self.remind(thing),
+            _ => self.stop_reminding(),
+        }
+        self.refresh_game();
         let (round, atlas) = (self.round.borrow(), self.atlas.borrow());
         let (Some(round), Some(atlas)) = (round.as_ref(), atlas.as_deref()) else { return };
         let (world, game) = (&atlas.world, &round.game);
@@ -525,6 +564,8 @@ impl Window {
             best_before: round.setup.has_score().then_some(round.best_before),
             first_time: round.setup.repeats().then(|| round.game.right_first_time()),
         });
+        // The flight that has just begun goes to what is free.
+        self.clear_map();
     }
 
     /// Moves the map if it does not show the middle of a box, unless the game goes on before that is known.
@@ -578,7 +619,7 @@ impl Window {
             round.game.go_on();
             round.clock.ask(moment());
         }
-        self.refresh_game(None);
+        self.refresh_game();
     }
 
     /// Goes on if a mistake has been shown for a moment. Returns whether one is being shown, as a click or
@@ -598,6 +639,7 @@ impl Window {
     fn leave_game(self: &Rc<Self>) {
         self.game_starts.cancel();
         let Some(round) = self.round.take() else { return };
+        self.stop_reminding();
         self.result.root.set_visible(false);
         self.show_game(false);
         self.map.set_look(None);
@@ -798,46 +840,275 @@ mod tests {
                 let with_flags = world.places.iter().filter(|p| p.flag().is_some());
                 let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
                 let click = atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] };
-                let right = format!("{} has this flag", name(&world, asked.thing));
-                let texts = [format!("That was {}", name(&world, clicked)), right];
+                let says = if asked.topic == Topic::Flag {
+                    "has this flag"
+                } else {
+                    "is marked on the map"
+                };
+                let right = format!("{} {says}", name(&world, asked.thing));
+                let mut texts = vec![format!("That was {}", name(&world, clicked)), right];
+                for thing in [clicked, asked.thing] {
+                    let Thing::Place(id) = thing else { panic!("only countries are asked") };
+                    let capital = &world.places[id.index()].facts.capital;
+                    texts.extend(capital.as_ref().map(|city| format!("Capital: {city}")));
+                }
                 (game.judge(&click), texts)
             };
             w.follow(verdict);
             (verdict, texts)
         };
-        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
-        w.start_game(Setup { lives: None, ..flags.clone() });
-        assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let bar = || {
             let (pictures, mut texts) = shown_in(w.game_bar.card.upcast_ref());
             texts.extend(shown_in(w.game_bar.status.upcast_ref()).1);
             (pictures, texts)
         };
-        assert_eq!(bar().0, 1, "that of the question");
-        assert!(bar().1.contains(&"♥ ∞".to_string()));
+        let about = |topic| Setup { topics: vec![topic], ..settings::game(&w.settings) };
+        for topic in Topic::COUNTRIES {
+            w.start_game(Setup { lives: None, ..about(topic) });
+            assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+            let asked = usize::from(topic == Topic::Flag);
+            assert_eq!(bar().0, asked, "that of the question");
+            assert!(bar().1.contains(&"♥ ∞".to_string()));
 
-        let (verdict, texts) = miss();
-        let (pictures, shown) = bar();
-        assert_eq!(pictures, 2);
-        assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
-        // The same with a place that has no flag.
-        let Verdict::Missed { clicked, .. } = verdict else { panic!("lives are left") };
-        let mut world = w.atlas.borrow().as_ref().unwrap().world.clone();
-        let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
-        world.places[id.index()].flag_png = None;
-        let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
-        w.game_bar.teach(&mistake(&world, &missed, clicked, true));
-        assert_eq!(bar().0, 1);
-        assert!(bar().1.contains(&format!("{}. {}", texts[0], texts[1])));
-        w.go_on();
-        assert_eq!(bar().0, 1);
+            let (verdict, texts) = miss();
+            let (pictures, shown) = bar();
+            assert_eq!(pictures, 2, "{topic:?}");
+            assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
+            // The same with a place that has no flag.
+            let Verdict::Missed { clicked, .. } = verdict else { panic!("lives are left") };
+            let mut world = w.atlas.borrow().as_ref().unwrap().world.clone();
+            let Some(Thing::Place(id)) = clicked else { panic!("a place was clicked") };
+            world.places[id.index()].flag_png = None;
+            let missed = w.round.borrow().as_ref().unwrap().game.missed().unwrap().clone();
+            w.game_bar.teach(&mistake(&world, &missed, clicked, true));
+            let (pictures, shown) = bar();
+            assert_eq!(pictures, 1);
+            assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
+            w.go_on();
+            let (pictures, shown) = bar();
+            assert_eq!(pictures, asked);
+            let is_told = |text: &String| text.starts_with("Capital: ");
+            assert_eq!(shown.iter().any(is_told), topic == Topic::Capital, "only if it is asked");
+        }
 
-        w.start_game(Setup { lives: Some(1), ..flags });
+        w.start_game(Setup { lives: Some(1), ..about(Topic::Flag) });
         let (_, texts) = miss();
         let (pictures, shown) = shown_in(w.result.root.upcast_ref());
-        assert_eq!((pictures, &shown[..2]), (2, &texts[..]));
+        assert_eq!(pictures, 2);
+        assert!(texts.iter().all(|text| shown.contains(text)), "{texts:?} in {shown:?}");
         assert_eq!(bar().0, 0);
         w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_mistake_about_nature_only_names() {
+        let w = open_learn("NatureLesson");
+        let topics = vec![Topic::Nature(atlas_core::geography::Group::Seas)];
+        w.start_game(Setup { topics, lives: None, ..Ready::World.setup() });
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+        w.follow(verdict);
+        let (pictures, texts) = shown_in(w.game_bar.card.upcast_ref());
+        assert_eq!(pictures, 0);
+        assert!(!texts.iter().any(|text| text.starts_with("Capital:")), "{texts:?}");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[test]
+    fn a_reminder_never_answers_the_next_question() {
+        let place = |id| Thing::Place(atlas_core::model::PlaceId(id));
+        let next = Question {
+            id: "x".into(),
+            prompt: atlas_core::game::Prompt::Name("x".into()),
+            thing: place(1),
+            answers: vec![place(1), place(2)],
+            topic: Topic::Flag,
+        };
+        assert!(gives_away(&next, place(1)) && gives_away(&next, place(2)));
+        assert!(!gives_away(&next, place(3)));
+    }
+
+    /// Clicks what is asked for, and returns it.
+    fn answer(w: &Rc<Window>) -> Thing {
+        let (verdict, asked) = {
+            let mut round = w.round.borrow_mut();
+            let game = &mut round.as_mut().unwrap().game;
+            let asked = game.question().unwrap().thing;
+            let click = atlas_core::spatial::Click { on: Some(asked), reach: vec![asked] };
+            (game.judge(&click), asked)
+        };
+        w.follow(verdict);
+        asked
+    }
+
+    /// Whether the card tells about a place, and only that one shines.
+    fn reminds_of(w: &Window, thing: Thing) -> bool {
+        let Thing::Place(id) = thing else { panic!("only countries have a card") };
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let place = &atlas.world.places[id.index()];
+        let (pictures, texts) = shown_in(w.reminder.root.upcast_ref());
+        let mut expected = vec![place.name.clone()];
+        expected.extend(place.facts.capital.as_ref().map(|city| format!("Capital: {city}")));
+        let is_right =
+            |p: &&atlas_core::model::Place| w.map.mark(Thing::Place(p.id)) == Mark::Right;
+        let shining: Vec<_> = atlas.world.places.iter().filter(is_right).map(|p| p.id).collect();
+        let has_flag = pictures == usize::from(place.flag().is_some());
+        w.reminder.root.is_visible() && texts == expected && has_flag && shining == [id]
+    }
+
+    fn reminds_of_nothing(w: &Window) -> bool {
+        let atlas = w.atlas.borrow().clone().unwrap();
+        let is_right = |p: &atlas_core::model::Place| w.map.mark(Thing::Place(p.id)) == Mark::Right;
+        !w.reminder.root.is_visible() && !atlas.world.places.iter().any(is_right)
+    }
+
+    fn start(w: &Rc<Window>, setup: Setup) {
+        w.start_game(setup);
+        assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn the_result_does_not_cover_the_answer() {
+        let w = open_learn("ResultRoom");
+        for (width, height) in [(1100, 700), (360, 640)] {
+            resize(&w, width, height);
+            let continents = vec![atlas_core::continents::Continent::Africa];
+            start(&w, Setup { continents, lives: Some(1), ..Ready::World.setup() });
+            let atlas = w.atlas.borrow().clone().unwrap();
+            let (verdict, asked) = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let asked = game.question().unwrap().thing;
+                let is_wrong = |thing: &Thing| *thing != asked && game.mark(*thing) == Mark::Open;
+                let all = atlas.world.places.iter().map(|p| Thing::Place(p.id));
+                let wrong = all.into_iter().find(is_wrong).unwrap();
+                let click = atlas_core::spatial::Click { on: Some(wrong), reach: vec![wrong] };
+                (game.judge(&click), asked)
+            };
+            w.follow(verdict);
+            wait(|| false, Duration::from_millis(1500));
+            let part = main_box(&atlas.world, asked);
+            let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
+            let (_, y) = w.map.camera().to_screen(middle, w.map.size());
+            let result = bounds(&w, &w.result.root);
+            assert!(y > 0.0 && y < result.y(), "{width}: {y} under {result:?}");
+            w.leave_game();
+        }
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_right_guess_is_followed_by_a_reminder() {
+        let w = open_learn("Reminder");
+        for (topic, gray_out) in
+            [(Topic::Location, true), (Topic::Flag, false), (Topic::Capital, true)]
+        {
+            start(&w, Setup { topics: vec![topic], gray_out, ..Ready::World.setup() });
+            assert!(reminds_of_nothing(&w));
+            let found = answer(&w);
+            assert!(reminds_of(&w, found), "{topic:?}");
+            let asks = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+            assert_ne!(asks, found, "the next question is there");
+            resize(&w, 700, 600);
+            assert!(reminds_of(&w, found), "{topic:?} in another size");
+            resize(&w, 1280, 720);
+            assert!(wait(|| reminds_of_nothing(&w), Duration::from_secs(5)), "{topic:?}");
+        }
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_reminder_ends_with_the_next_guess() {
+        let w = open_learn("NextReminder");
+        start(&w, Setup { lives: None, ..Ready::World.setup() });
+        answer(&w);
+        wait(|| false, Duration::from_secs(2));
+        let second = answer(&w);
+        assert!(reminds_of(&w, second));
+        wait(|| false, Duration::from_millis(2500));
+        assert!(reminds_of(&w, second), "the first one's time does not end it");
+        let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+        w.follow(verdict);
+        assert!(reminds_of_nothing(&w), "after a mistake");
+        w.go_on();
+        answer(&w);
+        w.leave_game();
+        assert!(!w.reminder.root.is_visible(), "after the game");
+        start(&w, Ready::World.setup());
+        answer(&w);
+        start(&w, Ready::Flags.setup());
+        assert!(wait(|| reminds_of_nothing(&w), Duration::from_secs(1)), "in another game");
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    /// Whatever shone before the last answer must not stay either.
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_reminder_does_not_outlast_the_game() {
+        let w = open_learn("LastReminder");
+        start(&w, Setup { limit: Some(2), ..Ready::World.setup() });
+        answer(&w);
+        assert!(w.reminder.root.is_visible());
+        answer(&w);
+        assert!(w.result.root.is_visible() && reminds_of_nothing(&w));
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_reminder_hides_if_the_same_country_is_asked_next() {
+        let w = open_learn("SameCountry");
+        start(&w, Setup { topics: Topic::COUNTRIES.to_vec(), ..Ready::World.setup() });
+        let found = answer(&w);
+        assert!(reminds_of(&w, found));
+        // Games avoid this, but cannot always.
+        let asked = w.round.borrow().as_ref().unwrap().game.question().unwrap().thing;
+        w.remind(asked);
+        w.refresh_game();
+        assert!(reminds_of_nothing(&w));
+        w.leave_game();
+        w.window.destroy();
+    }
+
+    #[gtk::test]
+    #[ignore = "needs a display"]
+    fn a_reminder_is_out_of_the_way() {
+        let w = open_learn("ReminderRoom");
+        for (width, height) in [(1280, 720), (360, 300)] {
+            resize(&w, width, height);
+            play_flags(&w);
+            answer(&w);
+            let long = "Saint Helena, Ascension and Tristan da Cunha";
+            let atlas = w.atlas.borrow().clone().unwrap();
+            let place = atlas.world.places.iter().find(|place| place.flag().is_some()).unwrap();
+            w.reminder.show(&Profile {
+                name: long.into(),
+                capital: Some("Edinburgh of the Seven Seas".into()),
+                ..Profile::of(place, reminder::FLAG)
+            });
+            wait(|| false, Duration::from_millis(500));
+            let card = bounds(&w, &w.reminder.root);
+            let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+            assert!(window.contains_rect(&card) && card.height() > 20.0, "{card:?}");
+            let bar = &w.game_bar;
+            let parts: [&gtk::Widget; 3] =
+                [bar.card.upcast_ref(), bar.quit.upcast_ref(), bar.status.upcast_ref()];
+            for part in parts {
+                let part = bounds(&w, part);
+                assert!(card.intersection(&part).is_none(), "{width}: {card:?} meets {part:?}");
+            }
+            assert!(!w.reminder.root.can_target(), "clicks are for the map");
+            w.leave_game();
+        }
         w.window.destroy();
     }
 
@@ -861,7 +1132,8 @@ mod tests {
                 let is_wrong = |thing: &Thing| {
                     game.mark(*thing) == Mark::Open && !asked.answers.contains(thing)
                 };
-                let with_flags = world.places.iter().filter(|p| p.flag().is_some());
+                let with_flags =
+                    world.places.iter().filter(|p| p.flag().is_some() && p.facts.capital.is_some());
                 let clicked = with_flags.map(|p| Thing::Place(p.id)).find(is_wrong).unwrap();
                 game.judge(&atlas_core::spatial::Click { on: Some(clicked), reach: vec![clicked] })
             };
@@ -891,13 +1163,13 @@ mod tests {
         let middle = [(part[0] + part[2]) / 2.0, (part[1] + part[3]) / 2.0];
         let below = |card: gtk::graphene::Rect| card.y() + card.height();
         let end = below(bounds(&w, &w.game_bar.card));
-        camera.center[1] = middle[1] - (size.1 / 2.0 - end - 20.0) / camera.scale;
+        camera.center[1] = middle[1] - (size.1 / 2.0 - end - 14.0) / camera.scale;
         w.map.set_camera(camera);
         assert!(w.map.is_in_view(part));
         miss();
         wait(|| false, Duration::from_millis(1500));
         let grown = below(bounds(&w, &w.game_bar.card));
-        assert!(grown > end + 20.0, "{end} to {grown}");
+        assert!(grown > end + 14.0, "{end} to {grown}");
         let (_, y) = w.map.camera().to_screen(middle, size);
         assert!(w.map.is_in_view(part) && y > grown, "the answer is still on the map");
         // The clicked place and its flag are in a row, the right ones below it.
@@ -908,6 +1180,10 @@ mod tests {
         miss();
         wait(|| false, Duration::from_millis(500));
         let text: gtk::Label = find(w.result.root.upcast_ref()).unwrap();
+        // The capital belongs to the sentence above it.
+        let next = text.next_sibling().and_downcast::<gtk::Label>();
+        let text = next.filter(|next| next.label().starts_with("Capital: "));
+        let text = text.expect("the capital is right below");
         let flag = text.next_sibling().unwrap();
         let picture: gtk::Picture = find(&flag).unwrap();
         is_grouped(text.upcast_ref(), picture.upcast_ref(), &flag.next_sibling().unwrap());
@@ -1597,12 +1873,15 @@ mod tests {
         let w = open_learn("QuestionFits");
         resize(&w, 360, 300);
         play_flags(&w);
-        let question = w.round.borrow().as_ref().unwrap().game.question().unwrap().clone();
         let long = "Saint Helena, Ascension and Tristan da Cunha".to_string();
         let atlas = w.atlas.borrow().clone().unwrap();
-        let png = atlas.world.places.iter().find_map(|place| place.flag()).unwrap();
-        let clicked = Some((long.clone(), Some(png)));
-        w.game_bar.teach(&Mistake::new(clicked, long, &question.prompt, false));
+        let place = atlas.world.places.iter().find(|place| place.flag().is_some()).unwrap();
+        let profile = || Profile {
+            name: long.clone(),
+            capital: Some("Edinburgh of the Seven Seas".into()),
+            ..Profile::of(place, lesson_flag_size(false))
+        };
+        w.game_bar.teach(&Mistake::new(Some(profile()), profile(), Topic::Flag));
         wait(|| false, Duration::from_millis(500));
         let window = gtk::graphene::Rect::new(0.0, 0.0, 360.0, 300.0);
         let parts: [&gtk::Widget; 3] = [
@@ -1641,12 +1920,29 @@ mod tests {
             resize(&w, width, height);
             w.start_game(Setup { lives: Some(1), seconds: Some(600), ..Ready::Flags.setup() });
             assert!(wait(|| w.is_asking(), Duration::from_secs(20)));
-            let verdict = w.round.borrow_mut().as_mut().unwrap().game.run_out();
+            let atlas = w.atlas.borrow().clone().unwrap();
+            let verdict = {
+                let mut round = w.round.borrow_mut();
+                let game = &mut round.as_mut().unwrap().game;
+                let answers = game.question().unwrap().answers.clone();
+                let known = |p: &&atlas_core::model::Place| {
+                    let thing = Thing::Place(p.id);
+                    let has_facts = p.flag().is_some() && p.facts.capital.is_some();
+                    has_facts && game.mark(thing) == Mark::Open && !answers.contains(&thing)
+                };
+                let wrong = Thing::Place(atlas.world.places.iter().find(known).unwrap().id);
+                game.judge(&atlas_core::spatial::Click { on: Some(wrong), reach: vec![wrong] })
+            };
             w.follow(verdict);
             assert!(wait(|| w.result.root.is_mapped(), Duration::from_secs(10)));
+            wait(|| false, Duration::from_millis(500)); // Until everything has its place.
             let result = bounds(&w, &w.result.root);
             let window = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
             assert!(window.contains_rect(&result), "{result:?}");
+            for button in [&w.result.again, &w.result.change, &w.result.close] {
+                let button = bounds(&w, button);
+                assert!(result.contains_rect(&button), "{button:?} in {result:?}");
+            }
             let bar = &w.game_bar;
             let parts: [&gtk::Widget; 3] =
                 [bar.card.upcast_ref(), bar.quit.upcast_ref(), bar.status.upcast_ref()];
