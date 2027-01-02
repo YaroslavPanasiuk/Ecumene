@@ -9,11 +9,14 @@ use anyhow::Result;
 use atlas_core::progress::Progress;
 use gtk::glib;
 
-use crate::updater::data_dir;
-
 const FILE: &str = "practice.json";
+/// What the file is called while it is written.
+const PART: &str = "practice.json.part";
 /// What a file that cannot be read is renamed to.
 const DAMAGED: &str = "practice.damaged.json";
+
+/// All files that a notebook may have.
+pub const FILES: [&str; 3] = [FILE, PART, DAMAGED];
 
 pub struct Notebook {
     /// Nothing is saved without one.
@@ -22,12 +25,12 @@ pub struct Notebook {
 }
 
 impl Notebook {
-    /// The player's own. Tests get one that is never saved.
-    pub fn open() -> Self {
+    /// The one in the folder of a player. Tests get one that is never saved.
+    pub fn open(dir: PathBuf) -> Self {
         if cfg!(test) {
             return Self { dir: None, progress: Default::default() };
         }
-        Self::open_in(data_dir())
+        Self::open_in(dir)
     }
 
     fn open_in(dir: PathBuf) -> Self {
@@ -75,7 +78,7 @@ fn read(dir: &Path) -> Result<Progress> {
 /// Never leaves half a file. It does not wait for the disk, as this happens during a game.
 fn write(dir: &Path, progress: &Progress) -> Result<()> {
     fs::create_dir_all(dir)?;
-    let part = dir.join("practice.json.part");
+    let part = dir.join(PART);
     fs::write(&part, serde_json::to_vec(progress)?)?;
     fs::rename(&part, dir.join(FILE))?;
     Ok(())

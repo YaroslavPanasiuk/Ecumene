@@ -31,6 +31,8 @@ offline, and refreshes its data once a month.
 - See what you know: under Learn, the map shows from yellow to green how well you know each country by location,
   flag or capital. One is known after ten right answers, and a mistake takes away two thirds of its score. Click one to
   play a game about its continent.
+- Share a device: add a profile in the menu, and everyone has their own progress, best scores and games under Learn. A
+  button there says who is playing and lets someone else go on.
 - The map fills the window. It has no top bar and no close button: move it by the edge of the switch between Explore
   and Learn, and close it with Ctrl+W or in the menu. Ctrl+1 and Ctrl+2 choose the mode, Ctrl+H turns on History.
 - **Red** marks land in an active conflict that the recognised government does not hold. Red stripes are

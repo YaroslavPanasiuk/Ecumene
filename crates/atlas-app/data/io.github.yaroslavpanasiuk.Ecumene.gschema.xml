@@ -90,6 +90,21 @@
       <default>0</default>
       <summary>When data was last checked successfully, in Unix seconds</summary>
     </key>
+    <key name="profiles" type="a(ss)">
+      <default>[]</default>
+      <summary>The id and name of everyone who learns on this device, or nobody until a second person is added</summary>
+    </key>
+    <key name="profile" type="s">
+      <default>''</default>
+      <summary>The id of the profile that was used last, or empty for the first</summary>
+    </key>
+    <key name="game-sounds" type="b">
+      <default>true</default>
+      <summary>Play sounds in games</summary>
+    </key>
+  </schema>
+  <!-- What belongs to one player. The first has the path of the schema above, as before there were profiles. -->
+  <schema id="io.github.yaroslavpanasiuk.Ecumene.Personal">
     <key name="game-topics" type="as">
       <default>['find-places']</default>
       <summary>What the last game asked: find-places, flag, capital, subdivision, or a group of natural places: seas, bays, straits, lakes, rivers, peaks, ranges, deserts, famous-places</summary>
@@ -141,10 +156,6 @@
     <key name="played-games" type="aa{sv}">
       <default>[]</default>
       <summary>The games that were played, the last one first, each with the choices of the game- keys</summary>
-    </key>
-    <key name="game-sounds" type="b">
-      <default>true</default>
-      <summary>Play sounds in games</summary>
     </key>
     <key name="best-scores" type="a{su}">
       <default>{}</default>

@@ -11,6 +11,7 @@ use atlas_core::timing::Score;
 use gtk::{gio, glib, prelude::*};
 
 use crate::APP_ID;
+use crate::learner::FIRST;
 
 pub const PROJECTION: &str = "projection";
 pub const MODE: &str = "mode";
@@ -34,19 +35,38 @@ type Scores = BTreeMap<String, u32>;
 /// Scores and how many milliseconds they took, by the key of their game.
 type Times = BTreeMap<String, (u32, u32)>;
 
-/// Uses the installed schema, or the one compiled with the program when run from the repository.
+/// The schema of what belongs to one player.
+const PERSONAL_ID: &str = "io.github.yaroslavpanasiuk.Ecumene.Personal";
+/// Where the app and its first player have their settings.
+const PATH: &str = "/io/github/yaroslavpanasiuk/Ecumene/";
+
+/// The settings of the app, which all players share.
 pub fn open() -> gio::Settings {
     open_in(None)
 }
 
-fn open_in(backend: Option<&gio::SettingsBackend>) -> gio::Settings {
-    let installed = gio::SettingsSchemaSource::default().and_then(|s| s.lookup(APP_ID, true));
+pub(crate) fn open_in(backend: Option<&gio::SettingsBackend>) -> gio::Settings {
+    gio::Settings::new_full(&schema(APP_ID), backend, None)
+}
+
+/// The games and scores of one player, by the id of their profile.
+pub fn open_personal(id: &str) -> gio::Settings {
+    open_personal_in(id, None)
+}
+
+pub(crate) fn open_personal_in(id: &str, backend: Option<&gio::SettingsBackend>) -> gio::Settings {
+    let path = if id == FIRST { PATH.into() } else { format!("{PATH}profiles/{id}/") };
+    gio::Settings::new_full(&schema(PERSONAL_ID), backend, Some(&path))
+}
+
+/// Uses the installed schema, or the one compiled with the program when run from the repository.
+fn schema(id: &str) -> gio::SettingsSchema {
+    let installed = gio::SettingsSchemaSource::default().and_then(|s| s.lookup(id, true));
     let schema = installed.or_else(|| {
         let source = gio::SettingsSchemaSource::from_directory(env!("ECUMENE_SCHEMAS"), None, true);
-        source.ok()?.lookup(APP_ID, false)
+        source.ok()?.lookup(id, false)
     });
-    let schema = schema.expect("the settings schema is installed or was compiled with the program");
-    gio::Settings::new_full(&schema, backend, None)
+    schema.expect("the settings schema is installed or was compiled with the program")
 }
 
 pub fn projection(settings: &gio::Settings) -> Projection {
@@ -86,9 +106,6 @@ impl Mode {
 /// Brings settings of earlier versions up to date, once. Old maps were a mode of their own, and before there
 /// were modes, the year alone decided which map was shown.
 pub fn migrate(settings: &gio::Settings) {
-    if settings.user_value(PLAYED).is_none() {
-        set_played(settings, last_game(settings).as_slice());
-    }
     if settings.user_value(HISTORY).is_some() {
         return;
     }
@@ -97,6 +114,13 @@ pub fn migrate(settings: &gio::Settings) {
     set_history(settings, was_on);
     if id == "history" {
         set_mode(settings, Mode::Explore);
+    }
+}
+
+/// The set of played games begins with the last game of earlier versions, once.
+pub fn migrate_personal(personal: &gio::Settings) {
+    if personal.user_value(PLAYED).is_none() {
+        set_played(personal, last_game(personal).as_slice());
     }
 }
 
@@ -362,6 +386,32 @@ mod tests {
         open_in(Some(&gio::memory_settings_backend_new()))
     }
 
+    fn personal_in_memory() -> gio::Settings {
+        open_personal_in("main", Some(&gio::memory_settings_backend_new()))
+    }
+
+    #[test]
+    fn the_first_profile_keeps_old_progress() {
+        let backend = gio::memory_settings_backend_new();
+        let path = "/io/github/yaroslavpanasiuk/Ecumene/";
+        let old = gio::Settings::new_full(&schema(PERSONAL_ID), Some(&backend), Some(path));
+        let scores = Scores::from([("flag:asia".into(), 7)]);
+        old.set_value("best-scores", &scores.to_variant()).unwrap();
+        assert_eq!(best(&open_personal_in("main", Some(&backend)), "flag:asia").points, 7);
+    }
+
+    #[test]
+    fn profiles_have_separate_scores() {
+        let backend = gio::memory_settings_backend_new();
+        let (first, other) =
+            (open_personal_in("main", Some(&backend)), open_personal_in("a", Some(&backend)));
+        record(&first, "flag:asia", points(7, None));
+        assert_eq!(best(&other, "flag:asia").points, 0);
+        record(&other, "flag:asia", points(3, None));
+        assert_eq!(best(&first, "flag:asia").points, 7);
+        assert_eq!(best(&other, "flag:asia").points, 3);
+    }
+
     #[test]
     fn history_from_before_becomes_a_switch() {
         for (id, year, expected, is_on) in [
@@ -461,7 +511,7 @@ mod tests {
 
     #[test]
     fn a_game_about_a_country_survives_saving() {
-        let settings = in_memory();
+        let settings = personal_in_memory();
         let japan = about_a_country("JPN");
         set_game(&settings, &japan);
         assert_eq!(game(&settings), japan);
@@ -473,7 +523,7 @@ mod tests {
 
     #[test]
     fn games_from_before_have_no_country() {
-        let settings = in_memory();
+        let settings = personal_in_memory();
         let mut entry = SavedGame::from(&atlas_core::ready::Ready::World.setup()).entry();
         entry.remove("country");
         settings.set_value(PLAYED, &[entry].to_variant()).unwrap();
@@ -482,7 +532,7 @@ mod tests {
 
     #[test]
     fn the_last_game_is_known_once_there_was_one() {
-        let settings = open_in(Some(&gio::memory_settings_backend_new()));
+        let settings = personal_in_memory();
         assert_eq!(last_game(&settings), None);
         let usual = game(&settings);
         set_game(&settings, &usual);
@@ -491,20 +541,20 @@ mod tests {
 
     #[test]
     fn the_last_game_begins_the_set() {
-        let settings = in_memory();
-        migrate(&settings);
+        let settings = personal_in_memory();
+        migrate_personal(&settings);
         assert_eq!(played(&settings), []);
         let last = game(&settings);
         set_game(&settings, &last);
-        migrate(&settings);
+        migrate_personal(&settings);
         assert_eq!(played(&settings), [], "only once");
 
-        let settings = in_memory();
+        let settings = personal_in_memory();
         set_game(&settings, &last);
-        migrate(&settings);
+        migrate_personal(&settings);
         assert_eq!(played(&settings), [last]);
         set_played(&settings, &[]);
-        migrate(&settings);
+        migrate_personal(&settings);
         assert_eq!(played(&settings), [], "it was removed");
     }
 
@@ -528,7 +578,7 @@ mod tests {
 
     #[test]
     fn played_games_survive_saving() {
-        let settings = in_memory();
+        let settings = personal_in_memory();
         let usual = game(&settings);
         let games = [unusual(), usual.clone(), Setup { lives: Some(3), ..usual }];
         set_played(&settings, &games);
@@ -537,7 +587,7 @@ mod tests {
 
     #[test]
     fn a_damaged_entry_is_skipped() {
-        let settings = in_memory();
+        let settings = personal_in_memory();
         let entry = || SavedGame::from(&unusual()).entry();
         let mut nothing = entry();
         nothing.insert("topics".into(), ["dance".to_string()].to_variant());

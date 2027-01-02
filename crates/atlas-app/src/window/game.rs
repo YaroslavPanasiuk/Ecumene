@@ -216,9 +216,9 @@ impl Window {
     fn forget_game(&self, setup: &Setup) {
         let Some(atlas) = self.atlas.borrow().clone() else { return };
         let at = self.games.position(setup);
-        let played = settings::played(&self.settings);
+        let played = settings::played(&self.learner().settings);
         let played = played::without(played, setup, &self.catalogs(&atlas));
-        settings::set_played(&self.settings, &played);
+        settings::set_played(&self.learner().settings, &played);
         self.arrange();
         self.games.focus_entry(at.unwrap_or(0));
     }
@@ -229,7 +229,7 @@ impl Window {
             return;
         }
         if is_last {
-            settings::set_game(&self.settings, &setup);
+            settings::set_game(&self.learner().settings, &setup);
         }
         self.start_game(setup);
     }
@@ -244,7 +244,7 @@ impl Window {
     /// Asks what to play, beginning with what is played now or was last.
     fn choose_game(self: &Rc<Self>) {
         let played = self.round.borrow().as_ref().map(|round| round.setup.clone());
-        self.choose_game_from(&played.unwrap_or_else(|| settings::game(&self.settings)));
+        self.choose_game_from(&played.unwrap_or_else(|| settings::game(&self.learner().settings)));
     }
 
     /// The menu about subdivisions needs them to be counted, and appears once they are.
@@ -252,12 +252,17 @@ impl Window {
         if !first.has_units() || self.counted.get().is_some() {
             return self.show_menu(first);
         }
-        let (counted, first) = (self.counted_units(), first.clone());
+        let (counted, first, learner) = (self.counted_units(), first.clone(), self.learner());
         let latest = self.game_starts.latest();
         glib::spawn_future_local(async move {
-            let Some(this) = counted.await else { return };
-            // Meanwhile another click may have opened it, or the player began a game or left.
-            if this.game_starts.is_wanted(latest) && this.window.visible_dialog().is_none() {
+            // Meanwhile another click may have opened it, the player began a game or left, or someone
+            // else may be playing.
+            let is_wanted = |this: &Rc<Self>| {
+                this.game_starts.is_wanted(latest)
+                    && this.window.visible_dialog().is_none()
+                    && Rc::ptr_eq(&this.learner(), &learner)
+            };
+            if let Some(this) = counted.await.filter(is_wanted) {
                 this.show_menu(&first);
             }
         });
@@ -270,7 +275,7 @@ impl Window {
             self,
             move |setup| this.start_game(setup)
         );
-        let progress = self.notebook.progress().clone();
+        let progress = self.learner().notebook.progress().clone();
         let (catalogs, counted) = (self.catalogs(&atlas), self.counted_units());
         let uncounted = catalogs.clone();
         let counted = async move {
@@ -278,7 +283,15 @@ impl Window {
             let with_units = |countries| Rc::new(Catalogs::clone(&uncounted).with_units(countries));
             Some(countries.map_or_else(|| uncounted.clone(), with_units))
         };
-        game_menu::present(&self.window, first, catalogs, counted, &self.settings, progress, start);
+        game_menu::present(
+            &self.window,
+            first,
+            catalogs,
+            counted,
+            &self.learner().settings,
+            progress,
+            start,
+        );
     }
 
     /// Starts a game, first loading the world of its year, with its list of countries or of its units, unless that
@@ -331,7 +344,7 @@ impl Window {
         let Some(shown) = self.atlas.borrow().clone() else { return };
         let atlas = other.as_ref().map_or(&shown, |(atlas, _)| atlas).clone();
         let seed = glib::real_time() as u64;
-        let game = Game::new(&atlas.world, &setup, &self.notebook.progress(), seed);
+        let game = Game::new(&atlas.world, &setup, &self.learner().notebook.progress(), seed);
         let Some(game) = game else {
             // "Play Again" after the last mistake was learnt.
             if setup.pick == Pick::Mistakes {
@@ -340,8 +353,8 @@ impl Window {
             return;
         };
         let catalogs = self.catalogs(&atlas);
-        let played = played::add(settings::played(&self.settings), &setup, &catalogs);
-        settings::set_played(&self.settings, &played);
+        let played = played::add(settings::played(&self.learner().settings), &setup, &catalogs);
+        settings::set_played(&self.learner().settings, &played);
         self.stop_reminding();
         let earlier = self.round.take().map(|round| round.before);
         let before = earlier.unwrap_or_else(|| {
@@ -353,7 +366,7 @@ impl Window {
         }
         let catalog = catalogs.of(&setup);
         let key = catalogs.key_on(&atlas, &setup);
-        let best = key.as_ref().map(|key| settings::best(&self.settings, key));
+        let best = key.as_ref().map(|key| settings::best(&self.learner().settings, key));
         let best_before = best.unwrap_or_default();
         let asked = catalog.effective(&setup);
         let countries = atlas.world.parts.as_ref().map_or(&atlas.world, |parts| &parts.countries);
@@ -425,7 +438,17 @@ impl Window {
         self.game_bar.set_visible(on);
         self.show_layers();
         // The rest of the menu is out of reach while its button is hidden.
-        self.enable(&["mode", "check-updates", "reset-practice"], !on);
+        self.enable(
+            &[
+                "mode",
+                "check-updates",
+                "reset-practice",
+                "profile",
+                "add-profile",
+                "manage-profiles",
+            ],
+            !on,
+        );
         if !on {
             self.show_side();
         }
@@ -591,7 +614,7 @@ impl Window {
                 let points = round.game.found() as u32;
                 let score = Score { points, millis: Some(round.millis) };
                 if let Some(key) = round.key.as_deref().filter(|_| round.setup.has_score()) {
-                    settings::record(&self.settings, key, score);
+                    settings::record(&self.learner().settings, key, score);
                 }
                 if verdict == Verdict::Won {
                     round.clock.pause(now);
@@ -607,7 +630,7 @@ impl Window {
         if let Some(round) = self.round.borrow().as_ref()
             && let Some((id, is_right)) = round.game.answered()
         {
-            self.notebook.note(id, is_right);
+            self.learner().notebook.note(id, is_right);
         }
         match verdict {
             Verdict::Found(thing) => self.remind(thing),
@@ -793,6 +816,7 @@ mod tests {
     use super::*;
 
     mod menu;
+    mod profiles;
 
     #[test]
     fn a_game_that_was_left_or_replaced_does_not_start() {
@@ -857,7 +881,7 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        w.start_game(Setup { lives: Some(9), ..settings::game(&w.settings) });
+        w.start_game(Setup { lives: Some(9), ..settings::game(&w.learner().settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let is_paused = || w.round.borrow().as_ref().unwrap().game.is_paused();
         let miss = || {
@@ -960,7 +984,7 @@ mod tests {
             texts.extend(shown_in(w.game_bar.status.upcast_ref()).1);
             (pictures, texts)
         };
-        let about = |topic| Setup { topics: vec![topic], ..settings::game(&w.settings) };
+        let about = |topic| Setup { topics: vec![topic], ..settings::game(&w.learner().settings) };
         for topic in Topic::COUNTRIES {
             w.start_game(Setup { lives: None, ..about(topic) });
             assert!(wait(|| w.is_asking(), s(20)), "the game starts");
@@ -1271,7 +1295,7 @@ mod tests {
         w.window.present();
         let s = Duration::from_secs;
         assert!(wait(|| w.atlas.borrow().is_some(), s(20)), "the world loads");
-        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.settings) };
+        let flags = Setup { topics: vec![Topic::Flag], ..settings::game(&w.learner().settings) };
         let miss = || {
             let verdict = {
                 let atlas = w.atlas.borrow();
@@ -1360,13 +1384,13 @@ mod tests {
             };
             w.follow(verdict);
         };
-        w.start_game(settings::game(&w.settings));
+        w.start_game(settings::game(&w.learner().settings));
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let missed = w.round.borrow().as_ref().unwrap().game.question().unwrap().id.clone();
         judge(false);
-        assert!(!w.is_asking() && w.notebook.progress().is_mistake(&missed));
+        assert!(!w.is_asking() && w.learner().notebook.progress().is_mistake(&missed));
 
-        let mistakes = Setup { pick: Pick::Mistakes, ..settings::game(&w.settings) };
+        let mistakes = Setup { pick: Pick::Mistakes, ..settings::game(&w.learner().settings) };
         for _ in 0..3 {
             w.start_game(mistakes.clone());
             assert!(w.is_asking(), "it is still to be learnt");
@@ -1374,7 +1398,7 @@ mod tests {
             judge(true);
         }
         let key = w.round.borrow().as_ref().unwrap().key.clone().unwrap();
-        assert_eq!(settings::best(&w.settings, &key).points, 0, "there is no best score");
+        assert_eq!(settings::best(&w.learner().settings, &key).points, 0, "there is no best score");
         w.start_game(mistakes);
         assert!(!w.is_asking(), "nothing is left, so the last result stays");
         assert!(w.result.root.is_visible());
@@ -1394,11 +1418,11 @@ mod tests {
         w.settings.set_int(settings::YEAR, 117).unwrap();
         settings::set_history(&w.settings, true);
         assert!(wait(|| is_shown(&w, 117), s(20)));
-        w.start_game(Setup { year: Some(117), ..settings::game(&w.settings) });
+        w.start_game(Setup { year: Some(117), ..settings::game(&w.learner().settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.game_bar.year_text(), "AD 117 · Borders are estimates");
         for (year, text) in [(Some(1914), "1914"), (None, "")] {
-            w.start_game(Setup { year, ..settings::game(&w.settings) });
+            w.start_game(Setup { year, ..settings::game(&w.learner().settings) });
             assert!(wait(|| w.atlas.borrow().as_ref().unwrap().year() == year, s(20)));
             assert_eq!(w.game_bar.year_text(), text);
         }
@@ -1427,7 +1451,7 @@ mod tests {
         assert!(content.max_content_height() < w.map.height());
         assert_eq!(content.vscrollbar_policy(), gtk::PolicyType::Automatic);
 
-        w.start_game(settings::game(&w.settings));
+        w.start_game(settings::game(&w.learner().settings));
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert!(wait(|| !is_open(), s(5)), "it closes");
         assert!(!w.layers.is_visible() && !is_enabled());
@@ -1539,8 +1563,8 @@ mod tests {
     #[ignore = "needs a display"]
     fn a_change_begins_with_the_game_that_was_played() {
         let w = open_learn("Change");
-        settings::set_game(&w.settings, &Ready::Flags.setup());
-        w.notebook.note("find-places:FRA", false);
+        settings::set_game(&w.learner().settings, &Ready::Flags.setup());
+        w.learner().notebook.note("find-places:FRA", false);
         w.play(Choice::Ready(Ready::Mistakes));
         assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
         w.choose_game();
@@ -1822,7 +1846,7 @@ mod tests {
         let is_enabled = || w.window.lookup_action("mode").unwrap().is_enabled();
         let is_shown = || switchers(&w).iter().any(|switcher| switcher.is_mapped());
         assert!(is_enabled() && wait(is_shown, s(5)));
-        w.start_game(Setup { year: Some(1914), ..settings::game(&w.settings) });
+        w.start_game(Setup { year: Some(1914), ..settings::game(&w.learner().settings) });
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert!(wait(|| !is_shown(), s(5)) && !is_enabled());
         w.leave_game();
@@ -1919,7 +1943,7 @@ mod tests {
             assert!(w.timeline.stop(year).is_focus());
         }
 
-        w.start_game(settings::game(&w.settings));
+        w.start_game(settings::game(&w.learner().settings));
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert!(!w.timeline.root.is_visible());
         w.leave_game();
@@ -2526,7 +2550,7 @@ mod tests {
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         let setup = Ready::Flags.setup();
         assert_eq!(w.round.borrow().as_ref().unwrap().setup, setup, "the first click counts");
-        assert_eq!(settings::last_game(&w.settings), Some(setup));
+        assert_eq!(settings::last_game(&w.learner().settings), Some(setup));
         assert!(!has_games(&w) && !w.games_button.is_visible());
         w.leave_game();
         assert_eq!(settings::mode(&w.settings), Mode::Learn);
@@ -2537,7 +2561,7 @@ mod tests {
 
         // One about an old map leads back to today's.
         let old = Setup { year: Some(1914), ..Ready::World.setup() };
-        settings::set_played(&w.settings, &[old]);
+        settings::set_played(&w.learner().settings, &[old]);
         w.show_layers();
         w.games.entry(0).emit_by_name::<()>("activated", &[]);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
@@ -2567,7 +2591,7 @@ mod tests {
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().setup, europe());
         let key = w.round.borrow().as_ref().unwrap().key.clone().unwrap();
-        settings::record(&w.settings, &key, Score { points: 7, millis: None });
+        settings::record(&w.learner().settings, &key, Score { points: 7, millis: None });
         w.leave_game();
         assert_eq!(w.games.entries(), ["Location · Europe", "Flag · Europe · 3 lives"]);
 
@@ -2580,7 +2604,7 @@ mod tests {
         w.play(Choice::Remove(europe()));
         assert_eq!(w.games.entries(), ["Flag · Europe · 3 lives"]);
         assert!(w.games.entry(0).is_focus(), "the next one");
-        assert_eq!(settings::best(&w.settings, &key).points, 7, "the best score stays");
+        assert_eq!(settings::best(&w.learner().settings, &key).points, 7, "the best score stays");
         w.window.destroy();
     }
 
@@ -2592,7 +2616,7 @@ mod tests {
         let topics = vec![Topic::Subdivision];
         let country = Some("SVN".into());
         let slovenia = Setup { topics, country, lives: Some(3), ..Ready::World.setup() };
-        settings::set_played(&w.settings, std::slice::from_ref(&slovenia));
+        settings::set_played(&w.learner().settings, std::slice::from_ref(&slovenia));
         w.show_layers();
         assert!(wait(|| w.games.position(&slovenia) == Some(0), s(30)), "counted and shown");
 
@@ -2614,7 +2638,7 @@ mod tests {
         let w = open_learn("Many");
         let games: Vec<Setup> =
             (2..9).map(|lives| Setup { lives: Some(lives), ..europe() }).collect();
-        settings::set_played(&w.settings, &games);
+        settings::set_played(&w.learner().settings, &games);
         w.show_layers();
         assert_eq!(w.games.entries().len(), 5);
         assert_eq!(w.games.more().title(), "Show All (7)");
@@ -2639,15 +2663,15 @@ mod tests {
             };
             features.iter().find(is_asked).unwrap().key.clone()
         };
-        w.notebook.note("find-places:FRA", false);
-        w.notebook.note(&format!("seas:{sea}"), false);
+        w.learner().notebook.note("find-places:FRA", false);
+        w.learner().notebook.note(&format!("seas:{sea}"), false);
         w.show_layers();
         let row = w.games.row(One(Ready::Mistakes));
         assert_eq!(w.games.note(One(Ready::Mistakes)), "2 questions");
         row.emit_by_name::<()>("activated", &[]);
         assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().game.total(), 2);
-        assert_eq!(settings::last_game(&w.settings), None);
+        assert_eq!(settings::last_game(&w.learner().settings), None);
         w.leave_game();
         assert!(row.is_visible());
         w.forget_practice();
@@ -2666,8 +2690,8 @@ mod tests {
     }
 
     fn know_france(w: &Window) {
-        (0..10).for_each(|_| w.notebook.note("find-places:FRA", true));
-        w.notebook.note("flag:FRA", false);
+        (0..10).for_each(|_| w.learner().notebook.note("find-places:FRA", true));
+        w.learner().notebook.note("flag:FRA", false);
         w.show_layers();
     }
 
@@ -2717,8 +2741,8 @@ mod tests {
     fn each_right_answer_changes_the_map() {
         let w = open_learn("Shades");
         for score in [4, 5] {
-            while w.notebook.progress().score("find-places:FRA") < score {
-                w.notebook.note("find-places:FRA", true);
+            while w.learner().notebook.progress().score("find-places:FRA") < score {
+                w.learner().notebook.note("find-places:FRA", true);
             }
             w.show_layers();
             assert_eq!(level_of(&w, "FRA"), Some(Some(Level::Asked(score))));
@@ -2883,7 +2907,7 @@ mod tests {
         w.offer.play(0);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().setup, europe());
-        assert_eq!(settings::last_game(&w.settings), Some(europe()));
+        assert_eq!(settings::last_game(&w.learner().settings), Some(europe()));
         assert!(wait(|| !w.offer.root.is_mapped(), s(5)));
         w.leave_game();
         assert!(wait(|| has_games(&w), s(5)));
@@ -2949,7 +2973,7 @@ mod tests {
         w.offer.play(0);
         assert!(wait(|| w.is_asking(), s(20)), "the game starts");
         assert_eq!(w.round.borrow().as_ref().unwrap().setup, Ready::Flags.setup());
-        assert_eq!(settings::last_game(&w.settings), Some(Ready::Flags.setup()));
+        assert_eq!(settings::last_game(&w.learner().settings), Some(Ready::Flags.setup()));
         assert!(wait(is_gone, s(5)));
         w.leave_game();
         w.window.destroy();
@@ -3110,9 +3134,9 @@ mod tests {
             }
             assert!(!w.is_asking() && w.result.root.is_visible());
             assert_eq!(w.round.borrow().as_ref().unwrap().key.as_deref(), Some(key));
-            assert_eq!(settings::best(&w.settings, key).points, 27);
+            assert_eq!(settings::best(&w.learner().settings, key).points, 27);
         }
-        assert_eq!(w.notebook.progress().score("subdivision:UA-43"), 2);
+        assert_eq!(w.learner().notebook.progress().score("subdivision:UA-43"), 2);
         w.leave_game();
         w.window.destroy();
     }
