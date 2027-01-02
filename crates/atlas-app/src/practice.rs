@@ -9,8 +9,6 @@ use anyhow::Result;
 use atlas_core::progress::Progress;
 use gtk::glib;
 
-use crate::updater::data_dir;
-
 const FILE: &str = "practice.json";
 /// What a file that cannot be read is renamed to.
 const DAMAGED: &str = "practice.damaged.json";
@@ -22,12 +20,12 @@ pub struct Notebook {
 }
 
 impl Notebook {
-    /// The player's own. Tests get one that is never saved.
-    pub fn open() -> Self {
+    /// The one in the folder of a player. Tests get one that is never saved.
+    pub fn open(dir: PathBuf) -> Self {
         if cfg!(test) {
             return Self { dir: None, progress: Default::default() };
         }
-        Self::open_in(data_dir())
+        Self::open_in(dir)
     }
 
     fn open_in(dir: PathBuf) -> Self {

@@ -116,7 +116,7 @@ fn a_game_about_one_country_is_chosen() {
     assert_eq!(w.games.entries(), ["Subdivisions · Japan · Not fully checked"]);
 
     // The menu begins with it, also from there.
-    let played = settings::played(&w.settings)[0].clone();
+    let played = settings::played(&w.learner().settings)[0].clone();
     for is_edited in [false, true] {
         match is_edited {
             true => w.play(Choice::Edit(played.clone())),
@@ -276,7 +276,7 @@ fn the_menu_gets_the_units_when_they_are_counted() {
 #[ignore = "needs a display"]
 fn the_menu_waits_for_the_last_game_about_units() {
     let w = open_learn("WaitForUnits");
-    settings::set_game(&w.settings, &units_of("UKR"));
+    settings::set_game(&w.learner().settings, &units_of("UKR"));
     w.choose_game();
     w.choose_game();
     assert!(w.window.visible_dialog().is_none());
@@ -353,8 +353,8 @@ fn the_menu_works_without_the_file() {
     );
     let (now, later) = (uncounted(), uncounted());
     let counted = async move { Some(later) };
-    let progress = w.notebook.progress().clone();
-    game_menu::present(&w.window, &last, now, counted, &w.settings, progress, start);
+    let progress = w.learner().notebook.progress().clone();
+    game_menu::present(&w.window, &last, now, counted, &w.learner().settings, progress, start);
     let dialog = w.window.visible_dialog().unwrap();
     assert!(wait(|| dialog.is_mapped(), s(5)));
     settle();
@@ -446,7 +446,7 @@ fn units_are_only_listed_again_for_another_map() {
 fn games_about_two_countries_are_told_apart() {
     let w = open_learn("TwoCountries");
     let games = [units_of("UKR"), units_of("JPN"), units_in(Continent::Oceania)];
-    settings::set_played(&w.settings, &games);
+    settings::set_played(&w.learner().settings, &games);
     w.show_layers();
     assert!(wait(|| w.games.entries().len() == 3, Duration::from_secs(20)), "counted and shown");
     let entries = w.games.entries();

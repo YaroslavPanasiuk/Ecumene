@@ -22,6 +22,7 @@ use crate::hover_card::{HoverCard, place_of};
 use crate::i18n::tr;
 use crate::layers::{self, Layers, key};
 use crate::learn_ui::Games;
+use crate::learner::{self, Learner};
 use crate::legend::Legend;
 use crate::map::camera::{Covered, with_surroundings};
 use crate::map::gl::Level;
@@ -29,7 +30,6 @@ use crate::map::{self, MapView};
 use crate::mode_ui::Face;
 use crate::pane::{self, PaneModel};
 use crate::pane_view::Pane;
-use crate::practice::Notebook;
 use crate::progress_ui::offers;
 use crate::reminder;
 use crate::search_ui::Search;
@@ -94,7 +94,8 @@ pub struct Window {
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
     sounds: Player,
-    notebook: Notebook,
+    /// Whoever is playing.
+    learner: RefCell<Rc<Learner>>,
     /// Counts what a game has shown, so that the end of one mistake does not skip a later one.
     game_steps: Cell<u32>,
     game_starts: game::Starts,
@@ -323,7 +324,7 @@ impl Window {
             result,
             round: Default::default(),
             sounds: Default::default(),
-            notebook: Notebook::open(),
+            learner: RefCell::new(Rc::new(Learner::open(learner::FIRST))),
             game_steps: Default::default(),
             game_starts: Default::default(),
             reload_waits: Default::default(),
@@ -552,8 +553,13 @@ impl Window {
     }
 
     fn forget_practice(&self) {
-        self.notebook.reset();
+        self.learner().notebook.reset();
         self.arrange();
+    }
+
+    /// What belongs to whoever is playing.
+    fn learner(&self) -> Rc<Learner> {
+        self.learner.borrow().clone()
     }
 
     fn show_layers(&self) {
@@ -599,10 +605,15 @@ impl Window {
         self.games_button.set_visible(is_learning && !self.side.is_open());
         self.games.close.set_visible(self.side.is_narrow());
         if let Some(atlas) = self.atlas.borrow().as_ref().filter(|_| is_learning) {
-            if settings::played(&self.settings).iter().any(Setup::has_units) {
+            if settings::played(&self.learner().settings).iter().any(Setup::has_units) {
                 self.count_units();
             }
-            self.games.update(&self.catalogs(atlas), &self.settings, &self.notebook.progress());
+            let learner = self.learner();
+            self.games.update(
+                &self.catalogs(atlas),
+                &learner.settings,
+                &learner.notebook.progress(),
+            );
         }
         self.show_progress();
         self.clear_map();
@@ -707,7 +718,7 @@ impl Window {
         let atlas = self.atlas.borrow();
         let atlas = atlas.as_deref().filter(|a| self.is_learning() && a.is_today());
         let topic = self.progress.topic();
-        let levels = atlas.map(|a| levels(&a.world, topic, &self.notebook.progress()));
+        let levels = atlas.map(|a| levels(&a.world, topic, &self.learner().notebook.progress()));
         self.progress.show(levels.as_deref());
         if *self.map.progress() != levels {
             self.map.set_progress(levels);

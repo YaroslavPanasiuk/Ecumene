@@ -10,6 +10,7 @@ mod i18n;
 mod layers;
 mod layers_ui;
 mod learn_ui;
+mod learner;
 mod legend;
 mod map;
 mod mode_ui;
