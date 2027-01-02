@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use crate::geography::{Feature, FeatureId, Group, Kind};
-use crate::model::{Place, PlaceId, World};
+use crate::model::{Parts, Place, PlaceId, World};
 use crate::progress::{self, FULL, Progress};
 use crate::setup::{Catalog, Pick, Setup, Topic, same_flag};
 use crate::spatial::Click;
@@ -133,7 +133,11 @@ impl Game {
             return None;
         }
         let marks = things.iter().map(|thing| (*thing, Mark::Open)).collect();
-        let ask = |(thing, topic)| question(world, &things, thing, topic);
+        let has_several = has_several_countries(world, &things);
+        let ask = |(thing, topic)| match (thing, topic) {
+            (Thing::Place(id), Topic::Subdivision) => about_unit(world, has_several, id),
+            _ => question(world, &things, thing, topic),
+        };
         let left = count(&drawn);
         let questions = space_out(drawn).into_iter().map(ask).collect();
         Some(Self {
@@ -354,9 +358,7 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
         Topic::Location => other.name == place.name,
         Topic::Capital => other.capital() == place.capital(),
         Topic::Flag => same_flag(world, place, other),
-        Topic::Nature(_) => false,
-        // Namesakes are in other countries, and the question says which one is meant.
-        Topic::Subdivision => other.id == place.id,
+        Topic::Nature(_) | Topic::Subdivision => false,
     };
     let is_right = |thing: &Thing| match thing {
         Thing::Place(id) => fits(&world.places[id.index()]),
@@ -364,27 +366,34 @@ fn about_place(world: &World, among: &[Thing], id: PlaceId, topic: Topic) -> Que
     };
     let answers = among.iter().copied().filter(is_right).collect();
     let prompt = match topic {
-        Topic::Location | Topic::Nature(_) => Prompt::Name(place.name.clone()),
+        Topic::Location | Topic::Nature(_) | Topic::Subdivision => Prompt::Name(place.name.clone()),
         Topic::Capital => Prompt::Capital(place.capital().unwrap_or_default().into()),
         Topic::Flag => Prompt::Flag(place.flag().unwrap_or_default().to_vec()),
-        Topic::Subdivision => {
-            Prompt::Unit { name: place.name.clone(), country: country_of(world, among, id) }
-        }
     };
     let thing = Thing::Place(id);
     Question { id: self::id(world, thing, topic), prompt, thing, answers, topic }
 }
 
-/// The name of the country of a unit, if units of another one take part too.
-fn country_of(world: &World, among: &[Thing], unit: PlaceId) -> Option<String> {
-    let parts = world.parts.as_ref()?;
-    let home = parts.home[unit.index()];
-    let is_elsewhere = |thing: &Thing| match thing {
-        Thing::Place(id) => parts.home[id.index()] != home,
-        Thing::Feature(_) => false,
-    };
-    let name = || parts.countries.places[home.index()].name.clone();
-    among.iter().any(is_elsewhere).then(name)
+/// Only the unit itself is right. Namesakes are in other countries, and the question says which one is meant.
+fn about_unit(world: &World, has_several: bool, id: PlaceId) -> Question {
+    let name = world.places[id.index()].name.clone();
+    let parts = world.parts.as_ref().filter(|_| has_several);
+    let country =
+        |parts: &Parts| parts.countries.places[parts.home[id.index()].index()].name.clone();
+    let prompt = Prompt::Unit { name, country: parts.map(country) };
+    let (thing, topic) = (Thing::Place(id), Topic::Subdivision);
+    Question { id: self::id(world, thing, topic), prompt, thing, answers: vec![thing], topic }
+}
+
+/// Whether units of more than one country take part.
+fn has_several_countries(world: &World, among: &[Thing]) -> bool {
+    let Some(parts) = &world.parts else { return false };
+    let mut homes = among.iter().filter_map(|thing| match thing {
+        Thing::Place(id) => Some(parts.home[id.index()]),
+        Thing::Feature(_) => None,
+    });
+    let first = homes.next();
+    homes.any(|home| Some(home) != first)
 }
 
 /// How many questions there are about each.
@@ -399,6 +408,9 @@ fn count(questions: &[(Thing, Topic)]) -> HashMap<Thing, usize> {
 /// Keeps questions about the same thing apart where possible, and otherwise their order.
 fn space_out(mut rest: Vec<(Thing, Topic)>) -> Vec<(Thing, Topic)> {
     let mut left = count(&rest);
+    if left.len() == rest.len() {
+        return rest; // One about each.
+    }
     let mut out: Vec<(Thing, Topic)> = Vec::with_capacity(rest.len());
     while !rest.is_empty() {
         let last = out.last().map(|(id, _)| *id);
@@ -966,6 +978,12 @@ mod tests {
                 assert_eq!(repeats, needed, "{places:?}");
             }
         }
+    }
+
+    #[test]
+    fn with_one_question_each_the_order_stays() {
+        let drawn: Vec<_> = [3, 0, 2, 1].map(|i| (at(i), Topic::Location)).into();
+        assert_eq!(space_out(drawn.clone()), drawn);
     }
 
     #[test]

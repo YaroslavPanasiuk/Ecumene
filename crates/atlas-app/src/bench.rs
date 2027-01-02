@@ -1,14 +1,18 @@
 //! `--bench-pan`: moves the map for ten seconds and reports how smoothly it went. `--bench-game=lakes` does so
-//! while a game about everything asks about lakes, or about another group, and `--bench-units` on a map of the
-//! subdivisions of all countries, after telling how long that took to appear.
+//! while a game about everything asks about lakes, or about another group, and `--bench-units` in a game about the
+//! subdivisions of all countries, after telling how long that took to begin.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use atlas_core::game::Mark;
+use atlas_core::game::{Game, Mark};
 use atlas_core::geography::{FeatureId, Group};
+use atlas_core::progress::Progress;
+use atlas_core::ready::Ready;
+use atlas_core::setup::{Setup, Topic};
+use atlas_core::thing::Thing;
 use gtk::{gio, glib, prelude::*};
 
 use crate::map::gl::Level;
@@ -91,35 +95,38 @@ pub fn run(map: &MapView, started: Instant, bench: Bench) {
     });
 }
 
-/// Shows all subdivisions as a game does. Tells when they have been drawn.
+/// Begins a game about all subdivisions as the window does, without its question. Tells when the map has been drawn.
 fn show_units(map: &MapView) -> Rc<Cell<bool>> {
     let are_there: Rc<Cell<bool>> = Rc::default();
     let told = are_there.clone();
     let begin = Instant::now();
     let camera = map.camera();
+    let setup = Setup { topics: vec![Topic::Subdivision], ..Ready::World.setup() };
     glib::spawn_future_local(glib::clone!(
         #[weak]
         map,
         async move {
+            let wanted = setup.clone();
             let work = move || {
-                let atlas = store::load_units(camera.projection, None)?;
+                let atlas = store::load_game(camera.projection, &wanted)?;
                 let level = Level::build(&atlas.world, camera.lod(), now());
                 anyhow::Ok((atlas, level))
             };
             let loaded = gio::spawn_blocking(work).await.expect("loading does not panic");
             let (atlas, level) = loaded.expect("the subdivisions can be read");
-            let (marks, features) = (atlas.world.places.len(), atlas.world.features.len());
+            let loading = begin.elapsed();
+            let game = Game::new(&atlas.world, &setup, &Progress::default(), 1);
+            let game = game.expect("there is something to ask");
+            let choosing = begin.elapsed() - loading;
+            let marks = atlas.world.places.iter().map(|p| game.mark(Thing::Place(p.id))).collect();
+            let features = vec![Mark::Outside; atlas.world.features.len()];
             map.set_atlas(Arc::new(atlas), Some((camera.lod(), level)));
-            map.set_look(Some(Look {
-                marks: vec![Mark::Open; marks],
-                features: vec![Mark::Open; features],
-                playing: true,
-                ..Look::default()
-            }));
+            map.set_look(Some(Look { marks, features, playing: true, ..Look::default() }));
             let Some(clock) = map.frame_clock() else { return };
             clock.connect_after_paint(move |_| {
                 if !told.replace(true) {
-                    println!("map of all subdivisions after {:?}", begin.elapsed());
+                    println!("game about all subdivisions after {:?}", begin.elapsed());
+                    println!("of which loading {loading:?}, choosing questions {choosing:?}");
                 }
             });
         }

@@ -292,7 +292,7 @@ pub struct World {
 /// What a world of units has besides them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Parts {
-    /// The chosen countries as places, and all other land in `plain`.
+    /// The chosen countries as places. All other land is in `plain` of the world of units.
     pub countries: Box<World>,
     /// The country of each unit, by its number there.
     pub home: Vec<PlaceId>,

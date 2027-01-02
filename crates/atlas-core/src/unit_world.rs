@@ -52,7 +52,6 @@ pub fn unit_world(today: World, chosen: Vec<(String, Units)>) -> World {
         built,
         credits: credits.clone(),
         places: countries,
-        plain: plain.clone(),
         ..World::default()
     };
     let parts = Some(Parts { countries: Box::new(countries), home, far });
@@ -250,7 +249,7 @@ mod tests {
         assert_eq!(parts.far, [false; 4]);
         let dot = tiny_world().places[2].shape.clone();
         assert_eq!(w.plain, [dot]);
-        assert_eq!(parts.countries.plain, w.plain);
+        assert!(parts.countries.plain.is_empty(), "the world has it");
         for places in [&w.places, &parts.countries.places] {
             assert!(places.iter().enumerate().all(|(i, p)| p.id.index() == i));
         }

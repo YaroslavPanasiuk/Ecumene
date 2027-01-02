@@ -1,5 +1,9 @@
 //! Converts a world from the projection of its file to another.
 
+use std::num::NonZero;
+use std::sync::{Mutex, PoisonError};
+use std::thread;
+
 use crate::geography::{Feature, Form};
 use crate::model::{Polygon, Pt, Shape, World};
 use crate::project::{Projection, locate};
@@ -11,27 +15,80 @@ const LONGEST: f64 = 1.0;
 
 impl World {
     /// Expects a world as it comes from its file, in Equal Earth.
-    pub fn into_projection(mut self, to: Projection) -> Self {
+    pub fn into_projection(self, to: Projection) -> Self {
+        self.projected(to, thread::available_parallelism().map_or(1, NonZero::get))
+    }
+
+    /// The same on any number of threads, of which this is one.
+    fn projected(mut self, to: Projection, threads: usize) -> Self {
         if to == Projection::EqualEarth {
             return self;
         }
-        for at in self.places.iter_mut().filter_map(|p| p.capital_at.as_mut()) {
-            *at = point(*at, to);
-        }
-        let places = self.places.iter_mut().map(|p| &mut p.shape);
-        let disputes = self.disputes.iter_mut().map(|d| &mut d.shape);
-        let land = self.old.iter_mut().flat_map(|old| &mut old.land);
-        places.chain(disputes).chain(land).chain(&mut self.plain).for_each(|s| convert(s, to));
-        for c in &mut self.conflicts {
-            c.areas.iter_mut().flat_map(|a| &mut a.bands).for_each(|s| convert(s, to));
-            c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
-        }
-        self.features.iter_mut().for_each(|f| convert_feature(f, to));
-        if let Some(parts) = &mut self.parts {
-            let countries = std::mem::take(&mut *parts.countries);
-            *parts.countries = countries.into_projection(to);
-        }
+        let mut outlines = Vec::new();
+        move_points(&mut self, to, &mut outlines);
+        // The longest last, as they are taken from the end, so that no thread is left alone with one.
+        outlines.sort_by_cached_key(Outline::len);
+        let threads = threads.min(outlines.len());
+        let outlines = Mutex::new(outlines);
+        let work = || {
+            while let Some(outline) = take(&outlines) {
+                match outline {
+                    Outline::Shape(shape) => convert(shape, to),
+                    Outline::Feature(feature) => convert_feature(feature, to),
+                }
+            }
+        };
+        thread::scope(|scope| {
+            (1..threads).for_each(|_| drop(scope.spawn(work)));
+            work();
+        });
         self
+    }
+}
+
+/// What one thread projects at a time.
+enum Outline<'a> {
+    Shape(&'a mut Shape),
+    Feature(&'a mut Feature),
+}
+
+impl Outline<'_> {
+    /// How many points it has, or nearly so.
+    fn len(&self) -> usize {
+        let of_rings = |polygons: &[Polygon]| -> usize {
+            polygons.iter().flat_map(|p| &p.rings).map(Vec::len).sum()
+        };
+        match self {
+            Self::Shape(shape) => shape.lods.iter().map(|lod| of_rings(lod)).sum(),
+            Self::Feature(feature) => match &feature.form {
+                Form::Name | Form::Point => 1,
+                Form::Area(lods) => lods.iter().map(|lod| of_rings(lod)).sum(),
+                Form::Line(lods) => lods.iter().flatten().map(Vec::len).sum(),
+            },
+        }
+    }
+}
+
+fn take<T>(from: &Mutex<Vec<T>>) -> Option<T> {
+    from.lock().unwrap_or_else(PoisonError::into_inner).pop()
+}
+
+/// Projects single points at once, and adds everything else to `outlines`.
+fn move_points<'a>(world: &'a mut World, to: Projection, outlines: &mut Vec<Outline<'a>>) {
+    for place in &mut world.places {
+        place.capital_at = place.capital_at.map(|at| point(at, to));
+        outlines.push(Outline::Shape(&mut place.shape));
+    }
+    let disputes = world.disputes.iter_mut().map(|d| &mut d.shape);
+    let land = world.old.iter_mut().flat_map(|old| &mut old.land);
+    outlines.extend(disputes.chain(land).chain(&mut world.plain).map(Outline::Shape));
+    for c in &mut world.conflicts {
+        c.towns.iter_mut().for_each(|t| t.at = point(t.at, to));
+        outlines.extend(c.areas.iter_mut().flat_map(|a| &mut a.bands).map(Outline::Shape));
+    }
+    outlines.extend(world.features.iter_mut().map(Outline::Feature));
+    if let Some(parts) = &mut world.parts {
+        move_points(&mut parts.countries, to, outlines);
     }
 }
 
@@ -135,7 +192,7 @@ fn split(points: &[Pt], closed: bool, to: Projection) -> Vec<Pt> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{shape, tiny_era, tiny_units, tiny_world};
+    use crate::fixtures::{playable_world, shape, tiny_era, tiny_units, tiny_world};
     use crate::geography::Form;
     use crate::project::project;
     use crate::unit_world::unit_world;
@@ -219,7 +276,22 @@ mod tests {
         let (new, was) = (&new_parts.countries, &old_parts.countries);
         assert!(is_moved(&new.places[0].shape, &was.places[0].shape));
         assert!(is_moved(&moved.plain[1], &old.plain[1]));
-        assert_eq!(new.plain, moved.plain);
+    }
+
+    #[test]
+    fn any_number_of_threads_gives_the_same() {
+        let units = || {
+            let chosen = [("BIGLAND", 0.0), ("ENCLAVIA", 1.0)];
+            unit_world(tiny_world(), chosen.map(|(key, x)| (key.into(), tiny_units(key, x))).into())
+        };
+        let worlds = [tiny_world(), playable_world(), tiny_era().into_world(tiny_world()), units()];
+        for (world, to) in worlds.iter().flat_map(|w| Projection::ALL.map(|to| (w, to))) {
+            let alone = world.clone().projected(to, 1);
+            assert_eq!(alone.validate(), Ok(()));
+            for threads in [2, 3, 100] {
+                assert!(world.clone().projected(to, threads) == alone, "{to:?} on {threads}");
+            }
+        }
     }
 
     #[test]

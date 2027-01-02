@@ -345,6 +345,7 @@ pub fn load_game(projection: Projection, setup: &Setup) -> Result<Atlas> {
 }
 
 /// A world of the units of these countries, or of all that can be played.
+#[cfg(test)]
 pub fn load_units(projection: Projection, countries: Option<&[String]>) -> Result<Atlas> {
     units_atlas(today()?, projection, |playable| countries.unwrap_or(playable).to_vec())
 }

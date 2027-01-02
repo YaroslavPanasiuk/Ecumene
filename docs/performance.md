@@ -61,12 +61,31 @@ map and with subdivisions took turns:
 |---|---|---|
 | Frame time, p50 / p95 | 16.7 / 16.8 ms | 16.7 / 16.8 ms |
 | Longest frame | 17 to 26 ms | 27 to 39 ms |
-| From the start of loading to the map | | 0.13 s |
 | Resident memory | 188 to 192 MB | 239 to 250 MB |
 | of which the app's own (anonymous) | 64 to 68 MB | 115 to 126 MB |
 
-That is in Equal Earth, the projection of the files. Others have to be computed for every point first: the map is there
-after 0.6 s in Mercator, and after 0.85 to 0.93 s in Mollweide, which takes the longest.
+A run before these, while other programs kept the computer busy (load 11), had a p95 of 17.7 ms and took 1.05 s from the
+start of loading to the map. It is left out above. All of these are in Equal Earth.
+
+How long the same game takes to begin, with all of its 3,419 questions, measured on 2 January 2027 in such a session with a
+load of 0.7 to 2. The time is from the start of loading to the first painted frame of the map, in ranges of three runs; runs
+of both versions took turns. Files are in Equal Earth, and all other projections have to be computed for every point. That
+is now done on all cores (here 4 with 8 threads), and choosing the questions takes 0.01 s instead of 0.26 s:
+
+| | Before | Now | of which loading |
+|---|---|---|---|
+| Equal Earth | 0.46 to 0.47 s | 0.21 to 0.22 s | 0.19 to 0.20 s |
+| Robinson | 1.11 to 1.17 s | 0.34 to 0.37 s | 0.33 to 0.35 s |
+| Winkel Tripel | 1.30 to 1.33 s | 0.40 to 0.43 s | 0.38 to 0.41 s |
+| Natural Earth | 1.02 to 1.05 s | 0.34 s | 0.32 s |
+| Mollweide | 1.65 to 1.67 s | 0.46 to 0.48 s | 0.44 to 0.46 s |
+| Mercator | 1.22 s | 0.38 to 0.41 s | 0.36 to 0.38 s |
+| Gall-Peters | 1.06 to 1.08 s | 0.34 to 0.38 s | 0.33 to 0.35 s |
+| Equirectangular | 1.02 to 1.13 s | 0.33 to 0.36 s | 0.31 to 0.33 s |
+
+In the window, from the start of the game to the first frame with its question, it took 0.23 to 0.27 s in Equal Earth, and
+0.34 to 0.47 s in the others. Frames and memory were the same before and after. Both were worse than in the table above on
+that day, also with today's map: p95 was up to 30 ms.
 
 Games about natural places, measured in the same way on 26 December 2026, with every natural place in play.
 Reproduce with `ecumene --bench-game=seas`, or another group. What is asked decides what is drawn besides lakes
