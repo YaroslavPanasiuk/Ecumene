@@ -196,3 +196,46 @@ fn profiles_are_managed() {
     forget(&w);
     w.window.destroy();
 }
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn no_game_starts_behind_a_dialog() {
+    let w = open_learn("ProfileBehind");
+    let s = Duration::from_secs;
+    two(&w);
+    for name in ["add-profile", "manage-profiles"] {
+        w.start_game(Setup { year: Some(1914), ..Ready::World.setup() });
+        assert!(!w.games.root.is_sensitive(), "it is loading");
+        w.window.lookup_action(name).unwrap().activate(None);
+        assert!(wait(|| w.games.root.is_sensitive(), s(20)));
+        wait(|| w.is_playing(), s(1));
+        assert!(!w.is_playing(), "{name}");
+        w.window.visible_dialog().unwrap().force_close();
+        assert!(wait(|| w.window.visible_dialog().is_none(), s(2)));
+    }
+    forget(&w);
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn a_click_in_the_menu_switches() {
+    let w = open_learn("ProfileMenu");
+    let taras = two(&w);
+    w.profile.root.popup();
+    let popover = w.profile.root.popover().unwrap();
+    assert!(wait(|| popover.is_mapped(), Duration::from_secs(5)));
+    let says = |widget: &gtk::Widget, text: &str| {
+        all::<gtk::Label>(widget).iter().any(|label| label.label() == text)
+    };
+    let items = all::<gtk::Widget>(popover.upcast_ref()).into_iter();
+    let item = items.filter(|item| item.type_().name() == "GtkModelButton");
+    let item = item.into_iter().find(|item| says(item, "Taras")).unwrap();
+    item.emit_by_name::<()>("clicked", &[]);
+    assert!(wait(|| w.learner().id == taras, Duration::from_secs(2)));
+    assert!(wait(|| !w.profile.root.is_active(), Duration::from_secs(2)), "the menu closes");
+    w.profile.root.popup();
+    assert!(wait(|| w.profile.root.popover().unwrap().is_mapped(), Duration::from_secs(5)));
+    forget(&w);
+    w.window.destroy();
+}

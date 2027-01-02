@@ -363,6 +363,7 @@ impl Window {
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
         action("add-profile", |this| {
+            this.call_off_loading();
             let added = glib::clone!(
                 #[weak]
                 this,
@@ -371,6 +372,7 @@ impl Window {
             profiles_ui::present_add(&this.window, &this.settings, added);
         });
         action("manage-profiles", |this| {
+            this.call_off_loading();
             let renamed = glib::clone!(
                 #[weak]
                 this,
@@ -608,13 +610,23 @@ impl Window {
         self.arrange();
     }
 
+    /// Lets no game start that is still loading, as it would be played by someone else.
+    fn call_off_loading(self: &Rc<Self>) {
+        if self.games.root.is_sensitive() {
+            return;
+        }
+        self.call_off_game();
+        // The game may have taken the place of another map that was wanted.
+        let this = self.clone();
+        glib::spawn_future_local(async move { this.load().await });
+    }
+
     /// Lets someone else play, except during a game, whose score would go to the wrong person.
     fn switch_profile(self: &Rc<Self>, id: &str) {
         if self.is_playing() || self.learner().id == id {
             return;
         }
-        let was_loading = !self.games.root.is_sensitive();
-        self.call_off_game();
+        self.call_off_loading();
         profiles::select(&self.settings, id);
         self.learner.replace(Rc::new(Learner::open(id)));
         self.offer.root.popdown();
@@ -624,11 +636,6 @@ impl Window {
             action.set_state(&id.to_variant());
         }
         self.arrange();
-        if was_loading {
-            // The game may have taken the place of another map that was wanted.
-            let this = self.clone();
-            glib::spawn_future_local(async move { this.load().await });
-        }
     }
 
     /// Deletes a profile with everything in it, unless it is the last one.
