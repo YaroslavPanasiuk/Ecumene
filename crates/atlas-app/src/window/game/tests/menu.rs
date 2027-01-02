@@ -19,7 +19,7 @@ fn menu(w: &Window) -> adw::Dialog {
     dialog
 }
 
-fn all<T: IsA<gtk::Widget>>(of: &gtk::Widget) -> Vec<T> {
+pub(super) fn all<T: IsA<gtk::Widget>>(of: &gtk::Widget) -> Vec<T> {
     let children = std::iter::successors(of.first_child(), |child| child.next_sibling());
     let found = of.downcast_ref().cloned().into_iter();
     found.chain(children.flat_map(|child| all(&child))).collect()

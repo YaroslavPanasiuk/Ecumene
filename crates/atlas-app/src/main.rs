@@ -19,6 +19,7 @@ mod pane_view;
 mod played;
 mod practice;
 mod profiles;
+mod profiles_ui;
 mod progress_ui;
 mod reminder;
 mod search_ui;

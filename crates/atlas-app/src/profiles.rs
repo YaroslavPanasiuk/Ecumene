@@ -12,7 +12,7 @@ const PROFILES: &str = "profiles";
 const PROFILE: &str = "profile";
 
 /// The most characters of a name.
-const MAX_NAME: usize = 40;
+pub const MAX_NAME: usize = 40;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Profile {
@@ -72,7 +72,21 @@ pub fn check(name: &str, others: &[Profile]) -> Result<String, NameError> {
 
 /// Adds someone and gives their id. The first time, whoever played until now needs their `own` name.
 pub fn add(settings: &gio::Settings, own: Option<&str>, name: &str) -> Result<String, NameError> {
-    let mut profiles = list(settings);
+    let (profiles, id) = with_new(list(settings), own, name)?;
+    save(settings, profiles);
+    Ok(id)
+}
+
+/// Whether someone can be added under this name.
+pub fn can_add(settings: &gio::Settings, own: Option<&str>, name: &str) -> Result<(), NameError> {
+    with_new(list(settings), own, name).map(|_| ())
+}
+
+fn with_new(
+    mut profiles: Vec<Profile>,
+    own: Option<&str>,
+    name: &str,
+) -> Result<(Vec<Profile>, String), NameError> {
     if profiles.is_empty() {
         let name = check(own.unwrap_or_default(), &[])?;
         profiles.push(Profile { id: FIRST.into(), name });
@@ -80,8 +94,7 @@ pub fn add(settings: &gio::Settings, own: Option<&str>, name: &str) -> Result<St
     let name = check(name, &profiles)?;
     let id = glib::uuid_string_random().to_string();
     profiles.push(Profile { id: id.clone(), name });
-    save(settings, profiles);
-    Ok(id)
+    Ok((profiles, id))
 }
 
 pub fn rename(settings: &gio::Settings, id: &str, name: &str) -> Result<(), NameError> {

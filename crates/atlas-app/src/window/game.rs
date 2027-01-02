@@ -252,11 +252,13 @@ impl Window {
         if !first.has_units() || self.counted.get().is_some() {
             return self.show_menu(first);
         }
-        let (counted, first) = (self.counted_units(), first.clone());
+        let (counted, first, learner) = (self.counted_units(), first.clone(), self.learner());
         glib::spawn_future_local(async move {
-            // Another click may have opened it meanwhile.
-            if let Some(this) = counted.await.filter(|this| this.window.visible_dialog().is_none())
-            {
+            // Meanwhile, another click may have opened it, or someone else may be playing.
+            let is_wanted = |this: &Rc<Self>| {
+                this.window.visible_dialog().is_none() && Rc::ptr_eq(&this.learner(), &learner)
+            };
+            if let Some(this) = counted.await.filter(is_wanted) {
                 this.show_menu(&first);
             }
         });
@@ -427,7 +429,7 @@ impl Window {
         self.game_bar.set_visible(on);
         self.show_layers();
         // The rest of the menu is out of reach while its button is hidden.
-        self.enable(&["mode", "check-updates", "reset-practice"], !on);
+        self.enable(&["mode", "check-updates", "reset-practice", "profile", "add-profile"], !on);
         if !on {
             self.show_side();
         }
@@ -795,6 +797,7 @@ mod tests {
     use super::*;
 
     mod menu;
+    mod profiles;
 
     #[test]
     fn a_game_that_was_left_or_replaced_does_not_start() {

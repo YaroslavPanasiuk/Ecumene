@@ -19,10 +19,10 @@ use gtk::{gdk, gio, glib};
 
 use crate::game_ui;
 use crate::hover_card::{HoverCard, place_of};
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::layers::{self, Layers, key};
 use crate::learn_ui::Games;
-use crate::learner::{self, Learner};
+use crate::learner::Learner;
 use crate::legend::Legend;
 use crate::map::camera::{Covered, with_surroundings};
 use crate::map::gl::Level;
@@ -30,6 +30,7 @@ use crate::map::{self, MapView};
 use crate::mode_ui::Face;
 use crate::pane::{self, PaneModel};
 use crate::pane_view::Pane;
+use crate::profiles::{self, Profile};
 use crate::progress_ui::offers;
 use crate::reminder;
 use crate::search_ui::Search;
@@ -39,7 +40,7 @@ use crate::sound::Player;
 use crate::store::{self, Atlas, Catalogs};
 use crate::timeline::Timeline;
 use crate::updater::{Https, Outcome};
-use crate::{about, layers_ui, mode_ui, progress_ui, settings, updater};
+use crate::{about, layers_ui, mode_ui, profiles_ui, progress_ui, settings, updater};
 
 pub struct Window {
     /// For what is done after a wait.
@@ -94,6 +95,8 @@ pub struct Window {
     result: game_ui::Panel,
     round: RefCell<Option<game::Round>>,
     sounds: Player,
+    /// Says who is playing if there are several people.
+    profile: profiles_ui::Button,
     /// Whoever is playing.
     learner: RefCell<Rc<Learner>>,
     /// Counts what a game has shown, so that the end of one mistake does not skip a later one.
@@ -174,6 +177,7 @@ impl Window {
         let options = gio::Menu::new();
         let sounds = format!("win.{}", settings::SOUNDS);
         options.append(Some(&tr("_Game Sounds")), Some(&sounds));
+        options.append(Some(&tr("_Add Profile…")), Some("win.add-profile"));
         // Translators: forgets which places the player knows and which they got wrong.
         options.append(Some(&tr("_Reset Practice Progress…")), Some("win.reset-practice"));
         menu.append_section(None, &options);
@@ -193,6 +197,7 @@ impl Window {
             .build();
         let settings = settings::open();
         settings::migrate(&settings);
+        let learner = Learner::open(&profiles::current(&settings));
         let map = MapView::default();
         let card = HoverCard::new();
         let legend = Legend::new();
@@ -209,6 +214,7 @@ impl Window {
             .build();
         layers.update_property(&[gtk::accessible::Property::Label(&name)]);
         let (history, history_face) = mode_ui::history_button(&settings);
+        let profile = profiles_ui::Button::new();
         let games_button = gtk::Button::builder()
             .label(tr("Games"))
             .visible(false)
@@ -234,7 +240,12 @@ impl Window {
             corner(gtk::Align::Start, &[search.button.upcast_ref(), history.upcast_ref()]),
             corner(
                 gtk::Align::End,
-                &[layers.upcast_ref(), games_button.upcast_ref(), menu.upcast_ref()],
+                &[
+                    layers.upcast_ref(),
+                    games_button.upcast_ref(),
+                    profile.root.upcast_ref(),
+                    menu.upcast_ref(),
+                ],
             ),
         ];
         let switcher = mode_ui::switcher(&settings);
@@ -324,7 +335,8 @@ impl Window {
             result,
             round: Default::default(),
             sounds: Default::default(),
-            learner: RefCell::new(Rc::new(Learner::open(learner::FIRST))),
+            profile,
+            learner: RefCell::new(Rc::new(learner)),
             game_steps: Default::default(),
             game_starts: Default::default(),
             reload_waits: Default::default(),
@@ -350,6 +362,27 @@ impl Window {
         action("history", |this| this.history.set_active(!this.history.is_active()));
         action("check-updates", |this| this.check(true));
         action("reset-practice", |this| this.reset_practice());
+        action("add-profile", |this| {
+            let added = glib::clone!(
+                #[weak]
+                this,
+                move |id: String| this.switch_profile(&id)
+            );
+            profiles_ui::present_add(&this.window, &this.settings, added);
+        });
+        let id = self.learner().id.to_variant();
+        let profile =
+            gio::SimpleAction::new_stateful("profile", Some(glib::VariantTy::STRING), &id);
+        profile.connect_activate(glib::clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |_, id| {
+                if let Some(id) = id.and_then(|id| id.str()) {
+                    this.switch_profile(id);
+                }
+            }
+        ));
+        self.window.add_action(&profile);
         let mode = gio::SimpleAction::new("mode", Some(glib::VariantTy::STRING));
         let settings = self.settings.clone();
         mode.connect_activate(move |_, id| {
@@ -535,10 +568,15 @@ impl Window {
 
     /// Forgets what the player knows, if they are sure.
     fn reset_practice(self: &Rc<Self>) {
-        let dialog = adw::AlertDialog::new(
-            Some(&tr("Reset Practice Progress?")),
-            Some(&tr("Your mistakes and what you know will be forgotten. Best scores stay.")),
-        );
+        let (profiles, id) = (profiles::list(&self.settings), self.learner().id.clone());
+        let body = match profiles.iter().find(|profile| profile.id == id) {
+            // Translators: {} is the name of a person.
+            Some(Profile { name, .. }) if profiles.len() > 1 => {
+                trf("Mistakes and what {} knows will be forgotten. Best scores stay.", &[name])
+            }
+            _ => tr("Your mistakes and what you know will be forgotten. Best scores stay."),
+        };
+        let dialog = adw::AlertDialog::new(Some(&tr("Reset Practice Progress?")), Some(&body));
         dialog.add_responses(&[("cancel", &tr("_Cancel")), ("reset", &tr("_Reset"))]);
         dialog.set_response_appearance("reset", adw::ResponseAppearance::Destructive);
         dialog.connect_response(
@@ -555,6 +593,29 @@ impl Window {
     fn forget_practice(&self) {
         self.learner().notebook.reset();
         self.arrange();
+    }
+
+    /// Lets someone else play, except during a game, whose score would go to the wrong person.
+    fn switch_profile(self: &Rc<Self>, id: &str) {
+        if self.is_playing() || self.learner().id == id {
+            return;
+        }
+        let was_loading = !self.games.root.is_sensitive();
+        self.call_off_game();
+        profiles::select(&self.settings, id);
+        self.learner.replace(Rc::new(Learner::open(id)));
+        self.offer.root.popdown();
+        self.card.reset();
+        let action = self.window.lookup_action("profile");
+        if let Some(action) = action.and_downcast::<gio::SimpleAction>() {
+            action.set_state(&id.to_variant());
+        }
+        self.arrange();
+        if was_loading {
+            // The game may have taken the place of another map that was wanted.
+            let this = self.clone();
+            glib::spawn_future_local(async move { this.load().await });
+        }
     }
 
     /// What belongs to whoever is playing.
@@ -604,6 +665,9 @@ impl Window {
         self.enable(&["history"], has_tools && self.history.is_sensitive());
         self.games_button.set_visible(is_learning && !self.side.is_open());
         self.games.close.set_visible(self.side.is_narrow());
+        let profiles = profiles::list(&self.settings);
+        self.profile.update(&profiles, &self.learner().id);
+        self.profile.root.set_visible(is_learning && profiles.len() > 1);
         if let Some(atlas) = self.atlas.borrow().as_ref().filter(|_| is_learning) {
             if settings::played(&self.learner().settings).iter().any(Setup::has_units) {
                 self.count_units();
@@ -708,6 +772,7 @@ impl Window {
         let is_narrow = self.side.is_narrow();
         self.handle.set_valign(if is_narrow { gtk::Align::End } else { gtk::Align::Start });
         self.faces.iter().for_each(|face| face.set_narrow(is_narrow));
+        self.profile.set_narrow(is_narrow);
         self.game_bar.set_narrow(is_narrow);
         self.fit_question();
     }

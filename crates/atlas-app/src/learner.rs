@@ -12,6 +12,8 @@ use crate::updater::data_dir;
 pub const FIRST: &str = "main";
 
 pub struct Learner {
+    /// Of their profile.
+    pub id: String,
     /// Games and scores.
     pub settings: gio::Settings,
     /// What is known.
@@ -23,7 +25,8 @@ impl Learner {
     pub fn open(id: &str) -> Self {
         let settings = settings::open_personal(id);
         settings::migrate_personal(&settings);
-        Self { settings, notebook: Notebook::open(folder(&data_dir(), id)) }
+        let notebook = Notebook::open(folder(&data_dir(), id));
+        Self { id: id.into(), settings, notebook }
     }
 }
 

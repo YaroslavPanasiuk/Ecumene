@@ -38,7 +38,7 @@ pub fn switcher(settings: &gio::Settings) -> adw::ToggleGroup {
 pub struct Face {
     pub root: gtk::Box,
     icon: gtk::Image,
-    label: gtk::Label,
+    pub label: gtk::Label,
 }
 
 impl Face {
