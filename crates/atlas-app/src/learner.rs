@@ -2,9 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use gtk::gio;
+use gtk::{gio, glib};
 
 use crate::practice::Notebook;
+use crate::profiles;
 use crate::settings;
 use crate::updater::data_dir;
 
@@ -27,6 +28,14 @@ impl Learner {
         settings::migrate_personal(&settings);
         let notebook = Notebook::open(folder(&data_dir(), id));
         Self { id: id.into(), settings, notebook }
+    }
+}
+
+/// Deletes what belongs to a profile for good. Tests never touch the files of the user.
+pub fn erase(id: &str) {
+    let data = if cfg!(test) { std::env::temp_dir().join("ecumene-test") } else { data_dir() };
+    if let Err(error) = profiles::erase(&settings::open_personal(id), &data, id) {
+        glib::g_warning!("ecumene", "cannot delete what was practised: {error}");
     }
 }
 

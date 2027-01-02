@@ -22,7 +22,7 @@ use crate::hover_card::{HoverCard, place_of};
 use crate::i18n::{tr, trf};
 use crate::layers::{self, Layers, key};
 use crate::learn_ui::Games;
-use crate::learner::Learner;
+use crate::learner::{self, Learner};
 use crate::legend::Legend;
 use crate::map::camera::{Covered, with_surroundings};
 use crate::map::gl::Level;
@@ -370,6 +370,19 @@ impl Window {
             );
             profiles_ui::present_add(&this.window, &this.settings, added);
         });
+        action("manage-profiles", |this| {
+            let renamed = glib::clone!(
+                #[weak]
+                this,
+                move || this.arrange()
+            );
+            let deleted = glib::clone!(
+                #[weak]
+                this,
+                move |id: &str| this.delete_profile(id)
+            );
+            profiles_ui::present_manage(&this.window, &this.settings, renamed, deleted);
+        });
         let id = self.learner().id.to_variant();
         let profile =
             gio::SimpleAction::new_stateful("profile", Some(glib::VariantTy::STRING), &id);
@@ -616,6 +629,17 @@ impl Window {
             let this = self.clone();
             glib::spawn_future_local(async move { this.load().await });
         }
+    }
+
+    /// Deletes a profile with everything in it, unless it is the last one.
+    fn delete_profile(self: &Rc<Self>, id: &str) {
+        if self.is_playing() || !profiles::remove(&self.settings, id) {
+            return;
+        }
+        // Before anything is erased, so that nothing is saved there again.
+        self.switch_profile(&profiles::current(&self.settings));
+        learner::erase(id);
+        self.arrange();
     }
 
     /// What belongs to whoever is playing.

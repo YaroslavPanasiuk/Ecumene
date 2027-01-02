@@ -429,7 +429,17 @@ impl Window {
         self.game_bar.set_visible(on);
         self.show_layers();
         // The rest of the menu is out of reach while its button is hidden.
-        self.enable(&["mode", "check-updates", "reset-practice", "profile", "add-profile"], !on);
+        self.enable(
+            &[
+                "mode",
+                "check-updates",
+                "reset-practice",
+                "profile",
+                "add-profile",
+                "manage-profiles",
+            ],
+            !on,
+        );
         if !on {
             self.show_side();
         }

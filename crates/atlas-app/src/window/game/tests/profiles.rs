@@ -60,7 +60,7 @@ fn nobody_else_gets_a_score() {
     let taras = two(&w);
     w.start_game(europe());
     assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
-    let actions = ["profile", "add-profile"];
+    let actions = ["profile", "add-profile", "manage-profiles"];
     assert!(actions.iter().all(|name| !is_enabled(&w, name)));
     w.switch_profile(&taras);
     assert_eq!(profiles::current(&w.settings), "main");
@@ -86,11 +86,11 @@ fn switching_calls_off_a_loading_game() {
     w.window.destroy();
 }
 
-/// Presses the button of a dialog that Enter would press, once it can be seen.
-fn press_default(dialog: &impl IsA<gtk::Widget>) {
+/// Presses the button of a dialog that has this style, once it can be seen.
+fn press(dialog: &impl IsA<gtk::Widget>, style: &str) {
     let found = || {
         let mut buttons = all::<gtk::Button>(dialog.upcast_ref()).into_iter();
-        buttons.find(|button| button.has_css_class("default") && button.is_mapped())
+        buttons.find(|button| button.has_css_class(style) && button.is_mapped())
     };
     assert!(wait(|| found().is_some(), Duration::from_secs(5)), "the dialog opens");
     found().unwrap().emit_clicked();
@@ -117,7 +117,7 @@ fn adding_asks_for_names() {
     assert!(!can_add(&dialog), "they are the same");
     own.set_text("Olena");
     assert!(can_add(&dialog));
-    press_default(&dialog);
+    press(&dialog, "default");
     assert_eq!(w.profile.name(), "Taras", "who was added goes on");
     assert!(is_offered(&w));
 
@@ -132,6 +132,66 @@ fn adding_asks_for_names() {
     w.window.lookup_action("reset-practice").unwrap().activate(None);
     let dialog = w.window.visible_dialog().and_downcast::<adw::AlertDialog>().unwrap();
     assert!(dialog.body().contains("Taras"), "it says whose progress goes");
+    dialog.force_close();
+    forget(&w);
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn deleting_the_current_profile_moves_on() {
+    let w = open_learn("ProfileDelete");
+    let taras = two(&w);
+    w.switch_profile(&taras);
+    settings::record(&w.learner().settings, "flag:asia", Score { points: 3, millis: None });
+    w.delete_profile(&taras);
+    assert_eq!(w.learner().id, "main");
+    assert_eq!(profiles::current(&w.settings), "main");
+    assert!(!is_offered(&w));
+    assert_eq!(settings::best(&settings::open_personal(&taras), "flag:asia").points, 0);
+    settings::record(&w.learner().settings, "flag:asia", Score { points: 7, millis: None });
+    w.delete_profile("main");
+    assert_eq!(profiles::list(&w.settings).len(), 1, "the last one stays");
+    assert_eq!(settings::best(&w.learner().settings, "flag:asia").points, 7);
+    w.learner().settings.reset("best-scores");
+    forget(&w);
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn profiles_are_managed() {
+    let w = open_learn("ProfileManage");
+    two(&w);
+    w.window.lookup_action("manage-profiles").unwrap().activate(None);
+    let dialog = w.window.visible_dialog().unwrap();
+    let rows = || all::<adw::EntryRow>(dialog.upcast_ref());
+    let names = || rows().iter().map(|row| row.text().to_string()).collect::<Vec<_>>();
+    assert_eq!(names(), ["Olena", "Taras"]);
+    let rename = |to: &str| {
+        rows()[0].set_text(to);
+        rows()[0].emit_by_name::<()>("apply", &[]);
+    };
+    rename("taras");
+    assert!(rows()[0].has_css_class("error"));
+    assert_eq!(w.profile.name(), "Olena");
+    rename("Olha");
+    assert!(!rows()[0].has_css_class("error"));
+    assert_eq!(w.profile.name(), "Olha");
+
+    let bins = || {
+        let buttons = all::<gtk::Button>(dialog.upcast_ref()).into_iter();
+        buttons
+            .filter(|b| b.icon_name().as_deref() == Some("user-trash-symbolic"))
+            .collect::<Vec<_>>()
+    };
+    bins()[0].emit_clicked();
+    let question = w.window.visible_dialog().and_downcast::<adw::AlertDialog>().unwrap();
+    assert!(question.heading().unwrap().contains("Olha"));
+    press(&question, "destructive-action");
+    assert_eq!(names(), ["Taras"]);
+    assert!(!bins()[0].is_sensitive(), "the last one stays");
+    assert_ne!(w.learner().id, "main");
     dialog.force_close();
     forget(&w);
     w.window.destroy();

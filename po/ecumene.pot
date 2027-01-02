@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ecumene\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 01:09+0200\n"
+"POT-Creation-Date: 2027-01-02 10:56+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -262,7 +262,7 @@ msgid "Choose where to play"
 msgstr ""
 
 #: crates/atlas-app/src/game_menu.rs:243
-#: crates/atlas-app/src/window/game.rs:332
+#: crates/atlas-app/src/window/game.rs:342
 msgid "No mistakes to practise here"
 msgstr ""
 
@@ -531,7 +531,7 @@ msgstr ""
 msgid "Find the sight: {}"
 msgstr ""
 
-#: crates/atlas-app/src/game_ui.rs:98 crates/atlas-app/src/window.rs:185
+#: crates/atlas-app/src/game_ui.rs:98 crates/atlas-app/src/window.rs:190
 msgid "_Quit"
 msgstr ""
 
@@ -1052,7 +1052,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: crates/atlas-app/src/learn_ui.rs:165 crates/atlas-app/src/window.rs:212
+#: crates/atlas-app/src/learn_ui.rs:165 crates/atlas-app/src/window.rs:219
 msgid "Games"
 msgstr ""
 
@@ -1281,6 +1281,75 @@ msgstr ""
 msgid "Source: {}"
 msgstr ""
 
+#. Translators: who is playing. {} is the name of a person.
+#: crates/atlas-app/src/profiles_ui.rs:48
+#, rust-format
+msgid "Profile: {}"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:73 crates/atlas-app/src/window.rs:180
+msgid "_Add Profile…"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:74
+msgid "_Manage Profiles…"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:94
+msgid "Your Name"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:95
+msgid "New Profile"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:102
+msgid "There is already a profile with this name"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:111
+msgid "Everyone has their own progress and best scores. Yours stay yours."
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:113
+msgid "Add Profile"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:119
+#: crates/atlas-app/src/profiles_ui.rs:242 crates/atlas-app/src/window.rs:593
+msgid "_Cancel"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:119
+msgid "_Add"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:193
+msgid "Profiles"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:210
+msgid "Name"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:223
+msgid "Delete Profile"
+msgstr ""
+
+#. Translators: {} is the name of a person.
+#: crates/atlas-app/src/profiles_ui.rs:239
+#, rust-format
+msgid "Delete {}?"
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:240
+msgid "Their progress and best scores will be lost for good."
+msgstr ""
+
+#: crates/atlas-app/src/profiles_ui.rs:242
+msgid "_Delete"
+msgstr ""
+
 #. Translators: how well the player knows a country: no question about it was answered yet.
 #: crates/atlas-app/src/progress_ui.rs:20
 msgid "Not asked"
@@ -1349,73 +1418,74 @@ msgstr ""
 msgid "Next Year"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:175
+#: crates/atlas-app/src/window.rs:179
 msgid "_Game Sounds"
 msgstr ""
 
 #. Translators: forgets which places the player knows and which they got wrong.
-#: crates/atlas-app/src/window.rs:177
+#: crates/atlas-app/src/window.rs:182
 msgid "_Reset Practice Progress…"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:180
+#: crates/atlas-app/src/window.rs:185
 msgid "_Update Map Data Monthly"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:181
+#: crates/atlas-app/src/window.rs:186
 msgid "Check for _New Data Now"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:184
+#: crates/atlas-app/src/window.rs:189
 msgid "_About Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:189
+#: crates/atlas-app/src/window.rs:194
 msgid "Main Menu"
 msgstr ""
 
 #. Translators: what the map shows, such as borders, names and rivers.
-#: crates/atlas-app/src/window.rs:202
+#: crates/atlas-app/src/window.rs:208
 msgid "Layers"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:206
+#: crates/atlas-app/src/window.rs:212
 msgid "Choose What the Map Shows"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:538
-msgid "Reset Practice Progress?"
+#: crates/atlas-app/src/window.rs:588
+#, rust-format
+msgid "Mistakes and what {} knows will be forgotten. Best scores stay."
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:539
+#: crates/atlas-app/src/window.rs:590
 msgid "Your mistakes and what you know will be forgotten. Best scores stay."
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:541
-msgid "_Cancel"
+#: crates/atlas-app/src/window.rs:592
+msgid "Reset Practice Progress?"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:541
+#: crates/atlas-app/src/window.rs:593
 msgid "_Reset"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:1011
+#: crates/atlas-app/src/window.rs:1111
 msgid "This map could not be opened"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:1107
+#: crates/atlas-app/src/window.rs:1207
 msgid "The map data has been updated"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:1110
+#: crates/atlas-app/src/window.rs:1210
 msgid "New map data needs a newer version of Ecumene"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:1114
+#: crates/atlas-app/src/window.rs:1214
 msgid "Could not check for new map data"
 msgstr ""
 
-#: crates/atlas-app/src/window.rs:1116
+#: crates/atlas-app/src/window.rs:1216
 msgid "The map data is up to date"
 msgstr ""
 

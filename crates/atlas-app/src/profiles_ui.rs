@@ -1,6 +1,7 @@
 //! Chooses who is playing.
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -70,6 +71,7 @@ fn menu(profiles: &[Profile]) -> gio::Menu {
     }
     let more = gio::Menu::new();
     more.append(Some(&tr("_Add Profile…")), Some("win.add-profile"));
+    more.append(Some(&tr("_Manage Profiles…")), Some("win.manage-profiles"));
     let menu = gio::Menu::new();
     menu.append_section(None, &people);
     menu.append_section(None, &more);
@@ -147,4 +149,103 @@ pub fn present_add(
     });
     dialog.present(Some(parent));
     first.grab_focus();
+}
+
+/// What the dialog that manages profiles needs to change them.
+struct Manager {
+    settings: gio::Settings,
+    renamed: Box<dyn Fn()>,
+    deleted: Box<dyn Fn(&str)>,
+    /// Weak, as its rows hold this.
+    list: glib::WeakRef<gtk::ListBox>,
+}
+
+/// Lets profiles be renamed and deleted. `deleted` is told the id of one to delete.
+pub fn present_manage(
+    parent: &impl IsA<gtk::Widget>,
+    settings: &gio::Settings,
+    renamed: impl Fn() + 'static,
+    deleted: impl Fn(&str) + 'static,
+) {
+    let list = gtk::ListBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .valign(gtk::Align::Start)
+        .margin_top(12)
+        .margin_bottom(24)
+        .margin_start(12)
+        .margin_end(12)
+        .build();
+    let manager = Rc::new(Manager {
+        settings: settings.clone(),
+        renamed: Box::new(renamed),
+        deleted: Box::new(deleted),
+        list: list.downgrade(),
+    });
+    manager.show();
+    let scrolled = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .child(&list)
+        .build();
+    let view = adw::ToolbarView::builder().content(&scrolled).build();
+    view.add_top_bar(&adw::HeaderBar::new());
+    let title = tr("Profiles");
+    let dialog = adw::Dialog::builder().title(title).content_width(400).child(&view).build();
+    dialog.present(Some(parent));
+}
+
+impl Manager {
+    fn show(self: &Rc<Self>) {
+        let Some(list) = self.list.upgrade() else { return };
+        list.remove_all();
+        let profiles = profiles::list(&self.settings);
+        for profile in &profiles {
+            list.append(&self.row(profile, profiles.len() > 1));
+        }
+    }
+
+    fn row(self: &Rc<Self>, profile: &Profile, can_delete: bool) -> adw::EntryRow {
+        let row = adw::EntryRow::builder()
+            .title(tr("Name"))
+            .text(&profile.name)
+            .show_apply_button(true)
+            .build();
+        row.set_max_length(MAX_NAME as i32);
+        row.connect_changed(|row| row.remove_css_class("error"));
+        let (manager, id) = (self.clone(), profile.id.clone());
+        row.connect_apply(move |row| match profiles::rename(&manager.settings, &id, &row.text()) {
+            Ok(()) => (manager.renamed)(),
+            Err(_) => row.add_css_class("error"),
+        });
+        let bin = gtk::Button::builder()
+            .icon_name("user-trash-symbolic")
+            .tooltip_text(tr("Delete Profile"))
+            .valign(gtk::Align::Center)
+            .sensitive(can_delete)
+            .css_classes(["flat", "circular"])
+            .build();
+        let (manager, id) = (self.clone(), profile.id.clone());
+        bin.connect_clicked(move |bin| manager.ask_to_delete(bin, &id));
+        row.add_suffix(&bin);
+        row
+    }
+
+    fn ask_to_delete(self: &Rc<Self>, parent: &gtk::Button, id: &str) {
+        let profiles = profiles::list(&self.settings);
+        let Some(profile) = profiles.iter().find(|profile| profile.id == id) else { return };
+        let dialog = adw::AlertDialog::new(
+            // Translators: {} is the name of a person.
+            Some(&trf("Delete {}?", &[&profile.name])),
+            Some(&tr("Their progress and best scores will be lost for good.")),
+        );
+        dialog.add_responses(&[("cancel", &tr("_Cancel")), ("delete", &tr("_Delete"))]);
+        dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
+        let (manager, id) = (self.clone(), id.to_string());
+        dialog.connect_response(Some("delete"), move |_, _| {
+            (manager.deleted)(&id);
+            manager.show();
+        });
+        dialog.present(Some(parent));
+    }
 }
