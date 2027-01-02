@@ -166,6 +166,17 @@ fn one_country_and_continents_exclude_each_other() {
     choose_kind(&dialog, "Subdivisions");
     settle();
     assert_eq!(ticked(&dialog), ["One Country"]);
+
+    // What is ticked there does not change the kind of place here.
+    for label in ["Europe", "World"] {
+        choose_kind(&dialog, "Countries and Nature");
+        settle();
+        press(label);
+        press(label);
+        choose_kind(&dialog, "Subdivisions");
+        settle();
+        assert_eq!(ticked(&dialog), ["One Country"], "after {label}");
+    }
     w.window.destroy();
 }
 
@@ -217,6 +228,24 @@ fn choices_come_back() {
     settle();
     assert_eq!(ticked(&dialog), before.0);
     assert_eq!(map(&dialog).selected(), year_row(1914));
+
+    // World means what is offered, so Antarctica stays as it was.
+    for stays in [true, false] {
+        let press = |label: &str| tick(&dialog, label).unwrap().emit_clicked();
+        if tick(&dialog, "Antarctica").unwrap().is_active() != stays {
+            press("Antarctica");
+        }
+        choose_kind(&dialog, "Subdivisions");
+        if !tick(&dialog, "One Country").unwrap().is_active() {
+            press("One Country");
+        }
+        ["World"; 3].into_iter().for_each(press); // On, off and on again.
+        choose_kind(&dialog, "Countries and Nature");
+        settle();
+        let ticked = ticked(&dialog);
+        assert_eq!(ticked.contains(&"Antarctica".into()), stays, "{ticked:?}");
+        assert_eq!(ticked.contains(&"World".into()), stays, "{ticked:?}");
+    }
     w.window.destroy();
 }
 
@@ -255,7 +284,10 @@ fn only_fifty_are_asked() {
 #[ignore = "needs a display"]
 fn the_menu_gets_the_units_when_they_are_counted() {
     let w = open_learn("LateUnits");
+    let map = Arc::downgrade(&shown_atlas(&w));
+    let holders = map.strong_count();
     w.choose_game();
+    assert_eq!(map.strong_count(), holders, "the menu needs only its catalogs");
     let dialog = w.window.visible_dialog().expect("it does not wait for a usual game");
     assert!(!units_toggle(&dialog).is_enabled());
     tick(&dialog, "Capital").unwrap().emit_clicked();
@@ -287,6 +319,58 @@ fn the_menu_waits_for_the_last_game_about_units() {
     dialog.force_close();
     settle();
     assert!(w.window.visible_dialog().is_none(), "there was only one");
+    w.window.destroy();
+}
+
+/// Waits until the units are counted, and a little longer.
+fn count(w: &Window) {
+    assert!(wait(|| w.counted.get().is_some(), Duration::from_secs(20)), "they are counted");
+    settle();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn a_late_menu_does_not_open_over_a_game() {
+    let w = open_learn("LateMenuGame");
+    settings::set_game(&w.settings, &units_of("UKR"));
+    w.choose_game();
+    w.play_setup(europe(), false);
+    assert!(w.is_playing(), "its map is there already");
+    count(&w);
+    assert!(w.window.visible_dialog().is_none());
+    w.leave_game();
+
+    // Counted by now, so it opens at once.
+    w.choose_game();
+    assert!(w.window.visible_dialog().is_some());
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn a_late_menu_does_not_open_over_a_game_that_loads() {
+    let w = open_learn("LateMenuLoad");
+    settings::set_game(&w.settings, &units_of("UKR"));
+    w.choose_game();
+    w.play_setup(units_of("JPN"), false);
+    assert!(!w.is_playing(), "its map is still to be loaded");
+    count(&w);
+    assert!(wait(|| w.is_asking(), Duration::from_secs(20)), "the game starts");
+    settle();
+    assert!(w.window.visible_dialog().is_none());
+    w.leave_game();
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn a_late_menu_does_not_open_outside_learn() {
+    let w = open_learn("LateMenuExplore");
+    settings::set_game(&w.settings, &units_of("UKR"));
+    w.choose_game();
+    explore(&w, false);
+    count(&w);
+    assert!(w.window.visible_dialog().is_none());
     w.window.destroy();
 }
 

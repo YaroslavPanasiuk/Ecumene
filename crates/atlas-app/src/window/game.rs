@@ -30,7 +30,7 @@ use crate::reminder::{self, Profile};
 use crate::settings;
 use crate::side;
 use crate::sound::Sound;
-use crate::store::{self, Atlas, Known};
+use crate::store::{self, Atlas, Catalogs, Known};
 
 /// A game from its start until its result is closed.
 pub(super) struct Round {
@@ -253,10 +253,11 @@ impl Window {
             return self.show_menu(first);
         }
         let (counted, first) = (self.counted_units(), first.clone());
+        let latest = self.game_starts.latest();
         glib::spawn_future_local(async move {
-            // Another click may have opened it meanwhile.
-            if let Some(this) = counted.await.filter(|this| this.window.visible_dialog().is_none())
-            {
+            let Some(this) = counted.await else { return };
+            // Meanwhile another click may have opened it, or the player began a game or left.
+            if this.game_starts.is_wanted(latest) && this.window.visible_dialog().is_none() {
                 this.show_menu(&first);
             }
         });
@@ -271,7 +272,12 @@ impl Window {
         );
         let progress = self.notebook.progress().clone();
         let (catalogs, counted) = (self.catalogs(&atlas), self.counted_units());
-        let counted = async move { Some(counted.await?.catalogs(&atlas)) };
+        let uncounted = catalogs.clone();
+        let counted = async move {
+            let countries = counted.await?.counted.get();
+            let with_units = |countries| Rc::new(Catalogs::clone(&uncounted).with_units(countries));
+            Some(countries.map_or_else(|| uncounted.clone(), with_units))
+        };
         game_menu::present(&self.window, first, catalogs, counted, &self.settings, progress, start);
     }
 

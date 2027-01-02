@@ -606,9 +606,16 @@ impl Form {
         self.fix_world();
     }
 
-    /// The continents were ticked instead of one country.
+    /// The continents were ticked instead of one country, which is hidden and stays in games about all else.
     fn leave_country(&self) {
-        self.own_continents.take();
+        if !self.has_units() {
+            return;
+        }
+        if let Some(own) = self.own_continents.take() {
+            let offered = Continent::offered(true);
+            let hidden = self.continents.iter().filter(|(c, _)| !offered.contains(c));
+            hidden.for_each(|(c, button)| button.set_active(own.contains(c)));
+        }
         self.one.set_active(false);
     }
 
@@ -741,7 +748,9 @@ impl Form {
             if is_ticked {
                 form.leave_country();
             }
-            form.continents.iter().for_each(|(_, button)| button.set_active(is_ticked));
+            let offered = Continent::offered(form.has_units());
+            let seen = form.continents.iter().filter(|(c, _)| offered.contains(c));
+            seen.for_each(|(_, button)| button.set_active(is_ticked));
         });
         follow(&self.one, |form, _| form.fix_places());
         self.kind.connect_active_name_notify(glib::clone!(
