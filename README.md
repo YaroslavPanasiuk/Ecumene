@@ -15,10 +15,10 @@ offline, and refreshes its data once a month.
   capital and flag where they are known, flags only from 1815 on. Where it is unclear when a flag was in use, the
   details say so. A state that you opened stays open in every year in which it exists. Borders before 1815 are estimates.
 - Play a game: under Learn, start a usual one with a click, or practise your mistakes. Under Custom Game there,
-  choose everything yourself: find countries by name, flag or capital, and seas, bays, straits, lakes, rivers, peaks, ranges,
-  deserts and famous places, on one continent or all of them, until the first mistake. Or find the states of one of
-  the fifteen earlier years, in twelve of them also by capital, and from 1815 on by flag. Or choose
-  Subdivisions there and find the states, provinces and the like of one country, of continents or of the world; it
+  choose everything yourself in one of three tabs. Under Countries, find countries by name, flag or capital, on one
+  continent or all of them, until the first mistake. Or find the states of one of the fifteen earlier years, in
+  twelve of them also by capital, and from 1815 on by flag. Under Nature, find seas, bays, straits, lakes, rivers,
+  peaks, ranges, deserts and famous places. Under Subdivisions, find the states, provinces and the like of one country, of continents or of the world; it
   says how many of the countries are not fully checked. Set a time limit
   for each question and a number of lives if you like, or unlimited ones. After a mistake the answer is shown for
   five seconds, and for flags also the flag of the place that you clicked; click the map or press Space to go on

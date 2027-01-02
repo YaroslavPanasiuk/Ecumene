@@ -303,6 +303,19 @@ pub fn set_game(settings: &gio::Settings, setup: &Setup) {
     warn(settings.set_string("game-pick", &saved.pick));
 }
 
+/// What was ticked in all tabs of the menu of games when a game was last started there, and the year of its map.
+pub fn menu(settings: &gio::Settings) -> (Vec<Topic>, Option<i32>) {
+    let topics = settings.strv("menu-topics");
+    let topics = topics.iter().filter_map(|id| Topic::from_id(id)).collect();
+    (topics, known_year(settings.int("menu-year")))
+}
+
+pub fn set_menu(settings: &gio::Settings, topics: &[Topic], year: Option<i32>) {
+    let topics: Vec<&str> = topics.iter().map(|topic| topic.id()).collect();
+    warn(settings.set_strv("menu-topics", topics));
+    warn(settings.set_int("menu-year", year.unwrap_or(0)));
+}
+
 /// The games that were played, the last one first.
 pub fn played(settings: &gio::Settings) -> Vec<Setup> {
     let entries: Vec<Entry> = settings.value(PLAYED).get().unwrap_or_default();
@@ -519,6 +532,17 @@ mod tests {
         assert_eq!(played(&settings), [japan]);
         set_game(&settings, &atlas_core::ready::Ready::World.setup());
         assert_eq!(game(&settings).country, None, "none is saved over it");
+    }
+
+    #[test]
+    fn the_choices_of_the_menu_survive_saving() {
+        let settings = personal_in_memory();
+        assert_eq!(menu(&settings), (vec![Topic::Location], None), "at first");
+        let topics = vec![Topic::Flag, Topic::Nature(Group::Rivers)];
+        set_menu(&settings, &topics, Some(1914));
+        assert_eq!(menu(&settings), (topics, Some(1914)));
+        set_menu(&settings, &[], None);
+        assert_eq!(menu(&settings), (vec![], None));
     }
 
     #[test]

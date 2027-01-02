@@ -156,7 +156,7 @@ fn one_country_and_continents_exclude_each_other() {
     assert_eq!(press("One Country"), ["One Country"]);
 
     // A game about countries takes place where it did before.
-    choose_kind(&dialog, "Countries and Nature");
+    choose_kind(&dialog, "Countries");
     settle();
     assert!(
         !country_row(&dialog).is_mapped() && !tick(&dialog, "One Country").unwrap().is_mapped()
@@ -169,7 +169,7 @@ fn one_country_and_continents_exclude_each_other() {
 
     // What is ticked there does not change the kind of place here.
     for label in ["Europe", "World"] {
-        choose_kind(&dialog, "Countries and Nature");
+        choose_kind(&dialog, "Countries");
         settle();
         press(label);
         press(label);
@@ -198,7 +198,7 @@ fn choices_come_back() {
     settle();
     assert!(!row.is_mapped() && !tick(&dialog, "Flag").unwrap().is_mapped());
     assert_ne!(count_text(&dialog), before.1);
-    choose_kind(&dialog, "Countries and Nature");
+    choose_kind(&dialog, "Countries");
     settle();
     assert_eq!((ticked(&dialog), count_text(&dialog)), before);
     assert_eq!(row.selected(), year_row(1914));
@@ -208,7 +208,7 @@ fn choices_come_back() {
     tick(&dialog, "Location").unwrap();
     settle();
     choose_kind(&dialog, "Subdivisions");
-    choose_kind(&dialog, "Countries and Nature");
+    choose_kind(&dialog, "Countries");
     row.set_selected(year_row(1914));
     settle();
     assert_eq!(ticked(&dialog), before.0);
@@ -224,7 +224,7 @@ fn choices_come_back() {
     assert!(wait(|| has_games(&w) && w.games.root.is_sensitive(), s(20)));
     assert_eq!(w.games.entries(), ["Subdivisions · Slovenia · Not fully checked"]);
     let dialog = open_menu(&w);
-    choose_kind(&dialog, "Countries and Nature");
+    choose_kind(&dialog, "Countries");
     settle();
     assert_eq!(ticked(&dialog), before.0);
     assert_eq!(map(&dialog).selected(), year_row(1914));
@@ -240,12 +240,70 @@ fn choices_come_back() {
             press("One Country");
         }
         ["World"; 3].into_iter().for_each(press); // On, off and on again.
-        choose_kind(&dialog, "Countries and Nature");
+        choose_kind(&dialog, "Countries");
         settle();
         let ticked = ticked(&dialog);
         assert_eq!(ticked.contains(&"Antarctica".into()), stays, "{ticked:?}");
         assert_eq!(ticked.contains(&"World".into()), stays, "{ticked:?}");
     }
+    w.window.destroy();
+}
+
+#[gtk::test]
+#[ignore = "needs a display"]
+fn countries_and_nature_are_asked_apart() {
+    let s = Duration::from_secs;
+    let w = open_learn("NatureTab");
+    let dialog = open_menu(&w);
+    let press = |dialog: &adw::Dialog, label: &str| {
+        tick(dialog, label).unwrap().emit_clicked();
+        settle();
+    };
+    let map = |dialog: &adw::Dialog| titled::<adw::ComboRow>(dialog.upcast_ref(), "Map").unwrap();
+    let is_seen = |dialog: &adw::Dialog, label: &str| tick(dialog, label).unwrap().is_mapped();
+    press(&dialog, "Flag");
+    map(&dialog).set_selected(1);
+    settle();
+    assert!(is_seen(&dialog, "Location") && !is_seen(&dialog, "Lakes"));
+
+    choose_kind(&dialog, "Nature");
+    settle();
+    assert!(is_seen(&dialog, "Lakes") && !is_seen(&dialog, "Location"));
+    assert!(is_seen(&dialog, "World") && !is_seen(&dialog, "One Country"));
+    assert!(!map(&dialog).is_mapped());
+    assert_eq!(count_text(&dialog), "Choose what to guess");
+    press(&dialog, "Lakes");
+    with_text(&dialog, "_Start").unwrap().emit_clicked();
+    assert!(wait(|| w.is_asking(), s(20)), "the game starts");
+    assert_eq!(shown_atlas(&w).year(), None);
+    w.leave_game();
+    assert!(wait(|| has_games(&w) && w.games.root.is_sensitive(), s(20)));
+    assert_eq!(w.games.entries(), ["Lakes · World"]);
+
+    // The next menu opens the same tab, and the other one is as it was left.
+    let dialog = open_menu(&w);
+    settle();
+    assert_eq!(kinds(&dialog).active_name().as_deref(), Some("nature"));
+    assert!(ticked(&dialog).contains(&"Lakes".into()));
+    choose_kind(&dialog, "Countries");
+    settle();
+    assert_eq!(map(&dialog).selected(), 1);
+    map(&dialog).set_selected(0);
+    settle();
+    let countries = ticked(&dialog);
+    assert!(countries.contains(&"Location".into()) && countries.contains(&"Flag".into()));
+    dialog.force_close();
+    assert!(wait(|| w.window.visible_dialog().is_none(), s(5)));
+
+    // A game from before that mixes both.
+    let topics = vec![Topic::Capital, Topic::Nature(atlas_core::geography::Group::Rivers)];
+    w.play(Choice::Edit(Setup { topics, ..europe() }));
+    let dialog = menu(&w);
+    settle();
+    assert_eq!(ticked(&dialog), ["Capital", "Europe"]);
+    choose_kind(&dialog, "Nature");
+    settle();
+    assert_eq!(ticked(&dialog), ["Rivers", "Europe"]);
     w.window.destroy();
 }
 
@@ -479,6 +537,9 @@ fn the_menu_fits() {
     let dialog = open_menu(&w);
     settle();
     fits(&w, &dialog, "countries");
+    choose_kind(&dialog, "Nature");
+    settle();
+    fits(&w, &dialog, "nature");
     choose_kind(&dialog, "Subdivisions");
     settle();
     assert!(with_text(&dialog, "Ask only 50").is_some());

@@ -153,6 +153,14 @@
       <default>'random'</default>
       <summary>Which questions the last game asked: random, weak-first or mistakes</summary>
     </key>
+    <key name="menu-topics" type="as">
+      <default>['find-places']</default>
+      <summary>What was ticked in all tabs of the menu of games when a game was last started there, by the names of game-topics</summary>
+    </key>
+    <key name="menu-year" type="i">
+      <default>0</default>
+      <summary>The year of the map chosen in the menu of games then, also if the game did not use it, or 0 for today's</summary>
+    </key>
     <key name="played-games" type="aa{sv}">
       <default>[]</default>
       <summary>The games that were played, the last one first, each with the choices of the game- keys</summary>

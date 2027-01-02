@@ -122,9 +122,71 @@ const CUSTOM_LIVES_ROW: u32 = UNLIMITED_ROW + 1;
 /// Of the dialog, in pixels.
 const WIDTH: i32 = 460;
 
-/// What a game can be about, by the names of the toggles.
-const COUNTRIES: &str = "countries";
-const SUBDIVISIONS: &str = "subdivisions";
+/// What a game can be about. Each has a tab of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum About {
+    Countries,
+    Subdivisions,
+    Nature,
+}
+
+impl About {
+    const ALL: [Self; 3] = [Self::Countries, Self::Subdivisions, Self::Nature];
+
+    /// The name of the toggle.
+    fn id(self) -> &'static str {
+        match self {
+            Self::Countries => "countries",
+            Self::Subdivisions => "subdivisions",
+            Self::Nature => "nature",
+        }
+    }
+
+    fn name(self) -> String {
+        match self {
+            Self::Countries => tr("Countries"),
+            Self::Subdivisions => topic_name(Topic::Subdivision),
+            // Translators: seas, rivers, mountains and so on.
+            Self::Nature => tr("Nature"),
+        }
+    }
+
+    fn has(self, topic: Topic) -> bool {
+        self == match topic {
+            Topic::Location | Topic::Flag | Topic::Capital => Self::Countries,
+            Topic::Subdivision => Self::Subdivisions,
+            Topic::Nature(_) => Self::Nature,
+        }
+    }
+
+    /// The tab for a game. One that mixes countries and nature, as older versions could, is about countries.
+    /// So are all games on old maps.
+    fn of(setup: &Setup, can_have_units: bool) -> Self {
+        if can_have_units && setup.has_units() {
+            return Self::Subdivisions;
+        }
+        let has_nature = setup.topics.iter().any(|topic| Self::Nature.has(*topic));
+        match has_nature && !setup.has_countries() && setup.year.is_none() {
+            true => Self::Nature,
+            false => Self::Countries,
+        }
+    }
+}
+
+/// The game that the menu begins with, together with what was ticked in the other tabs the last time, unless
+/// the game says so itself.
+fn recalled(last: &Setup, about: About, ticked: &[Topic], year: Option<i32>) -> Setup {
+    let mut setup = last.clone();
+    for other in [About::Countries, About::Nature] {
+        if other != about && !last.topics.iter().any(|topic| other.has(*topic)) {
+            setup.topics.extend(ticked.iter().filter(|topic| other.has(**topic)));
+        }
+    }
+    if about != About::Countries {
+        setup.year = last.year.or(year);
+    }
+    setup
+}
 
 /// A game that would ask about more subdivisions than `MANY` is offered with only `FEW`.
 const MANY: usize = 200;
@@ -179,6 +241,8 @@ fn parse_number(text: &str, max: u32) -> Option<u32> {
 /// The choices that matter, which are the ones to show.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Parts {
+    /// The choice of the map and of what to ask about countries.
+    countries: bool,
     /// Set for subdivisions, which have no old maps and no topics. A single country can be chosen.
     units: bool,
     /// What counts as a country.
@@ -192,16 +256,24 @@ struct Parts {
     capital: bool,
 }
 
-/// `ticked` may have topics that are hidden. `on_map` are those that the map has questions about.
-fn visible(year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
-    if ticked.contains(&Topic::Subdivision) {
-        return Parts { units: true, continents: true, ..Parts::default() };
+/// `ticked` may have topics that are hidden. `on_map` are those that the map has questions about. The year only
+/// matters for countries.
+fn visible(about: About, year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
+    let is_ticked = ticked.iter().any(|topic| about.has(*topic));
+    match about {
+        About::Countries => {}
+        About::Subdivisions => {
+            return Parts { units: true, continents: true, ..Parts::default() };
+        }
+        About::Nature => {
+            let nature = Parts { nature: true, continents: true, ..Parts::default() };
+            return Parts { which_ones: is_ticked, ..nature };
+        }
     }
     let Some(year) = year else {
         return Parts {
-            list: ticked.iter().any(|t| Topic::COUNTRIES.contains(t)),
-            nature: true,
-            which_ones: ticked.iter().any(|t| t.group().is_some()),
+            countries: true,
+            list: is_ticked,
             continents: true,
             flag: true,
             capital: true,
@@ -209,6 +281,7 @@ fn visible(year: Option<i32>, ticked: &[Topic], on_map: &[Topic]) -> Parts {
         };
     };
     Parts {
+        countries: true,
         continents: YEARS_WITH_CONTINENTS.contains(&year),
         flag: on_map.contains(&Topic::Flag),
         capital: on_map.contains(&Topic::Capital),
@@ -297,7 +370,7 @@ fn on<T: Copy>(choices: &[(T, gtk::ToggleButton)]) -> Vec<T> {
 
 /// The widgets that hold the choices. Those that are hidden keep theirs.
 struct Form {
-    /// Countries and nature, or subdivisions once these are counted.
+    /// Countries, subdivisions once these are counted, or nature.
     kind: adw::ToggleGroup,
     /// The first row is today, then come the years.
     map: adw::ComboRow,
@@ -344,8 +417,8 @@ struct Form {
 }
 
 impl Form {
-    /// The country is still to be offered.
-    fn new(last: &Setup, catalogs: &Catalogs) -> Self {
+    /// Begins with the last game, which may also have topics for the other tabs. The country is still to be offered.
+    fn new(last: &Setup, about: About, catalogs: &Catalogs) -> Self {
         let years = catalogs.years();
         let noted = |title: String, choices: Vec<Choice>, selected: u32| {
             let row = choice::combo(title, choices);
@@ -397,19 +470,16 @@ impl Form {
             &heading(tr("Nature")),
             &[choices(nature.iter().map(|(_, b)| b)).upcast_ref(), which_frame.upcast_ref()],
         );
-        let has_units = last.has_units() && catalogs.has_units();
+        let has_units = about == About::Subdivisions;
         let kind = adw::ToggleGroup::new();
-        // Translators: what is chosen with "Countries and Nature" and "Subdivisions".
+        // Translators: what is chosen with "Countries", "Subdivisions" and "Nature".
         let label = tr("What to Play");
         let labelled: &gtk::Widget = kind.upcast_ref();
         labelled.update_property(&[gtk::accessible::Property::Label(&label)]);
-        // Translators: games about countries, flags, capitals, seas, mountains and so on.
-        let countries = tr("Countries and Nature");
-        let subdivisions = topic_name(Topic::Subdivision);
-        for (id, name) in [(COUNTRIES, countries), (SUBDIVISIONS, subdivisions)] {
-            kind.add(adw::Toggle::builder().name(id).label(name).build());
+        for about in About::ALL {
+            kind.add(adw::Toggle::builder().name(about.id()).label(about.name()).build());
         }
-        kind.set_active_name(Some(if has_units { SUBDIVISIONS } else { COUNTRIES }));
+        kind.set_active_name(Some(about.id()));
         let is_one = has_units && last.country.is_some();
         let has = |c: &Continent| !is_one && last.continents.contains(c);
         // Translators: all continents.
@@ -526,8 +596,30 @@ impl Form {
         page
     }
 
+    /// The height that the page needs for the highest of the tabs, as `measure` tells for the one that is shown.
+    fn greatest_height(&self, measure: impl Fn() -> i32) -> i32 {
+        let heights = About::ALL.map(|about| {
+            self.show_sections(about);
+            measure()
+        });
+        heights.into_iter().max().unwrap_or_default()
+    }
+
+    fn show_sections(&self, about: About) {
+        self.map_frame.set_visible(about == About::Countries);
+        self.topics_section.set_visible(about == About::Countries);
+        self.nature_section.set_visible(about == About::Nature);
+    }
+
+    /// The tab that is open.
+    fn about(&self) -> About {
+        let name = self.kind.active_name();
+        let open = About::ALL.into_iter().find(|about| Some(about.id()) == name.as_deref());
+        open.unwrap_or(About::Countries)
+    }
+
     fn has_units(&self) -> bool {
-        self.kind.active_name().as_deref() == Some(SUBDIVISIONS)
+        self.about() == About::Subdivisions
     }
 
     /// Lets the player choose subdivisions, beginning with this country. `changed` is told of another one.
@@ -541,13 +633,13 @@ impl Form {
     }
 
     fn enable_units(&self, is_enabled: bool, why_not: &str) {
-        if let Some(toggle) = self.kind.toggle_by_name(SUBDIVISIONS) {
+        if let Some(toggle) = self.kind.toggle_by_name(About::Subdivisions.id()) {
             toggle.set_enabled(is_enabled);
             toggle.set_tooltip(why_not);
         }
     }
 
-    /// The year of the chosen map, or nothing for today's.
+    /// The year of the chosen map, or nothing for today's. Only games about countries use it.
     fn year(&self) -> Option<i32> {
         self.years.get((self.map.selected() as usize).checked_sub(1)?).copied()
     }
@@ -561,14 +653,11 @@ impl Form {
         self.repeat.is_active() || self.pick() == Pick::Mistakes
     }
 
-    /// What the player ticked, also if that is hidden.
+    /// What the player ticked in any tab, also if that is hidden.
     fn ticked(&self) -> Vec<Topic> {
         let mut ticked = [on(&self.topics), on(&self.nature)].concat();
         if self.own_location.get() == Some(false) {
             ticked.retain(|topic| *topic != Topic::Location);
-        }
-        if self.has_units() {
-            ticked.push(Topic::Subdivision);
         }
         ticked
     }
@@ -640,15 +729,19 @@ impl Form {
             .ok_or_else(|| tr("Enter a number of lives"))?;
         let is_one = self.has_units() && self.one.is_active();
         let own_continents = self.own_continents.borrow().clone();
+        let about = self.about();
+        let mut topics = self.ticked();
+        topics.push(Topic::Subdivision);
+        topics.retain(|topic| about.has(*topic));
         Ok(Setup {
-            topics: self.ticked(),
+            topics,
             list: CountryList::ALL.get(self.list.selected() as usize).copied().unwrap_or_default(),
             continents: own_continents.unwrap_or_else(|| on(&self.continents)),
             country: self.country.get().filter(|_| is_one).and_then(CountryRow::key),
             limit,
             gray_out: self.gray_out.is_active(),
             famous: self.which.selected() == 0,
-            year: self.year(),
+            year: self.year().filter(|_| about == About::Countries),
             seconds,
             lives,
             repeat: self.repeat.is_active(),
@@ -659,8 +752,9 @@ impl Form {
     /// Shows only the choices that matter.
     fn tidy(&self, catalogs: &Catalogs) {
         let on_map = catalogs.of_year(self.year()).topics();
-        let parts = visible(self.year(), &self.ticked(), &on_map);
-        if !parts.units {
+        let about = self.about();
+        let parts = visible(about, self.year(), &self.ticked(), &on_map);
+        if parts.countries {
             self.fix_location(self.year().is_some() && !parts.flag && !parts.capital);
         }
         // Translators: heading for the choice of what to ask about the states of an earlier year.
@@ -674,10 +768,8 @@ impl Form {
                 _ => true,
             });
         }
-        self.map_frame.set_visible(!parts.units);
-        self.topics_section.set_visible(!parts.units);
+        self.show_sections(about);
         self.list_frame.set_visible(parts.list);
-        self.nature_section.set_visible(parts.nature);
         self.which_frame.set_visible(parts.which_ones);
         self.places_section.set_visible(parts.continents);
         for (continent, button) in &self.continents {
@@ -847,8 +939,10 @@ pub fn present(
     progress: Progress,
     start: impl Fn(Setup) + 'static,
 ) {
-    let form = Rc::new(Form::new(last, &catalogs));
     let has_units = catalogs.has_units();
+    let about = About::of(last, has_units);
+    let (ticked, year) = settings::menu(settings);
+    let form = Rc::new(Form::new(&recalled(last, about, &ticked, year), about, &catalogs));
     let catalogs = Rc::new(RefCell::new(catalogs));
     let text =
         gtk::Label::builder().xalign(0.0).hexpand(true).wrap(true).css_classes(["numeric"]).build();
@@ -947,7 +1041,7 @@ pub fn present(
     view.add_top_bar(&adw::HeaderBar::new());
     view.add_bottom_bar(&bottom);
     // The dialog does not grow later, so there has to be room for the rows that are hidden at first.
-    let (_, height, _, _) = view.measure(gtk::Orientation::Vertical, WIDTH);
+    let height = form.greatest_height(|| view.measure(gtk::Orientation::Vertical, WIDTH).1);
     form.connect_changed(&update);
     if has_units {
         form.offer_units(&catalogs.borrow(), last.country.as_deref(), &update);
@@ -988,6 +1082,7 @@ pub fn present(
         move |_| {
             let Ok(setup) = form.setup() else { return };
             settings::set_game(&settings, &setup);
+            settings::set_menu(&settings, &form.ticked(), form.year());
             dialog.close();
             start(setup);
         }
@@ -1168,18 +1263,66 @@ mod tests {
     fn only_choices_that_matter_on_the_map_are_shown() {
         let lakes = Topic::Nature(Group::Lakes);
         let all = &Topic::COUNTRIES[..];
-        let today =
-            Parts { nature: true, continents: true, flag: true, capital: true, ..Parts::default() };
+        let visible = |year, ticked: &[Topic], on_map: &[Topic]| {
+            super::visible(About::Countries, year, ticked, on_map)
+        };
+        let old = Parts { countries: true, ..Parts::default() };
+        let today = Parts { continents: true, flag: true, capital: true, ..old };
         assert_eq!(visible(None, &[], all), today);
+        assert_eq!(visible(None, &[lakes], all), today, "it is ticked in another tab");
         assert_eq!(visible(None, &[Topic::Flag], all), Parts { list: true, ..today });
-        assert_eq!(visible(None, &[lakes], all), Parts { which_ones: true, ..today });
         for ticked in [&[][..], &[lakes, Topic::Flag]] {
-            assert_eq!(visible(Some(-500), ticked, &[Topic::Location]), Parts::default());
+            assert_eq!(visible(Some(-500), ticked, &[Topic::Location]), old);
             let capitals = visible(Some(-500), ticked, &[Topic::Location, Topic::Capital]);
-            assert_eq!(capitals, Parts { capital: true, ..Parts::default() });
-            let modern = Parts { continents: true, flag: true, capital: true, ..Parts::default() };
-            assert_eq!(visible(Some(1914), ticked, all), modern);
+            assert_eq!(capitals, Parts { capital: true, ..old });
+            assert_eq!(visible(Some(1914), ticked, all), today);
         }
+    }
+
+    #[test]
+    fn visible_choices_for_nature() {
+        let nature = Parts { nature: true, continents: true, ..Parts::default() };
+        for year in [None, Some(-500), Some(1914)] {
+            let of = |ticked: &[Topic]| visible(About::Nature, year, ticked, &[Topic::Location]);
+            assert_eq!(of(&[Topic::Flag]), nature, "{year:?}");
+            let some = of(&[Topic::Flag, Topic::Nature(Group::Lakes)]);
+            assert_eq!(some, Parts { which_ones: true, ..nature }, "{year:?}");
+        }
+    }
+
+    #[test]
+    fn every_game_has_a_tab() {
+        use About::*;
+        let lakes = Topic::Nature(Group::Lakes);
+        let of = |topics: &[Topic], year| {
+            let setup = Setup { topics: topics.to_vec(), year, ..setup() };
+            [true, false].map(|can_have_units| About::of(&setup, can_have_units))
+        };
+        assert_eq!(of(&[Topic::Flag], None), [Countries; 2]);
+        assert_eq!(of(&[lakes], None), [Nature; 2]);
+        assert_eq!(of(&[lakes, Topic::Flag], None), [Countries; 2], "a mixed one");
+        assert_eq!(of(&[lakes], Some(1279)), [Countries; 2], "old maps have no nature");
+        assert_eq!(of(&[], None), [Countries; 2]);
+        assert_eq!(of(&[Topic::Subdivision], None), [Subdivisions, Countries]);
+        assert_eq!(of(&[lakes, Topic::Subdivision], None), [Subdivisions, Nature]);
+    }
+
+    #[test]
+    fn the_menu_recalls_the_other_tabs() {
+        let (lakes, seas) = (Topic::Nature(Group::Lakes), Topic::Nature(Group::Seas));
+        let of = |topics: &[Topic], year| {
+            let last = Setup { topics: topics.to_vec(), year, ..setup() };
+            let about = About::of(&last, true);
+            let all = recalled(&last, about, &[Topic::Capital, seas], Some(1914));
+            (all.topics, all.year)
+        };
+        assert_eq!(of(&[Topic::Flag], None), (vec![Topic::Flag, seas], None));
+        assert_eq!(of(&[Topic::Flag], Some(1279)), (vec![Topic::Flag, seas], Some(1279)));
+        assert_eq!(of(&[lakes], None), (vec![lakes, Topic::Capital], Some(1914)));
+        let mixed = vec![Topic::Flag, lakes];
+        assert_eq!(of(&mixed, None), (mixed, None), "it says everything itself");
+        let units = vec![Topic::Subdivision, Topic::Capital, seas];
+        assert_eq!(of(&[Topic::Subdivision], None), (units, Some(1914)));
     }
 
     #[test]
@@ -1188,8 +1331,8 @@ mod tests {
         let units = Parts { units: true, continents: true, ..Parts::default() };
         for year in [None, Some(-500), Some(1914)] {
             for hidden in [&[][..], &[lakes, Topic::Flag]] {
-                let ticked = [hidden, &[Topic::Subdivision]].concat();
-                assert_eq!(visible(year, &ticked, &Topic::COUNTRIES), units, "{year:?}");
+                let of_units = visible(About::Subdivisions, year, hidden, &Topic::COUNTRIES);
+                assert_eq!(of_units, units, "{year:?}");
             }
         }
     }
