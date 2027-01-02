@@ -45,7 +45,7 @@ pub fn open() -> gio::Settings {
     open_in(None)
 }
 
-fn open_in(backend: Option<&gio::SettingsBackend>) -> gio::Settings {
+pub(crate) fn open_in(backend: Option<&gio::SettingsBackend>) -> gio::Settings {
     gio::Settings::new_full(&schema(APP_ID), backend, None)
 }
 
@@ -54,7 +54,7 @@ pub fn open_personal(id: &str) -> gio::Settings {
     open_personal_in(id, None)
 }
 
-fn open_personal_in(id: &str, backend: Option<&gio::SettingsBackend>) -> gio::Settings {
+pub(crate) fn open_personal_in(id: &str, backend: Option<&gio::SettingsBackend>) -> gio::Settings {
     let path = if id == FIRST { PATH.into() } else { format!("{PATH}profiles/{id}/") };
     gio::Settings::new_full(&schema(PERSONAL_ID), backend, Some(&path))
 }
