@@ -241,10 +241,13 @@ pub fn tiny_era() -> Era {
         color: 2,
         continents: vec![Continent::Europe],
         capital: None,
+        capital_at: None,
         flag_png: Some(vec![7]),
+        flag_undated: false,
     };
     let mut old = state("Oldland", one(vec![square(0.5, -0.2, 1.2, 1.2)]));
     old.capital = Some("Old City".into());
+    old.capital_at = Some([0.9, 0.5]);
     let mut colony = state("Oldland Colony", one(vec![square(-2.7, -0.1, -2.5, 0.1)]));
     colony.ruler = Some(PlaceId(0));
     colony.continents = vec![Continent::Africa, Continent::Asia];

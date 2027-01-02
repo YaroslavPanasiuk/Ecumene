@@ -23,11 +23,14 @@ pub fn card_text(world: &World, hit: &Hit, now: i64) -> CardText {
     match *hit {
         Hit::Place(id) => {
             let p = &world.places[id.index()];
-            let facts = [p.facts.capital.clone(), p.facts.population.map(population)];
+            let facts = [p.capital().map(String::from), p.facts.population.map(population)];
             let facts: Vec<String> = facts.into_iter().flatten().collect();
             let mut lines = vec![status(world, p)];
             if !facts.is_empty() {
                 lines.push(facts.join(" · "));
+            }
+            if p.has_undated_flag() {
+                lines.push(tr("Flag: date uncertain"));
             }
             CardText { title: p.name.clone(), lines }
         }
@@ -224,6 +227,11 @@ mod tests {
         assert_eq!(card(&w).lines, ["27 BC – AD 395"]);
         w.places[1].past.as_mut().unwrap().to = None;
         assert_eq!(card(&w).lines, ["27 BC – today"]);
+        let old = card_text(&w, &Hit::Place(PlaceId(0)), w.built);
+        assert_eq!(old.lines, ["1801 – 1922", "Old City"]);
+        w.places[0].past.as_mut().unwrap().flag_undated = true;
+        let old = card_text(&w, &Hit::Place(PlaceId(0)), w.built);
+        assert_eq!(old.lines, ["1801 – 1922", "Old City", "Flag: date uncertain"]);
     }
 
     #[test]

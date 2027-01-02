@@ -155,6 +155,7 @@ mod tests {
             continents: vec![],
             capital: Some("Vienna".into()),
             flag_png: None,
+            flag_undated: false,
         });
         assert_eq!(Profile::of(&place, FLAG).capital.as_deref(), Some("Vienna"));
     }

@@ -8,10 +8,10 @@ use crate::continents::Continent;
 use crate::format::{
     FormatError, corrupt, parse_section, read_section, split_section, write_section,
 };
-use crate::model::{FILL_COLORS, Facts, Old, Past, Place, PlaceId, Shape, Status, World};
+use crate::model::{FILL_COLORS, Facts, Old, Past, Place, PlaceId, Pt, Shape, Status, World};
 
 const MAGIC: &[u8] = b"ECUHIST\0";
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
 
 /// The years that have a map. Years BC are negative; there is no year 0.
 pub const YEARS: [i32; 15] =
@@ -35,7 +35,7 @@ pub struct Known {
     pub name: String,
     pub continents: Vec<Continent>,
     pub capital: bool,
-    /// Not if its ruler has the same.
+    /// Not if its ruler has the same, or if it is undated.
     pub flag: bool,
 }
 
@@ -58,9 +58,20 @@ pub struct State {
     pub color: u8,
     /// Where at least a twentieth of its land is. Empty outside of `YEARS_WITH_CONTINENTS`.
     pub continents: Vec<Continent>,
-    /// In the year of the map, as the flag. Both are only for games.
+    /// In the year of the map, as the flag.
     pub capital: Option<String>,
+    /// May be a little outside of its outline, which is coarse.
+    pub capital_at: Option<Pt>,
     pub flag_png: Option<Vec<u8>>,
+    /// No source says that the flag was in use in that year.
+    pub flag_undated: bool,
+}
+
+impl State {
+    /// For games, so none that is undated.
+    pub fn flag(&self) -> Option<&[u8]> {
+        self.flag_png.as_deref().filter(|_| !self.flag_undated)
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -120,7 +131,7 @@ impl Era {
     pub fn known(&self) -> Vec<Known> {
         let has_own_flag = |s: &State| {
             let ruler = s.ruler.and_then(|id| self.states.get(id.index()));
-            s.flag_png.is_some() && ruler.is_none_or(|ruler| ruler.flag_png != s.flag_png)
+            s.flag().is_some() && ruler.is_none_or(|ruler| ruler.flag() != s.flag())
         };
         let known = |s: &State| Known {
             name: s.name.clone(),
@@ -143,6 +154,8 @@ impl Era {
             ensure(s.neighbours.iter().all(is_state), "a neighbour", &s.name)?;
             ensure(s.color < FILL_COLORS, "the colour", &s.name)?;
             ensure(s.shape.is_sound(), "the outline", &s.name)?;
+            let is_somewhere = s.capital_at.iter().flatten().all(|x| x.is_finite());
+            ensure(is_somewhere, "the capital", &s.name)?;
         }
         Ok(())
     }
@@ -163,7 +176,7 @@ impl Era {
             neighbours: s.neighbours,
             flag_png: None,
             shape: s.shape,
-            capital_at: None,
+            capital_at: s.capital_at,
             past: Some(Past {
                 from: s.from,
                 to: s.to,
@@ -172,6 +185,7 @@ impl Era {
                 continents: s.continents,
                 capital: s.capital,
                 flag_png: s.flag_png,
+                flag_undated: s.flag_undated,
             }),
             color: s.color,
         });
@@ -236,7 +250,7 @@ mod tests {
 
     #[test]
     fn a_file_of_an_earlier_version_is_refused() {
-        for version in [1, 2, 3] {
+        for version in [1, 2, 3, 4] {
             let mut earlier = file();
             earlier[8] = version;
             let is_refused = |error| matches!(error, FormatError::Unsupported { found } if found == u32::from(version));
@@ -254,8 +268,8 @@ mod tests {
     fn other_files_and_versions_are_refused() {
         assert!(matches!(decode(b"not a file", 1914), Err(FormatError::NotEcumene)));
         let mut newer = file();
-        newer[8] = 5;
-        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 5 })));
+        newer[8] = 6;
+        assert!(matches!(decode(&newer, 1914), Err(FormatError::Unsupported { found: 6 })));
     }
 
     #[test]
@@ -321,9 +335,8 @@ mod tests {
         assert_eq!(past.continents, [Continent::Africa, Continent::Asia]);
     }
 
-    /// What the pane, the hover card and the search show stays empty.
     #[test]
-    fn games_only() {
+    fn facts_of_today_stay_empty() {
         let w = tiny_era().into_world(tiny_world());
         for place in &w.places {
             assert_eq!((&place.facts, &place.flag_png), (&Facts::default(), &None));
@@ -332,5 +345,23 @@ mod tests {
         assert_eq!(w.places[1].flag(), Some(&[7][..]));
         let today = &tiny_world().places[0];
         assert_eq!((today.capital(), today.flag()), (Some("Bigland City"), None));
+    }
+
+    #[test]
+    fn a_capital_is_somewhere() {
+        let w = tiny_era().into_world(tiny_world());
+        assert_eq!((w.places[0].capital_at, w.places[1].capital_at), (Some([0.9, 0.5]), None));
+    }
+
+    #[test]
+    fn games_know_nothing_of_an_undated_flag() {
+        let mut era = tiny_era();
+        era.states[0].flag_undated = true;
+        assert!(!era.known()[0].flag);
+        // Its colony has the same picture, but for certain.
+        assert!(era.known()[1].flag);
+        let w = era.into_world(tiny_world());
+        assert_eq!((w.places[0].flag(), w.places[0].shown_flag()), (None, Some(&[7][..])));
+        assert_eq!(w.places[1].flag(), w.places[1].shown_flag());
     }
 }
